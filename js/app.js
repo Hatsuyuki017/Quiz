@@ -344,9 +344,19 @@
         render(true);
         return;
       }
+      // A hidden first-run suggestion must not silently join a different course.
+      // Deliberate multi-course selections still survive changes of filter.
+      if (ui.defaultChoice && ui.selected.length === 1 && QL.community.matchesSearch(QL.catalog.courses[id])
+          && !QL.community.matchesSearch(QL.catalog.courses[ui.selected[0]])) ui.selected = [];
+      ui.defaultChoice = false;
       toggleIn(ui.selected, id);
       var order = Object.keys(QL.catalog.courses);
       ui.selected.sort(function (a, b) { return order.indexOf(a) - order.indexOf(b); });
+      saveSetup(); render(true);
+    },
+    'clear-hidden': function () {
+      ui.selected = ui.selected.filter(function (id) { return QL.community.matchesSearch(QL.catalog.courses[id]); });
+      ui.defaultChoice = false;
       saveSetup(); render(true);
     },
     'set-scope': function (v) { ui.setup.scope = v; saveSetup(); render(true); },
@@ -552,7 +562,9 @@
     if (saved) Object.keys(ui.setup).forEach(function (k) { if (k in saved) ui.setup[k] = saved[k]; });
     if (!ui.setup.units || typeof ui.setup.units !== 'object') ui.setup.units = {};
     var first = QL.catalog.semester(ui.semester).courses[0];
-    ui.selected = (QL.store.pref('selected', null) || (first ? [first.id] : [])).filter(function (id) { return QL.catalog.courses[id]; });
+    var previous = QL.store.pref('selected', null);
+    ui.defaultChoice = !previous && !!first;
+    ui.selected = (previous || (first ? [first.id] : [])).filter(function (id) { return QL.catalog.courses[id]; });
     render();
     var round = QL.store.round();
     var ids = QL.catalog.semester(ui.semester).courses.filter(function (c) { return !c.remote; }).map(function (c) { return c.id; }).concat(ui.selected, round && Array.isArray(round.courses) ? round.courses : []);
