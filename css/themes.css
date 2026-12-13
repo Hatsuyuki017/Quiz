@@ -79,6 +79,15 @@ html[data-paper="dark"][data-tex]:not([data-tex="none"]) { --motif-o: .22; }
 .palette-rule .inlay { fill: var(--p-b); stroke: none; }
 .palette-rule::after, .palette-rule svg:nth-child(3) { transform: scaleX(-1); }
 
+/* Scale each 232 × 28 illustration and its original PNG together in the card. */
+.crest-rule {
+  position: relative; width: min(232px, 100%); aspect-ratio: 232 / 28;
+  flex: none; display: grid; place-items: center;
+}
+.pcard__art .crest-rule { position: absolute; inset: 0; margin: auto; }
+.crest-rule > svg, .pcard__art .crest-rule > svg { position: absolute; width: 100%; height: 100%; }
+.crest-rule > .ico.ico--art { position: absolute; margin: 0; width: calc(100% * 28 / 232); height: 100%; }
+
 html[data-tex="stars"] {
   --tex:
     radial-gradient(circle at 38px 43px, var(--star-a) 0 0.9px, transparent 1.5px),
@@ -134,6 +143,7 @@ html[data-tex="rays"]   { --tex: repeating-conic-gradient(from -90deg at 50% 100
    ============================================================ */
 
 /* Transparent white ridges need a dark field, especially at menu size. */
+.ico.ico--ghost-of-tsushima { background-color: #242321; border-radius: 50%; }
 .ico.ico--unknown-pleasures { background-color: #080808; }
 .spine__no:has(.ico--unknown-pleasures) { width: 34px; height: 34px; }
 html[data-palette="unknown-pleasures"] .spine,
@@ -159,6 +169,46 @@ html[data-palette="kanagawa"] :is(.meter__bar, .progress) i {
 html[data-palette="aladdin-sane"] :is(.meter__bar, .progress) i {
   background: linear-gradient(115deg, var(--p-b) 26%, var(--surface) 26% 27%, var(--p-a) 27%);
 }
+
+/* Wings of Freedom. The feather blue and the deeper shield ink come from the crest. */
+html[data-palette="attack-on-titan"],
+.peek.pal-scope[data-palette="attack-on-titan"] {
+  --accent-ink: #092745;
+  --surface: #FCFDFE;
+  --surface-2: #E8F0F6;
+  --surface-3: #D6E5F0;
+  --rule: #C4D1DA;
+  --rule-firm: #8199AB;
+  --ink-52: #506578;
+  --ink-38: #596D7D;
+}
+html[data-palette="attack-on-titan"] {
+  /* Stagger the stone joints in the margins. */
+  --joint: conic-gradient(at 1px 50%, transparent 75%, var(--tx-line) 75%);
+  --tex: linear-gradient(var(--tx-line) 1px, transparent 1px), var(--joint), var(--joint);
+  --tex-size: 40px 14px, 40px 28px, 40px 28px;
+  --tex-pos: 0 0, 0 0, 20px 14px;
+}
+html[data-palette="attack-on-titan"] .spine,
+.peek.pal-scope[data-palette="attack-on-titan"] .peek__spine {
+  background: linear-gradient(160deg, var(--surface), var(--paper) 58%, var(--surface-3));
+}
+.spine__motif .ico.ico--attack-on-titan { --motif-o: .72; }
+html[data-palette="attack-on-titan"] :is(.spine__title, .topbar__title, .pal-now__name),
+.peek[data-palette="attack-on-titan"] :is(.peek__mark b, .peek__top b) { color: var(--accent); }
+html[data-palette="attack-on-titan"] :is(.nav__item.is-on, .segmented button[aria-pressed="true"],
+  .fchip[aria-pressed="true"], .opt.is-sel .opt__label, .course[aria-pressed="true"] .course__check),
+.peek[data-palette="attack-on-titan"] .peek__nav i.on {
+  background: var(--accent); border-color: var(--accent); color: white;
+}
+html[data-palette="attack-on-titan"] .nav__item.is-on :is(.nav__idx, .nav__badge) { color: var(--surface-3); }
+html[data-palette="attack-on-titan"] .nav__item.is-on::before,
+.peek[data-palette="attack-on-titan"] .peek__nav i.on::after { background: white; }
+html[data-palette="attack-on-titan"] :is(.opt.is-sel, .pcard.is-on, .course[aria-pressed="true"]),
+.peek[data-palette="attack-on-titan"] .peek__opts span.on {
+  border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent);
+}
+html[data-palette="attack-on-titan"] .course[aria-pressed="true"] { border-left-color: var(--c); }
 
 /* Mellon Collie, both sleeves: a sparse field of stars in the margins — the
    empty stretch of the spine, the corner beside the title, the far side of

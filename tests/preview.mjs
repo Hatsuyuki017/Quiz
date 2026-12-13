@@ -45,7 +45,7 @@ assert.equal(link.getAttribute('download'),'bank.template.json');
 assert.deepEqual(Buffer.from(link.getAttribute('href').split(',')[1],'base64'),readFileSync('templates/bank.template.json'));
 win.location.hash='#palette'; QL.render();
 assert(document.querySelectorAll('.pcard[data-preview]').length>200);
-for (const id of ['guns-n-roses','aladdin-sane','unknown-pleasures','cyberpunk-edgerunners','kanagawa']) {
+for (const id of ['guns-n-roses','aladdin-sane','unknown-pleasures','cyberpunk-edgerunners','kanagawa','attack-on-titan','ghost-of-tsushima','slam-dunk']) {
   const art=id==='guns-n-roses'?'gnr':id;
   const card=document.querySelector('[data-preview="'+id+'"]');
   assert(card.querySelector('.ico--'+art));
@@ -56,6 +56,10 @@ for (const id of ['guns-n-roses','aladdin-sane','unknown-pleasures','cyberpunk-e
   assert(peek.querySelector('.peek__mark .ico--'+art));
   assert(peek.querySelector('.peek__motif .ico--'+art));
   QL.actions.palette(id,card);
+  if (['attack-on-titan','ghost-of-tsushima','slam-dunk'].includes(id)) {
+    assert($('paletteRule').querySelector('.crest-rule .ico--'+id),id);
+    assert.equal($('paletteRule').innerHTML,card.querySelector('.pcard__art').innerHTML);
+  }
   for (const area of ['#spineIcon','#spineMotif','.pal-now__plate']) {
     assert(document.querySelector(area+' .ico--'+art),area+' '+id);
   }

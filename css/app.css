@@ -128,6 +128,9 @@ code, pre { font-size: .8rem; }
 .ico--unknown-pleasures { background-image: url(icons/unknown-pleasures.png); }
 .ico--cyberpunk-edgerunners { background-image: url(icons/cyberpunk-edgerunners.png); }
 .ico--kanagawa { background-image: url(icons/kanagawa.png); }
+.ico--attack-on-titan { background-image: url(icons/attack-on-titan.png); }
+.ico--ghost-of-tsushima { background-image: url(icons/ghost-of-tsushima.png); }
+.ico--slam-dunk { background-image: url(icons/slam-dunk.png); }
 .spine__no:has(.ico--art) { width: 30px; height: 30px; margin-left: -4px; }
 /* The palette's motif, large and faint, in the stretch of spine that carries nothing else. */
 .spine__motif { flex: 1 1 0; min-height: 0; position: relative; display: grid; place-items: center; overflow: hidden; container-type: size; }

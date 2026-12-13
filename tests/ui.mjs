@@ -338,7 +338,8 @@ assert(!submission.$('toast').classList.contains('is-on'));
     if(p.id==='guns-n-roses') assert.equal(art,''); // The rose is drawn in CSS.
     else assert(art.includes('<svg')&&!art.includes('undefined'),p.id);
   }
-  const deluxe=['zima-blue','guns-n-roses','unknown-pleasures','cyberpunk-edgerunners','kanagawa','aladdin-sane','dark-side-of-the-moon'];
+  const crests=['attack-on-titan','ghost-of-tsushima','slam-dunk'];
+  const deluxe=['zima-blue',...crests,'guns-n-roses','unknown-pleasures','cyberpunk-edgerunners','kanagawa','aladdin-sane','dark-side-of-the-moon'];
   const listed=()=>[...view.$('palList').querySelectorAll('.pcard')].map(el=>el.dataset.preview);
   const filter=(key,id)=>view.document.querySelector('[data-act="pal-filter"][data-key="'+key+'"][data-arg="'+id+'"]').click();
   const all=listed();
@@ -348,6 +349,15 @@ assert(!submission.$('toast').classList.contains('is-on'));
   assert.equal(view.$('palList').querySelectorAll('.pcard .deluxe-tag').length,deluxe.length);
   filter('g','deluxe');
   assert.deepEqual(listed(),deluxe);
+  for(const id of crests){
+    const card=view.document.querySelector('.pcard[data-preview="'+id+'"]');
+    assert(card.querySelector('.pcard__plate .ico--'+id));
+    assert(card.querySelector('.pcard__art .crest-rule .ico--'+id));
+  }
+  filter('h','blue');
+  assert(listed().includes('attack-on-titan'));
+  assert.equal(view.QL.palette('attack-on-titan').cats[0],'#12395E');
+  filter('h','all');
   filter('d','dark');
   assert.deepEqual(listed(),['guns-n-roses','unknown-pleasures','dark-side-of-the-moon']);
   inputValue(view,'palSearch','gnr');

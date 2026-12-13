@@ -50,7 +50,7 @@ test('account site serves the same local fonts as the static build',async t=>{
 
 test('Quiz and Omni serve every approved palette image referenced by app.css',async t=>{
   const {fetch}=setup(t);
-  const artwork=['gnr','aladdin-sane','unknown-pleasures','cyberpunk-edgerunners','kanagawa'];
+  const artwork=['gnr','aladdin-sane','unknown-pleasures','cyberpunk-edgerunners','kanagawa','attack-on-titan','ghost-of-tsushima','slam-dunk'];
   for (const prefix of ['/','/omni/']) {
     const css=await (await fetch(prefix+'css/app.css')).text();
     for (const name of artwork) {

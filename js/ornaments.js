@@ -87,9 +87,55 @@
     '<circle fill="var(--p-a)" cx="164" cy="12" r="1.7"/>' +
     '<path stroke="var(--p-ink)" d="M151 24h21m-18-1-1 3m5-3-1 3m5-3-1 3m5-3-1 3m5-3-1 3"/></g>');
 
+  // Leave a 28-unit square at the centre for the same art used in the palette picker.
+  function crestRule(id, sides) {
+    return '<span class="crest-rule">' + drawing(232, sides) + QL.icon(QL.palette(id)) + '</span>';
+  }
+
+  // The wings share a silhouette, but the two sides of the insignia have opposite colours.
+  var wing =
+    '<path stroke="var(--p-b)" d="M0 14.5H48"/>' +
+    '<path fill="#8CA5B9" d="M12 15v-3h3v2h3v-2h3v2h3V9h3v2h3V9h3v6h4v-2h3v2h15l-2 3H24v-1H12z"/>' +
+    '<path stroke="var(--p-b)" d="M11 17.5h36m-23 3h17m-15-7h5m-2 0v3"/>' +
+    '<path fill="var(--p-a)" d="M27 4q4-1 6 1 1-3 6-3-4 1-6 5-2-2-6-3zM13 7q3-.5 4 1 1-2 4-2-2 1-4 4z"/>' +
+    '<path stroke="var(--p-a)" stroke-linejoin="round" d="M99 14Q82 6 44 3q10 8 39 10l16 4z' +
+    'M97 19 56 12q7 7 31 8l10 1zM91 22l-23-2q7 6 23 2z"/>';
+  var wings = crestRule('attack-on-titan',
+    '<g fill="var(--p-a)">' + wing + '</g><g transform="translate(232 0) scale(-1 1)" fill="white">' + wing + '</g>');
+
+  // A gust through the pampas carries the maple leaves to the right of the crest.
+  var maple = '<path fill="var(--p-a)" d="M0-8 1.5-3 5-5 4-1 8-2 5 1 6 2 1 3 0 6-1 3-6 2-5 1-8-2-4-1-5-5-1.5-3Z"/>';
+  var tsushima = crestRule('ghost-of-tsushima',
+    '<path fill="var(--p-b)" d="M0 14c31 1 44-8 69-2s25 6 29 6C67 18 78 8 32 15Q10 16 0 14z' +
+    'M134 9c25-1 26 16 65 7l33-2c-33 3-45 12-68 5-17-5-17-9-30-10z"/>' +
+    '<path stroke="var(--p-b)" stroke-linecap="round" d="M0 14.5h16m12 4c31-8 48 5 64 2m-36-14q13-1 26 4' +
+    'M138 14c17 2 24 14 44 9m-13-11c20 8 29-2 43-2m4 4.5h16"/>' +
+    '<path fill="var(--p-c)" d="M13 24Q23 8 40 6 22 11 13 24zm9 1Q38 9 57 11 38 13 22 25zm6-1q16-8 28-5-12-1-28 5zM15 22q2-11 13-18-8 8-13 18Z"/>' +
+    '<path fill="white" stroke="var(--p-c)" stroke-width=".8" d="M27 10Q37 1 53 3L42 5l3 1-10 1 2 1zM38 15q13-8 28-5l-8 1 2 1-11 1 2 1z"/>' +
+    '<g transform="translate(88 9) rotate(32) scale(.76)">' + maple + '</g>' +
+    '<g transform="translate(151 9) rotate(65)">' + maple + '</g>' +
+    '<g transform="translate(187 16) rotate(120) scale(.75)">' + maple + '</g>' +
+    '<path fill="var(--p-a)" d="M63 21q3-4 9-3-3 4-9 3zm110-14q4-5 10-3-4 3-10 3zm30 2q4-4 7-3-3 3-7 3z"/>');
+
+  // A jump shot arcs past the number 11 jersey into the hoop.
+  var shohoku = crestRule('slam-dunk',
+    '<path stroke="var(--p-a)" d="M0 14.5h49m138 0h45"/>' +
+    '<path fill="var(--p-a)" d="M9 10h39l-2 2H22zm170 7h39l-13 2h-28zM36 20l13 1-3 2H21zM187 7h24l-11 2h-15z"/>' +
+    '<path stroke="var(--p-b)" stroke-width="1.5" d="M24 17.5h21M181 11.5h21"/>' +
+    '<path stroke="var(--p-a)" stroke-width="1.6" stroke-dasharray="4 4" stroke-linecap="round" d="M70 12Q84 6 99 5m34 0q15 .5 25 6"/>' +
+    '<g stroke="var(--p-b)" stroke-width="1.2" transform="translate(57 15) rotate(-26)">' +
+    '<circle r="9.7" fill="#E58439"/><path d="M-9.5 0h19M0-9.5v19M-6-7.5q6 7.5 0 15M6-7.5q-6 7.5 0 15"/></g>' +
+    '<path fill="white" stroke="var(--p-b)" stroke-width="1.3" d="M175 3h4v16h-4zM150 13l5 12h11l5-12z"/>' +
+    '<path stroke="var(--p-b)" stroke-width=".9" d="m151 15 9 10m-4-12 10 12m-4-12 6 7m2-5-9 10m4-12-10 12m4-12-6 7"/>' +
+    '<path stroke="var(--p-a)" stroke-width="2.6" stroke-linecap="round" d="M149 13h25"/>' +
+    '<path stroke="var(--p-a)" stroke-width="1.5" d="m144 11-5-2m5 6h-7m8 4-4 3"/>');
+
   // This order also determines the pinned Deluxe collection.
   var scenes = {
     'zima-blue': zima,
+    'attack-on-titan': wings,
+    'ghost-of-tsushima': tsushima,
+    'slam-dunk': shohoku,
     'guns-n-roses': '', // Existing CSS rose and gold rule.
     'unknown-pleasures': pulsar,
     'cyberpunk-edgerunners': circuit,

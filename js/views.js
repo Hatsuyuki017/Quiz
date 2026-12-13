@@ -502,7 +502,8 @@
   var iconSeq = 0;
   var paletteArt = {
     'guns-n-roses': 'gnr', 'aladdin-sane': 'aladdin-sane', 'unknown-pleasures': 'unknown-pleasures',
-    'cyberpunk-edgerunners': 'cyberpunk-edgerunners', 'kanagawa': 'kanagawa'
+    'cyberpunk-edgerunners': 'cyberpunk-edgerunners', 'kanagawa': 'kanagawa',
+    'attack-on-titan': 'attack-on-titan', 'ghost-of-tsushima': 'ghost-of-tsushima', 'slam-dunk': 'slam-dunk'
   };
   /* Library icons that carry ids (masks) are written with '~' in front of each id; every drawing gets its own prefix. */
   QL.icon = function (p) {
