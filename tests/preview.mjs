@@ -45,10 +45,16 @@ assert.equal(link.getAttribute('download'),'bank.template.json');
 assert.deepEqual(Buffer.from(link.getAttribute('href').split(',')[1],'base64'),readFileSync('templates/bank.template.json'));
 win.location.hash='#palette'; QL.render();
 assert(document.querySelectorAll('.pcard[data-preview]').length>200);
-for (const [id,art] of [['guns-n-roses','gnr'], ['aladdin-sane','aladdin-sane']]) {
+for (const id of ['guns-n-roses','aladdin-sane','unknown-pleasures','cyberpunk-edgerunners','kanagawa']) {
+  const art=id==='guns-n-roses'?'gnr':id;
   const card=document.querySelector('[data-preview="'+id+'"]');
   assert(card.querySelector('.ico--'+art));
-  assert(html.includes('data:image/png;base64,'+readFileSync('css/icons/'+art+'.png').toString('base64')));
+  const embedded='data:image/png;base64,'+readFileSync('css/icons/'+art+'.png').toString('base64');
+  assert(html.includes('url('+embedded+')'),art);
+  const peek=document.createElement('div');
+  peek.innerHTML=QL.palettePeek(QL.palette(id));
+  assert(peek.querySelector('.peek__mark .ico--'+art));
+  assert(peek.querySelector('.peek__motif .ico--'+art));
   QL.actions.palette(id,card);
   for (const area of ['#spineIcon','#spineMotif','.pal-now__plate']) {
     assert(document.querySelector(area+' .ico--'+art),area+' '+id);

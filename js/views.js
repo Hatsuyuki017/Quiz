@@ -500,7 +500,10 @@
     return all[0];
   };
   var iconSeq = 0;
-  var paletteArt = { 'guns-n-roses': 'gnr', 'aladdin-sane': 'aladdin-sane' };
+  var paletteArt = {
+    'guns-n-roses': 'gnr', 'aladdin-sane': 'aladdin-sane', 'unknown-pleasures': 'unknown-pleasures',
+    'cyberpunk-edgerunners': 'cyberpunk-edgerunners', 'kanagawa': 'kanagawa'
+  };
   /* Library icons that carry ids (masks) are written with '~' in front of each id; every drawing gets its own prefix. */
   QL.icon = function (p) {
     if (paletteArt[p.id]) return '<span class="ico ico--art ico--' + paletteArt[p.id] + '" aria-hidden="true"></span>';

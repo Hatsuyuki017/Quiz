@@ -330,12 +330,21 @@ assert(!submission.$('toast').classList.contains('is-on'));
 
   const saved=()=>view.QL.store.pref('palette','warm');
   const displayed=()=>view.document.documentElement.dataset.palette;
+  const rule=view.$('paletteRule');
+  assert.equal(rule.getAttribute('aria-hidden'),'true');
+  const initialRule=rule.innerHTML;
+  for(const p of view.QL.PALETTES){
+    const art=view.QL.paletteRule(p);
+    if(p.id==='guns-n-roses') assert.equal(art,''); // The rose is drawn in CSS.
+    else assert(art.includes('<svg')&&!art.includes('undefined'),p.id);
+  }
   const options=()=>[...view.document.querySelectorAll('.pcard:not(.is-on)')];
   const tap=(card,detail=1)=>card.dispatchEvent(Object.assign(event('click'),{detail,clientX:90,clientY:210}));
   const [a,b]=options();
   tap(a);
   assert.equal(saved(),'warm');
   assert.equal(displayed(),a.dataset.arg);
+  assert.notEqual(rule.innerHTML,initialRule);
   assert(a.classList.contains('is-preview'));
   now+=900;
   tap(a);
@@ -346,6 +355,7 @@ assert(!submission.$('toast').classList.contains('is-on'));
   assert(!a.classList.contains('is-preview'));
   view.document.dispatchEvent(Object.assign(event('keydown'),{key:'Escape'}));
   assert.equal(displayed(),'warm');
+  assert.equal(rule.innerHTML,initialRule);
   a.dispatchEvent(Object.assign(event('click'),{detail:0,pointerType:'touch'}));
   assert.equal(saved(),'warm');
   assert.equal(displayed(),a.dataset.arg);

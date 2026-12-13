@@ -48,11 +48,16 @@ test('account site serves the same local fonts as the static build',async t=>{
   assert.equal((await fetch('/vendor/typography/unlisted.json')).status,404);
 });
 
-test('Quiz and Omni serve the same Guns N’ Roses and Aladdin Sane palette artwork',async t=>{
+test('Quiz and Omni serve every approved palette image referenced by app.css',async t=>{
   const {fetch}=setup(t);
+  const artwork=['gnr','aladdin-sane','unknown-pleasures','cyberpunk-edgerunners','kanagawa'];
   for (const prefix of ['/','/omni/']) {
-    for (const asset of ['css/icons/gnr.png','css/icons/aladdin-sane.png']) {
+    const css=await (await fetch(prefix+'css/app.css')).text();
+    for (const name of artwork) {
+      const asset='css/icons/'+name+'.png';
+      assert(css.includes('url(icons/'+name+'.png)'),name);
       const res=await fetch(prefix+asset);
+      assert.equal(res.status,200,prefix+asset);
       assert.equal(res.headers.get('content-type'),'image/png');
       assert.deepEqual(Buffer.from(await res.arrayBuffer()),readFileSync(asset));
     }

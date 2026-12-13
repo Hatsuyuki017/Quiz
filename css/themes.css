@@ -64,7 +64,20 @@ html[data-paper="dark"][data-tex]:not([data-tex="none"]) { --motif-o: .22; }
           mask-composite: intersect;
 }
 .spine__motif::before { inset: 0; --tex-fade: linear-gradient(transparent, #000 22%, #000 78%, transparent); }
-.topbar::before { inset: 0 0 0 62%; opacity: .8; --tex-fade: linear-gradient(90deg, transparent, #000 70%); }
+.topbar::before { inset: 0 0 28px 62%; opacity: .8; --tex-fade: linear-gradient(90deg, transparent, #000 70%); }
+
+/* The ornament stays in the title margin, above the scrolling sheet. */
+.topbar > .palette-rule {
+  position: absolute; inset: auto 0 0; height: 28px; display: flex; align-items: center;
+  color: var(--accent); pointer-events: none; user-select: none;
+}
+.palette-rule::before, .palette-rule::after {
+  content: ''; flex: 1; height: 1px;
+  background: linear-gradient(90deg, var(--rule), color-mix(in srgb, currentColor 70%, var(--surface)));
+}
+.palette-rule .ico { width: 20px; height: 20px; margin-inline: 1px; }
+.palette-rule .inlay { fill: var(--p-b); stroke: none; }
+.palette-rule::after, .palette-rule svg:nth-child(3) { transform: scaleX(-1); }
 
 html[data-tex="stars"] {
   --tex:
@@ -120,6 +133,33 @@ html[data-tex="rays"]   { --tex: repeating-conic-gradient(from -90deg at 50% 100
    whichever file loads first.
    ============================================================ */
 
+/* Transparent white ridges need a dark field, especially at menu size. */
+.ico.ico--unknown-pleasures { background-color: #080808; }
+.spine__no:has(.ico--unknown-pleasures) { width: 34px; height: 34px; }
+html[data-palette="unknown-pleasures"] .spine,
+html[data-palette="unknown-pleasures"] .topbar,
+.peek.pal-scope[data-palette="unknown-pleasures"] .peek__spine { background: var(--paper); }
+
+/* The cut corners keep the yellow and green mark legible on neon yellow. */
+.ico.ico--cyberpunk-edgerunners {
+  background-color: #11122B; background-size: auto 94%;
+  clip-path: polygon(0 19%, 19% 0, 100% 0, 100% 81%, 81% 100%, 0 100%);
+}
+.spine__motif .ico.ico--cyberpunk-edgerunners { --motif-o: .86; }
+html[data-palette="cyberpunk-edgerunners"] .nav__item.is-on::before,
+html[data-palette="cyberpunk-edgerunners"] :is(.meter__bar, .progress) i {
+  background: repeating-linear-gradient(115deg, var(--p-a) 0 7px, var(--p-bg) 7px 9px);
+}
+html[data-palette="cyberpunk-edgerunners"] .btn--solid {
+  box-shadow: 2px 2px var(--p-c);
+}
+html[data-palette="kanagawa"] :is(.meter__bar, .progress) i {
+  background: linear-gradient(90deg, var(--p-a), var(--p-b) 78%, var(--p-c));
+}
+html[data-palette="aladdin-sane"] :is(.meter__bar, .progress) i {
+  background: linear-gradient(115deg, var(--p-b) 26%, var(--surface) 26% 27%, var(--p-a) 27%);
+}
+
 /* Mellon Collie, both sleeves: a sparse field of stars in the margins — the
    empty stretch of the spine, the corner beside the title, the far side of
    the title bar. Every block
@@ -150,7 +190,7 @@ html[data-palette^="mellon-collie"] .spine__foot { padding-bottom: 18px; margin-
 html[data-palette^="mellon-collie"] .spine__motif { background: transparent; }
 html[data-palette^="mellon-collie"] .spine__motif::before { background-image: none; }
 html[data-palette^="mellon-collie"] .topbar::before {
-  inset: 0 0 0 36%; opacity: 1;
+  inset: 0 0 28px 36%; opacity: 1;
   background-image:
     radial-gradient(circle at 40px 15px, var(--star-a) 0 0.9px, transparent 1.5px),
     radial-gradient(circle at 120px 33px, var(--star-b) 0 1.1px, transparent 1.8px),
@@ -214,11 +254,10 @@ html[data-palette="guns-n-roses"] .nav__item.is-on {
 }
 /* Keep the rose and its gold rule inside the header, clear of scrolling content. */
 html[data-palette="guns-n-roses"] .topbar {
-  border-bottom: 0; padding-bottom: 32px;
   background: linear-gradient(90deg, var(--rule), var(--accent) 47% 53%, var(--rule))
               center bottom 14px / 100% 1px no-repeat var(--paper);
 }
-html[data-palette="guns-n-roses"] .view > .pad { padding-top: 10px; }
+html[data-palette="guns-n-roses"] .palette-rule { display: none; }
 html[data-palette="guns-n-roses"] .topbar::after {
   content: ''; position: absolute; bottom: 0; left: 50%; transform: translateX(-50%);
   width: 106px; height: 28px; pointer-events: none;
@@ -303,7 +342,13 @@ html[data-palette="dark-side-of-the-moon"] {
 }
 html[data-palette="dark-side-of-the-moon"] .progress i,
 html[data-palette="dark-side-of-the-moon"] .meter__bar i { background: var(--spectrum); }
-html[data-palette="dark-side-of-the-moon"] .topbar { border-bottom-width: 2px; border-image: var(--spectrum) 1; }
+html[data-palette="dark-side-of-the-moon"] .palette-rule::before { background: var(--ink); }
+html[data-palette="dark-side-of-the-moon"] .palette-rule::after {
+  height: 9px; transform: none;
+  background: linear-gradient(#F0473E 16.67%, #F28C28 16.67% 33.33%, #F2C230 33.33% 50%,
+                             #4CB86B 50% 66.67%, #4DA6F5 66.67% 83.33%, #A774E0 83.33%);
+  clip-path: polygon(0 0, 100% 38%, 100% 62%, 0 100%);
+}
 
 /* The Velvet Underground & Nico: the yellow is the spine, the sleeve stays
    white, and every control is black. */

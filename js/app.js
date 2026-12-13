@@ -41,7 +41,7 @@
     return chosen;
   }
   function applyPalette(id) {
-    var p = QL.palette(id), el = doc.documentElement, svg;
+    var p = QL.palette(id), el = doc.documentElement;
     if (applied === p.id) return;
     applied = p.id;
     el.style.setProperty('--required-color', requiredColor(p));
@@ -51,9 +51,10 @@
     el.setAttribute('data-palette', p.id);
     el.setAttribute('data-tex', p.tex);
     if (p.dark) el.setAttribute('data-paper', 'dark'); else el.removeAttribute('data-paper');
-    svg = QL.icon(p);
-    $('spineIcon').innerHTML = svg;
-    $('spineMotif').innerHTML = svg;
+    // Give each drawing its own SVG mask IDs, including the title ornament.
+    $('spineIcon').innerHTML = QL.icon(p);
+    $('spineMotif').innerHTML = QL.icon(p);
+    $('paletteRule').innerHTML = QL.paletteRule(p);
   }
 
   function showPeek(card) {
