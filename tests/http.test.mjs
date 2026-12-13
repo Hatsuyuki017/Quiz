@@ -11,7 +11,7 @@ import { token } from '../server/secrets.mjs';
 import { readConfig } from '../server/config.mjs';
 
 // Exercise Node's HTTP parser and adapter in process, without binding a port.
-async function send(server, path, body, cookie = '', origin = 'http://127.0.0.1:8787') {
+async function send(server, path, body, cookie = '', origin = 'http://127.0.0.1:8787', source = origin) {
   let response = '';
   const socket = new Duplex({
     read() {},
@@ -21,7 +21,7 @@ async function send(server, path, body, cookie = '', origin = 'http://127.0.0.1:
   server.emit('connection',socket);
   const bytes = body ? JSON.stringify(body) : '';
   socket.push([(body?'POST':'GET')+' '+path+' HTTP/1.1','Host: '+new URL(origin).host,
-    'Origin: '+origin,'Cookie: '+cookie,'Content-Type: application/json',
+    'Origin: '+source,'Cookie: '+cookie,'Content-Type: application/json',
     'Content-Length: '+Buffer.byteLength(bytes),'Connection: close','',bytes].join('\r\n'));
   await finished;
   socket.destroy();
@@ -71,6 +71,37 @@ test('Render separates private sessions, public API and provider health checks',
   }
   assert.match(await send(http,'/api/public',null,'',p),/200 OK/);
   assert.match(await send(http,'/api/public',null,'',platform),/404/);
+});
+
+test('only the verified Render host provides a same-origin fallback for the existing account', async t=>{
+  const primary='https://account.hatsuyuki.app', fallback='https://hatsuyuki-backend.onrender.com';
+  const api='https://api.hatsuyuki.app', other='https://other.onrender.com';
+  const env={RENDER:'true',RENDER_EXTERNAL_HOSTNAME:new URL(fallback).hostname,
+    APP_ORIGIN:primary,PUBLIC_API_ORIGIN:api,RENDER_DATA_SECRET:token(),OWNER_ACTIVATION_CODE:token()};
+  const config=readConfig(env);
+  assert.equal(config.renderOrigin,fallback);
+  assert.equal(readConfig({...env,RENDER_EXTERNAL_HOSTNAME:'other.onrender.com'}).renderOrigin,null);
+  assert.equal(readConfig({...env,PUBLIC_API_ORIGIN:fallback}).renderOrigin,null);
+  const app=createApp(':memory:',config), http=httpServer(app,config);
+  t.after(()=>{http.close();app.close();});
+  for (const site of [primary,fallback]) {
+    assert.match(await send(http,'/',null,'',site),/js\/community.js/);
+    assert.ok((await send(http,'/js/config.js',null,'',site)).includes('"accountOrigin":"'+site+'"'));
+  }
+  const form={username:'备用站长',password:token(),activation:env.OWNER_ACTIVATION_CODE,
+    school:'北京大学',department:'法学院',major:'法学',grade:'2026级'};
+  for (const site of [api,other]) assert.match(await send(http,'/api/activate',form,'',site),/^HTTP\/1\.1 404 /);
+  for (const [site,source] of [[primary,fallback],[fallback,primary],[fallback,api]]) {
+    assert.match(await send(http,'/api/activate',form,'',site,source),/^HTTP\/1\.1 403 /);
+  }
+  const activated=await send(http,'/api/activate',form,'',fallback);
+  assert.match(activated,/"uid":"000000001"/);
+  assert.match(activated,/set-cookie: __Host-ql=.*HttpOnly.*Secure/i);
+  assert.doesNotMatch(activated,/; Domain=/i);
+  assert.match(await send(http,'/api/activate',form,'',primary),/^HTTP\/1\.1 403 /);
+  const credentials={username:form.username,password:form.password};
+  assert.match(await send(http,'/api/login',credentials,'',primary),/"uid":"000000001"/);
+  assert.match(await send(http,'/api/login',credentials,'',fallback),/"uid":"000000001"/);
 });
 
 test('two users and owner can complete review across restarts on separate hosts', async t=>{

@@ -34,13 +34,13 @@ function respond(body, code = 200, extra = {}) {
 const json = (value, code, extra) => respond(JSON.stringify(value),code,extra);
 function reject(code, message) { throw json({error:message},code); }
 const missing = () => reject(404,'未找到该资源');
-function asset(path, config) {
+function asset(path, config, accountOrigin) {
   if (path === '/') path = '/index.html';
   if (!safePath.test(path) || (path.startsWith('/banks/') && !publicFiles.has(path))) missing();
   const h = {'Content-Type':mime[extname(path)]};
   if (path.startsWith('/vendor/typography/')) h['Cache-Control'] = 'public, max-age=86400';
   if (path === '/js/config.js') {
-    const settings = {accountOrigin:config.origin, pages:config.pages, accountHost:true};
+    const settings = {accountOrigin, pages:config.pages, accountHost:true};
     return respond('window.QL_CONFIG = ' + JSON.stringify(settings) + ';', 200,h);
   }
   try { return respond(readFileSync(new URL('.' + path, root)),200,h); }
@@ -182,10 +182,11 @@ export function createApp(file, config) {
   }
 
   async function route(req,address) {
-    const path = new URL(req.url).pathname;
+    const {pathname:path, origin:accountOrigin} = new URL(req.url);
+    if (accountOrigin !== config.origin && accountOrigin !== config.renderOrigin) missing();
     const get = req.method === 'GET';
     if (!get && req.method !== 'POST') reject(405,'不支持的请求方式');
-    if (get && !path.startsWith('/api/')) return asset(path,config);
+    if (get && !path.startsWith('/api/')) return asset(path,config,accountOrigin);
     if (get && path === '/api/directory') return respond(schools.get());
     if (get && path === '/api/health') return json({ok:true});
     const archive=path.match(/^\/api\/public\/(public-[a-f0-9-]{36})\/versions(?:\/(\d+))?$/);
@@ -203,7 +204,7 @@ export function createApp(file, config) {
     }
     if (path.startsWith('/api/public/')) missing();
     const origin = req.headers.get('origin');
-    if ((!get || origin) && origin !== config.origin) reject(403,'来源不匹配');
+    if ((!get || origin) && origin !== accountOrigin) reject(403,'来源不匹配');
     const key = req.headers.get('cookie')?.split(/;\s*/).find(s=>s.startsWith(cookie+'='))?.slice(cookie.length+1);
     const sessionDigest = digest(key || '');
     const passwordReset=path.match(/^\/api\/reset\/(request|confirm)$/);

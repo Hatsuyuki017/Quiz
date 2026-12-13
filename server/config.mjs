@@ -26,8 +26,14 @@ export function readConfig(env) {
   const key = env.RENDER_DATA_SECRET ?
     createHash('sha256').update('quiz-ledger/data-key/v1\0').update(env.RENDER_DATA_SECRET).digest('base64url') : env.DATA_KEY;
   const publicOrigin = env.PUBLIC_API_ORIGIN ? httpsOrigin(env.PUBLIC_API_ORIGIN, 'PUBLIC_API_ORIGIN') : url.origin;
+  // Only this deployment's own provider URL may act as a second account site.
+  // Neither a forwarded hostname nor a different Render instance grants access.
+  const renderOrigin = env.RENDER && url.origin === 'https://account.hatsuyuki.app' &&
+    env.RENDER_EXTERNAL_HOSTNAME === 'hatsuyuki-backend.onrender.com' &&
+    publicOrigin !== 'https://hatsuyuki-backend.onrender.com'
+    ? 'https://hatsuyuki-backend.onrender.com' : null;
   return {
-    origin: url.origin, secure, sendMail:mailer(env,secure),
+    origin: url.origin, renderOrigin, secure, sendMail:mailer(env,secure),
     key, ownerHash: env.OWNER_ACTIVATION_CODE ? digest(env.OWNER_ACTIVATION_CODE) : env.OWNER_SETUP_HASH,
     publicOrigin,
     pages: 'https://study.hatsuyuki.app/'
