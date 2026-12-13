@@ -1,21 +1,135 @@
-# Quiz
+<p align="center">
+  <strong>简体中文</strong> · <a href="./README.en.md">English</a>
+</p>
 
-[公共题库](https://study.hatsuyuki.app/) · [登录与练习](https://hatsuyuki-backend.onrender.com/) · [Omni](https://hatsuyuki-backend.onrender.com/omni/) · [构建与发布记录](https://github.com/Hatsuyuki017/Quiz/actions/workflows/pages.yml)
+<h1 align="center">
+  <img src="./docs/assets/quiz-ledger.svg" width="100%" alt="Quiz Ledger">
+</h1>
 
-Quiz 按学校、课程和学期组织练习，支持错题、练习同步、私有题库和投稿审核。Omni 与 Quiz 共用账户、会话和数据库。
+<p align="center">
+  <strong>按学校、课程和学期查找大学题库，在线练习、记笔记、重做错题。</strong>
+</p>
 
-## 开发与发布
+<p align="center">
+  <a href="https://github.com/Hatsuyuki017/Quiz/actions/workflows/pages.yml"><img src="https://github.com/Hatsuyuki017/Quiz/actions/workflows/pages.yml/badge.svg?branch=hatsuyuki-backend&amp;event=push" alt="Quiz CI and release"></a>
+  <a href="#本地运行"><img src="https://img.shields.io/badge/Node.js-24-21615a?logo=nodedotjs&amp;logoColor=white" alt="Node.js 24"></a>
+  <a href="./LICENSE"><img src="https://img.shields.io/badge/License-MIT-9f522f" alt="MIT License"></a>
+</p>
 
-默认分支为 `hatsuyuki-backend`。请先拉取最新版本。改动可通过合并请求进行测试，推送到默认分支会在测试通过后自动发布到 Render 和 GitHub Pages。保留 `main` 和 `gh-pages` 的历史内容。Omni 的云端源码在 [Omni](https://github.com/Hatsuyuki017/Omni) 仓库，更新经自动集成后写入本分支。开发时请先拉取自动生成的提交。
+<p align="center">
+  <a href="https://study.hatsuyuki.app/"><strong>直接练习 ↗</strong></a>  ·
+  <a href="https://account.hatsuyuki.app/#account">登录与同步</a>  ·
+  <a href="#内置课程">课程目录</a>  ·
+  <a href="#分享题库">题库投稿</a>  ·
+  <a href="#本地运行">本地运行</a>
+</p>
 
-安装 Node.js 24 和 Python 3.12 后，在项目根目录运行 `node server/local.mjs`。macOS 也可双击 `start-local.command`。分别访问 [Quiz 本机版](http://127.0.0.1:8787/) 和 [Omni 本机预览](http://127.0.0.1:8787/omni/)。测试账号与线上账号独立。请只使用测试资料。
+## 先试一道题
+
+**STATX 303 · 随机过程**　单选题，改编自 [MC01](https://github.com/Hatsuyuki017/Quiz/blob/7583feb6997f2f48abe6521f054919ecd9560e93/banks/2026-s2/statx303.json#L1743)。
+
+看封面上的马尔可夫链。从 1 出发，留在 1 和走到 2 的概率各为 50%。从 2 走到 1 的概率为 20%。
+
+**从状态 1 出发，走完两步时处在状态 1 的概率是多少？**
+
+**A**　0.35　　 **B**　0.25　　 **C**　0.50　　 **D**　0.65
+
+<details>
+<summary>展开答案与解析</summary>
+
+**A · 0.35**。两步后位于状态 1 的路径有两条。
+
+| 路径 | 概率 |
+| :--- | ---: |
+| 1 → 1 → 1 | 0.5 × 0.5 = 0.25 |
+| 1 → 2 → 1 | 0.5 × 0.2 = 0.10 |
+
+两条路径互斥，概率相加得到 **0.35**。如果你选了 B，可能只算了连续两步留在原地的情况，漏掉了先离开再回来的那条路。
+
+</details>
+
+## 开始练习
+
+1. 打开[公共题库](https://study.hatsuyuki.app/)，选择「阿德莱德大学」。出现「开设学期」后选 **26S2**，在「课程名称」中选择 **Stochastic Processes**，再勾选对应的课程卡片。
+2. 在「本轮设置」中选择「未做过」，把题量设为 **10**，点击「开始作答」。也可以按章节、题型和已有的难度标注筛选。
+3. 提交后查看解析，用 Markdown 和 LaTeX 记下解法。下次可以继续未完成的练习，或只练「错题集」中错误率高于 30% 的题。
+
+**访客进度保存在当前浏览器。** 换设备或清理数据前，请在「备份与设置」中导出备份。如果要在多台设备上同步作答、笔记和进度，请在练习前[登录账号站](https://account.hatsuyuki.app/#account)。公共站和账号站的本地练习记录相互独立。
+
+[Omni](https://account.hatsuyuki.app/omni/) 提供学习日历、随笔和会议笔记。它与 Quiz Ledger 共用账号、会话和数据库。同一域名下登录一次即可使用两边。若账号域名暂时无法打开，可使用 [Render 备用入口](https://hatsuyuki-backend.onrender.com/)，换域名后需要重新登录。
+
+## 内置课程
+
+[仓库目录](./banks/catalog.json)收录了 **2 所高校、5 门课程、919 道题**。点击课程名可查看对应的 JSON 源文件。
+
+| 学校 | 学期 | 课程 | 题数 |
+| :--- | :--- | :--- | ---: |
+| 阿德莱德大学 | 26S2 | [STATX 303 · Stochastic Processes](./banks/2026-s2/statx303.json) | 232 |
+| 阿德莱德大学 | 26S2 | [AO · Advanced Optimisation](./banks/2026-s2/advanced-optimisation.json) | 150 |
+| 阿德莱德大学 | 26S2 | [STAT 3006 · Computational Statistics](./banks/2026-s2/stat3006.json) | 150 |
+| 中国海洋大学 | 2026 春季 | [毛泽东思想和中国特色社会主义理论体系概论](./banks/sizheng/mao.json) | 245 |
+| 中国海洋大学 | 2026 春季 | [习近平新时代中国特色社会主义思想概论](./banks/sizheng/xi.json) | 142 |
+
+阿德莱德大学的三门课来自 [Quizzz](https://github.com/Hatsuyuki017/Quizzz)。在「备份与设置 → 界面语言」中可以切换中英文。题干和解析保留原文。
+
+## 分享题库
+
+[题库模板](./templates/bank.template.json)为判断、单选、多选和填空各提供了一道示例题。你也可以直接使用 Quizzz 的题库。在[题库投稿](https://study.hatsuyuki.app/#contribute)页面选择 `.json` 文件即可在浏览器中校验。`.figures.json` 只存配图，请选择对应的题库主文件。
+
+- **自己练习**　登录后，在「个人主页」核对学校、课程名称和开设学期，选择「保存到私有题库」。只有你和站长可以查看。
+- **公开分享**　在私有题库中单独确认投稿，可以署名或匿名。站长审核通过后，公开副本才会出现在公共题库。
+- **加入内置课程**　按[贡献指南](./docs/CONTRIBUTING.md)登记课程、校验题库并更新离线包，向 `hatsuyuki-backend` 提交 Pull Request。
+
+请只分享你有权发布的内容。发现题目有误时，登录后点击「纠错 / 举报」，说明你的判断依据。
+
+## 本地运行
+
+安装 **Node.js 24** 即可启动完整服务，无需安装运行时 npm 依赖。
+
+```sh
+git clone --branch hatsuyuki-backend https://github.com/Hatsuyuki017/Quiz.git
+cd Quiz
+node server/local.mjs
+```
+
+打开 [Quiz](http://127.0.0.1:8787/) 或 [Omni](http://127.0.0.1:8787/omni/)。macOS 用户也可以在下载项目后双击 [start-local.command](./start-local.command) 启动。按 `Ctrl+C` 停止服务。
+
+本地测试数据库保存在 `~/.quiz-ledger-local/db/ledger.sqlite`，与生产数据库隔离。请使用虚构资料。测试站长功能时，在[本地激活页](http://127.0.0.1:8787/#activate)输入终端显示的本地激活码。邮件验证码也只在终端预览。
+
+<details>
+<summary><strong>校验题库与运行完整测试</strong></summary>
+
+使用 Python 3.12 在项目根目录运行校验。仅校验题库时无需安装 TeX。
+
+```sh
+python3 tools/build.py --check
+```
+
+完整测试还需要 Node.js 24 和 npm。以下命令将界面测试依赖安装到临时目录，检查题库、数据库隔离、账号、界面和离线预览。
 
 ```sh
 tmp_dir=$(mktemp -d)
-npm install --prefix "$tmp_dir" --ignore-scripts linkedom@0.18.15
+npm install --prefix "$tmp_dir" --ignore-scripts --no-audit --no-fund linkedom@0.18.15
 QL_TEST_DOM="$tmp_dir/node_modules/linkedom/worker.js" python3 tools/ci.py
 ```
 
-[投稿与课程维护](docs/CONTRIBUTING.md) · [部署、数据库与恢复](docs/DEPLOYMENT.md) · [Omni 同步范围](docs/OMNI.md) · [接口](docs/API.md)
+</details>
 
-请勿提交数据库、密钥、私人资料、邮件或运维记录。
+<details>
+<summary><strong>开发分支、Omni 同步与自动发布</strong></summary>
+
+默认开发分支是 `hatsuyuki-backend`，`main` 和 `gh-pages` 保留历史版本。开始开发前先运行 `git pull --ff-only`，获取自动同步的提交。
+
+Pull Request 会触发自动测试。默认分支收到推送后，[GitHub Actions](https://github.com/Hatsuyuki017/Quiz/actions/workflows/pages.yml) 会先运行测试，再部署到 Render，核对线上提交及站点健康状态，最后发布 GitHub Pages 静态站。
+
+工作流每 15 分钟检查一次 [Omni 的 main 分支](https://github.com/Hatsuyuki017/Omni)。发现新版本时，它会重新构建云端模块，通过集成测试后更新共享后端。
+
+请勿向仓库提交数据库、密钥、私人题库、个人资料、邮件或运维记录。
+
+</details>
+
+## 开发文档
+
+[题库格式](./schema/bank.schema.json) · [接口文档](./docs/API.md) · [院校目录](./docs/DIRECTORY.md) · [Omni 同步范围](./docs/OMNI.md) · [部署、备份与恢复](./docs/DEPLOYMENT.md)
+
+项目代码采用 [MIT 许可证](./LICENSE)。
