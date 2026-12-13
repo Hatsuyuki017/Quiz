@@ -70,7 +70,8 @@ function profileFields(body, username, validStudy) {
   return {username,school,department,major,grade,email};
 }
 function describe(bank) {
-  return {title:bank.course.title, code:bank.course.code, count:bank.questions.length};
+  const {title,code,term, institution}=bank.course;
+  return {title,code,count:bank.questions.length,...(term?{term}:{}),...(institution?{school:institution}:{})};
 }
 const uidText = n => String(n).padStart(9,'0');
 
@@ -113,7 +114,13 @@ export function createApp(file, config) {
     checkSession(user.uid,session);
   }
   const schools=studyDirectory(sql);
-  const context={schools,config,db,sql,box,readProfile,throttle,reject,transaction,reauth,missing};
+  function classify(course) {
+    let info;
+    try { info=validation.offering(course); } catch (err) { reject(400,err.message); }
+    if (!schools.has(info.school)) reject(400,'请从学校目录选择开课学校');
+    return info;
+  }
+  const context={schools,config,db,sql,box,readProfile,throttle,reject,transaction,reauth,missing,classify};
   const mfa=ownerMfa(context);
   context.mfa=mfa;
   const practice=practiceService(context);
@@ -255,8 +262,9 @@ export function createApp(file, config) {
       if (get) return json(sql('SELECT id,uid,summary,status,created,feedback FROM banks WHERE uid=? ORDER BY created DESC').all(uid).map(detail));
       throttle('upload:'+uid, 30);
       const raw = await input(validation.limit);
+      const info=classify(raw?.course);
       let clean;
-      try { clean = validation.publishable(raw); } catch (err) { reject(400,err.message); }
+      try { clean = validation.publishable(raw,info.school); } catch (err) { reject(400,err.message); }
       if (sql('SELECT count(*) AS n FROM banks WHERE uid=?').get(uid).n >= 50) reject(409,'私有题库已达 50 份上限');
       const id = 'private-' + randomUUID(), ctx = uid+':'+id;
       sql('INSERT INTO banks(id,uid,summary,payload,created) VALUES(?,?,?,?,?)').run(
@@ -276,7 +284,10 @@ export function createApp(file, config) {
       const row = sql('SELECT * FROM banks WHERE id=? AND (uid=? OR ?=1)').get(id,uid,uid);
       if (!row || (!get && row.uid !== uid)) missing();
       if (get && !op) return json(original(row));
-      if (get && op === 'preview') return json(validation.publishable(original(row)));
+      if (get && op === 'preview') {
+        const summary=detail(row);
+        return json(validation.publishable(original(row),summary.school));
+      }
       if (!get && op === 'remove') {
         sql('DELETE FROM banks WHERE id=? AND uid=?').run(id,uid);
         return json({ok:true});
@@ -286,7 +297,10 @@ export function createApp(file, config) {
         const options=submit?await input():{};
         if (options.signed!==undefined && typeof options.signed!=='boolean') reject(400,'请确认署名设置');
         const school=options.school ?? '';
-        if (school!=='' && (!schools.has(school) || (school!==readProfile(user).school && school!==original(row).course.institution))) reject(400,'学校标签须与已登记的学校或题库学校一致');
+        if (submit) {
+          const info=classify(original(row).course);
+          if (school!==info.school) reject(400,'请在投稿前确认公开该课程的开课学校');
+        }
         transaction(()=>{
           if (options.version!==undefined && options.version!==versions.current(id).version) reject(409,'题库已更新，请刷新预览');
           sql('DELETE FROM school_tags WHERE bank=?').run(id);

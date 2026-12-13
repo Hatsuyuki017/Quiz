@@ -23,10 +23,17 @@
   function semCourses() { var s = QL.catalog.semester(ui.semester); return s ? s.courses : []; }
   function loaded(ids) { return ids.filter(function (id) { return QL.catalog.banks[id]; }); }
   function semLabel(s) { return (s.label && (s.label[QL.lang] || s.label.en || s.label.zh)) || s.id; }
+  function shortCourse(c) {
+    var same = semCourses().filter(function (item) { return item.code === c.code; });
+    if (same.length < 2) return c.code || c.title || c.id;
+    var label = QL.community.courseLabel(c);
+    var identical = same.filter(function (item) { return QL.community.courseLabel(item) === label; });
+    return label + (identical.length > 1 ? ' · ' + (identical.indexOf(c) + 1) : '');
+  }
 
   function courseTag(id) {
     var c = course(id);
-    return '<span class="tag tag--course" style="--c:var(--cat-' + (c ? c.slot : 1) + ')">' + h(c ? c.code : id) + '</span>';
+    return '<span class="tag tag--course" title="' + h(c ? QL.community.courseLabel(c) : id) + '" style="--c:var(--cat-' + (c ? c.slot : 1) + ')">' + h(c ? shortCourse(c) : id) + '</span>';
   }
   function typeTag(ty) { return '<span class="tag">' + t('type.' + ty) + '</span>'; }
   function seg(act, options, current) {
@@ -45,7 +52,7 @@
     return '<div class="empty"><div class="empty__mark">§</div><p>' + msg + '</p>' + (btn || '') + '</div>';
   }
   function courseSeg(act, current) {
-    var opts = [['all', t('ui.all')]].concat(semCourses().map(function (c) { return [c.id, h(c.code)]; }));
+    var opts = [['all', t('ui.all')]].concat(semCourses().map(function (c) { return [c.id, h(shortCourse(c))]; }));
     return opts.length > 2 ? seg(act, opts, current) : '';
   }
   function scopeIds(sel) { return loaded(sel === 'all' ? semCourses().map(function (c) { return c.id; }) : [sel]); }
@@ -214,15 +221,15 @@
       if (c.remote === 'public') body += '<div class="published-course">';
       body += '<button type="button" class="course" data-act="toggle-course" data-arg="' + h(c.id) + '" aria-pressed="' + on + '" style="--c:var(--cat-' + c.slot + ')"' + (bank || (c.remote && !QL.catalog.pending[c.id]) ? '' : ' disabled') + '>' +
         '<span class="course__top"><span class="course__code">' + h(c.code || c.id) + '</span><span class="course__check">✓</span></span>' +
-        '<span class="course__title">' + h(c.title || c.id) + '</span><span class="course__meta">' + meta + '</span>' +
+        '<span class="course__title">' + h(c.title || c.id) + '</span>' + QL.community.offeringLine(c) + '<span class="course__meta">' + meta + '</span>' +
         '<span class="course__bar"><i style="width:' + bar.toFixed(1) + '%"></i></span>' + stats + '</button>';
-      if (c.remote === 'public') body += '<div class="row"><button type="button" class="linkbtn" data-act="versions" data-arg="'+h(c.id)+'">v'+(Number(c.version)||1)+' · '+(QL.lang==='zh'?'历史版本':'Versions')+'</button><span class="account-note">'+h(c.author || (QL.lang==='zh'?'匿名投稿':'Anonymous'))+(c.school?' · '+h(c.school):'')+'</span></div></div>';
+      if (c.remote === 'public') body += '<div class="row"><button type="button" class="linkbtn" data-act="versions" data-arg="'+h(c.id)+'">v'+(Number(c.version)||1)+' · '+(QL.lang==='zh'?'历史版本':'Versions')+'</button><span class="account-note">'+h(c.author || (QL.lang==='zh'?'匿名投稿':'Anonymous'))+'</span></div></div>';
     });
     body += '</div></section>';
 
     var s = ui.setup, sel = loaded(ui.selected);
     body += '<section class="panel"><div class="panel__head"><h3 class="panel__title">' + t('setup.title') + '</h3><span class="panel__note">' +
-      sel.map(function (id) { return h(course(id).code); }).join(' + ') + '</span></div>';
+      sel.map(function (id) { return h(shortCourse(course(id))); }).join(' + ') + '</span></div>';
     if (!sel.length) body += '<p class="muted">' + t('setup.pick') + '</p>';
     else {
       var counts = {}, hasDiff = false;
@@ -238,7 +245,7 @@
       }).join('') + '</div>';
       body += '<div class="setup__k">' + t('setup.units') + '</div><div>' + sel.map(function (id) {
         var b = QL.catalog.banks[id], picked = s.units[id];
-        return '<div class="setup__unit"><div class="eyebrow"><span>' + h(b.code) + '</span><button type="button" class="linkbtn" data-act="units-all" data-arg="' + h(id) + '">' + t('setup.selectAll') +
+        return '<div class="setup__unit"><div class="eyebrow"><span>' + h(shortCourse(course(id))) + '</span><button type="button" class="linkbtn" data-act="units-all" data-arg="' + h(id) + '">' + t('setup.selectAll') +
           '</button><button type="button" class="linkbtn" data-act="units-none" data-arg="' + h(id) + '">' + t('setup.clear') + '</button></div><div class="chips">' +
           b.units.map(function (u) {
             return chip('set-unit', u.id, h(u.title), u.count, !picked || picked.indexOf(u.id) >= 0, ' data-course="' + h(id) + '"');
@@ -333,7 +340,7 @@
 
     var body = '<div class="pad"><div class="progress"><i style="width:' + (answered / total * 100).toFixed(1) + '%"></i></div>' + tabs +
       '<div class="quiz"><section class="panel">' + main + '</section><aside class="side">' + notesPanel(q.key, !!st) + card + '</aside></div></div>';
-    return { title: t('nav.quiz'), sub: t('quiz.answered', { a: answered, n: total }) + ' · ' + r.courses.map(function (id) { return h(course(id) ? course(id).code : id); }).join(' + '), right: '', body: body };
+    return { title: t('nav.quiz'), sub: t('quiz.answered', { a: answered, n: total }) + ' · ' + r.courses.map(function (id) { return h(course(id) ? shortCourse(course(id)) : id); }).join(' + '), right: '', body: body };
   }
 
   /* ---------- mistakes ---------- */
@@ -601,13 +608,13 @@
 
   /* ---------- adding a bank ---------- */
 
-  var CATALOG_SNIPPET = '{\n  "id": "2027-s1",\n  "label": { "zh": "2027 学年第一学期", "en": "2027 Semester 1" },\n  "courses": [\n    { "id": "math2100-2027s1", "code": "MATH 2100", "title": "Real Analysis", "bank": "2027-s1/math2100.json" }\n  ]\n}';
+  var CATALOG_SNIPPET = '{\n  "id": "2027-s1",\n  "label": { "zh": "2027 学年第一学期", "en": "2027 Semester 1" },\n  "courses": [\n    { "id": "math2100-2027s1", "code": "MATH 2100", "title": "Real Analysis", "school": "Adelaide University", "term": "2027-s1", "bank": "2027-s1/math2100.json" }\n  ]\n}';
 
   function contribute() {
     var zh = QL.lang === 'zh';
     var rows = zh ? [
       ['id', '题库的唯一标识，小写字母、数字和连字符，建议带上学期，例如 mao。它也是作答数据的键，发布后不要改。'],
-      ['course', 'code 与 title 必填，显示在课程卡片上。'],
+      ['course', '填写 code、学校 institution、课程名称 title 与开设学期 term，例如 2026-spring。'],
       ['units', '章节列表，决定按章节顺序作答时的先后。每题的 unit 必须出现在这里。group 可选，用来标注模块。'],
       ['questions[].type', 'true_false、single_choice、multiple_choice、fill_blank 四选一。'],
       ['questions[].answer', '判断题写 true 或 false；单选写选项标签；多选写标签数组；填空写字符串数组，每空一个。'],
@@ -616,7 +623,7 @@
       ['figure_preamble', '编译图形用的导言区，到 \\\\begin{document} 之前为止。省略时默认载入 TikZ 与 pgfplots。']
     ] : [
       ['id', 'Unique slug for the bank (lowercase letters, digits, hyphens), ideally with the semester: mao. Attempt data is keyed on it, so keep it stable.'],
-      ['course', 'code and title are required; they appear on the course card.'],
+      ['course', 'Include code, institution, title and term (e.g. 2026-spring).'],
       ['units', 'Ordered list of units; it fixes the order of a by-unit round. Every question names one. group is optional.'],
       ['questions[].type', 'One of true_false, single_choice, multiple_choice, fill_blank.'],
       ['questions[].answer', 'true or false; an option label; an array of labels; an array of strings, one per blank.'],

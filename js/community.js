@@ -117,6 +117,7 @@
   function selectSemester(id, chosen) {
     const term = catalog.semester(id);
     if (!term) return;
+    resetSearch();
     ui.semester = id;
     ui.selected = chosen ? [chosen] : term.courses.filter(c=>!c.remote).slice(0,1).map(c=>c.id);
     ui.wcourse = ui.scourse = ui.hcourse = ui.stype = 'all';
@@ -131,14 +132,43 @@
     return `<div class="segmented"><button type="button" data-act="space" data-arg="public" aria-pressed="${!priv}">${tr('公共题库','Public')}</button>
       <button type="button" data-act="space" data-arg="private" aria-pressed="${priv}">${tr('私有题库','Private')}</button></div>`;
   }
-  const search={school:'',course:''};
+  const periods={spring:['春季学期','Spring'],summer:['夏季学期','Summer'],autumn:['秋季学期','Autumn'],
+    winter:['冬季学期','Winter'],s1:['第一学期','Semester 1'],s2:['第二学期','Semester 2'],s3:['第三学期','Semester 3']};
+  function termLabel(term) {
+    if (!QL.validation.validTerm(term)) return tr('学期待补充','Term unspecified');
+    const [year,period]=term.split('-');
+    return year+' '+tr(...periods[period]);
+  }
+  function courseInfo(c) {
+    const local=!c.remote && catalog.banks[c.id]?.course;
+    return {school:c.school || local?.institution || '', term:c.term || local?.term || ''};
+  }
+  function offeringLine(c) {
+    const {school,term}=courseInfo(c);
+    return `<span class="offering"><span>${h(school || tr('学校待补充','School unspecified'))}</span><span>${h(termLabel(term))}</span></span>`;
+  }
+  function courseLabel(c) {
+    const {school,term}=courseInfo(c);
+    return [school,c.title,termLabel(term)].filter(Boolean).join(' · ');
+  }
+  const search={school:'',course:'',term:''};
+  function resetSearch() { search.school=search.course=search.term=''; }
   function searchBar() {
-    if (ui.semester==='private') return '';
+    const entries=catalog.semester(ui.semester).courses.map(courseInfo);
+    const schools=[...new Set(entries.map(e=>e.school).filter(Boolean))].sort((a,b)=>a.localeCompare(b,QL.lang));
+    const terms=[...new Set(entries.map(e=>e.term||'unknown'))];
+    const order=key=>key==='unknown'?0:Number(key.slice(0,4))*10+Object.keys(periods).indexOf(key.slice(5));
+    terms.sort((a,b)=>order(b)-order(a));
+    if (search.term&&!terms.includes(search.term)) search.term='';
     return `<div class="bank-search">
-      <input type="search" id="schoolSearch" value="${h(search.school)}" aria-label="${tr('学校检索','School search')}" placeholder="${tr('按学校搜索','Search by school')}">
-      <input type="search" id="courseSearch" value="${h(search.course)}" aria-label="${tr('课程检索','Course search')}" placeholder="${tr('课程名称或代码','Course title or code')}">
+      <label>${tr('学校','School')}<input type="search" id="schoolSearch" list="courseSchools" value="${h(search.school)}" placeholder="${tr('全部学校','All schools')}"></label>
+      <datalist id="courseSchools">${schools.map(s=>'<option value="'+h(s)+'"></option>').join('')}</datalist>
+      <label>${tr('课程名称','Course name')}<input type="search" id="courseSearch" value="${h(search.course)}" placeholder="${tr('名称、简称或代码','Name or code')}"></label>
+      <label>${tr('开设学期','Term offered')}<select id="termSearch"><option value="">${tr('全部学期','All terms')}</option>
+      ${terms.map(v=>'<option value="'+h(v)+'"'+(v===search.term?' selected':'')+'>'+h(termLabel(v))+'</option>').join('')}</select></label>
+      <div class="row search-actions">
       <span class="num" role="status" id="matchCount"></span>
-      ${btn('clear-search',tr('清空搜索','Clear search'),'','btn--sm btn--ghost')}
+      ${btn('clear-search',tr('重置','Reset'),'','btn--sm btn--ghost')}</div>
       </div><p class="account-note" id="matchHint" hidden></p>`;
   }
   function applySearch() {
@@ -148,8 +178,9 @@
     const cards=document.querySelectorAll('[data-act="toggle-course"]');
     for (const card of cards) {
       const c=catalog.courses[card.dataset.arg];
-      const school=c.school || catalog.banks[c.id]?.course.institution;
-      const show=norm(school).includes(norm(search.school)) && norm(c.code+' '+c.title).includes(norm(search.course));
+      const {school,term}=courseInfo(c);
+      const show=norm(school).includes(norm(search.school)) && norm(c.code+' '+c.title).includes(norm(search.course))
+        && (!search.term || search.term===(term||'unknown'));
       (card.closest('.published-course') || card).hidden=!show;
       if (show) count++;
       else if (ui.selected.includes(c.id)) hidden++;
@@ -157,7 +188,7 @@
     $('matchCount').textContent=count+' / '+cards.length;
     const hint=$('matchHint');
     hint.hidden=!!count&&!hidden;
-    hint.textContent=(count?'':tr('没有匹配项。未标注学校的题库可按课程搜索。','No matches. Search by course for untagged banks.'))+
+    hint.textContent=(count?'':tr('没有匹配的课程，请调整学校、课程名称或开设学期。','No matching courses. Try a different school, course name or term.'))+
       (hidden?tr(' 已选但被筛选隐藏的课程仍会参加练习，数量为 ',' Selected courses still active outside this filter · ')+hidden:'');
   }
   function unavailable(id) {
@@ -176,7 +207,7 @@
   async function load(entry) {
     const path = entry.remote === 'public' ? 'public/' : 'banks/';
     const raw = await request(path + entry.id);
-    return QL.validation.publishable(raw);
+    return QL.validation.publishable(raw,entry.school);
   }
   const loginLink = () => `<a class="btn btn--solid" href="${!hosted && enabled ? h(origin)+'/' : ''}#account">${tr('登录 / 注册','Sign in / Register')}</a>`;
   function templateLink() {
@@ -184,12 +215,13 @@
   }
   function uploadPanel(showTemplate=true) {
     const title = enabled ? tr('上传 JSON 题库','Upload a JSON bank') : tr('校验 JSON 题库','Check a JSON bank');
-    const guide = '<a class="btn" href="https://github.com/Hatsuyuki017/26-Xi-quizbank/blob/main/docs/CONTRIBUTING.md" target="_blank" rel="noopener noreferrer">'+tr('GitHub 投稿指南','GitHub contribution guide')+'</a>';
+    const guide = '<a class="btn" href="https://github.com/Hatsuyuki017/26-Xi-quizbank/blob/hatsuyuki-backend/docs/CONTRIBUTING.md" target="_blank" rel="noopener noreferrer">'+tr('GitHub 投稿指南','GitHub contribution guide')+'</a>';
     return panel(title,`
       <p class="account-note">${!enabled ? tr('文件只在当前浏览器中校验，不会上传。公开投稿请按下方步骤在 GitHub 提交合并请求，请勿提交私人资料。','Files are checked in this browser only. To contribute a public bank, follow the steps below to open a GitHub pull request. Omit personal information.') :
       user ? tr('先保存到私有题库。只有你和项目拥有者可查看，投稿需另行确认。','Saving is private to you and the owner. Submission is a separate step.') :
       tr('可直接在浏览器中校验文件。登录后可保存到私有题库，再选择是否投稿。','Check a file locally. Sign in to save a private bank and optionally submit it.')}</p>
       <div class="row upload-row"><label class="account-field"><span>${tr('题库文件','Bank file')}</span><input id="bankFile" type="file" required accept=".json,application/json"></label></div>
+      ${user?'<div id="offeringEditor" hidden></div>':''}
       <p class="account-note" id="bankResult" role="status">${tr('UTF-8 编码，最大 2 MiB，最多 3,000 题。','UTF-8 · 2 MiB · up to 3,000 questions.')}</p>
       <div class="row upload-row">${user ? '<button class="btn btn--solid" type="button" data-act="save-bank" id="saveBank" disabled>'+tr('保存到私有题库','Save privately')+'</button>' : enabled ? loginLink() : guide}</div>`,showTemplate?templateLink():'');
   }
@@ -309,8 +341,7 @@
     const {zh}=studyName(value);
     return zh ? tr(zh+' · '+value,value+' · '+zh) : value;
   }
-  function prepareRegions(form) {
-    const region=form.querySelector('#schoolRegion');
+  function prepareSchoolIndex() {
     if(indexedSchools!==directory.schools || schoolIndex?.length!==directory.schools.length) {
       indexedSchools=directory.schools;
       studyNames.clear();
@@ -324,6 +355,10 @@
         return {value,code,keys:studyName(value).keys,regionKeys:labels.map(foldStudy),priority:code && directory.departments[value]?1:0};
       });
     }
+  }
+  function prepareRegions(form) {
+    const region=form.querySelector('#schoolRegion');
+    prepareSchoolIndex();
     const label=code=>regionLabels.get(code)[QL.lang==='zh'?0:1];
     const sorted=[...regionLabels.keys()].sort((a,b)=>label(a).localeCompare(label(b),QL.lang));
     region.innerHTML='<option value="">'+tr('全部国家和地区','All countries and regions')+'</option>'+
@@ -418,12 +453,14 @@
         btn('practise',tr('练习','Practise'),b.id,'btn--solid') + btn('download-bank',tr('下载','Download'),b.id);
       if (!review) {
         actions += btn('versions',tr('历史版本','Versions'),b.id);
-        if (b.status!=='pending') actions += btn('revise',tr('上传新版','New version'),b.id);
-        if (b.status === 'private') actions += btn('preview',tr('投稿到公共题库','Submit for review'),b.id);
+        const ready=b.school && b.term;
+        if (b.status!=='pending') actions += ready ? btn('revise',tr('上传新版','New version'),b.id) :
+          btn('complete-offering',tr('补全课程信息','Complete course details'),b.id,'btn--solid');
+        if (b.status==='private' && ready) actions += btn('preview',tr('投稿到公共题库','Submit for review'),b.id);
         if (b.status === 'pending') actions += btn('withdraw',tr('撤回投稿','Withdraw'),b.id);
         actions += btn('remove-bank',tr('删除私有副本','Delete private copy'),b.id,'btn--ghost btn--danger');
       }
-      return `<article class="account-bank"><div class="row"><span class="tag">${h(b.code)}</span><strong>${h(b.title)}</strong>
+      return `<article class="account-bank">${offeringLine(b)}<div class="row"><span class="tag">${h(b.code)}</span><strong>${h(b.title)}</strong>
         <span class="account-note">${b.count} ${tr('题','questions')} · v${b.version} · ${status(b.status)}</span></div>
         ${b.feedback ? '<p class="account-note">'+tr('审核意见 · ','Feedback · ')+h(b.feedback)+'</p>' : ''}
         <div class="row">${actions}</div></article>`;
@@ -478,23 +515,67 @@
     if ($('badge-account')) $('badge-account').textContent = user ? user.uid.slice(-3) : '';
   }
 
+  function offeringEditor(course,prefix) {
+    const [year,period]=QL.validation.validTerm(course.term)?course.term.split('-'):['',''];
+    const school=typeof course.institution==='string'?course.institution:'';
+    return `<div class="offering-editor">
+      <label class="account-field"><span>${tr('开课学校','School offering the course')}</span>
+        <input id="${prefix}School" list="${prefix}Schools" data-school-picker="${prefix}" autocomplete="off" required maxlength="300" value="${h(school)}" placeholder="${tr('输入校名或缩写，选择学校','Find a school by name or abbreviation')}"></label>
+      <datalist id="${prefix}Schools"></datalist>
+      <label class="account-field"><span>${tr('课程名称','Course name')}</span>
+        <input id="${prefix}Title" required maxlength="160" value="${h(course.title||'')}"></label>
+      <div class="account-field"><label for="${prefix}Year">${tr('开设学期','Term offered')}</label>
+        <div class="term-fields"><input id="${prefix}Year" required inputmode="numeric" maxlength="4" pattern="[1-9][0-9]{3}" placeholder="${tr('四位年份','Year')}" aria-label="${tr('开课年份','Year offered')}" value="${h(year)}">
+        <select id="${prefix}Period" aria-label="${tr('学期','Term')}" required><option value="">${tr('选择学期','Select term')}</option>
+        ${Object.entries(periods).map(([id,label])=>'<option value="'+id+'"'+(period===id?' selected':'')+'>'+tr(...label)+'</option>').join('')}</select></div></div>
+    </div><p class="account-note">${tr('请核对实际开课信息。不同学校、课程或学期请分别保存，投稿时会公开这三项。','Check the course offering. Save different schools, courses or terms separately. All three fields are public upon approval.')}</p>`;
+  }
+  function suggestSchools(prefix) {
+    const query=foldStudy($(prefix+'School').value);
+    const hits=schoolIndex.filter(s=>s.keys.some(k=>k.includes(query)));
+    if(query) hits.sort((a,b)=>Number(b.keys.includes(query))-Number(a.keys.includes(query)));
+    $(prefix+'Schools').innerHTML=hits.slice(0,50).map(s=>'<option value="'+h(s.value)+'">'+h(optionLabel(s.value))+'</option>').join('');
+  }
+  async function offeringDirectory() {
+    if (!directory) directory=await request('directory');
+    prepareSchoolIndex();
+  }
+  function readOffering(raw,prefix) {
+    const institution=$(prefix+'School').value.trim();
+    const title=$(prefix+'Title').value.trim();
+    const term=$(prefix+'Year').value.trim()+'-'+$(prefix+'Period').value;
+    if (!directory.schools.includes(institution)) throw Error(tr('请在学校目录中选取开课学校','Select a school from the directory'));
+    raw.course={...raw.course,institution,title,term};
+    QL.validation.offering(raw.course);
+    return raw;
+  }
   async function readFile(file) {
     if (!file || !/\.json$/i.test(file.name) || file.size > QL.validation.limit) throw Error(tr('请选取不超过 2 MiB 的 JSON 文件','Choose a JSON file up to 2 MiB'));
     const source = new TextDecoder('utf-8',{fatal:true}).decode(await file.arrayBuffer());
-    const bank = QL.validation.publishable(JSON.parse(source));
-    return {source,bank};
+    const raw=JSON.parse(source);
+    const bank = QL.validation.publishable(raw);
+    return {raw,bank};
   }
   async function inspectFile(input) {
     const file = input.files[0], output = $('bankResult'), save = $('saveBank');
-    if (save) save.disabled = true;
+    if (save) { save.disabled = true; $('offeringEditor').hidden=true; $('offeringEditor').replaceChildren(); }
     output.textContent = '';
     if (!file) return;
     try {
-      const {bank} = await readFile(file);
-      if (input.files[0] !== file) return;
+      const {bank,raw} = await readFile(file);
+      if (save) await offeringDirectory();
+      if (input.files[0] !== file || !input.isConnected) return;
+      if (save) {
+        const editor=$('offeringEditor');
+        editor.innerHTML=offeringEditor(raw.course,'offering');
+        editor.hidden=false;
+        suggestSchools('offering');
+        markRequired(editor);
+      }
       output.textContent = [tr('校验通过','Valid'),bank.course.title,bank.units.length+tr(' 章',' units'),bank.questions.length+tr(' 题',' questions')].join(' · ');
       output.classList.remove('account-error');
       if (save) save.disabled = false;
+      else output.textContent+=' · '+(typeof raw.course.institution==='string'?raw.course.institution:tr('学校待补充','School unspecified'))+' · '+termLabel(bank.course.term);
     } catch (e) {
       output.textContent = e.message;
       output.classList.add('account-error');
@@ -503,23 +584,13 @@
   async function preview(id, review) {
     const info=(review?queue:mine).find(item=>item.id===id);
     const bank = await request('banks/'+id+'/preview');
-    const candidates=review?[]:[user.school];
-    if (!review) {
-      const fileSchool=(await request('banks/'+id)).course.institution;
-      if (fileSchool && !candidates.includes(fileSchool)) {
-        if (!directory) directory=await request('directory');
-        if (directory.schools.includes(fileSchool)) candidates.push(fileSchool);
-      }
-    }
     $('sheetTitle').textContent = tr('公开内容预览','Public preview');
     const warning = tr('通过后所有人均可查看下方课程、章节、题目、答案和解析。系统会替换题库 ID。请核对版权，移除文件正文中的个人信息。','Approval makes these fields public under a new bank ID. Check rights and remove personal information from the text.');
     $('sheetBody').innerHTML = `${review?'':templateLink()}<p class="account-note">${warning}</p>
       ${review?'<p>'+tr('公开署名 · ','Public credit · ')+h(info.author||tr('匿名','Anonymous'))+'</p>':
         `<label class="row"><input id="signSubmission" type="checkbox">${tr('公开署名为','Credit me as')} ${h(user.username)} · ${tr('不勾选则匿名','Leave unchecked for anonymous submission')}</label>`}
-      ${review?'<p>'+tr('学校标签 · ','School tag · ')+h(info.school || '—')+'</p>':
-        `<label class="account-field">${tr('公开学校标签（与署名分开选择）','Public school tag (separate from credit)')}
-        <select id="publicSchool"><option value="">${tr('不公开学校','No public school')}</option>
-        ${candidates.map(v=>'<option value="'+h(v)+'">'+h(v)+'</option>').join('')}</select></label>`}
+      <p><strong>${h(courseLabel(info))}</strong></p>
+      ${review?'':`<label class="row"><input id="confirmOffering" type="checkbox">${tr('确认公开开课学校、课程名称和开设学期','Confirm publication of the school, course name and term')}</label>`}
       ${info.change?'<p>'+tr('公开更新说明 · ','Public change note · ')+h(info.change)+'</p>':''}
       <pre class="bank-preview">${h(JSON.stringify({...bank,id:'public-…'},null,2))}</pre>
       ${review ? '<label class="account-field">'+tr('审核意见（选填）','Feedback (optional)')+'<input id="feedback" maxlength="300"></label>' : ''}
@@ -663,7 +734,9 @@
       await request('logout',{}); changedSession();
     });
     on('clear-search',()=>{
-      search.school=search.course=$('schoolSearch').value=$('courseSearch').value='';
+      resetSearch();
+      $('schoolSearch').value=$('courseSearch').value='';
+      $('termSearch').selectedIndex=0;
       applySearch();
     });
     on('space',kind=>{
@@ -686,8 +759,10 @@
       if (!await api.saveFile(raw.id+'.json',JSON.stringify(raw,null,2))) throw Error(QL.t('set.exportFail'));
     });
     on('save-bank',async ()=>{
-      const {source} = await readFile($('bankFile').files[0]);
-      await request('banks',source,true);
+      const file=$('bankFile').files[0];
+      const {raw}=await readFile(file);
+      if ($('bankFile')?.files[0]!==file) return;
+      await request('banks',JSON.stringify(readOffering(raw,'offering')),true);
       await personal();
       go('account');
       toast(tr('已保存到私有题库','Saved privately'));
@@ -705,17 +780,36 @@
       const data=await request(path);
       await api.saveFile(data.id+'-v'+path.split('/').pop()+'.json',JSON.stringify(data,null,2));
     });
+    on('complete-offering',async id=>{
+      if (QL.quiz.round?.courses.includes(id)) throw Error(tr('请先结束当前练习','Finish this round first'));
+      const bank=mine.find(b=>b.id===id);
+      const [raw]=await Promise.all([request('banks/'+id),offeringDirectory()]);
+      sheet(tr('补全课程信息','Complete course details'),form('classify',
+        `<input type="hidden" name="id" value="${h(id)}"><input type="hidden" name="base" value="${bank.version}">`+
+        offeringEditor(raw.course,'legacy'),tr('保存为私有新版','Save private revision')));
+      suggestSchools('legacy');
+    });
+    tasks.classify=async data=>{
+      const bank=readOffering(await request('banks/'+data.id),'legacy');
+      await request('banks/'+data.id+'/versions',{base:Number(data.base),bank,note:tr('补全课程信息','Added course details')});
+      $('sheet').close();
+      await personal();
+      QL.render(true);
+    };
     on('revise',id=>{
       if (QL.quiz.round?.courses.includes(id)) throw Error(tr('请先结束当前练习','Finish this round first'));
       const bank=mine.find(b=>b.id===id);
-      sheet(tr('上传新版本','Upload revision'),form('revise',`<p class="account-note">${tr('请保留题库 ID 和原题号。新版先存为私有，审核通过后公开更新说明与新版。','Keep bank and question IDs. This draft stays private until reapproved, including its change note.')}</p>
+      sheet(tr('上传新版本','Upload revision'),form('revise',`<p class="account-note">${tr('请保留原有学校、课程名称、开设学期、题库 ID 和原题号。其他学期请单独上传。新版先存为私有，审核通过后公开。','Keep the school, course name, term and IDs. Upload other terms separately. Drafts stay private until approval.')}</p>
         <input type="hidden" name="id" value="${id}"><input type="hidden" name="base" value="${bank.version}">
         <label class="account-field"><span>${tr('题库文件','Bank file')}</span><input type="file" id="revisionFile" required accept=".json,application/json"></label>
         ${field('note',tr('更新说明','Change note'),'text','required maxlength="300"')}`,tr('保存新版本','Save new version')));
     });
     tasks.revise=async data=>{
-      const {source}=await readFile($('revisionFile').files[0]);
-      await request('banks/'+data.id+'/versions',{base:Number(data.base),bank:JSON.parse(source),note:data.note});
+      const {raw}=await readFile($('revisionFile').files[0]);
+      const old=mine.find(b=>b.id===data.id);
+      raw.course.institution ||= old.school;
+      raw.course.term ||= old.term;
+      await request('banks/'+data.id+'/versions',{base:Number(data.base),bank:raw,note:data.note});
       $('sheet').close();
       await personal();
       await catalog.load(data.id);
@@ -724,7 +818,9 @@
     on('preview',id=>preview(id,false));
     on('review',id=>preview(id,true));
     on('submit-bank',async id=>{
-      await request('banks/'+id+'/submit',{signed:!!$('signSubmission').checked,school:$('publicSchool').value || '',version:mine.find(b=>b.id===id).version});
+      if (!$('confirmOffering').checked) throw Error(tr('请确认公开课程信息','Confirm publication of the course details'));
+      const info=mine.find(b=>b.id===id);
+      await request('banks/'+id+'/submit',{signed:!!$('signSubmission').checked,school:info.school,version:info.version});
       $('sheet').close();
       await personal();
       QL.render(true);
@@ -769,6 +865,7 @@
       }
     });
     document.addEventListener('input',e=>{
+      if (e.target.dataset.schoolPicker) { suggestSchools(e.target.dataset.schoolPicker); return; }
       if (e.target.name==='school' && e.target.closest('[data-task="missing-school"]')) {
         const form=e.target.closest('form');
         form.elements.namedItem('department').toggleAttribute('required',directory.schools.includes(e.target.value.trim()));
@@ -786,6 +883,7 @@
       if (resetSchool) changeSchool(form);
     });
     document.addEventListener('change',e=>{
+      if (e.target.id==='termSearch') { search.term=e.target.value; applySearch(); return; }
       if (e.target.id === 'bankFile') inspectFile(e.target);
       if (e.target.id === 'schoolRegion') {
         const form=$('accountForm');
@@ -808,5 +906,5 @@
   }
   QL.views.account = account;
   QL.views.activate = account;
-  QL.community = {searchBar,reportLink,unavailable, signedIn:()=>!!user, init, wire, mounted, tabs, homeNotice, loadHint, load, selectSemester, uploadPanel, templateLink, backupNote};
+  QL.community = {searchBar,offeringLine,courseLabel,reportLink,unavailable, signedIn:()=>!!user, init, wire, mounted, tabs, homeNotice, loadHint, load, selectSemester, uploadPanel, templateLink, backupNote};
 })(window);

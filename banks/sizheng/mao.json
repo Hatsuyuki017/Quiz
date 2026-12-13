@@ -4,6 +4,8 @@
  "course": {
   "code": "毛概",
   "title": "毛泽东思想和中国特色社会主义理论体系概论",
+  "institution": "中国海洋大学",
+  "term": "2026-spring",
   "language": {
    "question": "zh",
    "explanation": "zh"

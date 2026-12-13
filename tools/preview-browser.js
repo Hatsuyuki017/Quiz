@@ -17,7 +17,7 @@
     return item;
   }
   const math=copy(template);
-  math.course={title:'高等数学 · 期末复习',code:'高数',institution:'清华大学'};
+  math.course={title:'高等数学 · 期末复习',code:'高数',institution:'清华大学',term:'2026-autumn'};
   math.units[0].title='数列与极限';
   math.units[1].title='集合与积分';
   math.questions[0].question='每个有界实数列都存在收敛子列。';
@@ -26,8 +26,8 @@
   math.questions[2].question='下列集合中哪些是可数集？';
   add('student',math);
   const pending=add('student',logic,'pending');
-  Object.assign(pending,{submitted:Date.now(),author:'林同学',school:'清华大学'});
-  const stats={id:'probability',schema:logic.schema,course:{title:'概率论与数理统计',code:'概率论'},
+  Object.assign(pending,{submitted:Date.now(),author:'林同学',school:logic.course.institution});
+  const stats={id:'probability',schema:logic.schema,course:{title:'概率论与数理统计',code:'概率论',institution:'北京大学',term:'2026-spring'},
     units:[{id:'u1',title:'随机事件'}],questions:[
       {id:'p1',unit:'u1',type:'true_false',question:'如果两个事件相互独立，它们就一定互斥。',answer:false,explanation:'两个独立且概率均大于零的事件可以同时发生。'},
       {id:'p2',unit:'u1',type:'single_choice',question:'独立抛掷一枚均匀硬币两次，恰好一次正面朝上的概率是多少？',options:[{label:'A',text:'1/4'},{label:'B',text:'1/2'},{label:'C',text:'3/4'}],answer:'B',explanation:'四种等可能的结果中，有两种恰好出现一次正面。'},
@@ -37,7 +37,7 @@
   sample.school='北京大学';
   function latest(row) {return row.versions.at(-1);}
   function publish(row) {
-    const bank=root.QL.validation.publishable(latest(row).bank);
+    const bank=root.QL.validation.publishable(latest(row).bank,latest(row).bank.course.institution);
     bank.id=row.publicId ||= gen('public');
     row.published.push({bank,created:Date.now(),note:latest(row).note});
     row.publicAuthor=row.author || null; row.publicSchool=row.school || '';
@@ -47,7 +47,7 @@
     const versions=isPublic?row.published:row.versions;
     const {bank,note}=versions.at(-1);
     return {id:isPublic?row.publicId:row.id,code:bank.course.code,title:bank.course.title,count:bank.questions.length,
-      author:isPublic?row.publicAuthor:row.author,school:isPublic?row.publicSchool:row.school,
+      author:isPublic?row.publicAuthor:row.author,school:isPublic?row.publicSchool:bank.course.institution,term:bank.course.term,
       submitted:row.submitted,feedback:row.feedback,version:versions.length,change:note,status:row.status};
   }
   function dispatch(path,data) {
@@ -94,7 +94,7 @@
     const pub=space==='public', row=pub?list.find(r=>r.publicId===id):banks.get(id);
     const versions=pub?row.published:row.versions;
     if (!op) return versions.at(-1).bank;
-    if (op==='preview') return root.QL.validation.publishable(latest(row).bank);
+    if (op==='preview') return root.QL.validation.publishable(latest(row).bank,latest(row).bank.course.institution);
     if (op==='versions') {
       if (data) {
         root.QL.validation.publishable(data.bank);

@@ -1,0 +1,407 @@
+// Optional DOM integration smoke test. node tests/ui.mjs after installing linkedom.
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { runInContext, createContext } from 'node:vm';
+import { setTimeout as wait } from 'node:timers/promises';
+import { totp } from '../server/mfa.mjs';
+import { createApp } from '../server/app.mjs';
+import { token, digest } from '../server/secrets.mjs';
+import { readConfig } from '../server/config.mjs';
+const {parseHTML} = await import(process.env.QL_TEST_DOM || 'linkedom/worker');
+const activation = token(), origin = 'https://tests.invalid';
+const config = readConfig({DATA_KEY:token(),OWNER_SETUP_HASH:digest(activation),APP_ORIGIN:origin});
+const outbox=[];
+config.sendMail=async message=>outbox.push(message);
+const app = createApp(':memory:',config);
+const html = readFileSync('index.html','utf8');
+const template = JSON.parse(readFileSync('templates/bank.template.json'));
+const {window:dom} = parseHTML(html);
+// Browser form and dialog APIs absent in linkedom.
+Object.defineProperty(dom.HTMLElement.prototype,'elements',{get(){
+  return {namedItem:name=>this.querySelector('[name="'+name+'"]')};
+}});
+const event = type=>new dom.Event(type,{bubbles:true,cancelable:true});
+const change = el=>el.dispatchEvent(event('change'));
+const select = (el,value)=>{
+  const option = [...el.querySelectorAll('option')].find(o=>o.value===value);
+  assert(option,'Missing option '+value);
+  option.selected=true;
+  change(el);
+};
+async function until(predicate) {
+  for(let i=0;i<200;i++) { if (predicate()) return; await wait(10); }
+  assert.fail('Timed out waiting for '+predicate.toString());
+}
+
+async function page(hash, cookie='', mode='host', unavailable=new Set(), values=new Map()) {
+  const {document} = parseHTML(html);
+  Object.defineProperty(document,"compatMode",{value:"CSS1Compat"});
+  const calls = [];
+  const $=id=>document.getElementById(id);
+  const view = {cookie,unavailable};
+  const location={hash,protocol:mode==='disk'?'file:':'https:',origin,replace(h){this.hash=h;},reload(){view.reload=true;}};
+  const window = {
+    document,location, console, AbortController, TextDecoder, URL,
+    addEventListener(){}, scrollTo(){}, scrollY:0, clearTimeout,
+    setTimeout:(fn,ms)=>setTimeout(fn,ms).unref(),
+    FormData:class {
+      constructor(form) {
+        return [...form.querySelectorAll('[name]')].filter(e=>!e.disabled).map(e=>[e.name,e.value || '']);
+      }
+    },
+    localStorage:{getItem:k=>values.get(k),setItem:(k,v)=>values.set(k,v),removeItem:k=>values.delete(k)},
+    async fetch(url,opts={}) {
+      const path = new URL(url,origin+'/').pathname;
+      calls.push(path);
+      if (unavailable.has(path)) throw new Error('测试断网');
+      const headers = {...opts.headers,origin};
+      if (opts.credentials!=='omit') headers.cookie=view.cookie;
+      const res=await app.fetch(new Request(origin+path,{...opts,headers}));
+      if (res.headers.has('set-cookie')) view.cookie=res.headers.get('set-cookie').split(';')[0];
+      return res;
+    }
+  };
+  window.window = window;
+  const ctx = createContext(window);
+  for(const dia of document.querySelectorAll('dialog')) {
+    dia.showModal=()=>{dia.open=true;};
+    dia.close=()=>{dia.open=false;dia.dispatchEvent(event('close'));};
+  }
+  for(const script of document.querySelectorAll('script[src]')) {
+    const src=script.getAttribute('src');
+    if(src==='js/config.js' && mode==='pages') {window.QL_CONFIG={accountOrigin:origin};continue;}
+    const source=mode==='host' ? await (await window.fetch(src)).text() : readFileSync(src,'utf8');
+    runInContext(source,ctx,{filename:src});
+  }
+  const QL=window.QL;
+  await until(()=>QL.app.isReady());
+  return Object.assign(view,{$,QL,values,calls,document,location});
+}
+
+async function submitFeature(p,task,values={}) {
+  const form=p.document.querySelector('[data-task="'+task+'"]');
+  assert(form,'Missing form '+task);
+  for (const [field,value] of Object.entries(values)) {
+    const el=form.elements.namedItem(field);
+    if (el.tagName==='SELECT') select(el,value);
+    else el.value=value;
+  }
+  form.dispatchEvent(event('submit'));
+  await until(()=>!form.isConnected || !form.querySelector('button[type="submit"]').disabled);
+  const message=form.querySelector('[role="alert"]');
+  assert(!message.classList.contains('account-error')||!message.textContent,message.textContent);
+}
+
+const offline=await page('#home','','disk');
+assert.equal(offline.QL.agg(['mao','xi']).total,387);
+assert.equal(offline.document.querySelectorAll('.course').length,2);
+offline.$('courseSearch').value='习 概';
+offline.$('courseSearch').dispatchEvent(event('input'));
+assert.equal(offline.$('matchCount').textContent,'1 / 2');
+await offline.QL.actions['clear-search']();
+assert.equal(offline.$('matchCount').textContent,'2 / 2');
+
+await offline.QL.actions.space('private');
+offline.QL.render();
+assert(!offline.$('accountForm'));
+assert.equal(offline.calls.length,0);
+
+const publicOnly=await page('#contribute','','disk');
+assert(!publicOnly.$('view').querySelector('a[href="#account"]'));
+assert(publicOnly.$('view').querySelector('a[href$="/docs/CONTRIBUTING.md"]'));
+assert.match(publicOnly.$('view').textContent,/不会上传/);
+const beforeFileCheck=publicOnly.calls.slice();
+publicOnly.$('bankFile').files=[{name:'bank.template.json',size:JSON.stringify(template).length,arrayBuffer:async()=>Buffer.from(JSON.stringify(template))}];
+change(publicOnly.$('bankFile'));
+await until(()=>publicOnly.$('bankResult').textContent.includes('校验通过'));
+assert.deepEqual(publicOnly.calls,beforeFileCheck);
+const submission=await page('#contribute');
+assert(submission.$('view').querySelector('a[href="#account"]'));
+const templateLink=submission.$('viewRight').querySelector('a[download]');
+assert.equal(templateLink.getAttribute('download'),'bank.template.json');
+assert.equal(templateLink.getAttribute('href'),'templates/bank.template.json');
+assert.match(templateLink.textContent,/下载 JSON 题库模板/);
+const appearance=await page('#fonts','','disk');
+assert(appearance.document.querySelector('[data-view="palette"] + [data-view="fonts"]'));
+assert.equal(appearance.document.querySelectorAll('.fplan').length,4);
+appearance.QL.actions.font('kai');
+assert.equal(appearance.document.querySelector('[data-font-name]').textContent,'楷体');
+appearance.QL.actions.lang('en');
+appearance.QL.actions.font('didone');
+appearance.QL.actions.lang('zh');
+assert.equal(appearance.QL.fonts.current('zh').id,'kai');
+assert.equal(appearance.QL.fonts.current('en').id,'didone');
+appearance.QL.actions['open-settings']();
+assert.equal(appearance.$('sheetBody').querySelectorAll('.fplan').length,4);
+appearance.QL.actions.font('brush');
+assert.equal(appearance.$('view').querySelector('.fplan.is-on').dataset.arg,'brush');
+assert.equal(appearance.$('sheetBody').querySelector('.fplan.is-on').dataset.arg,'brush');
+assert.match(appearance.document.documentElement.style.getPropertyValue('--display'),/Ma Shan Zheng/);
+assert.match(appearance.document.documentElement.style.getPropertyValue('--body'),/^'Ma Shan Zheng'/);
+for (const palette of appearance.QL.PALETTES) {
+  appearance.QL.app.applyPalette(palette.id);
+  assert(palette.cats.includes(appearance.document.documentElement.style.getPropertyValue('--required-color')));
+  assert.equal(appearance.document.documentElement.style.getPropertyValue('--body'),appearance.QL.fonts.current('zh').body);
+}
+
+// Inspect the app's declared rules on real quiz markup. linkedom has no
+// layout engine, so check inheritance paths rather than pixel dimensions.
+const practice=await page('#home','','disk');
+const css=practice.document.createElement('style');
+css.textContent=readFileSync('css/app.css','utf8');
+const families=[...css.sheet.cssRules].filter(rule=>rule.style?.getPropertyValue('font-family')&&!rule.selectorText.includes('::'));
+function checkFontPaths(selectors,role='body'){
+  for(const selector of selectors){
+    let el=practice.document.querySelector(selector);
+    assert(el,'Missing '+selector);
+    for(;el;el=el.parentElement){
+      assert(!el.style.getPropertyValue('font-family'),'Unexpected fixed family on '+selector);
+      const rules=families.filter(rule=>el.matches(rule.selectorText));
+      const faces=rules.map(rule=>rule.style.getPropertyValue('font-family')).filter(f=>f!=='inherit');
+      if(!faces.length)continue;
+      assert(faces.every(f=>f==='var(--'+role+')'),selector+' uses '+faces);
+      break;
+    }
+    assert(el,'No plan for '+selector);
+  }
+}
+practice.QL.actions.start(); await wait(0); practice.QL.render();
+checkFontPaths(['.spine__sub','.nav__idx','.nav__label','.nav__badge','.meter__k','.meter__note','#btnSettings','#btnHelp',
+  '.quiz .qtext.rich','.opt .rich','.opt__label','.tab__num','.qhead__count','.card button','.hint','.qnav .btn']);
+checkFontPaths(['.spine__title','.meter__v','.topbar__title'],'display');
+const quizStem=practice.document.querySelector('.quiz .qtext');
+practice.QL.actions['open-settings']();
+checkFontPaths(['.sheet__body .btn','.fplan__note']);
+for(const plan of practice.QL.fonts.plansFor('zh')){
+  practice.QL.actions.font(plan.id);
+  assert.equal(practice.document.querySelector('.quiz .qtext'),quizStem);
+  for(const role of ['display','body','mono']){
+    assert.equal(practice.document.documentElement.style.getPropertyValue('--'+role),plan[role]);
+  }
+}
+practice.QL.actions['close-sheet']();
+for(const nav of practice.document.querySelectorAll('.nav__item')){
+  practice.location.hash=nav.getAttribute('href'); practice.QL.render();
+  assert.equal(practice.document.documentElement.style.getPropertyValue('--body'),practice.QL.fonts.plan('zh','brush').body);
+}
+practice.QL.store.privateSession(null);
+assert(practice.QL.store.importAll({app:'quiz-ledger',data:{prefs:{fonts:{zh:'song'}}}}));
+assert.equal(practice.QL.fonts.current('zh').id,'brush');
+
+const signup=await page('#account');
+await signup.QL.actions['auth-page']('register');
+await until(()=>!signup.$('accountSubmit').disabled);
+assert.equal(signup.$('accountForm').querySelectorAll('.required-star').length,6);
+assert(!signup.$('accountForm').elements.namedItem('email').closest('label').querySelector('.required-star'));
+assert(!signup.$('gradeChoice').textContent.includes('大一'));
+assert(signup.$('gradeChoice').textContent.includes('2025级'));
+await signup.QL.actions['missing-school']();
+const requestedSchool=signup.document.querySelector('[data-task="missing-school"] [name="school"]');
+const requestMarks=()=>signup.$('sheetBody').querySelectorAll('.required-star').length;
+assert.equal(requestMarks(),2);
+requestedSchool.value='中国海洋大学'; requestedSchool.dispatchEvent(event('input'));
+assert.equal(requestMarks(),3);
+requestedSchool.value='测试大学'; requestedSchool.dispatchEvent(event('input'));
+assert.equal(requestMarks(),2);
+await submitFeature(signup,'missing-school',{school:'测试大学',department:'外语学院',message:'https://example.edu/schools'});
+const school=signup.document.querySelector('[data-filter="school"]');
+school.value='中国海洋'; school.dispatchEvent(event('input'));
+select(signup.$('schoolChoice'),'中国海洋大学');
+const dept=signup.document.querySelector('[data-filter="department"]');
+dept.value='海德'; dept.dispatchEvent(event('input'));
+select(signup.$('departmentChoice'),'海德学院');
+school.value='清华'; school.dispatchEvent(event('input'));
+assert(signup.$('schoolChoice').querySelectorAll('option').length<10);
+select(signup.$('schoolChoice'),'清华大学');
+select(signup.$('departmentChoice'),'计算机科学与技术系');
+select(signup.$('majorChoice'),'计算机科学与技术');
+select(signup.$('gradeChoice'),'2026级');
+const form=signup.$('accountForm');
+form.elements.namedItem('username').value='练习者';
+const password=token();
+form.elements.namedItem('password').value=password;
+form.elements.namedItem('email').value='student@example.test';
+form.dispatchEvent(event('submit'));
+await until(()=>signup.reload || signup.$('authError')?.textContent);
+assert(signup.cookie,signup.$('authError')?.textContent);
+
+const p=await page('#account',signup.cookie);
+const {$,QL}=p;
+assert.match($('view').textContent,/UID · 002/);
+assert(!$('view').textContent.includes('000000002'));
+await QL.actions.email();
+await submitFeature(p,'email-confirm',{code:outbox.at(-1).text.split('\n')[2]});
+assert.match($('view').textContent,/邮箱已验证/);
+await QL.actions.uid();
+assert.match($('view').textContent,/000000002/);
+template.course.title='<img src=x onerror=alert(1)>';
+const file = new File([JSON.stringify(template)],'practice.json');
+$('bankFile').files=[file];
+change($('bankFile'));
+await until(()=>!$('saveBank').disabled);
+assert.equal($('offeringSchool').value,'清华大学');
+assert.equal($('offeringYear').value,'2027');
+assert.equal($('offeringPeriod').value,'spring');
+$('offeringSchool').value='Adelaide';
+$('offeringSchool').dispatchEvent(event('input'));
+assert.match($('offeringSchools').textContent,/Adelaide University/);
+$('offeringSchool').value='清华大学';
+$('offeringYear').value='';
+await QL.actions['save-bank']();
+assert.equal(p.document.querySelectorAll('.account-bank').length,0);
+$('offeringYear').value='2027';
+await QL.actions['save-bank']();
+assert.equal(p.document.querySelectorAll('.account-bank').length,1);
+assert.equal(p.document.querySelectorAll('.account-bank img').length,0);
+const id=p.document.querySelector('[data-act="practise"]').dataset.arg;
+await QL.actions.preview(id);
+assert($('sheet').open);
+assert.equal($('sheetBody').querySelector('a[download]').getAttribute('href'),'templates/bank.template.json');
+assert(!$('sheetBody').textContent.includes('Your Name'));
+assert(!$('signSubmission').checked);
+assert(!$('confirmOffering').checked);
+assert.match($('sheetBody').textContent,/清华大学.*2027 春季学期/);
+await QL.actions['submit-bank'](id);
+assert($('sheet').open);
+$('confirmOffering').checked=true;
+await QL.actions['submit-bank'](id);
+assert.match($('view').textContent,/待审核/);
+await QL.actions.practise(id);
+QL.render();
+assert.equal(QL.ui.semester,'private');
+assert.equal($('matchCount').textContent,'1 / 1');
+select($('termSearch'),'2027-spring');
+$('schoolSearch').value='中国海洋大学';
+$('schoolSearch').dispatchEvent(event('input'));
+assert.equal($('matchCount').textContent,'0 / 1');
+await QL.actions['clear-search']();
+assert.equal($('matchCount').textContent,'1 / 1');
+assert.equal(QL.setupOpts().courses[0],id);
+assert.equal(QL.quiz.pool(QL.setupOpts()).length,4);
+QL.actions.start(); await wait(0); QL.render();
+QL.actions.pick('T'); QL.actions.submit();
+assert.equal(QL.quiz.answeredCount(),1);
+assert.equal(p.values.size,0);
+QL.store.setNote(id+':TF01','继续复习');
+await QL.actions['sync-now']();
+const resumed=await page('#quiz',signup.cookie);
+assert.equal(resumed.QL.quiz.answeredCount(),1);
+assert.equal(resumed.QL.ui.semester,'private');
+assert.equal(resumed.QL.store.note(id+':TF01'),'继续复习');
+assert.equal(resumed.values.size,0);
+resumed.QL.actions.font('kai');
+assert.equal(resumed.values.size,1);
+assert.deepEqual(JSON.parse(resumed.values.get('quiz-ledger.prefs.v1')),{fonts:{zh:'kai'}});
+const reloaded=await page('#fonts',signup.cookie,'host',new Set(),resumed.values);
+assert.equal(reloaded.document.querySelector('.fplan.is-on').dataset.arg,'kai');
+assert.equal(reloaded.QL.quiz.answeredCount(),1);
+// A failed list request must leave the resumable snapshot intact.
+const unavailable=await page('#account',signup.cookie,'host',new Set(['/api/banks']));
+assert.equal(unavailable.QL.store.round().courses[0],id);
+assert.equal(unavailable.calls.filter(path=>path==='/api/practice').length,1);
+p.unavailable.add('/api/practice');
+QL.store.setNote(id+':TF01','断线时的笔记');
+await until(()=>$('toast').textContent.includes('测试断网'));
+p.unavailable.clear();
+await QL.actions['sync-now']();
+const saved=async ()=>(await page('#account',signup.cookie)).QL.store.note(id+':TF01');
+assert.equal(await saved(),'断线时的笔记');
+// Another device has an older revision. Cancel the first overwrite, then explicitly accept.
+resumed.QL.store.setNote(id+':TF01','另一个设备的笔记');
+await until(()=>resumed.$('toast').textContent.includes('其他设备已更新'));
+for(const choice of ['confirmNo','confirmYes']) {
+  const retry=resumed.QL.actions['sync-now']();
+  await until(()=>resumed.$('confirmSheet').open);
+  assert.match(resumed.$('confirmText').textContent,/覆盖云端/);
+  resumed.$(choice).onclick();
+  await retry;
+  assert.equal(await saved(),choice==='confirmNo'?'断线时的笔记':'另一个设备的笔记');
+}
+await QL.actions['report-question']('mao:single-mao-15');
+await submitFeature(p,'report',{category:'correction',message:'请核对答案'});
+await QL.actions['missing-school']();
+await submitFeature(p,'missing-school',{school:'院系测试大学',department:'文学院',message:'https://example.edu/'});
+const ownerPassword=token();
+const owner=await app.fetch(new Request(origin+'/api/activate',{
+  method:'POST',headers:{origin,'Content-Type':'application/json'},
+  body:JSON.stringify({activation,username:'站长',password:ownerPassword,school:'北京大学',department:'法学院',major:'法学',grade:'2024级'})
+}));
+assert.equal(owner.status,200);
+const admin=await page('#account',owner.headers.get('set-cookie').split(';')[0]);
+assert.match(admin.$('view').textContent,/投稿审核 · 1/);
+assert.equal(admin.document.querySelectorAll('[data-act="review-ticket"]').length,3);
+const ticketId=admin.document.querySelector('[data-act="review-ticket"]').dataset.arg;
+await admin.QL.actions['review-ticket'](ticketId);
+await submitFeature(admin,'decide-ticket',{state:'resolved',reply:'已核对'});
+await admin.QL.actions.review(id);
+assert.match(admin.$('sheetBody').textContent,/匿名/);
+await admin.QL.actions.approve(id);
+assert.match(admin.$('view').textContent,/投稿审核 · 0/);
+await admin.QL.actions.mfa();
+await submitFeature(admin,'mfa-begin',{password:ownerPassword});
+const secret=admin.document.querySelector('code.secret').textContent;
+const bits=[...secret].map(c=>'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567'.indexOf(c).toString(2).padStart(5,'0')).join('');
+const otp=totp(Buffer.from(bits.match(/.{8}/g).map(b=>parseInt(b,2))),Math.floor(Date.now()/30000));
+await submitFeature(admin,'mfa-enable',{otp});
+const codes=admin.document.querySelector('pre.secret').textContent.split('\n');
+assert.equal(codes.length,8);
+admin.$('sheet').close();
+await admin.QL.actions.mfa();
+await submitFeature(admin,'mfa-disable',{password:ownerPassword,otp:codes[0]});
+assert.match(admin.$('view').textContent,/开启双重验证/);
+const pages=await page('#home','','pages');
+await until(()=>Object.keys(pages.QL.catalog.courses).some(k=>k.startsWith('public-')));
+const remote=Object.keys(pages.QL.catalog.courses).find(k=>k.startsWith('public-'));
+assert(remote);
+assert.match(pages.$('view').textContent,/匿名投稿/);
+assert.match(pages.$('view').textContent,/中国海洋大学/);
+assert.match(pages.$('view').textContent,/2026 春季学期/);
+select(pages.$('termSearch'),'2026-spring');
+assert.equal(pages.$('matchCount').textContent,'2 / 3');
+select(pages.$('termSearch'),'2027-spring');
+assert.equal(pages.$('matchCount').textContent,'1 / 3');
+pages.$('schoolSearch').value='清华';
+pages.$('schoolSearch').dispatchEvent(event('input'));
+assert.equal(pages.$('matchCount').textContent,'1 / 3');
+pages.$('courseSearch').value='demo101';
+pages.$('courseSearch').dispatchEvent(event('input'));
+assert.equal(pages.$('matchCount').textContent,'1 / 3');
+pages.$('courseSearch').value='毛概';
+pages.$('courseSearch').dispatchEvent(event('input'));
+assert.equal(pages.$('matchCount').textContent,'0 / 3');
+await pages.QL.actions['clear-search']();
+assert.equal(pages.$('matchCount').textContent,'3 / 3');
+await pages.QL.actions.versions(remote);
+assert.match(pages.$('sheetBody').textContent,/v1/);
+pages.$('sheet').close();
+pages.QL.actions['toggle-course'](remote);
+await until(()=>pages.QL.ui.selected.includes(remote));
+assert.equal(pages.QL.catalog.banks[remote].questions.length,4);
+assert(!pages.calls.some(path=>path.startsWith('/api/')&&!path.startsWith('/api/public')));
+const revision=await page('#account',signup.cookie);
+revision.QL.quiz.finish();
+await revision.QL.actions.revise(id);
+revision.$('revisionFile').files=[file];
+await submitFeature(revision,'revise',{note:'第二次修订'});
+await revision.QL.actions.versions(id);
+assert.match(revision.$('sheetBody').textContent,/第二次修订/);
+await QL.actions.logout();
+assert.equal(p.reload,true);
+const recovery=await page('#account');
+await recovery.QL.actions.forgot();
+await submitFeature(recovery,'reset-request',{username:'练习者',email:'student@example.test'});
+const newPass=token();
+await submitFeature(recovery,'reset-confirm',{code:outbox.at(-1).text.split('\n')[2],password:newPass});
+const login=recovery.$('accountForm');
+login.elements.namedItem('username').value='练习者';
+login.elements.namedItem('password').value=newPass;
+login.dispatchEvent(event('submit'));
+await until(()=>recovery.reload);
+const removal=await page('#account',recovery.cookie);
+await removal.QL.actions['delete-account']();
+await submitFeature(removal,'delete-account',{password:newPass,confirm:'DELETE'});
+assert(removal.reload);
+const guest=await page('#account',recovery.cookie);
+assert(guest.$('accountForm'));
+app.close();
+console.log('DOM smoke passed: signup, email recovery, UID, sync retries and conflicts, feedback, directory, MFA, versions, moderation, authorship, search, logout and deletion.');

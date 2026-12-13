@@ -1,5 +1,6 @@
 {
   "_readme": [
+    "The school, title and term are examples. Replace all three with the actual course offering.",
     "Copy this file to banks/<semester>/<course>.json, replace its contents and delete _readme.",
     "Then list the course in banks/catalog.json and run: python3 tools/build.py",
     "Text fields are LaTeX-flavoured plain text: $...$ is inline math and $$...$$ is display math, typeset by KaTeX.",
@@ -10,7 +11,8 @@
   "course": {
     "code": "DEMO 101",
     "title": "Template Course",
-    "institution": "Your University",
+    "institution": "清华大学",
+    "term": "2027-spring",
     "language": { "question": "en", "explanation": "zh" }
   },
   "meta": {

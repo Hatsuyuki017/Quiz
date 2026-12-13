@@ -158,8 +158,8 @@ test('private, withdrawn, rejected and approved states enforce access and single
   assert.equal((await request('banks',b)).value.length,0);
   assert.deepEqual((await request(path,admin)).value,raw);
   assert.deepEqual((await request('owner/queue',admin)).value,[]);
-  await request(path+'/submit',a,{});
-  await request(path+'/submit',a,{},409);
+  await request(path+'/submit',a,{school:raw.course.institution});
+  await request(path+'/submit',a,{school:raw.course.institution},409);
   assert.equal((await request('owner/queue',admin)).value.length,1);
   await request('owner/queue',b,undefined,403);
   const review='owner/review/'+id;
@@ -167,12 +167,12 @@ test('private, withdrawn, rejected and approved states enforce access and single
   await request(review,a,yes,403);
   await request(path+'/withdraw',a,{});
   await request(review,admin,yes,409);
-  await request(path+'/submit',a,{});
+  await request(path+'/submit',a,{school:raw.course.institution});
   await request(review,admin,{decision:'rejected',feedback:'来源缺失'});
   assert.equal((await request('banks',a)).value[0].feedback,'来源缺失');
   assert.deepEqual((await request('public')).value,[]);
   const second=(await request('banks',a,raw,201)).value.id;
-  await request('banks/'+second+'/submit',a,{});
+  await request('banks/'+second+'/submit',a,{school:raw.course.institution});
   const preview=(await request('banks/'+second+'/preview',admin)).value;
   await request('owner/review/'+second,admin,yes);
   await request('owner/review/'+second,admin,yes,409);

@@ -2,6 +2,18 @@
 
 在账号站使用相对路径。响应均为 JSON，失败时有 `error` 文本。读请求用 GET，写请求用 POST 并带账号站的 `Origin`。向服务发送对象时设置 `Content-Type: application/json`。普通用户可以直接用个人主页完成操作。登录后前端为私有请求附上 `X-Quiz-Uid`，值为登录时的完整九位 UID。若浏览器已切换账号，服务会拒绝旧页面的请求。权限始终通过服务端会话判断。
 
+## 课程分类
+
+每份新题库必须注明开课学校、课程名称、开设学期。示例中的学校从 `GET /api/directory` 的 `schools` 里选择。
+
+```json
+{"course":{"institution":"中国海洋大学","title":"习近平新时代中国特色社会主义思想概论","code":"习概","term":"2026-spring"}}
+```
+
+`term` 采用四位年份和学期代码。春夏秋冬分别用 `spring`、`summer`、`autumn`、`winter`，第一至第三学期用 `s1`、`s2`、`s3`。同名课程在不同学校或学期使用独立的题库 ID，避免混合作答与版本记录。已完整分类的题库不能通过上传新版切换课程。旧题库可照常读取，缺少分类的私有题库可在个人主页补全并保存为私有新版。旧公共版本保留原有信息。
+
+私有列表、待审队列与公开列表分别返回 `school`、`title`、`term`。新公开副本与版本下载使用题库原有的 `course.institution`、`course.title` 和 `course.term` 字段。
+
 ## 上传示例
 
 已在账号站登录后，可在同源网页代码中调用下列函数。参数是用户选择的 `File`。浏览器自动附带 HttpOnly 会话，前端无需处理令牌或密码。**请求体是题库 JSON 本身**，不要用 FormData 包装。创建成功返回 HTTP 201 和独立的私有题库 ID。
@@ -36,14 +48,14 @@ async function uploadBank(file) {
 | `POST /api/banks` | 上传私有 JSON，初始状态为 `private`。 |
 | `GET /api/banks/{id}` | 本人或站长可读的原始 JSON 对象。 |
 | `GET /api/banks/{id}/preview` | 本人或站长可读的公开字段预览。发布时会换成新的随机公共 ID。 |
-| `POST /api/banks/{id}/submit` | 本人提交如 `{"version":1,"signed":false,"school":""}`，状态从 `private` 变为 `pending`。 |
+| `POST /api/banks/{id}/submit` | 本人提交如 `{"version":1,"signed":false,"school":"中国海洋大学"}`，状态从 `private` 变为 `pending`。 |
 | `POST /api/banks/{id}/withdraw` | 本人撤回待审稿，恢复为 `private`。 |
 | `POST /api/banks/{id}/remove` | 本人删除私有原件，待审稿同时消失。已发布的独立公共副本继续保留。 |
 | `GET /api/owner/queue` | 仅站长可查看的待审队列。 |
 | `POST /api/owner/review/{id}` | 仅站长可提交 `{"decision":"approved","feedback":""}` 或 `{"decision":"rejected","feedback":"请核对第 3 题"}`。建议一并传回队列的 `submitted` 时间戳，防止对已撤回再投的稿件操作。审核和发布在同一数据库事务内完成。 |
 | `GET /api/owner/users/{九位UID}` | 仅站长可以按完整 UID 查询指定用户资料和题库摘要，不返回密码、密码哈希或会话。 |
 
-提交、撤回和删除题库可用 `{}`。推荐提交时传入预览所对应的 `version`。只有 `signed:true` 才将当前用户名写入公共目录。可选学校必须在目录中，且等于本人登记学校或题库的 `course.institution`。两者每次都默认不公开。投稿不复制原始 `meta`、作者、学校、导言区及未声明字段。更新说明、题干、选项、标签、题号、章节、解析和图形源码可能包含个人信息，请逐一检查。
+投稿时须明确提交与开课学校完全一致的 `school`，建议传入预览时的 `version`。公开副本包含开课学校、课程名称和开设学期。用户资料中的学校不会自动公开。只有 `signed:true` 才会公开用户名。原始 `meta`、导言区及其他未声明字段不会公开。请核对题目、解析、图形和更新说明。撤回及删除可提交 `{}`。
 
 ## 版本与更新
 

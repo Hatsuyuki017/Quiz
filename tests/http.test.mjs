@@ -132,7 +132,7 @@ test('two users and owner can complete review across restarts on separate hosts'
   assert.match(created,/^HTTP\/1\.1 201 /);
   const id=created.match(/private-[a-f0-9-]{36}/)[0], path='/api/banks/'+id;
   assert.match(await send(http,path,null,other,a),/^HTTP\/1\.1 404 /);
-  assert.match(await send(http,path+'/submit',{},author,a),/^HTTP\/1\.1 200 /);
+  assert.match(await send(http,path+'/submit',{school:bank.course.institution},author,a),/^HTTP\/1\.1 200 /);
   stop();
   delete env.OWNER_ACTIVATION_CODE;
   start();

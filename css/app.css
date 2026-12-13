@@ -629,7 +629,7 @@ html.is-wiping::view-transition-new(root) { z-index: 2; }
 
 .feature-form + .feature-form { border-top: 1px solid var(--rule); padding-top: 18px; margin-top: 18px; }
 .feature-form textarea { min-height: 7em; resize: vertical; }
-.feature-form textarea, .feature-form select, .bank-search input, .sheet .account-field select {
+.feature-form textarea, .feature-form select, .bank-search input, .bank-search select, .sheet .account-field select {
   background: var(--surface-2); color: var(--ink); border: 1px solid var(--rule-firm);
   padding: 8px 10px; border-radius: var(--radius); font-size: .9rem; min-width: 0; width: 100%;
 }
@@ -637,14 +637,27 @@ html.is-wiping::view-transition-new(root) { z-index: 2; }
 .sheet__body { overflow-wrap: anywhere; }
 .account summary { cursor: pointer; }
 .secret { white-space: pre-wrap; display: block; user-select: all; padding: 14px; overflow-wrap: anywhere; background: var(--surface-2); }
-.bank-search { display: grid; grid-template-columns: minmax(100px,1fr) minmax(150px,1.5fr) auto auto; gap: 10px; margin: 0 0 14px; align-items: center; }
+.bank-search { display: grid; grid-template-columns: minmax(0,1.15fr) minmax(0,1.35fr) minmax(148px,.85fr) auto; gap: 12px; margin-bottom: 16px; align-items: end; }
+.bank-search label { display: grid; min-width: 0; gap: 6px; font-size: .78rem; color: var(--ink-70); }
+.bank-search :is(select,input) { height: 39px; font-family: inherit; }
+.search-actions { min-height: 39px; justify-content: space-between; }
+.offering { display: flex; align-items: baseline; flex-wrap: wrap; gap: 4px 10px; font-size: .8rem; color: var(--ink-70); line-height: 1.5; }
+.offering > :first-child { font-weight: 600; overflow-wrap: anywhere; }
+.offering > :last-child { font-variant-numeric: tabular-nums; white-space: nowrap; }
+.course .offering { margin-bottom: auto; }
+.offering-editor { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%,220px), 1fr)); gap: 12px; margin: 14px 0; }
+.term-fields { display: grid; grid-template-columns: minmax(80px,2fr) minmax(106px,3fr); gap: 6px; }
+.sheet .offering-editor { grid-template-columns: minmax(0,1fr); }
+.tag--course { white-space: normal; overflow-wrap: anywhere; }
 .bank-search .num { font-size: .72rem; color: var(--ink-70); }
 #matchHint { margin: 0 0 12px; }
 .published-course { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
 .published-course .course { flex: 1; width: 100%; }
 .published-course .row { overflow-wrap: anywhere; }
-@media (max-width: 700px) {
+@media (max-width: 890px) {
   .bank-search { grid-template-columns: minmax(0,1fr) minmax(0,1fr); }
-  .bank-search input { font-size: 1rem; }
+  .bank-search :is(input,select) { font-size: 1rem; }
+}
+@media (max-width: 700px) {
   .courses { grid-template-columns: repeat(auto-fill,minmax(min(100%,270px),1fr)); }
 }

@@ -143,7 +143,7 @@ test('6. changes keep stable ids, original public version until approval and pri
   const s=setup(t), owner=await s.owner(), user=await s.member(), other=await s.member({username:'学生乙'});
   const {id}=await user('banks',bank,201), path='banks/'+id;
   const approve=()=>owner('owner/review/'+id,{decision:'approved'});
-  await user(path+'/submit',{});
+  await user(path+'/submit',{school:bank.course.institution});
   const updated=structuredClone(bank); updated.questions[0].question='新版';
   const edit={bank:updated,base:1,note:'修正题干'};
   await user(path+'/versions',edit,409);
@@ -154,7 +154,7 @@ test('6. changes keep stable ids, original public version until approval and pri
   await user(path+'/versions',edit,409);
   assert.equal((await user(path+'/versions')).length,2);
   assert.equal((await user('public/'+pub)).questions[0].question,bank.questions[0].question);
-  await user(path+'/submit',{});await approve();
+  await user(path+'/submit',{school:bank.course.institution});await approve();
   assert.equal((await user('public')).length,1);
   assert.equal((await user('public/'+pub)).questions[0].question,'新版');
   assert.equal((await user('public/'+pub+'/versions'))[0].note,edit.note);
@@ -168,13 +168,13 @@ test('7. attribution is opt in and disappears on deletion even without private o
   const s=setup(t), user=await s.member(), owner=await s.owner(), guest=s.client();
   for (const signed of [false,true]) {
     const {id}=await user('banks',bank,201);
-    await user('banks/'+id+'/submit',{signed});
+    await user('banks/'+id+'/submit',{signed,school:bank.course.institution});
     await owner('owner/review/'+id,{decision:'approved'});
     await user('banks/'+id+'/remove',{});
   }
   const rows=await guest('public');
   assert.equal(rows.filter(x=>x.author===form.username).length,1);
-  assert(rows.every(x=>!x.uid && !x.email && !x.school));
+  assert(rows.every(x=>!x.uid && !x.email && x.school===bank.course.institution));
   await user('account/delete',{password:form.password,confirm:'DELETE'});
   assert((await guest('public')).every(x=>!x.author));
 });
@@ -206,6 +206,9 @@ test('9. public course tags require an explicit allowed choice',async t=>{
 });
 
 test('old profiles and banks remain readable when opening a pre-feature database',async t=>{
+  const bank=JSON.parse(readFileSync('templates/quickstart.zh.json'));
+  delete bank.course.term;
+  delete bank.course.institution;
   const dir=mkdtempSync(join(tmpdir(),'ledger-upgrade-'));
   t.after(()=>rmSync(dir,{recursive:true,force:true}));
   const file=join(dir,'old.sqlite');
@@ -246,6 +249,15 @@ test('old profiles and banks remain readable when opening a pre-feature database
     assert.equal((await get('banks'))[0].version,1);
     assert.equal((await get('public'))[0].author,null);
     assert.equal((await get('practice')).revision,0);
+    const add=await app.fetch(new Request(origin+'/api/banks/'+id+'/versions',{
+      method:'POST',headers:{origin,cookie,'Content-Type':'application/json'},
+      body:JSON.stringify({base:1,note:'补全课程信息',bank:{...bank,course:{...bank.course,institution:'中国海洋大学',term:'2026-spring'}}})
+    }));
+    assert.equal(add.status,201);
+    const [updated]=await get('banks');
+    assert.deepEqual([updated.id,updated.version,updated.school,updated.term],[id,2,'中国海洋大学','2026-spring']);
+    assert.deepEqual(await get('banks/'+id+'/versions/1'),bank);
+    assert.deepEqual(await get('public/'+pub+'/versions/1'),{...bank,id:pub});
   } finally {app.close();}
 });
 
@@ -269,4 +281,47 @@ test('email changes require reauthentication and revoke obsolete verification an
   const db=new DatabaseSync(s.file);
   try {db.exec('UPDATE challenges SET expires=0');} finally {db.close();}
   await user('email/confirm',{code:lastCode(s.messages)},400);
+});
+
+test('offerings with identical course and question IDs stay distinct by school and term',async t=>{
+  const s=setup(t), student=await s.member(), owner=await s.owner(), guest=s.client();
+  const combinations=[['中国海洋大学','2026-spring'],['中国海洋大学','2026-autumn'],['Adelaide University','2026-s1']];
+  const entry=(institution,term)=>({...bank,course:{...bank.course,institution,term}});
+  for(const [school,term] of combinations) {
+    const {id}=await student('banks',entry(school,term),201);
+    const [info]=await student('banks').then(rows=>rows.filter(r=>r.id===id));
+    assert.deepEqual([info.school,info.title,info.term],[school,bank.course.title,term]);
+    const path='banks/'+id;
+    await student(path+'/submit',{},400);
+    await student(path+'/submit',{school:form.school},400);
+    const preview=await student(path+'/preview');
+    assert.deepEqual(preview.course,entry(school,term).course);
+    await student(path+'/submit',{school,version:1});
+    const [queued]=await owner('owner/queue');
+    assert.deepEqual([queued.school,queued.title,queued.term],[school,bank.course.title,term]);
+    await owner('owner/review/'+id,{decision:'approved',submitted:queued.submitted});
+    const updated=entry(school,term);
+    for (const override of [{institution:form.school},{title:'另一门课'},{term:'2024-spring'}]) {
+      await student(path+'/versions',{base:1,note:'不同开课',bank:{...updated,course:{...updated.course,...override}}},400);
+    }
+  }
+  s.restart();
+  const published=await guest('public');
+  assert.equal(new Set(published.map(v=>v.id)).size,3);
+  for (const [school,term] of combinations) {
+    const match=published.find(v=>v.school===school && v.term===term);
+    assert.equal(match.title,bank.course.title);
+    assert.equal(match.author,null);
+    assert.equal(JSON.stringify(match).includes(form.school),false);
+    assert.deepEqual((await guest('public/'+match.id+'/versions/1')).course,entry(school,term).course);
+  }
+});
+
+test('classification is validated on the server without using account or upload dates',async t=>{
+  const s=setup(t), student=await s.member();
+  for(const invalid of [{institution:''},{institution:'不在目录的测试学校'},{term:''},{term:2026},
+    {term:'2026'},{term:'2026-spring '},{term:'2026-level'},{title:'   '}]) {
+    await student('banks',{...bank,course:{...bank.course,...invalid}},400);
+  }
+  assert.deepEqual(await student('banks'),[]);
 });

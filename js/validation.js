@@ -7,6 +7,14 @@
   const safeKey = v => text(v, 100) && !(v in Object.prototype);
   const id = v => safeKey(v) && /^[A-Za-z0-9][A-Za-z0-9._-]*$/.test(v);
   const unique = a => new Set(a).size === a.length;
+  const validTerm = value => typeof value === 'string' && /^[1-9][0-9]{3}-(spring|summer|autumn|winter|s[123])$/.test(value);
+  // Required on writes. Older banks remain readable, even before their first classified revision.
+  function offering(course) {
+    if (!object(course) || !text(course.institution, 300)) throw Error('请填写开课学校');
+    if (!text(course.title, 160)) throw Error('请填写课程名称，最多 160 字');
+    if (!validTerm(course.term)) throw Error('请填写开设学期，例如 2026-spring');
+    return {school:course.institution, title:course.title, term:course.term};
+  }
   const list = (a, n) => Array.isArray(a) && a.length > 0 && a.length <= n;
   function fields(raw, names, n = 16000) {
     const out = {};
@@ -19,13 +27,16 @@
   }
 
   // Construct a safe public projection even when an uploaded file contains hidden metadata.
-  function publishable(raw) {
+  function publishable(raw, confirmedSchool = '') {
     if (!object(raw) || raw.schema !== 'quiz-ledger/bank@1') throw Error('请使用 quiz-ledger/bank@1 题库模板');
     if (!safeKey(raw.id) || !/^[a-z0-9][a-z0-9-]*$/.test(raw.id)) throw Error('题库 id 无效');
     if (!object(raw.course) || !text(raw.course.code, 40) || !text(raw.course.title, 160)) throw Error('请检查 course.code 和 course.title');
     if (!list(raw.units, 500) || !list(raw.questions, 3000)) throw Error('需 1–500 个章节、1–3000 道题');
     const units = new Set(), questions = new Set(), figures = new Map();
     const clean = {schema: raw.schema, id: raw.id, course: fields(raw.course, ['code','title'])};
+    if (validTerm(raw.course.term)) clean.course.term = raw.course.term;
+    // Never copy a private institution or an account's school into a public bank by default.
+    if (confirmedSchool) clean.course.institution = confirmedSchool;
     clean.units = raw.units.map((u, index) => {
       if (!object(u) || !id(u.id) || units.has(u.id) || !text(u.title, 300)) throw Error('章节 ' + (index + 1) + ' · ID 重复或格式不正确');
       units.add(u.id);
@@ -78,7 +89,7 @@
     });
     return clean;
   }
-  const validation = {limit, publishable};
+  const validation = {limit, publishable, offering, validTerm};
   if (typeof module !== 'undefined' && module.exports) module.exports = validation;
   else (root.QL = root.QL || {}).validation = validation;
 })(globalThis);
