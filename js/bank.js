@@ -102,6 +102,28 @@
     return bank;
   }
 
+  // A private or approved copy gets a new bank id. Reuse only local compiled
+  // assets for the same offering and the exact same question and figure.
+  async function attachBundledFigures(bank) {
+    var course = bank.course;
+    if (!bank.questions.some(function (q) { return q.figure; })) return;
+    var source = Object.values(catalog.courses).find(function (c) {
+      return !c.remote && c.bank && c.school === course.institution && c.term === course.term &&
+        c.code === course.code && c.title === course.title;
+    });
+    if (!source) return;
+    var reference = await catalog.load(source.id);
+    if (!reference) return;
+    bank.questions.forEach(function (q) {
+      if (!q.figure) return;
+      var original = reference.byId[q.id], key = q.figure.key;
+      if (original && original.figure && original.figure.key === key &&
+          original.figure.latex === q.figure.latex && reference.figures[key]) {
+        bank.figures[key] = reference.figures[key];
+      }
+    });
+  }
+
   var catalog = {
     TYPES: TYPES,
     semesters: [],
@@ -140,9 +162,11 @@
       var entry = catalog.courses[id];
       if (!entry) return Promise.resolve(null);
       if (entry.remote) {
-        catalog.pending[id] = QL.community.load(entry).then(function (raw) {
+        catalog.pending[id] = QL.community.load(entry).then(async function (raw) {
           if (catalog.courses[id] !== entry) return null;
           var bank = normalise(raw, entry);
+          await attachBundledFigures(bank);
+          if (catalog.courses[id] !== entry) return null;
           catalog.banks[id] = bank;
           return bank;
         }).catch(function (e) { entry.error = e.message; return null; })

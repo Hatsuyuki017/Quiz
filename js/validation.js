@@ -8,6 +8,14 @@
   const id = v => safeKey(v) && /^[A-Za-z0-9][A-Za-z0-9._-]*$/.test(v);
   const unique = a => new Set(a).size === a.length;
   const validTerm = value => typeof value === 'string' && /^[1-9][0-9]{3}-(spring|summer|autumn|winter|s[123])$/.test(value);
+  // Quizzz stores the term in its catalog. Only recover it from a known exact match.
+  function withCatalogTerm(raw, entries) {
+    const course = raw?.course;
+    if (!object(course) || Object.hasOwn(course,'term')) return raw;
+    const match = entries.find(c => !c.remote && c.bank && c.id === raw.id &&
+      c.school === course.institution && c.code === course.code && c.title === course.title);
+    return validTerm(match?.term) ? {...raw,course:{...course,term:match.term}} : raw;
+  }
   // Required on writes. Older banks remain readable, even before their first classified revision.
   function offering(course) {
     if (!object(course) || !text(course.institution, 300)) throw Error('请填写开课学校');
@@ -89,7 +97,7 @@
     });
     return clean;
   }
-  const validation = {limit, publishable, offering, validTerm};
+  const validation = {limit, publishable, offering, validTerm, withCatalogTerm};
   if (typeof module !== 'undefined' && module.exports) module.exports = validation;
   else (root.QL = root.QL || {}).validation = validation;
 })(globalThis);
