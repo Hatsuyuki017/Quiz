@@ -122,10 +122,13 @@ code, pre { font-size: .8rem; }
 
 .spine__no { display: block; width: 22px; height: 22px; color: var(--accent); margin-left: -1px; }
 .ico { display: block; width: 100%; height: 100%; fill: none; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; overflow: visible; }
+.ico--gnr { background: url(icons/gnr.png) center / contain no-repeat; }
+.spine__no:has(.ico--gnr) { width: 30px; height: 30px; margin-left: -4px; }
 /* The palette's motif, large and faint, in the stretch of spine that carries nothing else. */
 .spine__motif { flex: 1 1 0; min-height: 0; position: relative; display: grid; place-items: center; overflow: hidden; container-type: size; }
 .spine__motif .ico { position: relative; width: 96px; height: 96px; color: var(--ink); opacity: var(--motif-o, .1); stroke-width: .62; }
 [data-paper="dark"] .spine__motif .ico { opacity: var(--motif-o, .13); }
+.spine__motif .ico--gnr { --motif-o: .5; }
 @container (max-height: 132px) { .spine__motif .ico { display: none; } }
 .spine__title { margin-top: 8px; font-size: 1.72rem; line-height: .98; letter-spacing: -.02em; }
 .spine__sub { margin-top: 8px; font-size: .625rem; letter-spacing: .18em; text-transform: uppercase; color: var(--ink-38); }
@@ -462,6 +465,8 @@ input.pfilter__search { width: 280px; max-width: 100%; padding: 5px 10px; font-s
 .pcard__chips i { flex: 1; }
 .pcard__plate { flex: 3; display: grid; place-items: center; background: var(--p-bg); color: var(--p-a); }
 .pcard__plate .ico { width: 26px; height: 26px; }
+.pcard__plate .ico--gnr { width: 36px; height: 36px; }
+.pal-now__plate .ico.ico--gnr { width: 80%; height: 80%; }
 .pcard__head { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 10px; align-items: center; padding: 10px 12px 0; border-top: 1px solid var(--rule); }
 .pcard__name { display: block; font-size: .92rem; font-weight: 600; line-height: 1.25; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .pcard__alt { display: block; font-size: .58rem; color: var(--ink-52); letter-spacing: .02em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; margin-top: 1px; }
@@ -543,6 +548,29 @@ html.is-wiping::view-transition-new(root) { z-index: 2; }
 .codebox { position: relative; margin-top: 10px; border: 1px solid var(--rule-firm); border-radius: var(--radius); background: var(--surface-2); }
 .codebox pre { margin: 0; padding: 14px 16px; max-height: 420px; overflow: auto; font-size: .74rem; line-height: 1.6; white-space: pre; }
 .codebox .btn { position: absolute; top: 8px; right: 8px; }
+.prompt-box { margin: 0 0 18px; }
+.prompt-box header {
+  display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  padding: 5px 8px 5px 18px; border-bottom: 1px solid var(--rule); background: var(--surface);
+}
+.prompt-copy {
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 42px;
+  padding: 0 10px; font-size: .86rem; font-weight: 600; white-space: nowrap; cursor: pointer;
+  border: 0; border-radius: var(--radius); background: transparent; color: var(--required-color, var(--accent-ink));
+}
+.prompt-copy svg { width: 20px; height: 20px; }
+.prompt-copy:is(:hover,:focus-visible) { background: color-mix(in srgb,currentColor 9%,transparent); }
+.prompt-copy:active { transform: scale(.97); }
+.prompt-box pre {
+  padding: 14px 18px; font-size: .82rem; line-height: 1.75; max-height: clamp(150px,24vh,230px);
+  white-space: pre-wrap; overflow-wrap: anywhere; user-select: text; scrollbar-color: var(--ink-38) transparent;
+}
+@media (max-width: 420px) {
+  .prompt-box header { padding-inline: 12px 4px; }
+  .prompt-box h3 { font-size: .91rem; }
+  .prompt-copy { padding-inline: 7px; font-size: .8rem; gap: 5px; }
+  .prompt-box pre { padding: 12px; }
+}
 .ftable { width: 100%; border-collapse: collapse; font-size: .86rem; margin-top: 8px; }
 .ftable td, .ftable th { text-align: left; padding: 6px 10px; border-bottom: 1px solid var(--rule); vertical-align: top; }
 .ftable th { font-size: .6rem; letter-spacing: .12em; text-transform: uppercase; color: var(--ink-38); font-weight: 500; }
@@ -567,6 +595,26 @@ html.is-wiping::view-transition-new(root) { z-index: 2; }
 .toast { position: fixed; left: 50%; bottom: 26px; translate: -50% 0; z-index: 320; padding: 10px 17px; background: var(--ink); color: var(--surface); border-radius: 3px; box-shadow: var(--shadow-3); font-size: .72rem; opacity: 0; pointer-events: none; transition: opacity .2s, translate .2s; max-width: calc(100vw - 32px); }
 .toast.is-on { opacity: 1; translate: -50% -6px; }
 .toast.is-bad { background: #7f1d1d; color: #fff; }
+#copyFeedback {
+  position: fixed; inset: 0; z-index: 325; pointer-events: none; display: grid; place-items: center;
+}
+.copy-success {
+  display: grid; justify-items: center; gap: 12px; min-width: 152px; padding: 24px 28px 21px;
+  background: var(--surface); color: var(--ink); border: 1px solid var(--rule);
+  box-shadow: var(--shadow-3); border-radius: 22px; font-size: 1rem; letter-spacing: .04em;
+}
+.copy-success svg { width: 64px; height: 64px; color: var(--ok); stroke-width: 3.6; }
+.copy-check { stroke-width: 4.6; }
+@media (prefers-reduced-motion: no-preference) {
+  .copy-success { animation: copy-in .22s ease-out, copy-out .2s 1.55s ease-in forwards; }
+  .copy-ring, .copy-check { stroke-dasharray: 1; animation: copy-draw .42s cubic-bezier(.45,0,.35,1) both; }
+  .copy-check { animation-delay: .3s; animation-duration: .26s; }
+  .copy-success svg { animation: copy-pulse .32s .48s ease-in-out; }
+}
+@keyframes copy-in { from { opacity: 0; transform: scale(.88); } }
+@keyframes copy-out { to { opacity: 0; transform: scale(.96); } }
+@keyframes copy-draw { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+@keyframes copy-pulse { 45% { transform: scale(1.09); } }
 
 /* ---------- responsive ---------- */
 @media (max-width: 1080px) {

@@ -502,6 +502,7 @@
   var iconSeq = 0;
   /* Library icons that carry ids (masks) are written with '~' in front of each id; every drawing gets its own prefix. */
   QL.icon = function (p) {
+    if (p.id === 'guns-n-roses') return '<span class="ico ico--gnr" aria-hidden="true"></span>';
     var body = p.icon.indexOf('~') < 0 ? p.icon : p.icon.replace(/~/g, 'i' + (++iconSeq) + '-');
     return '<svg class="ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false">' + body + '</svg>';
   };
@@ -524,7 +525,8 @@
     if (f.h !== 'all' && p.h !== f.h) return false;
     if (f.s !== 'all' && p.s !== f.s) return false;
     if (f.d !== 'all' && p.dark !== (f.d === 'dark')) return false;
-    return !q || (p.z + ' ' + p.n + ' ' + p.src + ' ' + p.bio + ' ' + p.be + ' ' + p.id).toLowerCase().indexOf(q) >= 0;
+    var aliases = p.id === 'guns-n-roses' ? ' 枪花 gnr' : '';
+    return !q || (p.z + ' ' + p.n + ' ' + p.src + ' ' + p.bio + ' ' + p.be + ' ' + p.id + aliases).toLowerCase().indexOf(q) >= 0;
   }
   function palVars(p) {
     return '--p-bg:' + p.bg + ';--p-ink:' + p.ink + ';--p-a:' + p.cats[0] + ';--p-b:' + p.cats[1] + ';--p-c:' + p.cats[2] + ';--p-d:' + p.cats[3] + ';--p-e:' + p.cats[4];
@@ -610,6 +612,62 @@
 
   var CATALOG_SNIPPET = '{\n  "id": "2027-s1",\n  "label": { "zh": "2027 学年第一学期", "en": "2027 Semester 1" },\n  "courses": [\n    { "id": "math2100-2027s1", "code": "MATH 2100", "title": "Real Analysis", "school": "Adelaide University", "term": "2027-s1", "bank": "2027-s1/math2100.json" }\n  ]\n}';
 
+  // The prompt must work on its own, including before the template download finishes.
+  function bankPrompt(zh) {
+    var example = '{"schema":"quiz-ledger/bank@1","id":"math101-2026s2","course":{"code":"MATH 101","title":"Calculus","institution":"Adelaide University","term":"2026-s2"},"units":[{"id":"U1","title":"Limits"}],"questions":[{"id":"Q001","unit":"U1","type":"true_false","question":"$1/2 = 0.5$","answer":true}]}';
+    return zh ? String.raw`请把我提供的 Word、TXT 文件或粘贴的题目原文转换成可直接导入 Quiz Ledger 的 UTF-8 JSON 题库。请交付可下载的 .json 文件。
+
+先通读正文、表格和文末答案，按章节和原题号逐题核对。保留原语言、题序、选项顺序、公式与单位。把题干、选项、答案和解析分开，原文有解析时写入 explanation。去掉页眉、页码和个人信息。
+若缺少课程信息、答案缺失或冲突、图片无法辨认，或题型不在下列四类中，请先列出相关题号及疑问，等我确认再生成。不要猜测、漏题或改写题意。
+
+文件结构
+以下仅示范格式，所有示例内容都要换成原文对应的数据。
+${example}
+
+每个学校、课程和学期组合单独建库。schema 固定为 "quiz-ledger/bank@1"。course 中填写课程代码 code（最多 40 字）、课程全名 title（最多 160 字）、学校目录中的全称 institution 和开设学期 term。学期用四位年份、连字符和 spring、summer、autumn、winter、s1、s2 或 s3，例如 2026-s2。
+题库 id 最多 100 个字符，以小写英文字母或数字开头，只用小写英文字母、数字和连字符。章节和题目的 id 各自唯一，依次用 U1、U2 和 Q001、Q002 等。每题的 unit 必须引用 units 中的 id。无章节时统一归入 U1，标题为“综合”。
+
+题型与答案
+• 判断题 true_false 的 answer 用布尔值 true 或 false。
+• 单选题 single_choice 的 answer 用一个标签字符串，如 "B"。
+• 多选题 multiple_choice 的 answer 用不重复的标签数组，如 ["A","C"]。
+• 两类选择题均需 2–50 个选项，按原文顺序写成 "options":[{"label":"A","text":"甲"},{"label":"B","text":"乙"}]。标签唯一，答案只能引用本题已有的标签。
+• 填空题 fill_blank 每空用 ____ 标记，各空用文字或空格分隔。answer 按空的顺序写成等长的非空字符串数组，如 ["2","3"]，只有一空也用数组。每题 1–100 空。可选的 accept 为每空一个备选字符串数组。
+• 行内公式用 $...$，独立公式用 $$...$$。在 JSON 字符串中转义引号、换行和反斜杠，例如 "$\\frac{1}{2}$"。
+
+交付前重新解析 JSON，逐题核对题数、章节引用、选项标签、空数和答案。每份文件含 1–500 个章节、1–3000 道题，最大 2 MiB。超限时按章节分卷，每卷使用独立的题库 id。文件名为题库 id 加 .json。若无法附文件，只输出合法的 JSON 对象，不加注释、说明或 Markdown 代码围栏。` : String.raw`Convert the questions in the attached Word or TXT file or pasted text into a Quiz Ledger bank. Deliver a downloadable UTF-8 .json file.
+
+Read the full text, tables and answer key. Match answers by section and original question number. Preserve the language, order, choices, formulas and units. Separate stems, choices and answers. Put any existing rationale in explanation. Remove page headers, page numbers and personal information.
+If course details or answers are missing, answers conflict, a figure is unreadable or a question falls outside the four types below, list the questions by number and ask me to clarify before generating the file. Never guess, skip items or change their meaning.
+
+File structure
+Replace all sample content with data from the source.
+${example}
+
+Create a separate bank per institution, course and term. Use schema "quiz-ledger/bank@1". In course, include code (up to 40 characters), full title (up to 160), institution as listed in the school directory and term. Use a four-digit year, a hyphen and spring, summer, autumn, winter, s1, s2 or s3, e.g. 2026-s2.
+Limit the bank id to 100 characters. Start it with a lowercase letter or digit and use only lowercase ASCII letters, digits and hyphens. Give units and questions distinct IDs such as U1, U2 and Q001, Q002. Each question's unit must refer to an id in units. If the source has no sections, use U1 titled "General".
+
+Question types and answers
+• true_false takes a boolean answer, true or false.
+• single_choice takes one label string, e.g. "B".
+• multiple_choice takes an array of distinct labels, e.g. ["A","C"].
+• Both choice types need 2–50 options in order, e.g. "options":[{"label":"A","text":"First"},{"label":"B","text":"Second"}]. Use unique labels and reference only those labels in answer.
+• For fill_blank, mark each blank with ____ and separate blanks with text or spaces. Use 1–100 blanks. Supply one nonempty string per blank in the answer array, e.g. ["2","3"]. Use an array even for one blank. Optional accept contains one array of alternatives per blank.
+• Use $...$ for inline math and $$...$$ for display math. Escape quotes, newlines and backslashes in JSON strings, e.g. "$\\frac{1}{2}$".
+
+Parse each finished file and verify counts, unit references, labels, blanks and answers against the original. Include 1–500 units and 1–3000 questions per file, up to 2 MiB. Split larger banks by section with a unique bank id per file. Name each file after its bank id with a .json extension. If attachments are unavailable, output only a valid JSON object without comments, commentary or Markdown fences.`;
+  }
+
+  function promptBox(zh) {
+    var label = zh ? '复制提示词' : 'Copy prompt';
+    return '<section class="codebox prompt-box" aria-labelledby="promptTitle">' +
+      '<header><h3 class="panel__title" id="promptTitle">Word / TXT → JSON</h3>' +
+      '<button type="button" class="prompt-copy" data-act="copy" data-arg="bankPrompt" title="' + label + '">' +
+      label + '<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round" stroke-linecap="round">' +
+      '<rect x="8.5" y="8.5" width="12.5" height="12.5" rx="2.5"/><path d="M15.5 5.5A2.5 2.5 0 0 0 13 3H5.5A2.5 2.5 0 0 0 3 5.5V13a2.5 2.5 0 0 0 2.5 2.5"/></svg></button></header>' +
+      '<pre id="bankPrompt" tabindex="0" aria-labelledby="promptTitle">' + h(bankPrompt(zh)) + '</pre></section>';
+  }
+
   function contribute() {
     var zh = QL.lang === 'zh';
     var rows = zh ? [
@@ -642,7 +700,7 @@
       'Run <code>python3 tools/build.py</code>. It validates every bank, compiles the figures to SVG, and names the question and the reason for each problem.',
       'Run <code>python3 -m http.server</code>, check formulas and figures in the page, then open a pull request.'
     ];
-    var body = '<div class="pad">' + QL.community.uploadPanel(false) + '<div class="prose">' +
+    var body = '<div class="pad">' + promptBox(zh) + QL.community.uploadPanel(false) + '<div class="prose">' +
       '<h3>' + (zh ? '通过 GitHub 贡献内置题库' : 'Contribute a bundled bank on GitHub') + '</h3><p>' + (zh ? '平台本身不认识任何课程。它读取 <code>banks/catalog.json</code> 里列出的学期和课程，再按需加载各门课的题库文件。接入一门新课不需要改动代码。'
                   : 'The platform knows no course by name. It reads the semesters and courses listed in <code>banks/catalog.json</code> and loads each bank on demand. Adding a course needs no code change.') + '</p>' +
       '<h3>' + (zh ? '步骤' : 'Steps') + '</h3><ol>' + steps.map(function (s) { return '<li>' + s + '</li>'; }).join('') + '</ol>' +

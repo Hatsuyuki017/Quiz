@@ -257,12 +257,35 @@ publicOnly.$('bankFile').files=[{name:'bank.template.json',size:JSON.stringify(t
 change(publicOnly.$('bankFile'));
 await until(()=>publicOnly.$('bankResult').textContent.includes('校验通过'));
 assert.deepEqual(publicOnly.calls,beforeFileCheck);
-const submission=await page('#contribute');
+let copiedPrompt;
+const clipboard={async writeText(text){copiedPrompt=text;}};
+const submission=await page('#contribute','','host',undefined,undefined,{navigator:{clipboard}});
 assert(submission.$('view').querySelector('a[href="#account"]'));
 const templateLink=submission.$('viewRight').querySelector('a[download]');
 assert.equal(templateLink.getAttribute('download'),'bank.template.json');
 assert.equal(templateLink.getAttribute('href'),'templates/bank.template.json');
 assert.match(templateLink.textContent,/下载 JSON 题库模板/);
+const copyPrompt=()=>submission.document.querySelector('[data-act="copy"][data-arg="bankPrompt"]').click();
+for (const [lang,message] of [['en','Copied'],['zh','复制成功']]) {
+  submission.QL.actions.lang(lang);
+  const prompt=submission.document.querySelector('pre#bankPrompt').textContent;
+  for (const type of ['true_false','single_choice','multiple_choice','fill_blank']) assert(prompt.includes(type));
+  const sample=JSON.parse(prompt.split('\n').find(line=>line.startsWith('{')));
+  submission.QL.validation.publishable(sample);
+  submission.QL.validation.offering(sample.course);
+  copyPrompt();
+  await until(()=>submission.$('copyFeedback').textContent.trim()===message);
+  assert(submission.$('copyFeedback').querySelector('svg'));
+  assert.equal(copiedPrompt,prompt);
+}
+clipboard.writeText=async()=>{throw Error('Clipboard unavailable');};
+copyPrompt();
+await until(()=>submission.$('toast').textContent.includes('复制失败'));
+assert.equal(submission.$('copyFeedback').textContent.trim(),'');
+clipboard.writeText=async text=>{copiedPrompt=text;};
+copyPrompt();
+await until(()=>submission.$('copyFeedback').textContent.trim()==='复制成功');
+assert(!submission.$('toast').classList.contains('is-on'));
 // Fake the responsive breakpoint, clock and window events without sleeping.
 {
   const mobile=new EventTarget(), events=new EventTarget(), timers=new Set();

@@ -286,20 +286,39 @@
 
   /* ---------- files and clipboard ---------- */
 
-  function copyText(text) {
-    var fallback = function () {
+  var feedbackTimer = null;
+  function clearCopyFeedback() {
+    root.clearTimeout(feedbackTimer);
+    $('copyFeedback').replaceChildren();
+  }
+  function showPromptCopied() {
+    // A copy retry can succeed before the previous failure toast expires.
+    $('toast').classList.remove('is-on');
+    $('copyFeedback').innerHTML = '<div class="copy-success">' +
+      '<svg aria-hidden="true" viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">' +
+      '<circle cx="32" cy="32" r="27" opacity=".15"/>' +
+      '<circle class="copy-ring" cx="32" cy="32" r="27" pathLength="1" transform="rotate(-90 32 32)"/>' +
+      '<path class="copy-check" d="M19 32.5 28 41 45 23" pathLength="1"/></svg>' +
+      '<strong>' + t('contribute.copied') + '</strong></div>';
+    feedbackTimer = root.setTimeout(clearCopyFeedback, 1800);
+  }
+  async function copyText(text, isPrompt) {
+    var ok = false;
+    try {
+      await root.navigator.clipboard.writeText(text);
+      ok = true;
+    } catch {
+      var previous = doc.activeElement;
       var ta = doc.createElement('textarea');
       ta.value = text; ta.style.position = 'fixed'; ta.style.opacity = '0';
+      ta.readOnly = true;
       (doc.querySelector('dialog[open]') || doc.body).appendChild(ta);
-      ta.select();
-      var ok = false;
-      try { ok = doc.execCommand('copy'); } catch (e) { ok = false; }
-      ta.remove();
-      return ok;
-    };
-    var p = root.navigator.clipboard && root.navigator.clipboard.writeText
-      ? root.navigator.clipboard.writeText(text).then(function () { return true; }, fallback) : Promise.resolve(fallback());
-    return p.then(function (ok) { toast(t(ok ? 'ui.copied' : 'ui.copyFail'), !ok); });
+      try { ta.select(); ok = doc.execCommand('copy'); } catch { ok = false; }
+      finally { ta.remove(); previous?.focus({preventScroll:true}); }
+    }
+    if (isPrompt) clearCopyFeedback();
+    if (ok && isPrompt) showPromptCopied();
+    else toast(t(ok ? 'ui.copied' : 'ui.copyFail'), !ok);
   }
 
   /** Offer a file to the viewer: through the host's download capability when the page runs as a Claude artifact, otherwise a plain download. */
@@ -491,7 +510,7 @@
     'palette': pickPalette,
     'pal-filter': function (v, el) { ui.pal[el.getAttribute('data-key')] = v; render(true); },
     'pal-reset': function () { ui.pal = { g: 'all', h: 'all', s: 'all', d: 'all', q: '' }; render(true); },
-    'copy': function (id) { copyText($(id).textContent); },
+    'copy': function (id) { return copyText($(id).textContent, id === 'bankPrompt'); },
     'lang': function (k) {
       QL.lang = k; QL.store.setPref('lang', k); QL.fonts.applyFor(k);
       shell(); render(true);

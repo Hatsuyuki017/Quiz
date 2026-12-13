@@ -7,7 +7,7 @@ from pathlib import Path
 from shutil import copyfile
 
 ROOT = Path(__file__).resolve().parents[1]
-PUBLIC = ('index.html', 'js/*.js', 'css/*.css', 'vendor/katex/katex.min.js', 'vendor/katex/katex.min.css',
+PUBLIC = ('index.html', 'js/*.js', 'css/*.css', 'css/icons/gnr.png', 'vendor/katex/katex.min.js', 'vendor/katex/katex.min.css',
           'vendor/typography/*.woff2', 'vendor/typography/LICENSE-*.txt',
           'vendor/katex/fonts/*.woff*', 'vendor/katex/fonts/*.ttf',
           'vendor/katex/LICENSE', 'banks/bundle.js', 'banks/catalog.json',

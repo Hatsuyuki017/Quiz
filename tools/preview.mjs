@@ -4,8 +4,8 @@ import {directory} from '../server/directory.mjs';
 const at=path=>new URL('../'+path,import.meta.url);
 const read=path=>readFileSync(at(path),'utf8');
 const assets={directory,template:JSON.parse(read('templates/bank.template.json')),logic:JSON.parse(read('templates/quickstart.zh.json'))};
-const css=path=>read(path).replace(/url\(([\w./-]+\.woff2)\)/g,(_,f)=>
-  'url(data:font/woff2;base64,'+readFileSync(new URL(f,at(path))).toString('base64')+')');
+const css=path=>read(path).replace(/url\(([\w./-]+\.(woff2|png))\)/g,(_,f,ext)=>
+  'url(data:'+(ext==='png'?'image/png':'font/woff2')+';base64,'+readFileSync(new URL(f,at(path))).toString('base64')+')');
 const banner=`<div class="previewbar">
   <div><strong>本地预览</strong><span>演示数据仅保留到刷新前</span></div>
   <div class="segmented" aria-label="切换预览身份">

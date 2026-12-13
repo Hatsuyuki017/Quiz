@@ -14,14 +14,14 @@ import validation from '../js/validation.js';
 
 const lifetime = 12 * 3600;
 const root = new URL('../', import.meta.url);
-const safePath = /^\/(?:index\.html|(?:js|css)\/[\w.-]+\.(?:js|css)|vendor\/typography\/(?:[\w-]+\.woff2|LICENSE-[\w-]+\.txt)|vendor\/katex\/(?:fonts\/[\w.-]+\.(?:woff2?|ttf)|katex\.min\.(?:js|css))|banks\/(?:bundle\.js|(?:[\w-]+\/)*[\w.-]+\.json)|templates\/(?:bank\.template|quickstart\.zh)\.json)$/;
+const safePath = /^\/(?:index\.html|(?:js|css)\/[\w.-]+\.(?:js|css)|css\/icons\/gnr\.png|vendor\/typography\/(?:[\w-]+\.woff2|LICENSE-[\w-]+\.txt)|vendor\/katex\/(?:fonts\/[\w.-]+\.(?:woff2?|ttf)|katex\.min\.(?:js|css))|banks\/(?:bundle\.js|(?:[\w-]+\/)*[\w.-]+\.json)|templates\/(?:bank\.template|quickstart\.zh)\.json)$/;
 const publicFiles = new Set(['/banks/catalog.json','/banks/bundle.js']);
 const builtins = JSON.parse(readFileSync(new URL('banks/catalog.json',root))).semesters.flatMap(s=>s.courses);
 for (const {bank} of builtins) {
   publicFiles.add('/banks/'+bank);
   publicFiles.add('/banks/'+bank.slice(0,-5)+'.figures.json');
 }
-const mime = {'.js':'text/javascript', '.css':'text/css', '.html':'text/html', '.json':'application/json',
+const mime = {'.js':'text/javascript', '.css':'text/css', '.html':'text/html', '.json':'application/json', '.png':'image/png',
   '.txt':'text/plain; charset=utf-8', '.woff2':'font/woff2', '.woff':'font/woff', '.ttf':'font/ttf'};
 const headers = {
   'X-Content-Type-Options':'nosniff', 'Referrer-Policy':'no-referrer', 'X-Frame-Options':'DENY',

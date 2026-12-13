@@ -48,6 +48,17 @@ test('account site serves the same local fonts as the static build',async t=>{
   assert.equal((await fetch('/vendor/typography/unlisted.json')).status,404);
 });
 
+test('Quiz and Omni serve the same Guns N’ Roses palette artwork',async t=>{
+  const {fetch}=setup(t);
+  const icon=readFileSync('css/icons/gnr.png');
+  for (const prefix of ['/','/omni/']) {
+    const res=await fetch(prefix+'css/icons/gnr.png');
+    assert.equal(res.headers.get('content-type'),'image/png');
+    assert.deepEqual(Buffer.from(await res.arrayBuffer()),icon);
+    assert.equal((await fetch(prefix+'css/icons/unknown.png')).status,404);
+  }
+});
+
 test('directory covers mainland, Hong Kong, Macao and Taiwan and uses closed lists',()=>{
   assert(directory.schools.length >= 3421);
   for (const s of ['北京大学','澳门大学','国立台湾大学','香港大学','南华大学（台湾）','南华大学（湖南）']) assert(directory.schools.includes(s));
