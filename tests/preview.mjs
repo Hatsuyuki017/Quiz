@@ -90,6 +90,8 @@ assert.equal($('accountForm').querySelectorAll('.required-star').length,6);
 assert(!$('gradeChoice').textContent.includes('大一'));
 assert($('gradeChoice').textContent.includes('2026级'));
 assert($('accountForm').elements.namedItem('password').disabled);
+assert.equal($('profileAvatar').dataset.avatar,'guest');
+assert.equal($('accountForm').querySelectorAll('[name="avatar"]').length,8);
 await preview.change('student');
 assert.equal(QL.quiz.answeredCount(),1);
 QL.quiz.finish();

@@ -13,7 +13,7 @@ import validation from '../js/validation.js';
 const template = JSON.parse(readFileSync('templates/bank.template.json'));
 const activation = token(), origin = 'https://ledger.example';
 const config = readConfig({DATA_KEY:token(),OWNER_SETUP_HASH:digest(activation),APP_ORIGIN:origin});
-const fields = {school:'清华大学',department:'计算机科学与技术系',major:'计算机科学与技术',grade:'2025级',password:token()};
+const fields = {school:'清华大学',department:'计算机科学与技术系',major:'计算机科学与技术',grade:'2025级',password:'Q7'+token().slice(0,16)};
 function setup(t) {
   const temp = mkdtempSync(join(tmpdir(),'ledger-test-'));
   const file = join(temp,'ledger.sqlite');
@@ -154,7 +154,7 @@ test('owner reservation, concurrent registration, encrypted storage, cookies and
   db.close();
   await request('logout',alice.cookie,{});
   await request('banks/'+id,alice.cookie,undefined,401);
-  await request('login','',{...form,password:token()},401);
+  await request('login','',{...form,password:'Q7'+token().slice(0,16)},401);
   const again=await request('login','',form);
   assert.deepEqual((await request('banks/'+id,again.cookie)).value,template);
   const writable=new DatabaseSync(file);

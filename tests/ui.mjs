@@ -74,7 +74,7 @@ async function page(hash, cookie='', mode='host', unavailable=new Set(), values=
     setTimeout:(fn,ms)=>setTimeout(fn,ms).unref(),
     FormData:class {
       constructor(form) {
-        return [...form.querySelectorAll('[name]')].filter(e=>!e.disabled).map(e=>[e.name,e.value || '']);
+        return [...form.querySelectorAll('[name]')].filter(e=>!e.disabled && (e.type!=='radio'||e.hasAttribute('checked'))).map(e=>[e.name,e.value || '']);
       }
     },
     localStorage:{getItem:k=>values.get(k),setItem:(k,v)=>values.set(k,v),removeItem:k=>values.delete(k)},
@@ -333,7 +333,19 @@ function noLoginMfa(view) {
   assert(!view.$('accountForm').querySelector('[name="otp"]'));
   assert.doesNotMatch(view.$('view').textContent,/站长双重验证|Owner two-factor authentication/);
 }
+function chooseAvatar(form,id) {
+  const choices=form.querySelectorAll('input[type="radio"][name="avatar"]');
+  assert.equal(choices.length,8);
+  const selected=form.querySelector('[name="avatar"][value="'+id+'"]');
+  assert(selected && selected.getAttribute('aria-label'));
+  for (const option of choices) option.toggleAttribute('checked',option===selected);
+  change(selected);
+}
 const signup=await page('#account');
+assert.equal(signup.$('profileLink').getAttribute('href'),'#account');
+assert.equal(signup.$('profileAvatar').dataset.avatar,'guest');
+assert(!signup.$('accountForm').querySelector('[name="avatar"]'));
+assert.equal(signup.$('accountForm').elements.namedItem('password').getAttribute('maxlength'),'128');
 noLoginMfa(signup);
 await signup.QL.actions['auth-page']('register');
 noLoginMfa(signup);
@@ -365,7 +377,16 @@ select(signup.$('majorChoice'),'计算机科学与技术');
 select(signup.$('gradeChoice'),'2026级');
 const form=signup.$('accountForm');
 form.elements.namedItem('username').value='练习者';
-const password=token();
+assert(form.querySelector('[name="avatar"][value="fox"][checked]'));
+chooseAvatar(form,'penguin');
+const rule=new RegExp('^'+form.elements.namedItem('password').getAttribute('pattern')+'$','u');
+assert(rule.test('abc12345') && rule.test('A1'+'?'.repeat(18)));
+assert(!rule.test('12345678') && !rule.test('ABCDEFGH') && !rule.test('Ab12345') && !rule.test('a1'+'x'.repeat(19)));
+form.elements.namedItem('password').value='badpass';
+form.dispatchEvent(event('submit'));
+assert.match(signup.$('authError').textContent,/8–20/);
+assert(!signup.calls.includes('/api/register'));
+const password='Q7'+token().slice(0,16);
 form.elements.namedItem('password').value=password;
 form.elements.namedItem('email').value='student@example.test';
 form.dispatchEvent(event('submit'));
@@ -381,7 +402,17 @@ assert(gate.$('accountForm'));
 noLoginMfa(gate);
 await gate.QL.actions['auth-page']('register');
 await until(()=>gate.$('schoolChoice')?.querySelectorAll('option').length>1);
+assert.equal(gate.$('accountForm').querySelectorAll('[name="avatar"]').length,8);
+const omniProfile=await page('#account',signup.cookie,'omni');
+assert.equal(omniProfile.$('profileAvatar').dataset.avatar,'penguin');
+await omniProfile.QL.actions['choose-avatar']();
+assert(omniProfile.$('sheetBody').querySelector('[value="penguin"][checked]'));
+chooseAvatar(omniProfile.$('sheetBody'),'rabbit');
+await submitFeature(omniProfile,'avatar');
+assert.equal(omniProfile.$('profileAvatar').dataset.avatar,'rabbit');
+assert.equal(omniProfile.$('profileAvatar').innerHTML,omniProfile.$('accountAvatar').innerHTML);
 const cloud=await page('#overview',signup.cookie,'omni');
+assert.equal(cloud.$('profileAvatar').dataset.avatar,'rabbit');
 await until(()=>cloud.document.querySelectorAll('.om-day').length===7);
 assert.match(cloud.$('viewRight').textContent,/已同步/);
 assert.equal(cloud.$('nav').querySelectorAll('a').length,12);
@@ -411,6 +442,9 @@ await until(()=>cloud.$('omniMail').textContent.includes('管理员尚未启用'
 assert(!cloud.$('omniMailConfigure') && !cloud.$('omniMailConnect'));
 
 const p=await page('#account',signup.cookie);
+assert.equal(p.$('profileAvatar').dataset.avatar,'rabbit');
+assert.equal(p.$('profileLink').getAttribute('aria-current'),'page');
+assert(p.$('accountAvatar').querySelector('svg'));
 const {$,QL}=p;
 assert.match($('view').textContent,/UID · 002/);
 assert(!$('view').textContent.includes('000000002'));
@@ -528,7 +562,7 @@ await QL.actions['report-question']('mao:single-mao-15');
 await submitFeature(p,'report',{category:'correction',message:'请核对答案'});
 await QL.actions['missing-school']();
 await submitFeature(p,'missing-school',{school:'院系测试大学',department:'文学院',message:'https://example.edu/'});
-const ownerPassword=token();
+const ownerPassword='Q7'+token().slice(0,16);
 const owner=await app.fetch(new Request(origin+'/api/activate',{
   method:'POST',headers:{origin,'Content-Type':'application/json'},
   body:JSON.stringify({activation,username:'站长',password:ownerPassword,school:'北京大学',department:'法学院',major:'法学',grade:'2024级'})
@@ -634,7 +668,7 @@ for (const [i,mode] of ['host','omni'].entries()) {
   };
   noLoginMfa(guest);
   input('username').value='站长';
-  input('password').value=token();
+  input('password').value='BadPass9';
   await submit();
   assert(guest.$('authError').textContent);
   noLoginMfa(guest);
@@ -664,6 +698,7 @@ await admin.QL.actions.mfa();
 await submitFeature(admin,'mfa-disable',{password:ownerPassword,otp:codes[0]});
 assert.match(admin.$('view').textContent,/开启双重验证/);
 const pages=await page('#home','','pages');
+assert.equal(pages.$('profileLink').getAttribute('href'),origin+'/#account');
 await until(()=>Object.keys(pages.QL.catalog.courses).some(k=>k.startsWith('public-')));
 const remote=Object.keys(pages.QL.catalog.courses).find(k=>k.startsWith('public-'));
 assert(remote);
@@ -775,8 +810,9 @@ await QL.actions.logout();
 assert.equal(p.reload,true);
 const recovery=await page('#account');
 await recovery.QL.actions.forgot();
+assert.equal(recovery.$('sheetBody').querySelector('[name="password"]').getAttribute('pattern'),recovery.QL.validation.passwordPattern);
 await submitFeature(recovery,'reset-request',{username:'练习者',email:'student@example.test'});
-const newPass=token();
+const newPass='Q7'+token().slice(0,16);
 await submitFeature(recovery,'reset-confirm',{code:outbox.at(-1).text.split('\n')[2],password:newPass});
 const login=recovery.$('accountForm');
 login.elements.namedItem('username').value='练习者';

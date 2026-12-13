@@ -12,7 +12,7 @@ import {readConfig} from '../server/config.mjs';
 import {token,digest,vault} from '../server/secrets.mjs';
 const origin='https://quiz.example',activation=token();
 const config=readConfig({DATA_KEY:token(),OWNER_SETUP_HASH:digest(activation),APP_ORIGIN:origin});
-const fields={school:'清华大学',department:'计算机科学与技术系',major:'计算机科学与技术',grade:'2025级',password:token()};
+const fields={school:'清华大学',department:'计算机科学与技术系',major:'计算机科学与技术',grade:'2025级',password:'Q7'+token().slice(0,16)};
 const doc={app:'omni-blog',version:1,posts:[],drafts:[{id:'new',title:'private-write-test',body:'work'}]};
 const calendar={v:2,settings:{},categories:[],entries:[{day:'2026-12-13',start:120,end:150,itemName:'study',id:'one'}]};
 function setup(t,options={}) {

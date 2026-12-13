@@ -307,6 +307,15 @@
       <select id="${name}Choice" name="${name}" required disabled><option value="">${tr('读取目录中…','Loading…')}</option></select></div></div>`;
   }
   const otpField = () => field('otp',tr('站长动态码或备用码','Owner authenticator or recovery code'),'text','required autocomplete="one-time-code" autocapitalize="none" spellcheck="false" maxlength="24"');
+  const passwordHint = () => tr('8–20 个字符，至少包含一个英文字母和一个数字。','Use 8–20 characters, including a letter (A–Z or a–z) and a digit (0–9).');
+  function newPasswordField(label) {
+    const hint=passwordHint();
+    // Let the pattern check the whole pasted value rather than silently clipping it.
+    return '<div class="password-entry">'+field('password',label,'password',
+      'required minlength="8" autocomplete="new-password" pattern="'+QL.validation.passwordPattern+
+      '" aria-describedby="passwordHint" title="'+h(hint)+'"')+
+      '<p class="account-note" id="passwordHint">'+hint+'</p></div>';
+  }
   const passwordField = () => field('password',tr('当前密码','Current password'),'password','required autocomplete="current-password" maxlength="128"');
   const codeField = () => field('code',tr('邮件验证码','Email code'),'text','required autocomplete="one-time-code"');
   function form(name,body,submit,style='btn--solid') {
@@ -326,7 +335,7 @@
   function recovery() {
     return form('reset-request',field('username',tr('用户名','Username'),'text','required autocomplete="username"')+
         field('email',tr('已验证邮箱','Verified email'),'email','required'),tr('获取重置码','Send reset code'))+
-      form('reset-confirm',codeField()+field('password',tr('新密码','New password'),'password','required minlength="12" maxlength="128" autocomplete="new-password"'),tr('重置密码','Reset password'));
+      form('reset-confirm',codeField()+newPasswordField(tr('新密码','New password')),tr('重置密码','Reset password'));
   }
   function reportLink(q) {
     if (q.bank.startsWith('private-') || !enabled) return '';
@@ -384,13 +393,15 @@
     return panel(activate ? 'UID · 001' : tr('我的账户','My account'),`
       <form id="accountForm" class="stack" method="post" data-endpoint="${activate?'activate':authPage}">
       <p class="account-note"><span class="required-key" aria-hidden="true">*</span> ${tr('为必填项','Required fields')}</p>
+      ${register ? QL.avatars.picker() : ''}
       <div class="account-fields">
       ${field('username',tr('用户名','Username'),'text','required minlength="2" maxlength="32" autocomplete="username"')}
-      ${field('password',tr('密码','Password'),'password','required minlength="12" maxlength="128" autocomplete="'+(register?'new':'current')+'-password"')}
+      ${register ? newPasswordField(tr('密码','Password')) :
+        field('password',tr('密码','Password'),'password','required maxlength="128" autocomplete="current-password"')}
       ${register ? picker('school',tr('学校','University'))+picker('department',tr('学院 / 院系','Department'))+picker('major',tr('专业','Major'))+picker('grade',tr('年级（入学年份）','Entry year'))+
           field('email',tr('邮箱（选填）','Email (optional)'),'email','maxlength="254" autocomplete="email"') : ''}
       ${activate ? field('activation',tr('一次性激活码','One-time activation code'),'password','required autocomplete="off"') : ''}</div>
-      ${register ? `<p class="account-note">${tr('用户名 2–32 个字，密码 12–128 个字符。可用中文、英文或常用缩写搜索学校。请在下拉框中选择，通用院系和专业不代表学校实际开设情况。','Username 2–32 characters, password 12–128. Search by name or abbreviation, then choose from the lists. General options are not verified school offerings.')}</p>
+      ${register ? `<p class="account-note">${tr('用户名为 2–32 个字符。可用中文、英文或常用缩写搜索学校。请在下拉框中选择，通用院系和专业不代表学校实际开设情况。','Use 2–32 characters for your username. Search by name or abbreviation, then choose from the lists. General options are not verified school offerings.')}</p>
       <p class="account-note">${tr('资料用于账户管理，仅本人和项目拥有者可查看。绑定并验证邮箱后才能找回密码。','Only you and the owner can access your profile. Verify your email to enable password recovery.')}</p>` : ''}
       ${register?requestLink():''}<div class="row"><button class="btn btn--solid" id="accountSubmit" type="submit" ${register?'disabled':''}>${label}</button>
       ${!register?btn('forgot',tr('忘记密码','Forgot password'),'','btn--ghost'):''}<span class="account-error" id="authError" role="alert"></span></div></form>`, tabs);
@@ -541,7 +552,9 @@
     const entries = [[tr('学校','University'),user.school],[tr('院系','Department'),user.department],
       [tr('专业','Major'),user.major],[tr('年级','Year'),user.grade],[tr('邮箱','Email'),user.email || '—']];
     const uid = btn('uid','UID · '+h(fullUID ? user.uid : user.uid.slice(-3))+'  '+(fullUID?tr('收起','Hide'):tr('查看完整','Reveal')),'','btn--sm');
-    return panel(h(user.username)+(user.owner?' · '+tr('项目拥有者','Owner'):''),
+    const avatar='<span class="portrait" id="accountAvatar">'+QL.avatars.portrait(user.avatar)+'</span>';
+    const edit=btn('choose-avatar',tr('更换头像','Change avatar'),'','btn--sm avatar-edit');
+    return panel(avatar+h(user.username)+(user.owner?' · '+tr('项目拥有者','Owner'):'')+edit,
       '<dl class="account-profile">'+entries.map(([k,v])=>`<div><dt>${k}</dt><dd>${h(v)}</dd></div>`).join('')+'</dl>',uid) +
       (user.owner ? panel(tr('投稿审核','Review queue')+' · '+queue.length,bankRows(queue,true)) : '') +
       panel(tr('我的私有题库','My private banks')+' · '+mine.length,bankRows(mine,false),btn('refresh-banks',tr('刷新','Refresh'),'','btn--sm')) +
@@ -567,7 +580,24 @@
   function backupNote() {
     return user ? tr('作答、笔记和当前进度随账号同步。导出的备份含私人作答，请妥善保存。','Practice and notes sync with your account. Keep exported backups private.') : QL.t('set.backupNote');
   }
+  function showIdentity(view) {
+    const link=$('profileLink'), face=$('profileAvatar');
+    const label=user || !enabled ? QL.t('nav.account') : tr('登录 / 注册','Sign in / Register');
+    const id=user ? user.avatar || QL.validation.defaultAvatar : 'guest';
+    const href=!hosted && enabled ? origin+'/#account' : '#account';
+    link.setAttribute('href',href);
+    link.setAttribute('aria-label',user || !enabled ? label : QL.t('nav.account')+' · '+label);
+    link.title=link.getAttribute('aria-label');
+    if (view==='account' && href==='#account') link.setAttribute('aria-current','page');
+    else link.removeAttribute('aria-current');
+    $('profileLabel').textContent=label;
+    if (face.dataset.avatar!==id) {
+      face.dataset.avatar=id;
+      face.innerHTML=QL.avatars.portrait(id);
+    }
+  }
   function mounted(view) {
+    showIdentity(view);
     if (['account','activate','contribute'].includes(view)) markRequired($('view'));
     if (view==='home' && $('schoolSearch')) { syncSearchChoices(); applySearch(); }
     if (view !== 'account') fullUID = false;
@@ -784,6 +814,16 @@
     tasks['delete-account']=async data=>{
       await request('account/delete',data); changedSession();
     };
+    on('choose-avatar',()=>sheet(tr('更换头像','Change avatar'),
+      form('avatar',QL.avatars.picker(user.avatar),tr('保存头像','Save avatar'))));
+    tasks.avatar=async (data,target)=>{
+      const {avatar}=await request('account/avatar',{avatar:data.avatar});
+      user.avatar=avatar;
+      if (target.isConnected && $('sheet').open) $('sheet').close();
+      showIdentity(api.route());
+      if ($('accountAvatar')) $('accountAvatar').innerHTML=QL.avatars.portrait(avatar);
+      toast(tr('头像已更新','Avatar updated'));
+    };
     on('email',()=>sheet(tr('验证邮箱','Verify email'),emailTools()));
     on('forgot',()=>sheet(tr('找回密码','Recover account'),recovery()));
     tasks['email-request']=async data=>{
@@ -799,6 +839,7 @@
       return tr('若信息匹配，重置码将发送至已验证邮箱，15 分钟内有效。','If the details match, check your verified inbox within 15 minutes.');
     };
     tasks['reset-confirm']=async data=>{
+      if (!QL.validation.validNewPassword(data.password)) throw Error(passwordHint());
       await request('reset/confirm',data); $('sheet').close(); toast(tr('密码已重置，请重新登录','Password reset. Sign in again.'));
     };
     function changedSession() {
@@ -950,6 +991,7 @@
       error.textContent = '';
       const data = Object.fromEntries(new FormData(form));
       try {
+        if (form.dataset.endpoint!=='login' && !QL.validation.validNewPassword(data.password)) throw Error(passwordHint());
         await request(form.dataset.endpoint,data);
         changedSession();
       } catch (e) {
@@ -967,6 +1009,9 @@
       }
     });
     document.addEventListener('input',e=>{
+      if (e.target.matches('input[autocomplete="new-password"]')) {
+        e.target.setCustomValidity?.(e.target.value && !QL.validation.validNewPassword(e.target.value) ? passwordHint() : '');
+      }
       if ((e.target.name==='username' || e.target.name==='password') &&
           e.target.closest('#accountForm[data-endpoint="login"]')) {
         clearLoginMfa($('accountForm'));

@@ -27,7 +27,7 @@ test('Only the reauthenticated owner can set up a persistent, signed Microsoft c
   const req=(path,body,auth={})=>app.fetch(new Request(origin+'/api/'+path,{
     headers:{origin,'content-type':'application/json',...auth},...(body?{method:'POST',body:JSON.stringify(body)}:{})
   }));
-  const password=token(), fields={school:'清华大学',department:'计算机科学与技术系',major:'计算机科学与技术',grade:'2025级',password};
+  const password='Q7'+token().slice(0,16), fields={school:'清华大学',department:'计算机科学与技术系',major:'计算机科学与技术',grade:'2025级',password};
   async function account(path,values) {
     const r=await req(path,{...fields,...values});
     return {cookie:r.headers.get('set-cookie').split(';')[0],'X-Quiz-Uid':(await r.json()).user.uid};
@@ -44,7 +44,7 @@ test('Only the reauthenticated owner can set up a persistent, signed Microsoft c
   assert.equal(certificate.ca,false);
   assert.equal(certificate.publicKey.asymmetricKeyType,'rsa');
   assert.equal(certificate.publicKey.asymmetricKeyDetails.modulusLength,3072);
-  assert.equal((await req(mail,{...configure,password:token()},owner)).status,403);
+  assert.equal((await req(mail,{...configure,password:'Q7'+token().slice(0,16)},owner)).status,403);
   assert.equal((await req(mail,{...configure,clientId:'invalid'},owner)).status,400);
   assert.equal((await (await req(mail,configure,owner)).json()).pending,true);
   assert.equal((await req(mail,connect,user)).status,503);

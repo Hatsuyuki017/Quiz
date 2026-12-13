@@ -25,7 +25,7 @@ export function mailer(env, secure, deliver = fetch) {
   };
 }
 
-export function mailService({config,sql,box,readProfile,throttle,reject,transaction,reauth,mfa}) {
+export function mailService({config,sql,box,readProfile,updateProfile,requireNewPassword,throttle,reject,transaction,reauth,mfa}) {
   function send(row, purpose, email) {
     if (!config.sendMail || !email) return;
     const code = randomBytes(18).toString('base64url');
@@ -62,7 +62,7 @@ export function mailService({config,sql,box,readProfile,throttle,reject,transact
       return {ok:true};
     }
     const password=body.password;
-    if (typeof password!=='string' || !password.trim() || password.length<12 || password.length>128) reject(400,'密码需为 12–128 个字符');
+    requireNewPassword(password);
     const salt=randomBytes(16), hash=await verifier(password,salt);
     if (!hash) reject(429,'请稍后重试');
     transaction(()=>{
@@ -89,10 +89,7 @@ export function mailService({config,sql,box,readProfile,throttle,reject,transact
     }
     return transaction(()=>{
       const {email}=consume(body.code,'verify',user.uid);
-      const profile=box.open('user:'+user.login,user.profile);
-      profile.email=email;
-      profile.emailVerified=true;
-      sql('UPDATE users SET profile=? WHERE uid=?').run(box.seal('user:'+user.login,profile),user.uid);
+      updateProfile(user.uid,{email,emailVerified:true});
       sql("DELETE FROM challenges WHERE uid=? AND purpose='reset'").run(user.uid);
       return {email,emailVerified:true};
     });

@@ -80,7 +80,9 @@ function code(path) {
     }
   }
 `);
-    source=splice(source,"      const submit = $('accountSubmit')","    document.addEventListener('input',e=>",`      await demo.change('student');
+    source=splice(source,"      const submit = $('accountSubmit')","    document.addEventListener('input',e=>",`      const selected=event.target.querySelector('[name="avatar"]:checked');
+      if (selected) demo.accounts.student.avatar=selected.value;
+      await demo.change('student');
     });
 `);
     source=splice(source,"    if (hosted && view==='account') {","    if ($('accountForm')","");
@@ -89,7 +91,7 @@ function code(path) {
       else toast('请先在上方切换到学生主页');
     }
 `);
-    source=splice(source,"  function backupNote()","  function mounted(view)",`  function backupNote() {
+    source=splice(source,"  function backupNote()","  function showIdentity(view)",`  function backupNote() {
     return '预览数据只保存在本页，请在刷新前导出备份。使用 start-local.command 可体验持久保存、真实注册和登录。';
   }
 `);

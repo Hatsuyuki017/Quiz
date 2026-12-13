@@ -97,7 +97,14 @@
     });
     return clean;
   }
-  const validation = {limit, publishable, offering, validTerm, withCatalogTerm};
+  // Shared with the native input pattern. Count Unicode code points, and
+  // only apply this rule when setting a password, never when verifying one.
+  const passwordPattern = '(?=.*[A-Za-z])(?=.*[0-9]).{8,20}';
+  const newPassword = new RegExp('^' + passwordPattern + '$', 'u');
+  const validNewPassword = value => typeof value === 'string' && newPassword.test(value);
+  const avatars = Object.freeze(['fox','cat','bear','rabbit','penguin','owl','panda','dog']);
+  const validation = {limit, publishable, offering, validTerm, withCatalogTerm,
+    avatars, defaultAvatar:avatars[0], passwordPattern, validNewPassword};
   if (typeof module !== 'undefined' && module.exports) module.exports = validation;
   else (root.QL = root.QL || {}).validation = validation;
 })(globalThis);

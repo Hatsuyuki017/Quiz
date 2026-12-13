@@ -53,6 +53,10 @@
   function dispatch(path,data) {
     const role=preview.role, me=accounts[role];
     const list=[...banks.values()];
+    if (path==='account/avatar' && me && root.QL.validation.avatars.includes(data.avatar)) {
+      me.avatar=data.avatar;
+      return {avatar:me.avatar};
+    }
     if (path==='public') return list.filter(r=>r.published.length).map(r=>describe(r,true));
     if (path==='directory') return directory;
     if (path==='banks') {

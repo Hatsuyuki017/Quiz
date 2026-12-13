@@ -63,11 +63,19 @@ async function readBody(req, max) {
   } catch {}
   reject(400,'需要有效的 UTF-8 JSON 对象');
 }
+function requireNewPassword(value) {
+  if (!validation.validNewPassword(value)) reject(400,'密码须为 8–20 个字符，同时包含英文字母和数字');
+}
+function checkedAvatar(id) {
+  if (!validation.avatars.includes(id)) reject(400,'请选择列表中的头像');
+  return id;
+}
 function profileFields(body, username, validStudy) {
   const {school,department,major,grade,email = ''} = body;
   if (!validStudy(body)) reject(400,'请从目录中选择学校、学院、专业和年级');
   if (typeof email !== 'string' || /[,;<>]/.test(email) || email.length > 254 || (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))) reject(400,'邮箱格式错误');
-  return {username,school,department,major,grade,email};
+  const avatar=checkedAvatar(body.avatar === undefined ? validation.defaultAvatar : body.avatar);
+  return {username,school,department,major,grade,email,avatar};
 }
 function describe(bank) {
   const {title,code,term, institution}=bank.course;
@@ -87,7 +95,15 @@ export function createApp(file, config) {
   }
   const cookie = config.secure ? '__Host-ql' : 'ql-dev';
   const setCookie = (value, seconds) => ({'Set-Cookie':cookie + '=' + value + '; Path=/; HttpOnly; SameSite=Lax; Max-Age=' + seconds + (config.secure ? '; Secure' : '')});
-  const readProfile = row => ({...box.open('user:'+row.login,row.profile),uid:uidText(row.uid),owner:row.uid === 1,mfa:row.uid===1 && mfa.active()});
+  const readProfile = row => ({avatar:validation.defaultAvatar,...box.open('user:'+row.login,row.profile),uid:uidText(row.uid),owner:row.uid === 1,mfa:row.uid===1 && mfa.active()});
+  // Called inside a transaction. Merge only validated fields into the latest
+  // profile, since other requests may have finished while we read the body.
+  function updateProfile(uid, changes) {
+    const row=sql('SELECT login,profile FROM users WHERE uid=?').get(uid);
+    const key='user:'+row.login;
+    const profile={...box.open(key,row.profile),...changes};
+    sql('UPDATE users SET profile=? WHERE uid=?').run(box.seal(key,profile),uid);
+  }
   const limits = new Map();
   function throttle(key, max) {
     const now = Date.now();
@@ -120,7 +136,7 @@ export function createApp(file, config) {
     if (!schools.has(info.school)) reject(400,'请从学校目录选择开课学校');
     return info;
   }
-  const context={schools,config,db,sql,box,readProfile,throttle,reject,transaction,reauth,missing,classify};
+  const context={schools,config,db,sql,box,readProfile,updateProfile,requireNewPassword,throttle,reject,transaction,reauth,missing,classify};
   const mfa=ownerMfa(context);
   context.mfa=mfa;
   const practice=practiceService(context);
@@ -136,7 +152,10 @@ export function createApp(file, config) {
     const login = box.login(username);
     throttle('login:'+login, 12);
     const password = body.password;
-    if (typeof password !== 'string' || password.length < 12 || password.length > 128 || !password.trim()) reject(400,'密码长度须为 12–128 个字符');
+    if (loginOnly) {
+      // Existing accounts can still use their original password, up to 128 characters.
+      if (typeof password !== 'string' || !password || password.length > 128) reject(401,'用户名或密码不正确');
+    } else requireNewPassword(password);
     if (activate && (!config.ownerHash || typeof body.activation !== 'string' ||
         !equal(digest(body.activation),config.ownerHash) || sql('SELECT login FROM users WHERE uid=1').get().login)) {
       reject(403,'激活码无效或已使用');
@@ -261,6 +280,14 @@ export function createApp(file, config) {
       const body=await readBody(req,max);
       checkSession(uid,sessionDigest);
       return body;
+    }
+    if (!get && path==='/api/account/avatar') {
+      const avatar=checkedAvatar((await input()).avatar);
+      transaction(()=>{
+        checkSession(uid,sessionDigest);
+        updateProfile(uid,{avatar});
+      });
+      return json({avatar});
     }
     const verify=path.match(/^\/api\/email\/(request|confirm)$/);
     if (!get && verify) return json(await mail.verify(verify[1],await input(),user,sessionDigest));

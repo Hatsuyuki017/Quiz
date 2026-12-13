@@ -10,7 +10,7 @@ import { readConfig } from '../server/config.mjs';
 import { token,digest } from '../server/secrets.mjs';
 const origin='https://quiz.test';
 const bank=JSON.parse(readFileSync('templates/quickstart.zh.json'));
-const form={username:'学生甲',password:token(),email:'a@example.test',school:'北京大学',department:'法学院',major:'法学',grade:'2026级'};
+const form={username:'学生甲',password:'Q7'+token().slice(0,16),email:'a@example.test',school:'北京大学',department:'法学院',major:'法学',grade:'2026级'};
 const activation=token();
 function setup(t) {
   const dir=mkdtempSync(join(tmpdir(),'ledger-'));
@@ -38,6 +38,45 @@ function setup(t) {
 }
 const lastCode=messages=>messages.at(-1).text.split('\n')[2];
 
+test('profile avatars are shared, persisted and restricted to the current account',async t=>{
+  const s=setup(t), a=s.client(), other=s.client(), guest=s.client();
+  await guest('account/avatar',{avatar:'panda'},401);
+  for (const avatar of ['__proto__','https://example.invalid/a.png',null,['fox']]) {
+    await a('register',{...form,avatar},400);
+  }
+  const signed=await a('register',{...form,avatar:'owl'});
+  assert.equal(signed.user.avatar,'owl');
+  await a('email/confirm',{code:lastCode(s.messages)});
+  assert.equal((await a('me')).user.avatar,'owl');
+  const b=await other('register',{...form,username:'同学乙',email:''});
+  assert.equal(b.user.avatar,'fox');
+  await a('account/avatar',{avatar:'unknown'},400);
+  assert.equal((await a('me')).user.avatar,'owl');
+  await a('account/avatar',{avatar:'panda',uid:b.user.uid,email:'fake@example.test',owner:true});
+  s.restart();
+  const me=(await a('me')).user;
+  assert.equal(me.avatar,'panda');
+  assert.equal(me.email,form.email);
+  assert.equal(me.emailVerified,true);
+  assert.equal(me.owner,false);
+  assert.equal((await other('me')).user.avatar,'fox');
+  assert.equal((await guest('login',form)).user.avatar,'panda');
+});
+
+test('new passwords require a Latin letter and digit, with 8 and 20 both inclusive',async t=>{
+  const s=setup(t), guest=s.client();
+  for (const password of ['a234567','abcdefgh','12345678','A1'+'b'.repeat(19),null]) {
+    await guest('register',{...form,password},400);
+    await guest('activate',{...form,password,activation},400);
+  }
+  const lower={...form,password:'a1234567'};
+  const upper={...form,username:'站长乙',activation,password:'Z1'+'!'.repeat(18),avatar:'bear'};
+  await guest('register',lower);
+  await s.client()('login',lower);
+  assert.equal((await s.client()('activate',upper)).user.avatar,'bear');
+  await s.client()('login',upper);
+});
+
 test('1. verified email, one-use codes and reset revoking every session',async t=>{
   const {client,messages,member}=setup(t), guest=client(), user=await member();
   const match={username:form.username,email:form.email};
@@ -49,7 +88,10 @@ test('1. verified email, one-use codes and reset revoking every session',async t
   assert.equal((await user('me')).user.emailVerified,true);
   assert.deepEqual(await guest('reset/request',match),await guest('reset/request',{username:'未注册'}));
   assert.equal(messages.length,2);
-  const reset={code:lastCode(messages),password:token()};
+  const reset={code:lastCode(messages),password:'Study9!x'};
+  for (const password of ['NoDigits','12345678','ABC1234','A1'+'b'.repeat(19)]) {
+    await guest('reset/confirm',{...reset,password},400);
+  }
   await guest('reset/confirm',reset);
   await guest('reset/confirm',reset,400);
   assert.equal((await user('me')).user,null);
@@ -96,7 +138,7 @@ test('4. deletion erases private data and sessions, never reassigns a UID or del
   await user('tickets',{bank:'mao',question:'single-mao-15',category:'report',message:'请核查'},201);
   const deletion={password:form.password,confirm:'DELETE'};
   await user('account/delete',{password:form.password},400);
-  await user('account/delete',{...deletion,password:token()},403);
+  await user('account/delete',{...deletion,password:'Q7'+token().slice(0,16)},403);
   await owner('account/delete',deletion,403);
   await user('account/delete',deletion);
   assert.equal((await other('me')).user,null);
@@ -134,7 +176,7 @@ test('5. RFC vector, owner-only activation, replay prevention, recovery and revo
   const student=await s.client()('login',form);
   assert.equal(student.user.owner,false);
   assert.equal(student.mfaRequired,undefined);
-  assert.equal((await fresh('login',{...login,password:token()},401)).mfaRequired,undefined);
+  assert.equal((await fresh('login',{...login,password:'Q7'+token().slice(0,16)},401)).mfaRequired,undefined);
   assert.equal((await fresh('login',login,403)).mfaRequired,true);
   assert.equal((await fresh('me')).user,null);
   await fresh('login',{...login,otp},403);
@@ -223,7 +265,9 @@ test('old profiles and banks remain readable when opening a pre-feature database
   const box=vault(config.key);
   const old=new DatabaseSync(file);
   const login=box.login(form.username), salt=Buffer.from(token().slice(0,16));
-  const {password,...profile}=form;
+  const profile={...form};
+  delete profile.password;
+  const password='legacy password without digits';
   profile.grade='大一'; // Earlier installations stored relative year names.
   const id='private-00000000-0000-4000-8000-000000000001';
   const pub='public-00000000-0000-4000-8000-000000000001';
@@ -240,12 +284,13 @@ test('old profiles and banks remain readable when opening a pre-feature database
   const app=createApp(file,config);
   try {
     const res=await app.fetch(new Request(origin+'/api/login',{
-      method:'POST',headers:{origin,'Content-Type':'application/json'},body:JSON.stringify(form)
+      method:'POST',headers:{origin,'Content-Type':'application/json'},body:JSON.stringify({...form,password})
     }));
     assert.equal(res.status,200);
     const {user}=await res.json();
     assert.equal(user.uid,'000000002');
     assert.equal(user.email,profile.email);
+    assert.equal(user.avatar,'fox');
     assert.equal(user.grade,'大一');
     assert(!user.emailVerified);
     const cookie=res.headers.get('set-cookie').split(';')[0];
@@ -271,7 +316,7 @@ test('email changes require reauthentication and revoke obsolete verification an
   const s=setup(t), user=await s.member(), guest=s.client();
   const old=lastCode(s.messages);
   const data={password:form.password,email:'updated@example.test'};
-  await user('email/request',{...data,password:token()},403);
+  await user('email/request',{...data,password:'Q7'+token().slice(0,16)},403);
   await user('email/confirm',{code:old});
   await guest('reset/request',{username:form.username,email:form.email});
   const resetCode=lastCode(s.messages);
@@ -282,7 +327,7 @@ test('email changes require reauthentication and revoke obsolete verification an
   assert.equal((await user('me')).user.email,form.email);
   await user('email/confirm',{code:lastCode(s.messages)});
   assert.equal((await user('me')).user.email,data.email);
-  await guest('reset/confirm',{password:token(),code:resetCode},400);
+  await guest('reset/confirm',{password:'Q7'+token().slice(0,16),code:resetCode},400);
   await user('email/request',data);
   const db=new DatabaseSync(s.file);
   try {db.exec('UPDATE challenges SET expires=0');} finally {db.close();}

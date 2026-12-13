@@ -101,15 +101,30 @@ code, pre { font-size: .8rem; }
   display: flex; flex-direction: column; min-height: 0; overflow-y: auto; padding: 26px 0 18px;
   background: color-mix(in srgb, var(--p-bg) 72%, #fff); border-right: 1px solid var(--rule-firm); position: relative; z-index: 4;
 }
-.spine__mark { padding: 0 24px 22px; }
-.spine__no { display: block; width: 22px; height: 22px; color: var(--accent); margin: 0 0 7px -1px; }
+.spine__mark { padding: 0 24px 22px; display: grid; grid-template-columns: auto minmax(0,1fr); align-items: center; }
+.spine__mark > :is(h1,p) { grid-column: 1 / -1; }
+.profile-link {
+  display: inline-flex; align-items: center; justify-self: end; gap: 8px;
+  min-height: 44px; color: var(--ink-70); font-size: .78rem; line-height: 1.2;
+}
+.profile-link:hover, .profile-link[aria-current] { color: var(--accent-ink); }
+.portrait {
+  display: inline-block; flex: none; width: 36px; aspect-ratio: 1; border-radius: 50%;
+  overflow: hidden; vertical-align: middle; background: var(--surface); box-shadow: 0 0 0 1px var(--rule);
+}
+.portrait svg { display: block; width: 100%; height: 100%; }
+.profile-link:is(:hover,[aria-current]) .portrait { outline: 2px solid var(--accent-ink); outline-offset: 2px; }
+#profileAvatar[data-avatar="guest"] { color: var(--accent-ink); background: color-mix(in srgb,var(--accent) 8%,var(--surface)); }
+#profileLabel { text-align: end; }
+
+.spine__no { display: block; width: 22px; height: 22px; color: var(--accent); margin-left: -1px; }
 .ico { display: block; width: 100%; height: 100%; fill: none; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; overflow: visible; }
 /* The palette's motif, large and faint, in the stretch of spine that carries nothing else. */
 .spine__motif { flex: 1 1 0; min-height: 0; position: relative; display: grid; place-items: center; overflow: hidden; container-type: size; }
 .spine__motif .ico { position: relative; width: 96px; height: 96px; color: var(--ink); opacity: var(--motif-o, .1); stroke-width: .62; }
 [data-paper="dark"] .spine__motif .ico { opacity: var(--motif-o, .13); }
 @container (max-height: 132px) { .spine__motif .ico { display: none; } }
-.spine__title { font-size: 1.72rem; line-height: .98; letter-spacing: -.02em; }
+.spine__title { margin-top: 8px; font-size: 1.72rem; line-height: .98; letter-spacing: -.02em; }
 .spine__sub { margin-top: 8px; font-size: .625rem; letter-spacing: .18em; text-transform: uppercase; color: var(--ink-38); }
 .nav { display: flex; flex-direction: column; border-top: 1px solid var(--rule); }
 .nav__item {
@@ -553,7 +568,10 @@ html.is-wiping::view-transition-new(root) { z-index: 2; }
   html, body { height: auto; min-height: 100%; }
   .shell { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto; height: auto; }
   .spine { border-right: 0; border-bottom: 1px solid var(--rule-firm); padding: 16px 0 8px; overflow: visible; }
-  .spine__mark { padding: 0 16px 12px; display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; }
+  .spine__mark { padding: 0 16px 12px; grid-template-columns: auto minmax(0,1fr) auto; gap: 4px 10px; }
+  .spine__mark > :is(h1,p) { grid-column: 2; }
+  .spine__mark .spine__no { grid-area: 1 / 1 / 3 / 2; }
+  .profile-link { grid-area: 1 / 3 / 3 / 4; min-width: 44px; justify-content: center; }
   .spine__no { width: 18px; height: 18px; margin: 0; align-self: center; }
   .spine__motif { display: none; }
   .topbar::before { display: none; }
@@ -562,7 +580,7 @@ html.is-wiping::view-transition-new(root) { z-index: 2; }
   .pal-now__plate .ico { width: 40px; height: 40px; }
   .pfilter { grid-template-columns: minmax(0, 1fr); gap: 5px; }
   .pfilter__k { margin-top: 6px; }
-  .spine__title { font-size: 1.36rem; }
+  .spine__title { margin-top: 0; font-size: 1.36rem; }
   .spine__sub { margin-top: 0; }
   .nav { flex-direction: row; min-width: 0; overflow-x: auto; border-bottom: 1px solid var(--rule); }
   .nav__item { border-bottom: 0; border-right: 1px solid var(--rule); white-space: nowrap; padding: 9px 14px; gap: 7px; }
@@ -589,6 +607,33 @@ html.is-wiping::view-transition-new(root) { z-index: 2; }
 
 /* Accounts and moderation share the notebook's typography, rules and palette. */
 .account { max-width: 1000px; }
+@media (max-width: 400px) {
+  #profileLabel { display: none; }
+}
+.avatar-picker { border: 0; margin: 0; padding: 0; min-width: 0; }
+.avatar-picker legend { padding: 0; margin-bottom: 8px; font-size: .92rem; }
+.avatar-options { display: flex; flex-wrap: wrap; gap: 10px; padding: 4px; }
+.avatar-option { position: relative; display: block; cursor: pointer; line-height: 0; }
+.avatar-option input { position: absolute; inset: 0; opacity: 0; width: 100%; height: 100%; margin: 0; cursor: pointer; }
+.avatar-option .portrait { width: 48px; pointer-events: none; }
+.avatar-option:hover .portrait { outline: 1px solid var(--ink-52); outline-offset: 2px; }
+.avatar-option input:checked + .portrait { outline: 2px solid var(--accent-ink); outline-offset: 2px; }
+.avatar-option input:checked + .portrait::after {
+  content: '✓'; position: absolute; bottom: -2px; right: -2px; width: 17px; height: 17px;
+  border-radius: 50%; display: grid; place-items: center; background: var(--ink); color: var(--surface);
+  font-size: 12px; font-weight: bold; line-height: 1; box-shadow: 0 0 0 1.5px var(--surface);
+}
+.avatar-option input:focus-visible + .portrait { outline: 2px dashed var(--ink); outline-offset: 5px; }
+#accountAvatar { width: 46px; margin-inline-end: 12px; }
+.avatar-edit { margin-inline-start: 10px; vertical-align: middle; }
+.password-entry { min-width: 0; }
+.password-entry .account-note { margin-top: 5px; font-size: .8rem; }
+.account-fields:has(.password-entry) { align-items: start; }
+@media (max-width: 560px) {
+  .avatar-options { display: grid; grid-template-columns: repeat(4,minmax(0,1fr)); max-width: 262px; }
+  .avatar-option { justify-self: start; }
+  .avatar-option .portrait { width: 44px; }
+}
 .account .panel, .account-field, .account-profile > div, .course { min-width: 0; overflow-wrap: anywhere; }
 .account-fields, .account-profile {
   display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px 24px; margin: 0;

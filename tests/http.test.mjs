@@ -36,7 +36,7 @@ test('HTTP adapter handles assets, registration and cookie scope',async t=>{
   const page = await send(http,'/');
   assert.match(page,/200 OK/);
   assert.match(page,/js\/community.js/);
-  const form = {username:'测试学生',password:token(),school:'北京大学',department:'法学院',major:'法学',grade:'2026级'};
+  const form = {username:'测试学生',password:'Q7'+token().slice(0,16),school:'北京大学',department:'法学院',major:'法学',grade:'2026级'};
   const result = await send(http,'/api/register',form);
   assert.match(result,/200 OK/);
   assert.match(result,/000000002/);
@@ -58,7 +58,7 @@ test('Render separates private sessions, public API and provider health checks',
   const app=createApp(':memory:',config);
   const http=httpServer(app,config);
   t.after(()=>{http.close();app.close();});
-  const form={username:'测试站长',password:token(),school:'北京大学',department:'法学院',major:'法学',grade:'2026级',activation:env.OWNER_ACTIVATION_CODE};
+  const form={username:'测试站长',password:'Q7'+token().slice(0,16),school:'北京大学',department:'法学院',major:'法学',grade:'2026级',activation:env.OWNER_ACTIVATION_CODE};
   const result=await send(http,'/api/activate',form,'',a);
   assert.match(result,/000000001/);
   const cookie=result.match(/set-cookie: ([^;]+)/i)[1];
@@ -88,7 +88,7 @@ test('only the verified Render host provides a same-origin fallback for the exis
     assert.match(await send(http,'/',null,'',site),/js\/community.js/);
     assert.ok((await send(http,'/js/config.js',null,'',site)).includes('"accountOrigin":"'+site+'"'));
   }
-  const form={username:'备用站长',password:token(),activation:env.OWNER_ACTIVATION_CODE,
+  const form={username:'备用站长',password:'Q7'+token().slice(0,16),activation:env.OWNER_ACTIVATION_CODE,
     school:'北京大学',department:'法学院',major:'法学',grade:'2026级'};
   for (const site of [api,other]) assert.match(await send(http,'/api/activate',form,'',site),/^HTTP\/1\.1 404 /);
   for (const [site,source] of [[primary,fallback],[fallback,primary],[fallback,api]]) {
@@ -119,7 +119,7 @@ test('two users and owner can complete review across restarts on separate hosts'
   t.after(()=>{ stop(); rmSync(dir,{recursive:true,force:true}); });
   const form={school:'清华大学',department:'计算机科学与技术系',major:'计算机科学与技术',grade:'2025级'};
   async function user(username, activation) {
-    const body={...form,username,password:token(),activation};
+    const body={...form,username,password:'Q7'+token().slice(0,16),activation};
     const result=await send(http,activation?'/api/activate':'/api/register',body,'',a);
     assert.match(result,/^HTTP\/1\.1 200 /);
     assert.match(result,/set-cookie: .*Secure/i);

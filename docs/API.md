@@ -42,10 +42,11 @@ async function uploadBank(file) {
 |---|---|
 | `GET /api/public`、`GET /api/public/{publicId}` | 公开目录与题库允许跨域读取。目录含课程名 `title`、代码 `code`、`author`（匿名为 `null`）、可选 `school`、版本及题量。前端组合搜索，无须传递账号信息。内置题库由静态文件提供。 |
 | `GET /api/directory` | 注册及激活目录。`schoolRegions` 按索引对应 `schools`，海外选项用两位地区码，原有及后续申请的条目用空串。`departments`、`schoolMajors` 按校提供候选，`common` 和 `majors` 包含通用选项。`international` 指明英文通用子集及许可信息。`aliases` 仅用于显示和搜索。提交时使用目录值和 `grades` 中的年级。 |
-| `POST /api/register` | 提交 `username`、`password`、`school`、`department`、`major`、`grade`，可选 `email`。`grade` 使用目录中的入学年份字符串，例如 `2025级`。注册成功后自动登录。 |
-| `POST /api/activate` | 仅首次激活站长。注册字段另加 `activation`，由服务器校验一次性激活码。 |
+| `POST /api/register` | 提交 `username`、`password`、`school`、`department`、`major`、`grade`，可选 `email` 和 `avatar`。新密码须为 8–20 个字符，至少包含一个英文字母和一个数字，允许符号。`grade` 使用目录中的入学年份字符串，例如 `2025级`。注册成功后自动登录。 |
+| `POST /api/activate` | 仅首次激活站长。密码和可选头像规则同注册。另加 `activation`，由服务器校验一次性激活码。 |
 | `POST /api/login`、`POST /api/logout` | 登录提交 `username` 和 `password`，仅当密码已核对且站长启用了双重验证时，缺少验证码的请求返回 HTTP 403 和 `mfaRequired: true`，此时尚未创建会话。前端再显示动态码或备用码输入框，提交原凭据及字符串 `otp`。退出提交空对象，服务端撤销当前会话。 |
-| `GET /api/me` | 仅当前会话的资料。访客返回 `{"user":null}`。 |
+| `GET /api/me` | 仅当前会话的资料，含头像标识 `avatar`。未设置头像的旧账号使用 `fox`，旧密码仍可登录。访客返回 `{"user":null}`。 |
+| `POST /api/account/avatar` | 登录后提交 `avatar`，仅更新自己的头像。注册和激活也接受同一组内置标识 `fox`、`cat`、`bear`、`rabbit`、`penguin`、`owl`、`panda`、`dog`。省略注册头像时默认为 `fox`。 |
 | `GET /api/banks` | 本人的题库摘要和审核状态。 |
 | `POST /api/banks` | 上传私有 JSON，初始状态为 `private`。 |
 | `GET /api/banks/{id}` | 本人或站长可读的原始 JSON 对象。 |
@@ -76,7 +77,7 @@ async function uploadBank(file) {
 | `/api/email/request` | 登录后提交 `email`、当前 `password`。已启用双重验证的站长另传 `otp`。换绑在验证成功后生效。 |
 | `/api/email/confirm` | 登录后传 `code`，成功后返回已验证的邮箱，撤销之前的密码重置码。 |
 | `/api/reset/request` | 无须登录。传 `username` 和 `email`，仅向匹配的已验证邮箱发信。正常受理统一返回 `{"ok":true}`。 |
-| `/api/reset/confirm` | 传 `code` 和新 `password`（12–128 个字符）。成功后撤销该用户全部会话与邮件验证码，站长双重验证继续有效。 |
+| `/api/reset/confirm` | 传 `code` 和新 `password`（与注册规则相同）。成功后撤销该用户全部会话与邮件验证码，站长双重验证继续有效。 |
 | `/api/owner/mfa/begin` | 站长传当前 `password`，返回 Base32 格式的 `secret`。10 分钟内在验证器中绑定。 |
 | `/api/owner/mfa/enable` | 站长传 6 位字符串 `otp`，启用 TOTP，返回 8 枚仅显示一次的 `codes`。 |
 | `/api/owner/mfa/disable` | 站长传 `password` 和动态码或一次性备用码 `otp`。启用与关闭都会撤销其他站长会话。 |
