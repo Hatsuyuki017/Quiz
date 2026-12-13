@@ -352,6 +352,155 @@ function renderBlog(container, { lang = 'zh', id = '', adapter = null }) {
   const privateNote=()=>identity()?tr('仅自己可见，保存在你的账号中。','Private to your account.'):
     tr('访客内容仅在本页保留，刷新或登录前请导出。','Temporary guest session. Export before reloading or signing in.');
   const banner=()=>identity()?'':`<div class="banner"><p>${privateNote()}</p>${link('#account',tr('登录 / 注册','Sign in / Register'),'btn btn--solid')}</div>`;
+
+  const outlookHosts=new Set(['outlook.office.com','outlook.office365.com','outlook.live.com','outlook.cloud.microsoft']);
+  function originalMessage(value) {
+    try {
+      const url=new URL(value);
+      if (url.protocol==='https:' && outlookHosts.has(url.hostname) && !url.username && !url.password && !url.port) return url.href;
+    } catch { /* A message can arrive without an Outlook link. */ }
+  }
+  function mailTime(value) {
+    const date=new Date(value);
+    if (!value || !Number.isFinite(date.getTime())) return '';
+    const label=date.toLocaleString(tr('zh-CN','en-AU'),{month:'short',day:'numeric',hour:'2-digit',minute:'2-digit',hour12:false});
+    return `<time datetime="${date.toISOString()}">${h(label)}</time>`;
+  }
+  function mailEntry(item) {
+    const href=originalMessage(item.webLink), subject=h(item.subject||tr('（无主题）','(No subject)'));
+    const title=href?`<a href="${h(href)}" target="_blank" rel="noopener noreferrer">${subject} ↗</a>`:subject;
+    return `<article class="om-mail-entry">
+      <div class="account-note"><span>${h(item.sender||'Outlook')}</span>${mailTime(item.receivedDateTime)}</div>
+      <div><h4>${title}</h4><p class="account-note">${h(item.summary||'')}</p></div></article>`;
+  }
+  function mailBody(mail,overview) {
+    if (!mail.paired) {
+      if (overview) return `<div class="row"><p class="account-note">${tr('配对 Mac 并启用 Codex 每小时任务后，可查看 Outlook 中文摘要。','Pair your Mac and enable the hourly Codex task to see Outlook summaries in Chinese.')}</p>
+        ${link('#account',tr('我的账户 →','My account →'),'linkbtn')}</div>`;
+      return `<form id="omniMailPair">
+        <p class="account-note">${tr('在 Mac 的 Omni 项目目录中运行','In the Omni directory on your Mac, run')} <code>node tools/outlook-sync.mjs pair</code>${tr('，仅粘贴生成的设备公钥。无需填写微软密码。','. Paste only the device public key. No Microsoft password is needed.')}</p>
+        <div class="row"><label class="account-field">${tr('设备公钥','Device public key')}
+          <input id="omniMailKey" name="publicKey" autocomplete="off" autocapitalize="none" spellcheck="false" required></label>
+          <button type="submit" class="btn btn--solid">${tr('配对 Mac','Pair Mac')}</button></div>
+        </form>`;
+    }
+    const stamp=mailTime(mail.updatedAt);
+    const stale=stamp && Date.now()-mail.updatedAt>90*60000;
+    const status=`<p class="account-note">${overview?'':tr('已配对 · ','Paired · ')}${tr('Mac 上的 Codex 每小时整理一次','Codex on your Mac prepares summaries hourly')} ·
+      ${stamp?tr('更新于 ','Updated ')+stamp:tr('等待首次同步','Waiting for the first sync')}
+      ${!overview && !stamp?tr('请确认已在 Codex 中启用每小时任务。','Make sure the hourly task is enabled in Codex.'):''}
+      ${stale?`<span class="account-error">${tr('超过 90 分钟未更新，请检查 Mac 上的自动化。','No update in over 90 minutes. Check the automation on your Mac.')}</span>`:''}</p>`;
+    if (!overview) return `<div class="row">${status}
+      <button type="button" id="omniMailDisconnect" class="btn btn--sm btn--danger">${tr('断开配对','Disconnect Mac')}</button></div>`;
+    const items=mail.items;
+    if (!items.length) return status+(stamp?`<p class="account-note">${tr('本次没有需要关注的邮件。','No messages need your attention this time.')}</p>`:'');
+    return status+items.slice(0,4).map(mailEntry).join('')+(items.length>4?
+      `<details><summary>${tr('更多邮件','More messages')} · ${items.length-4}</summary>${items.slice(4).map(mailEntry).join('')}</details>`:'');
+  }
+
+  // The current view owns the summaries. Never keep them in the document
+  // cache, browser storage, or a previous account's pending callbacks.
+  let mailView;
+  function closeMail() {
+    if (!mailView) return;
+    clearTimeout(mailView.timer);
+    mailView.panel.remove();
+    mailView=null;
+  }
+  function refreshMail() {
+    if (!mailView) return;
+    if (!mailView.panel.isConnected || mailView.uid!==identity()?.uid) return closeMail();
+    if (mailView.overview && !document.hidden) mailView.refresh();
+  }
+  addEventListener('pagehide',closeMail);
+  addEventListener('pageshow',()=>{
+    if (mailView) return refreshMail();
+    // A restored page has no mail DOM or timer left from its prior session.
+    if (!identity?.()) return;
+    const agenda=document.querySelector('#omniContent .om-panels');
+    if (agenda) return mountMail(agenda,true);
+    const account=document.querySelector('#view .account .panel');
+    if (account && paths()[0]==='account') mountMail(account,false);
+  });
+  document.addEventListener('visibilitychange',refreshMail);
+
+  function mountMail(anchor,overview) {
+    const uid=identity()?.uid;
+    // Selecting another day redraws the agenda. Keep the same mail panel,
+    // expanded messages and in-flight request.
+    if (mailView && overview && mailView.uid===uid) return anchor.before(mailView.panel);
+    closeMail();
+    if (!uid) return;
+    const panel=document.createElement('section');
+    panel.id='omniMail';
+    panel.className='panel';
+    panel.innerHTML=`<div class="panel__head"><h3 class="panel__title">${tr('重要邮件','Important mail')}${overview?'':' · Outlook'}</h3>
+      <div class="row"><button type="button" class="btn btn--sm" id="omniMailRefresh">${tr('刷新','Refresh')}</button>
+        ${overview?'':outside('https://github.com/Hatsuyuki017/Omni/blob/main/docs/Outlook.md',tr('配对说明','Setup guide'))}</div></div>
+      <div class="om-mail-body"><p class="account-note">${tr('正在读取…','Loading…')}</p></div>
+      <p class="account-error" role="alert"></p>`;
+    if (overview) anchor.before(panel);
+    else anchor.after(panel);
+    const body=panel.querySelector('.om-mail-body'), error=panel.querySelector('[role=alert]'), button=$('omniMailRefresh');
+    let last='',busy=false;
+    const view=mailView={uid,panel,overview,refresh:()=>update()};
+    function current() {
+      if (mailView!==view) return false;
+      if (panel.isConnected && uid===identity()?.uid) return true;
+      closeMail();
+      return false;
+    }
+    async function update(action) {
+      if (busy || !current()) return;
+      busy=true;
+      error.textContent='';
+      panel.setAttribute('aria-busy','true');
+      for (const control of panel.querySelectorAll('button,input')) control.disabled=true;
+      try {
+        const mail=await request('mail',action);
+        if (!current()) return;
+        const html=mailBody(mail,overview);
+        if (html!==last) {
+          const expanded=body.querySelector('details')?.open;
+          body.innerHTML=last=html;
+          if (expanded) body.querySelector('details')?.setAttribute('open','');
+        }
+      } catch {
+        if (!current()) return;
+        if (overview || !last) body.innerHTML=last='';
+        error.textContent=action?.action==='pair'?tr('配对失败，请核对公钥后重试。','Pairing failed. Check the public key and try again.'):
+          action?tr('断开配对失败，请刷新后重试。','Could not disconnect. Refresh and try again.'):
+          tr('暂时无法读取邮件摘要，请刷新重试。','Could not load summaries. Please refresh.');
+      } finally {
+        busy=false;
+        panel.removeAttribute('aria-busy');
+        for (const control of panel.querySelectorAll('button,input')) control.disabled=false;
+      }
+    }
+    button.onclick=view.refresh;
+    panel.onsubmit=event=>{
+      event.preventDefault();
+      const publicKey=event.target.elements.namedItem('publicKey').value.trim();
+      if (!/^[A-Za-z0-9_-]{43}$/.test(publicKey)) {
+        error.textContent=tr('请粘贴 43 个字符的设备公钥。','Paste the 43-character device public key.');
+        return;
+      }
+      update({action:'pair',publicKey});
+    };
+    panel.onclick=event=>{
+      if (event.target.id==='omniMailDisconnect' && confirm(tr('断开 Mac 配对并删除 Omni 云端已保存的所有邮件摘要？Outlook 原信将保留。请另行停用 Codex 每小时任务。','Disconnect this Mac and delete all saved mail summaries from Omni? Original messages will remain in Outlook. Disable the hourly task separately in Codex.'))) {
+        update({action:'disconnect'});
+      }
+    };
+    function tick() {
+      if (mailView!==view) return;
+      refreshMail();
+      if (mailView===view) view.timer=setTimeout(tick,60000);
+    }
+    if (overview) tick();
+    else view.refresh();
+  }
+
   function stage(name) {
     const me=identity();
     const sub=name==='overview'?fmtDate(new Date(),{dateStyle:'full'}):name==='calendar'?
@@ -410,6 +559,7 @@ function renderBlog(container, { lang = 'zh', id = '', adapter = null }) {
      </div>
      <div class="row om-links">${outside('https://jzshang.dev/',tr('学术主页','Academic profile'))}${outside('https://outlook.office.com/mail/','Outlook')}${link('/#home','Quiz Ledger ↗','linkbtn')}
      <span class="account-note">${identity()?tr('日历与学习记录仅自己可见。','Your calendar and writing are private.'):tr('使用 Quiz Ledger 账号登录后，可跨设备同步。','Sign in with Quiz Ledger to sync across devices.')}</span></div>`;
+    mountMail(root.querySelector('.om-panels'),true);
     root.onclick=event=>{
       const button=event.target.closest('button');
       if (!button) return;
@@ -463,6 +613,7 @@ function renderBlog(container, { lang = 'zh', id = '', adapter = null }) {
   }
   async function mounted(name) {
     const ticket=++generation;
+    closeMail();
     if (calendarListener) { removeEventListener('message',calendarListener); calendarListener=null; }
     document.title=QL.t('nav.'+name)+' · Omni';
     if (name==='account') {
@@ -472,6 +623,7 @@ function renderBlog(container, { lang = 'zh', id = '', adapter = null }) {
         note.className='account-note';
         note.textContent=tr('Omni 与 Quiz Ledger 共用账号、密码、UID 和练习进度。','Omni and Quiz Ledger share your account, password, UID and practice history.');
         host.prepend(note);
+        mountMail(host.querySelector('.panel')||note,false);
       }
     }
     const root=$('omniContent');

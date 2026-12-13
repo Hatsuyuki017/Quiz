@@ -1,5 +1,6 @@
 // Optional DOM integration smoke test. node tests/ui.mjs after installing linkedom.
 import assert from 'node:assert/strict';
+import {generateKeyPairSync, sign} from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { runInContext, createContext } from 'node:vm';
 import { setTimeout as wait } from 'node:timers/promises';
@@ -353,6 +354,7 @@ assert(signup.cookie,signup.$('authError')?.textContent);
 const visitor=await page('#overview','','omni');
 await until(()=>visitor.document.querySelectorAll('.om-day').length===7);
 assert(!visitor.calls.some(path=>path.startsWith('/api/omni/')));
+assert(!visitor.$('omniMail'));
 const gate=await page('#account','','omni');
 assert(gate.$('accountForm'));
 await gate.QL.actions['auth-page']('register');
@@ -382,6 +384,30 @@ cloud.location.hash='#account';
 cloud.QL.render();
 assert.match(cloud.$('view').textContent,/UID · 002/);
 assert.match(cloud.$('view').textContent,/Omni 与 Quiz Ledger/);
+
+// Pair a disposable device through the account panel. A new digest updates
+// the overview without putting mail into browser storage or the Quiz UI.
+await until(()=>cloud.$('omniMailKey'));
+const device=generateKeyPairSync('ed25519');
+cloud.$('omniMailKey').value=device.publicKey.export({format:'jwk'}).x;
+cloud.$('omniMail').onsubmit({target:cloud.$('omniMailPair'),preventDefault(){}});
+await until(()=>cloud.$('omniMailDisconnect'));
+const mailboxItem={subject:'Test <b>subject</b>',sender:'Test',summary:'明天前确认。',receivedDateTime:'2026-12-01T09:00:00Z',webLink:'https://outlook.live.com/owa/?ItemID=test'};
+const packet={uid:'000000002',issuedAt:Date.now(),items:[mailboxItem]};
+const deviceSignature=sign(null,Buffer.from('omni-outlook:v1\n'+JSON.stringify(packet)),device.privateKey).toString('base64url');
+const accepted=await app.fetch(new Request(origin+'/api/omni/mail/push',{method:'POST',headers:{origin,'content-type':'application/json'},
+  body:JSON.stringify({payload:packet,signature:deviceSignature})}));
+assert.equal(accepted.status,200);
+cloud.location.hash='#overview';
+cloud.QL.render();
+await until(()=>cloud.document.querySelector('.om-mail-entry h4 a'));
+const mailTitle=cloud.document.querySelector('.om-mail-entry h4 a');
+assert.match(mailTitle.textContent,/Test <b>subject<\/b>/);
+assert(!mailTitle.querySelector('b'));
+assert.equal(mailTitle.getAttribute('href'),mailboxItem.webLink);
+assert.equal(mailTitle.getAttribute('target'),'_blank');
+assert.match(cloud.$('omniMail').textContent,/明天前确认/);
+assert.equal(cloud.values.size,0);
 
 const p=await page('#account',signup.cookie);
 const {$,QL}=p;

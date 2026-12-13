@@ -217,6 +217,12 @@ export function createApp(file, config) {
     if (path.startsWith('/api/public/')) missing();
     const origin = req.headers.get('origin');
     if ((!get || origin) && origin !== accountOrigin) reject(403,'来源不匹配');
+    // Device-signed digest replacement never uses a browser session. All
+    // pairing, removal and reads still go through the authenticated UID path.
+    if (!get && path === '/api/omni/mail/push') {
+      if (!omni.pushMail) missing();
+      return json(await omni.pushMail(await readBody(req,96*1024),address));
+    }
     const key = req.headers.get('cookie')?.split(/;\s*/).find(s=>s.startsWith(cookie+'='))?.slice(cookie.length+1);
     const sessionDigest = digest(key || '');
     const passwordReset=path.match(/^\/api\/reset\/(request|confirm)$/);

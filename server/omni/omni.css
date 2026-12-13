@@ -34,6 +34,19 @@
 .om-day:hover,.om-line:hover,#omniContent .tile:hover { background:var(--surface-2); }
 .om-day:focus-visible { outline-offset:-3px; }
 .om-agenda { padding-top:13px; }
+.om-mail-entry { display:grid; grid-template-columns:minmax(9rem,22%) minmax(0,1fr); gap:16px; align-items:baseline; padding:12px 0; border-top:1px solid var(--rule-soft); overflow-wrap:anywhere; }
+.om-mail-entry:first-of-type { margin-top:10px; }
+.om-mail-entry time { display:block; font:.7rem var(--mono); color:var(--ink-52); }
+.om-mail-entry h4 { font-size:1rem; margin-bottom:3px; }
+.om-mail-entry a:hover { text-decoration:underline; text-underline-offset:3px; }
+.om-mail-entry p { white-space:pre-line; }
+.om-mail-body summary { cursor:pointer; font-size:.88rem; color:var(--ink-70); }
+.om-mail-body .account-error { display:block; }
+#omniMail > .account-error:not(:empty) { margin-top:8px; }
+#omniMailPair .row { align-items:end; margin-top:12px; }
+#omniMailPair .account-field { flex:1 1 24rem; }
+#omniMailPair input, #omniMailPair code { font-family:var(--mono); }
+#omniMailPair .btn { min-height:44px; }
 .om-panels { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:16px; }
 .om-panels .panel { display:flex; flex-direction:column; min-width:0; }
 .om-panels .panel > .row { margin-top:auto; padding-top:18px; }
@@ -55,6 +68,8 @@
 }
 @media (max-width:860px) {
   .om-calendar { height:75dvh; }
+  .om-mail-entry { grid-template-columns:minmax(0,1fr); gap:4px; }
+  .om-mail-entry > .account-note { display:flex; justify-content:space-between; align-items:baseline; gap:8px; flex-wrap:wrap; }
   .om-day { flex-direction:column; align-items:center; gap:3px; }
   .om-panels { grid-template-columns:minmax(0,1fr); }
   #omniContent .tiles { grid-template-columns:repeat(2,minmax(0,1fr)); }
