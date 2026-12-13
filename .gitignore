@@ -1,0 +1,38 @@
+# Python virtual environment
+.venv/
+
+# Python cache
+__pycache__/
+*.pyc
+
+# macOS
+.DS_Store
+.AppleDouble
+.LSOverride
+
+# VS Code
+.vscode/
+
+# Temp files
+*_compact.json
+
+# Source files included in repo
+.claude/
+*.docx
+
+# Account service
+.env
+.env.*
+!.env.example
+*.sqlite*
+*.db
+*.db-*
+node_modules/
+runtime/
+*.key
+*.pem
+_site/
+/Quiz-Ledger-Preview.html
+/Quiz-Ledger-Local.zip
+/Quiz-Preview.html
+/Quiz-Preview.zip

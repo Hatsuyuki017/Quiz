@@ -1,0 +1,23 @@
+import { httpServer } from './http.mjs';
+import { once } from 'node:events';
+import { mkdirSync, realpathSync } from 'node:fs';
+import { homedir } from 'node:os';
+import { join, resolve, relative, sep } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { createApp } from './app.mjs';
+import { readConfig } from './config.mjs';
+
+process.umask(0o077);
+const config = readConfig(process.env);
+const folder = resolve(process.env.DATA_DIR || join(homedir(),'.quiz-ledger'));
+mkdirSync(folder,{recursive:true,mode:0o700});
+const outside = relative(realpathSync(fileURLToPath(new URL('../',import.meta.url))),realpathSync(folder));
+if (!outside.startsWith('..' + sep)) throw Error('Keep DATA_DIR outside the website and repository');
+const app = createApp(join(folder,'ledger.sqlite'),config);
+const server = httpServer(app,config);
+const port = Number(process.env.PORT || 8787);
+const ready = once(server, 'listening');
+server.listen(port, config.secure ? '0.0.0.0' : '127.0.0.1');
+await ready;
+console.log('Quiz Ledger · ' + config.origin);
+for (const signal of ['SIGTERM','SIGINT']) process.on(signal,()=>server.close(()=>app.close()));

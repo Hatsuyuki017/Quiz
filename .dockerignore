@@ -1,0 +1,14 @@
+*
+!index.html
+!css/
+!js/
+!vendor/
+!banks/
+!templates/
+!server/
+**/.env*
+**/*.sqlite*
+**/*.db*
+**/*.key
+**/*.pem
+**/.DS_Store

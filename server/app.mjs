@@ -1,0 +1,330 @@
+import { DatabaseSync } from 'node:sqlite';
+import { randomBytes, randomUUID } from 'node:crypto';
+import { readFileSync } from 'node:fs';
+import { extname } from 'node:path';
+import { token, digest, equal, verifier, vault } from './secrets.mjs';
+import { studyDirectory } from './directory.mjs';
+import { mailService } from './mail.mjs';
+import { ticketService } from './tickets.mjs';
+import { practiceService } from './practice.mjs';
+import { ownerMfa } from './mfa.mjs';
+import { versionsService } from './versions.mjs';
+import validation from '../js/validation.js';
+
+const lifetime = 12 * 3600;
+const root = new URL('../', import.meta.url);
+const safePath = /^\/(?:index\.html|(?:js|css)\/[\w.-]+\.(?:js|css)|vendor\/typography\/(?:[\w-]+\.woff2|LICENSE-[\w-]+\.txt)|vendor\/katex\/(?:fonts\/[\w.-]+\.(?:woff2?|ttf)|katex\.min\.(?:js|css))|banks\/(?:bundle\.js|(?:[\w-]+\/)*[\w.-]+\.json)|templates\/(?:bank\.template|quickstart\.zh)\.json)$/;
+const publicFiles = new Set(['/banks/catalog.json','/banks/bundle.js']);
+for (const term of JSON.parse(readFileSync(new URL('banks/catalog.json',root))).semesters) {
+  for (const {bank} of term.courses) {
+    publicFiles.add('/banks/'+bank);
+    publicFiles.add('/banks/'+bank.slice(0,-5)+'.figures.json');
+  }
+}
+const mime = {'.js':'text/javascript', '.css':'text/css', '.html':'text/html', '.json':'application/json',
+  '.txt':'text/plain; charset=utf-8', '.woff2':'font/woff2', '.woff':'font/woff', '.ttf':'font/ttf'};
+const headers = {
+  'X-Content-Type-Options':'nosniff', 'Referrer-Policy':'no-referrer', 'X-Frame-Options':'DENY',
+  'Content-Security-Policy':"default-src 'self'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'; object-src 'none'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:",
+  'Cache-Control':'no-store'
+};
+function respond(body, code = 200, extra = {}) {
+  return new Response(body, {status:code, headers:{...headers,'Content-Type':'application/json; charset=utf-8',...extra}});
+}
+const json = (value, code, extra) => respond(JSON.stringify(value),code,extra);
+function reject(code, message) { throw json({error:message},code); }
+const missing = () => reject(404,'未找到该资源');
+function asset(path, config) {
+  if (path === '/') path = '/index.html';
+  if (!safePath.test(path) || (path.startsWith('/banks/') && !publicFiles.has(path))) missing();
+  const h = {'Content-Type':mime[extname(path)]};
+  if (path.startsWith('/vendor/typography/')) h['Cache-Control'] = 'public, max-age=86400';
+  if (path === '/js/config.js') {
+    const settings = {accountOrigin:config.origin, pages:config.pages, accountHost:true};
+    return respond('window.QL_CONFIG = ' + JSON.stringify(settings) + ';', 200,h);
+  }
+  try { return respond(readFileSync(new URL('.' + path, root)),200,h); }
+  catch { missing(); }
+}
+async function readBody(req, max) {
+  if (req.headers.get('content-type')?.split(';')[0].trim().toLowerCase() !== 'application/json') reject(415,'请上传 JSON');
+  const tooBig = () => reject(413,'文件或请求过大');
+  if (+req.headers.get('content-length') > max) tooBig();
+  const chunks = [];
+  let size = 0;
+  if (req.body) for await (const chunk of req.body) {
+    size += chunk.length;
+    if (size > max) tooBig();
+    chunks.push(chunk);
+  }
+  try {
+    const obj = JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(Buffer.concat(chunks)));
+    if (obj && typeof obj === 'object' && !Array.isArray(obj)) return obj;
+  } catch {}
+  reject(400,'需要有效的 UTF-8 JSON 对象');
+}
+function profileFields(body, username, validStudy) {
+  const {school,department,major,grade,email = ''} = body;
+  if (!validStudy(body)) reject(400,'请从目录中选择学校、学院、专业和年级');
+  if (typeof email !== 'string' || /[,;<>]/.test(email) || email.length > 254 || (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))) reject(400,'邮箱格式错误');
+  return {username,school,department,major,grade,email};
+}
+function describe(bank) {
+  return {title:bank.course.title, code:bank.course.code, count:bank.questions.length};
+}
+const uidText = n => String(n).padStart(9,'0');
+
+export function createApp(file, config) {
+  const box = vault(config.key);
+  const db = new DatabaseSync(file);
+  db.exec(readFileSync(new URL('./schema.sql',import.meta.url),'utf8'));
+  const sql = statement => db.prepare(statement);
+  sql("INSERT OR IGNORE INTO metadata VALUES('key',?)").run(box.fingerprint);
+  if (sql("SELECT value FROM metadata WHERE key='key'").get().value !== box.fingerprint) {
+    db.close();
+    throw Error('DATA_KEY does not match the database');
+  }
+  const cookie = config.secure ? '__Host-ql' : 'ql-dev';
+  const setCookie = (value, seconds) => ({'Set-Cookie':cookie + '=' + value + '; Path=/; HttpOnly; SameSite=Lax; Max-Age=' + seconds + (config.secure ? '; Secure' : '')});
+  const readProfile = row => ({...box.open('user:'+row.login,row.profile),uid:uidText(row.uid),owner:row.uid === 1,mfa:row.uid===1 && mfa.active()});
+  const limits = new Map();
+  function throttle(key, max) {
+    const now = Date.now();
+    if (limits.size > 10000) {
+      for (const [k,v] of limits) if (v.until <= now) limits.delete(k);
+      if (limits.size > 10000) reject(429,'请求过多，请稍后重试');
+    }
+    if (!limits.has(key) || limits.get(key).until <= now) limits.set(key,{until: now + 600000, count:0});
+    if (++limits.get(key).count > max) reject(429,'请求过多，请十分钟后再试');
+  }
+  function transaction(fn) {
+    db.exec('BEGIN IMMEDIATE');
+    try { const result=fn(); db.exec('COMMIT'); return result; }
+    catch (e) { db.exec('ROLLBACK'); throw e; }
+  }
+  function checkSession(uid,session) {
+    if (!sql('SELECT 1 FROM sessions WHERE uid=? AND digest=? AND expires>?').get(uid,session,Date.now())) reject(401,'会话已失效');
+  }
+  async function reauth(user,body,session) {
+    throttle('reauth:'+user.uid,10);
+    if (typeof body.password!=='string' || body.password.length>128) reject(403,'请确认当前密码');
+    const hash=await verifier(body.password,user.salt);
+    if (!hash || !equal(hash,user.verifier)) reject(403,'请确认当前密码');
+    checkSession(user.uid,session);
+  }
+  const schools=studyDirectory(sql);
+  const context={schools,config,db,sql,box,readProfile,throttle,reject,transaction,reauth,missing};
+  const mfa=ownerMfa(context);
+  context.mfa=mfa;
+  const practice=practiceService(context);
+  const mail=mailService(context);
+  const tickets=ticketService(context);
+  async function authenticate(action, body, address, oldDigest) {
+    const loginOnly = action === 'login', activate = action === 'activate';
+    throttle('address:'+address, 60);
+    if (!loginOnly) throttle('signup:'+address, 15);
+    const username = typeof body.username === 'string' ? body.username.normalize('NFKC').trim() : '';
+    if (!/^[\p{L}\p{N}_-]{2,32}$/u.test(username)) reject(400,'用户名限 2–32 个字，可用文字、数字、下划线和连字符');
+    const login = box.login(username);
+    throttle('login:'+login, 12);
+    const password = body.password;
+    if (typeof password !== 'string' || password.length < 12 || password.length > 128 || !password.trim()) reject(400,'密码长度须为 12–128 个字符');
+    if (activate && (!config.ownerHash || typeof body.activation !== 'string' ||
+        !equal(digest(body.activation),config.ownerHash) || sql('SELECT login FROM users WHERE uid=1').get().login)) {
+      reject(403,'激活码无效或已使用');
+    }
+    const profile = loginOnly ? null : profileFields(body, username,schools.valid);
+    let row = sql('SELECT * FROM users WHERE login=?').get(login);
+    const salt = loginOnly && row ? row.salt : randomBytes(16);
+    const hash = await verifier(password,salt);
+    if (!hash) reject(429,'服务繁忙，请稍后重试');
+    if (loginOnly) {
+      row=sql('SELECT * FROM users WHERE login=?').get(login);
+      if (!row || !equal(hash,row.verifier)) reject(401,'用户名或密码不正确');
+      if (row.uid===1) mfa.verify(body.otp);
+    } else {
+      // No await between uniqueness check, UID assignment and insert. SQLite serializes writers.
+      if (row || sql('SELECT uid FROM users WHERE login=?').get(login)) reject(409,'此用户名不可用');
+      const args = [login,salt,hash,box.seal('user:'+login,profile), Date.now()];
+      const result = activate
+        ? sql('UPDATE users SET login=?,salt=?,verifier=?,profile=?,created=? WHERE uid=1 AND login IS NULL').run(...args)
+        : sql('INSERT INTO users(login,salt,verifier,profile,created) VALUES(?,?,?,?,?)').run(...args);
+      if (!result.changes) reject(409,'该账户已激活');
+      row = sql('SELECT * FROM users WHERE login=?').get(login);
+    }
+    if (!loginOnly && profile.email) mail.send(row,'verify',profile.email);
+    const session = token(), expires = Date.now()+lifetime*1000;
+    sql('DELETE FROM sessions WHERE expires<=? OR digest=?').run(Date.now(),oldDigest);
+    sql('INSERT INTO sessions VALUES(?,?,?)').run(digest(session), row.uid, expires);
+    return json({user:readProfile(row),expires},200,setCookie(session,lifetime));
+  }
+
+  const versions=versionsService(context,describe,original);
+  function detail(row) {
+    const context = row.uid + ':' + row.id;
+    return {id:row.id,author:versions.byline(row),school:versions.tag(row),...versions.current(row.id),...box.open('summary:'+context,row.summary),status:row.status,created:row.created,
+      feedback:row.feedback ? box.open('feedback:'+context,row.feedback) : ''};
+  }
+  function original(row) { return box.open('bank:'+row.uid+':'+row.id,row.payload); }
+  function review(id,body) {
+    const {decision,feedback = ''} = body;
+    if (!['approved','rejected'].includes(decision) || typeof feedback !== 'string' || feedback.length > 300) reject(400,'审核结果或评语无效');
+    db.exec('BEGIN IMMEDIATE');
+    try {
+      const row = sql("SELECT * FROM banks WHERE id=? AND status='pending'").get(id);
+      if (!row) reject(409,'该投稿已处理或已撤回');
+      if (body.submitted!==undefined && body.submitted!==row.submitted) reject(409,'稿件已变化，请重新查看');
+      if (decision === 'approved') versions.publish(row);
+      sql('UPDATE banks SET status=?,feedback=? WHERE id=?').run(decision,box.seal('feedback:'+row.uid+':'+id,feedback),id);
+      db.exec('COMMIT');
+      return json({status:decision});
+    } catch (err) { db.exec('ROLLBACK'); throw err; }
+  }
+
+  async function route(req,address) {
+    const path = new URL(req.url).pathname;
+    const get = req.method === 'GET';
+    if (!get && req.method !== 'POST') reject(405,'不支持的请求方式');
+    if (get && !path.startsWith('/api/')) return asset(path,config);
+    if (get && path === '/api/directory') return respond(schools.get());
+    if (get && path === '/api/health') return json({ok:true});
+    const archive=path.match(/^\/api\/public\/(public-[a-f0-9-]{36})\/versions(?:\/(\d+))?$/);
+    if (get && archive) return json(versions.publicHistory(archive[1],Number(archive[2])),200,{'Access-Control-Allow-Origin':'*'});
+    const publicMatch = path.match(/^\/api\/public(?:\/(public-[a-f0-9-]{36}))?$/);
+    if (get && publicMatch) {
+      const cors = {'Access-Control-Allow-Origin':'*'};
+      if (!publicMatch[1]) {
+        const list = sql('SELECT p.id,p.summary,c.name FROM published p LEFT JOIN credits c ON p.id=c.public_id ORDER BY p.created DESC').all();
+        return json(list.map(r => ({id:r.id,author:r.name || null,...JSON.parse(r.summary)})),200,cors);
+      }
+      const item = sql('SELECT payload FROM published WHERE id=?').get(publicMatch[1]);
+      if (!item) missing();
+      return respond(item.payload,200,cors);
+    }
+    if (path.startsWith('/api/public/')) missing();
+    const origin = req.headers.get('origin');
+    if ((!get || origin) && origin !== config.origin) reject(403,'来源不匹配');
+    const key = req.headers.get('cookie')?.split(/;\s*/).find(s=>s.startsWith(cookie+'='))?.slice(cookie.length+1);
+    const sessionDigest = digest(key || '');
+    const passwordReset=path.match(/^\/api\/reset\/(request|confirm)$/);
+    if (!get && passwordReset) return json(await mail.reset(passwordReset[1],await readBody(req,4096),address));
+    const auth = path.match(/^\/api\/(register|login|activate)$/);
+    if (!get && auth) return authenticate(auth[1],await readBody(req,8192),address,sessionDigest);
+    const user = sql('SELECT users.*,sessions.expires FROM sessions JOIN users USING(uid) WHERE digest=? AND expires>?').get(sessionDigest, Date.now());
+    const expected=req.headers.get('x-quiz-uid');
+    if (expected && (!user || uidText(user.uid)!==expected)) reject(401,'账号已切换');
+    if (!get && path === '/api/logout') {
+      sql('DELETE FROM sessions WHERE digest=?').run(sessionDigest);
+      return json({ok:true},200,setCookie('',0));
+    }
+    if (get && path === '/api/me') return json(user ? {user:readProfile(user),remaining:user.expires-Date.now()} : {user:null});
+    if (!get && path==='/api/directory/request') {
+      throttle('missing:'+address,6);
+      const data=await readBody(req,4096);
+      if (user) checkSession(user.uid,sessionDigest);
+      return json(tickets.create(user?.uid || null,{...data,category:'directory'}),201);
+    }
+    if (!user) reject(401,'请先登录');
+    const uid = user.uid;
+    async function input(max=8192) {
+      const body=await readBody(req,max);
+      checkSession(uid,sessionDigest);
+      return body;
+    }
+    const verify=path.match(/^\/api\/email\/(request|confirm)$/);
+    if (!get && verify) return json(await mail.verify(verify[1],await input(),user,sessionDigest));
+    const security=path.match(/^\/api\/owner\/mfa\/(begin|enable|disable)$/);
+    if (!get && security) return json(await mfa.manage(security[1],user,await input(),sessionDigest));
+    if (!get && path==='/api/account/delete') {
+      if (uid===1) reject(403,'站长账号不能自助注销');
+      const body=await input();
+      if (body.confirm!=='DELETE') reject(400,'请填写 DELETE 确认');
+      await reauth(user,body,sessionDigest);
+      transaction(()=>{
+        checkSession(uid,sessionDigest);
+        sql('DELETE FROM banks WHERE uid=?').run(uid);
+        sql('DELETE FROM users WHERE uid=?').run(uid);
+      });
+      return json({ok:true},200,setCookie('',0));
+    }
+    if (path==='/api/practice') return json(get ? practice.read(uid) : practice.write(uid,await input(8*1024*1024)));
+    if (path==='/api/tickets') return get ? json(tickets.list(uid)) : json(tickets.create(uid,await input()),201);
+    if (path==='/api/owner/tickets' && !get) return json(tickets.decide(uid,await input()));
+    if (path === '/api/banks') {
+      if (get) return json(sql('SELECT id,uid,summary,status,created,feedback FROM banks WHERE uid=? ORDER BY created DESC').all(uid).map(detail));
+      throttle('upload:'+uid, 30);
+      const raw = await input(validation.limit);
+      let clean;
+      try { clean = validation.publishable(raw); } catch (err) { reject(400,err.message); }
+      if (sql('SELECT count(*) AS n FROM banks WHERE uid=?').get(uid).n >= 50) reject(409,'私有题库已达 50 份上限');
+      const id = 'private-' + randomUUID(), ctx = uid+':'+id;
+      sql('INSERT INTO banks(id,uid,summary,payload,created) VALUES(?,?,?,?,?)').run(
+        id,uid,box.seal('summary:'+ctx,describe(clean)),box.seal('bank:'+ctx,raw),Date.now());
+      return json({id,status:'private'},201);
+    }
+    const revision=path.match(/^\/api\/banks\/(private-[a-f0-9-]{36})\/versions(?:\/(\d+))?$/);
+    if (revision) {
+      if (get) return json(versions.history(revision[1],uid,Number(revision[2])));
+      if (revision[2]) missing();
+      throttle('upload:'+uid,30);
+      return json(versions.revise(revision[1],uid,await input(validation.limit+4096)),201);
+    }
+    const match = path.match(/^\/api\/banks\/(private-[a-f0-9-]{36})(?:\/(submit|withdraw|remove|preview))?$/);
+    if (match) {
+      const [,id,op] = match;
+      const row = sql('SELECT * FROM banks WHERE id=? AND (uid=? OR ?=1)').get(id,uid,uid);
+      if (!row || (!get && row.uid !== uid)) missing();
+      if (get && !op) return json(original(row));
+      if (get && op === 'preview') return json(validation.publishable(original(row)));
+      if (!get && op === 'remove') {
+        sql('DELETE FROM banks WHERE id=? AND uid=?').run(id,uid);
+        return json({ok:true});
+      }
+      if (!get && (op === 'submit' || op === 'withdraw')) {
+        const submit = op === 'submit';
+        const options=submit?await input():{};
+        if (options.signed!==undefined && typeof options.signed!=='boolean') reject(400,'请确认署名设置');
+        const school=options.school ?? '';
+        if (school!=='' && (!schools.has(school) || (school!==readProfile(user).school && school!==original(row).course.institution))) reject(400,'学校标签须与已登记的学校或题库学校一致');
+        transaction(()=>{
+          if (options.version!==undefined && options.version!==versions.current(id).version) reject(409,'题库已更新，请刷新预览');
+          sql('DELETE FROM school_tags WHERE bank=?').run(id);
+          if (school) sql('INSERT INTO school_tags VALUES(?,?)').run(id,box.seal('tag:'+id,school));
+          const result = sql('UPDATE banks SET status=?,submitted=? WHERE id=? AND uid=? AND status=?')
+            .run(submit?'pending':'private',submit?Date.now():null,id,uid,submit?'private':'pending');
+          if (!result.changes) reject(409,'题库状态已变化，请刷新');
+          sql('INSERT OR REPLACE INTO submission_options(bank,signed) VALUES(?,?)').run(id,options.signed===true?1:0);
+        });
+        return json({ok:true});
+      }
+    }
+    if (path.startsWith('/api/owner/')) {
+      if (uid !== 1) reject(403,'无审核权限');
+      if (get && path === '/api/owner/queue') {
+        return json(sql("SELECT id,uid,summary,status,created,submitted FROM banks WHERE status='pending' ORDER BY submitted").all()
+          .map(r => ({...detail(r),submitted:r.submitted})));
+      }
+      const reviewMatch = path.match(/^\/api\/owner\/review\/(private-[a-f0-9-]{36})$/);
+      if (!get && reviewMatch) return review(reviewMatch[1],await input());
+      const lookup = path.match(/^\/api\/owner\/users\/(\d{9})$/);
+      if (get && lookup) {
+        const other = sql('SELECT * FROM users WHERE uid=? AND login IS NOT NULL').get(Number(lookup[1]));
+        if (!other) missing();
+        const list = sql('SELECT id,uid,summary,status,created,feedback FROM banks WHERE uid=?').all(other.uid);
+        return json({user:readProfile(other),banks:list.map(detail)});
+      }
+    }
+    missing();
+  }
+  return {
+    async fetch(req,address='local') {
+      try { return await route(req,address); }
+      catch (e) {
+        if (e instanceof Response) return e;
+        console.error('Request failed', e.code || e.name);
+        return json({error:'服务暂不可用'},500);
+      }
+    },
+    close() { db.close(); }
+  };
+}

@@ -1,0 +1,272 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync, mkdtempSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { DatabaseSync } from 'node:sqlite';
+import { totp } from '../server/mfa.mjs';
+import { createApp } from '../server/app.mjs';
+import { readConfig } from '../server/config.mjs';
+import { token,digest } from '../server/secrets.mjs';
+const origin='https://quiz.test';
+const bank=JSON.parse(readFileSync('templates/quickstart.zh.json'));
+const form={username:'学生甲',password:token(),email:'a@example.test',school:'北京大学',department:'法学院',major:'法学',grade:'2026级'};
+const activation=token();
+function setup(t) {
+  const dir=mkdtempSync(join(tmpdir(),'ledger-'));
+  const file=join(dir,'test.sqlite');
+  const messages=[];
+  const config={...readConfig({DATA_KEY:token(),APP_ORIGIN:origin,OWNER_SETUP_HASH:digest(activation)}),sendMail:async message=>messages.push(message)};
+  let app=createApp(file,config);
+  t.after(()=>{app.close();rmSync(dir,{recursive:true,force:true});});
+  function client() {
+    let cookie='';
+    return async (path,data,status=200)=>{
+      const res=await app.fetch(new Request(origin+'/api/'+path,{
+        method:data===undefined?'GET':'POST',headers:{origin,cookie,'Content-Type':'application/json'},
+        body:JSON.stringify(data)
+      }));
+      const result=await res.json();
+      assert.equal(res.status,status,path+' '+JSON.stringify(result).slice(0,140));
+      if (res.headers.has('set-cookie')) cookie=res.headers.get('set-cookie').split(';')[0];
+      return result;
+    };
+  }
+  return {client,messages,file,restart(){app.close();app=createApp(file,config);},
+    async member(extra={}) {const send=client();await send('register',{...form,...extra});return send;},
+    async owner() {const send=client();await send('activate',{...form,email:'',username:'管理员',activation});return send;}};
+}
+const lastCode=messages=>messages.at(-1).text.split('\n')[2];
+
+test('1. verified email, one-use codes and reset revoking every session',async t=>{
+  const {client,messages,member}=setup(t), guest=client(), user=await member();
+  const match={username:form.username,email:form.email};
+  const code=lastCode(messages);
+  await guest('reset/request',match);
+  assert.equal(messages.length,1);
+  await user('email/confirm',{code});
+  await user('email/confirm',{code},400);
+  assert.equal((await user('me')).user.emailVerified,true);
+  assert.deepEqual(await guest('reset/request',match),await guest('reset/request',{username:'未注册'}));
+  assert.equal(messages.length,2);
+  const reset={code:lastCode(messages),password:token()};
+  await guest('reset/confirm',reset);
+  await guest('reset/confirm',reset,400);
+  assert.equal((await user('me')).user,null);
+  await guest('login',form,401);
+  await guest('login',{...form,password:reset.password});
+});
+
+test('2. question reports are private and only the owner can close them',async t=>{
+  const s=setup(t), a=await s.member(), owner=await s.owner(), other=await s.member({username:'学生乙'});
+  const report={bank:'mao',question:'single-mao-15',category:'correction',message:'请复核'};
+  await a('tickets',{...report,question:'unknown'},404);
+  const {id}=await a('tickets',report,201);
+  assert.equal((await other('tickets')).own.length,0);
+  assert.equal((await owner('tickets')).open[0].id,id);
+  const decision={id,state:'resolved',reply:'已核对'};
+  await a('owner/tickets',decision,403);
+  await owner('owner/tickets',decision);
+  await owner('owner/tickets',decision,409);
+  assert.equal((await a('tickets')).own[0].reply,'已核对');
+});
+
+test('3. encrypted cross-session practice survives restart and rejects stale writes',async t=>{
+  const s=setup(t), a=await s.member(), b=s.client(), other=await s.member({username:'学生乙'});
+  await b('login',form);
+  const data={stats:{},history:[],notes:{'mao:q1':'私人复习笔记'},daily:{},round:null};
+  const body={uid:'000000002',revision:0,data};
+  await a('practice',body);
+  s.restart();
+  assert.deepEqual((await b('practice')).data,data);
+  assert.equal((await other('practice')).data,null);
+  await b('practice',body,409);
+  await other('practice',body,403);
+  assert(!readFileSync(s.file).includes(Buffer.from('私人复习笔记')));
+  await b('practice',{...body,revision:1,data:{...data,stats:{'mao:q1':{a:'bad'}}}},400);
+});
+
+test('4. deletion erases private data and sessions, never reassigns a UID or deletes owner',async t=>{
+  const s=setup(t), user=await s.member(), other=s.client(), owner=await s.owner();
+  await other('login',form);
+  const {id}=await user('banks',bank,201);
+  await user('banks/'+id+'/versions',{base:1,bank,note:'私有更新'},201);
+  await user('banks/'+id+'/submit',{school:form.school,signed:true});
+  await user('practice',{uid:'000000002',revision:0,data:{stats:{},daily:{},notes:{'xi:note':'备忘'},history:[],round:null}});
+  await user('tickets',{bank:'mao',question:'single-mao-15',category:'report',message:'请核查'},201);
+  const deletion={password:form.password,confirm:'DELETE'};
+  await user('account/delete',{password:form.password},400);
+  await user('account/delete',{...deletion,password:token()},403);
+  await owner('account/delete',deletion,403);
+  await user('account/delete',deletion);
+  assert.equal((await other('me')).user,null);
+  assert.deepEqual((await owner('tickets')).open,[]);
+  assert.deepEqual(await owner('owner/queue'),[]);
+  await owner('owner/users/000000002',undefined,404);
+  const db=new DatabaseSync(s.file,{readOnly:true});
+  try {
+    for(const table of ['banks','bank_versions','school_tags','submission_options','practice','tickets','challenges']) {
+      assert.equal(db.prepare('SELECT count(*) AS n FROM '+table).get().n,0,table);
+    }
+    assert.deepEqual(db.prepare('PRAGMA foreign_key_check').all(),[]);
+  } finally {db.close();}
+  const again=await s.member();
+  assert.equal((await again('me')).user.uid,'000000003');
+  assert.deepEqual(await again('banks'),[]);
+});
+
+function from32(s){
+  const bits=[...s].map(c=>'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567'.indexOf(c).toString(2).padStart(5,'0')).join('');
+  return Buffer.from(bits.match(/.{8}/g).map(b=>parseInt(b,2)));
+}
+test('5. RFC vector, owner-only activation, replay prevention, recovery and revocation',async t=>{
+  assert.equal(totp(Buffer.from('12345678901234567890'),1),'287082');
+  const s=setup(t), owner=await s.owner(), a=await s.member(), another=s.client(), fresh=s.client();
+  const login={...form,username:'管理员'};
+  await another('login',login);
+  await a('owner/mfa/begin',form,403);
+  const {secret}=await owner('owner/mfa/begin',login);
+  const otp=totp(from32(secret),Math.floor(Date.now()/30000));
+  const {codes}=await owner('owner/mfa/enable',{otp});
+  assert.equal(codes.length,8);
+  assert.equal((await another('me')).user,null);
+  s.restart();
+  await fresh('login',login,403);
+  await fresh('login',{...login,otp},403);
+  await fresh('login',{...login,otp:codes[0]});
+  await fresh('owner/mfa/disable',{...login,otp:codes[0]},403);
+  await fresh('owner/mfa/disable',{...login,otp:codes[1]});
+  assert.equal((await fresh('me')).user.mfa,false);
+});
+
+test('6. changes keep stable ids, original public version until approval and private drafts private',async t=>{
+  const s=setup(t), owner=await s.owner(), user=await s.member(), other=await s.member({username:'学生乙'});
+  const {id}=await user('banks',bank,201), path='banks/'+id;
+  const approve=()=>owner('owner/review/'+id,{decision:'approved'});
+  await user(path+'/submit',{});
+  const updated=structuredClone(bank); updated.questions[0].question='新版';
+  const edit={bank:updated,base:1,note:'修正题干'};
+  await user(path+'/versions',edit,409);
+  await approve();
+  const pub=(await user('public'))[0].id;
+  await other(path+'/versions',edit,404);
+  await user(path+'/versions',edit,201);
+  await user(path+'/versions',edit,409);
+  assert.equal((await user(path+'/versions')).length,2);
+  assert.equal((await user('public/'+pub)).questions[0].question,bank.questions[0].question);
+  await user(path+'/submit',{});await approve();
+  assert.equal((await user('public')).length,1);
+  assert.equal((await user('public/'+pub)).questions[0].question,'新版');
+  assert.equal((await user('public/'+pub+'/versions'))[0].note,edit.note);
+  assert.deepEqual(await user('public/'+pub+'/versions/1'),{...bank,id:pub});
+  assert.deepEqual(await user(path+'/versions/1'),bank);
+  await user(path+'/remove',{});
+  assert.equal((await user('public/'+pub+'/versions')).length,2);
+});
+
+test('7. attribution is opt in and disappears on deletion even without private original',async t=>{
+  const s=setup(t), user=await s.member(), owner=await s.owner(), guest=s.client();
+  for (const signed of [false,true]) {
+    const {id}=await user('banks',bank,201);
+    await user('banks/'+id+'/submit',{signed});
+    await owner('owner/review/'+id,{decision:'approved'});
+    await user('banks/'+id+'/remove',{});
+  }
+  const rows=await guest('public');
+  assert.equal(rows.filter(x=>x.author===form.username).length,1);
+  assert(rows.every(x=>!x.uid && !x.email && !x.school));
+  await user('account/delete',{password:form.password,confirm:'DELETE'});
+  assert((await guest('public')).every(x=>!x.author));
+});
+
+test('8. a guest can request a school, but registration only accepts approved additions',async t=>{
+  const s=setup(t), guest=s.client(), owner=await s.owner();
+  const addition={school:'测试学校',department:'测试院系',message:'https://campus.example.edu/departments'};
+  const {id}=await guest('directory/request',addition,201);
+  await guest('register',{...form,...addition},400);
+  assert.equal((await owner('tickets')).open[0].title,addition.school);
+  await owner('owner/tickets',{id,state:'resolved',reply:'已核实'});
+  assert((await guest('directory')).schools.includes(addition.school));
+  s.restart();
+  await guest('register',{...form,...addition});
+  await guest('directory/request',{...addition,school:'__proto__'},400);
+  await guest('directory/request',{...addition,message:'invalid'},400);
+});
+
+test('9. public course tags require an explicit allowed choice',async t=>{
+  const s=setup(t), user=await s.member(), owner=await s.owner();
+  const {id}=await user('banks',bank,201);
+  await user('banks/'+id+'/submit',{school:'清华大学'},400);
+  await user('banks/'+id+'/submit',{school:form.school});
+  assert.equal((await owner('owner/queue'))[0].school,form.school);
+  await owner('owner/review/'+id,{decision:'approved'});
+  const [pub]=await s.client()('public');
+  assert.equal(pub.school,form.school);
+  assert.equal(pub.author,null);
+});
+
+test('old profiles and banks remain readable when opening a pre-feature database',async t=>{
+  const dir=mkdtempSync(join(tmpdir(),'ledger-upgrade-'));
+  t.after(()=>rmSync(dir,{recursive:true,force:true}));
+  const file=join(dir,'old.sqlite');
+  const config=readConfig({DATA_KEY:token(),APP_ORIGIN:origin});
+  const {vault,verifier}=await import('../server/secrets.mjs');
+  const box=vault(config.key);
+  const old=new DatabaseSync(file);
+  const login=box.login(form.username), salt=Buffer.from(token().slice(0,16));
+  const {password,...profile}=form;
+  profile.grade='大一'; // Earlier installations stored relative year names.
+  const id='private-00000000-0000-4000-8000-000000000001';
+  const pub='public-00000000-0000-4000-8000-000000000001';
+  const info={title:bank.course.title,code:bank.course.code,count:bank.questions.length};
+  try {
+    const schema=readFileSync('server/schema.sql','utf8').split('CREATE TABLE IF NOT EXISTS challenges')[0];
+    old.exec(schema);
+    old.prepare("INSERT INTO metadata VALUES('key',?)").run(box.fingerprint);
+    old.prepare('INSERT INTO users VALUES(2,?,?,?,?,?)').run(login,salt,await verifier(password,salt),box.seal('user:'+login,profile),1);
+    old.prepare('INSERT INTO banks(id,uid,summary,payload,created) VALUES(?,2,?,?,1)')
+      .run(id,box.seal('summary:2:'+id,info),box.seal('bank:2:'+id,bank));
+    old.prepare('INSERT INTO published VALUES(?,?,?,1)').run(pub,JSON.stringify(info),JSON.stringify({...bank,id:pub}));
+  } finally {old.close();}
+  const app=createApp(file,config);
+  try {
+    const res=await app.fetch(new Request(origin+'/api/login',{
+      method:'POST',headers:{origin,'Content-Type':'application/json'},body:JSON.stringify(form)
+    }));
+    assert.equal(res.status,200);
+    const {user}=await res.json();
+    assert.equal(user.uid,'000000002');
+    assert.equal(user.email,profile.email);
+    assert.equal(user.grade,'大一');
+    assert(!user.emailVerified);
+    const cookie=res.headers.get('set-cookie').split(';')[0];
+    const get=async path=>(await app.fetch(new Request(origin+'/api/'+path,{headers:{cookie}}))).json();
+    assert.deepEqual(await get('banks/'+id+'/versions/1'),bank);
+    assert.deepEqual(await get('public/'+pub+'/versions/1'),{...bank,id:pub});
+    assert.equal((await get('banks'))[0].version,1);
+    assert.equal((await get('public'))[0].author,null);
+    assert.equal((await get('practice')).revision,0);
+  } finally {app.close();}
+});
+
+test('email changes require reauthentication and revoke obsolete verification and reset codes',async t=>{
+  const s=setup(t), user=await s.member(), guest=s.client();
+  const old=lastCode(s.messages);
+  const data={password:form.password,email:'updated@example.test'};
+  await user('email/request',{...data,password:token()},403);
+  await user('email/confirm',{code:old});
+  await guest('reset/request',{username:form.username,email:form.email});
+  const resetCode=lastCode(s.messages);
+  await user('email/request',data);
+  const first=lastCode(s.messages);
+  await user('email/request',data);
+  await user('email/confirm',{code:first},400);
+  assert.equal((await user('me')).user.email,form.email);
+  await user('email/confirm',{code:lastCode(s.messages)});
+  assert.equal((await user('me')).user.email,data.email);
+  await guest('reset/confirm',{password:token(),code:resetCode},400);
+  await user('email/request',data);
+  const db=new DatabaseSync(s.file);
+  try {db.exec('UPDATE challenges SET expires=0');} finally {db.close();}
+  await user('email/confirm',{code:lastCode(s.messages)},400);
+});

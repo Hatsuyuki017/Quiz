@@ -39,7 +39,8 @@
     const controller = new AbortController();
     const timeout = setTimeout(()=>controller.abort(),open ? 5500 : 20000);
     try {
-      const response = await fetch(origin + '/api/' + path, {...options,signal:controller.signal});
+      const endpoint = open && !hosted && cfg.publicOrigin ? cfg.publicOrigin : origin;
+      const response = await fetch(endpoint + '/api/' + path, {...options,signal:controller.signal});
       const value = await response.json();
       if (response.status === 401 && user) reset();
       if (!response.ok) throw Error(value.error || 'HTTP ' + response.status);
