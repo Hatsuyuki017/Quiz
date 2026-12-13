@@ -96,13 +96,14 @@ const offline=await page('#home','','disk');
 assert.equal(offline.QL.agg(['mao','xi']).total,387);
 assert.equal(offline.document.querySelectorAll('.course').length,5);
 const au=['statx303-2026s2','ao-2026s2','stat3006-2026s2'];
-assert.equal(offline.QL.agg(au).total,532);
+// The published baseline may grow when Quizzz adds new questions.
+assert(offline.QL.agg(au).total>=532);
 for (const [i,id] of au.entries()) {
   const bank=offline.QL.catalog.banks[id];
   assert.equal(bank.course.institution,'Adelaide University');
   assert.equal(bank.course.term,'2026-s2');
   assert.equal(bank.issues.length,0);
-  assert.equal(bank.questions.length,[232,150,150][i]);
+  assert(bank.questions.length>=[232,150,150][i]);
   const round=offline.QL.quiz.start({courses:[id]});
   assert.equal(round.items.length,bank.questions.length);
   for (const key of round.items) {
@@ -112,13 +113,27 @@ for (const [i,id] of au.entries()) {
   }
   offline.QL.quiz.finish();
   const diagrams=bank.questions.filter(q=>q.figure);
-  assert.equal(diagrams.length,[20,11,18][i]);
+  assert(diagrams.length>=[20,11,18][i]);
   assert(diagrams.every(q=>offline.QL.catalog.figureSrc(q).startsWith('data:image/svg+xml')));
   const card=offline.document.querySelector('[data-act="toggle-course"][data-arg="'+id+'"]');
   assert.match(card.textContent,/阿德莱德大学26S2/);
 }
 select(offline.$('termSearch'),'2026-s2');
 assert.equal(offline.$('matchCount').textContent,'3 / 5');
+assert.match(offline.$('matchMessage').textContent,/毛概/);
+offline.QL.actions['toggle-course'](au[0]);
+assert.deepEqual(Array.from(offline.QL.setupOpts().courses),[au[0]]);
+assert.equal(offline.QL.quiz.pool(offline.QL.setupOpts()).length,offline.QL.catalog.banks[au[0]].questions.length);
+assert(offline.$('matchHint').hidden);
+// Changing filters should keep selections the learner made explicitly.
+select(offline.$('termSearch'),'2026-spring');
+offline.QL.actions['toggle-course']('mao');
+assert.deepEqual(Array.from(offline.QL.setupOpts().courses),['mao',au[0]]);
+select(offline.$('termSearch'),'2026-s2');
+assert(!offline.$('clearHidden').hidden);
+offline.QL.actions['clear-hidden']();
+assert.deepEqual(Array.from(offline.QL.setupOpts().courses),[au[0]]);
+assert(offline.$('matchHint').hidden);
 for (const school of ['阿德莱德大学','Adelaide University']) {
   offline.$('schoolSearch').value=school;
   offline.$('schoolSearch').dispatchEvent(event('input'));

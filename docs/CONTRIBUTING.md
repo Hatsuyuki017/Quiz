@@ -4,6 +4,27 @@
 
 下文是将公开题库加入默认离线包的 GitHub 贡献流程。切勿提交私有题库、凭据或真实学生资料。
 
+## 同步 Quizzz 的 26S2 课程
+
+只同步 [Quizzz](https://github.com/Hatsuyuki017/Quizzz) 的 STATX 303、AO 和 STAT 3006。先在项目根目录预览改动。第一行会显示本次读取的提交 SHA，后续文件均来自同一提交。
+
+```bash
+python3 tools/sync_quizzz.py
+```
+
+确认课程、题量和变动题号后，将下方的 `SHA` 换成第一步输出的 40 位提交号。已有本地副本时也可使用 `--source /path/to/Quizzz` 代替 `--commit SHA`。省略 `--apply` 时只预览。同步前请先保存本地对三门课的改动，源数据会替换对应文件。
+
+```bash
+python3 tools/sync_quizzz.py --commit SHA --apply
+python3 tools/build.py --check
+python3 -m unittest discover -s tests -p test_sync_quizzz.py
+node --test tests/*.test.mjs
+```
+
+同步程序保留本地学校和学期标签，检查题号、题型、答案结构、图形引用及源码摘要。旧题号消失、题型变化、学校或开课学期不符、缺图时整个更新都会停止。检查通过后更新题库、配图与 `banks/bundle.js`。请核对改动过的题干和答案，避免把新题套用到旧题号上。此命令不修改账号、练习数据库或线上分支。
+
+发布时将审核过的改动提交至 `hatsuyuki-backend`，用 `python3 tools/pages.py` 生成静态目录，确认目录内容后更新 `gh-pages`，再在现有 Render 服务部署对应提交。用新标签页筛选「阿德莱德大学」和「26S2」，检查三门课的题量和配图。若要更新单文件预览，运行 `node tools/preview.mjs`。
+
 ## 1. 题库文件
 
 复制 `templates/bank.template.json`，放到 `banks/<学期>/<课程>.json`，例如 `banks/2027-s1/math2100.json`。模版里四种题型各有一道示例题，其中一道带图。`_readme` 字段只是给人看的说明，写完后删掉。

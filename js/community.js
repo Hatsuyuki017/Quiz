@@ -120,6 +120,7 @@
     resetSearch();
     ui.semester = id;
     ui.selected = chosen ? [chosen] : term.courses.filter(c=>!c.remote).slice(0,1).map(c=>c.id);
+    ui.defaultChoice = !chosen && ui.selected.length===1;
     ui.wcourse = ui.scourse = ui.hcourse = ui.stype = 'all';
     ui.setup = {scope:'all',types:null,units:{},difficulty:null,tags:null,order:'seq',limit:0};
     QL.store.setPref('semester',id);
@@ -175,28 +176,36 @@
       <div class="row search-actions">
       <span class="num" role="status" id="matchCount"></span>
       ${btn('clear-search',tr('重置','Reset'),'','btn--sm btn--ghost')}</div>
-      </div><p class="account-note" id="matchHint" hidden></p>`;
+      </div><p class="account-note" id="matchHint" hidden><span id="matchMessage"></span>
+      <button type="button" class="linkbtn" data-act="clear-hidden" id="clearHidden" hidden>${tr('取消选择隐藏课程','Deselect hidden courses')}</button></p>`;
+  }
+  function matchesSearch(c) {
+    if (!c) return false;
+    const norm=s=>String(s || '').normalize('NFKC').toLowerCase().replace(/\s+/g,'');
+    const {school,term}=courseInfo(c);
+    const matchesSchool=[school,...Object.values(catalog.schoolLabels?.[school] || {})].some(name=>norm(name).includes(norm(search.school)));
+    return matchesSchool && norm(c.code+' '+c.title).includes(norm(search.course))
+      && (!search.term || search.term===(term||'unknown'));
   }
   function applySearch() {
     if (!$('matchCount')) return;
-    const norm=s=>String(s || '').normalize('NFKC').toLowerCase().replace(/\s+/g,'');
-    let count=0, hidden=0;
+    let count=0;
+    const hidden=[];
     const cards=document.querySelectorAll('[data-act="toggle-course"]');
     for (const card of cards) {
       const c=catalog.courses[card.dataset.arg];
-      const {school,term}=courseInfo(c);
-      const matchesSchool=[school,...Object.values(catalog.schoolLabels?.[school] || {})].some(name=>norm(name).includes(norm(search.school)));
-      const show=matchesSchool && norm(c.code+' '+c.title).includes(norm(search.course))
-        && (!search.term || search.term===(term||'unknown'));
+      const show=matchesSearch(c);
       (card.closest('.published-course') || card).hidden=!show;
       if (show) count++;
-      else if (ui.selected.includes(c.id)) hidden++;
+      else if (ui.selected.includes(c.id)) hidden.push(c.code || c.title);
     }
     $('matchCount').textContent=count+' / '+cards.length;
     const hint=$('matchHint');
-    hint.hidden=!!count&&!hidden;
-    hint.textContent=(count?'':tr('没有匹配的课程，请调整学校、课程名称或开设学期。','No matching courses. Try a different school, course name or term.'))+
-      (hidden?tr(' 已选但被筛选隐藏的课程仍会参加练习，数量为 ',' Selected courses still active outside this filter · ')+hidden:'');
+    hint.hidden=!!count&&!hidden.length;
+    $('clearHidden').hidden=!hidden.length;
+    const names=hidden.slice(0,3).join('、')+(hidden.length>3?' …':'');
+    $('matchMessage').textContent=(count?'':tr('没有匹配的课程，请调整筛选条件。','No matching courses. Try a different filter. '))+
+      (hidden.length ? tr(names+' 已隐藏，仍在本轮选择中。',names+' hidden but still selected. ') : '');
   }
   function unavailable(id) {
     return (offline && id.startsWith('public-')) || (!!problem && id.startsWith('private-'));
@@ -913,5 +922,5 @@
   }
   QL.views.account = account;
   QL.views.activate = account;
-  QL.community = {searchBar,offeringLine,courseLabel,reportLink,unavailable, signedIn:()=>!!user, init, wire, mounted, tabs, homeNotice, loadHint, load, selectSemester, uploadPanel, templateLink, backupNote};
+  QL.community = {searchBar,matchesSearch,offeringLine,courseLabel,reportLink,unavailable, signedIn:()=>!!user, init, wire, mounted, tabs, homeNotice, loadHint, load, selectSemester, uploadPanel, templateLink, backupNote};
 })(window);
