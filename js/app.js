@@ -118,12 +118,48 @@
     }).join('');
   }
 
+  // Stats are keyed by bank:question and survive history clearing and retries.
+  // A remote bank may be in the catalog before its questions are downloaded.
+  function meterProgress(courses) {
+    var stats = QL.store.stats(), byBank = new Map();
+    var a = { attempted: 0, solved: 0, total: 0, wrong: 0 };
+    courses.forEach(function (c) {
+      var bank = QL.catalog.banks[c.id];
+      var size = bank ? bank.questions.length : c.count;
+      if (size > 0) byBank.set(c.id, { bank: bank, size: size, done: 0, solved: 0 });
+    });
+    Object.keys(stats).forEach(function (key) {
+      var s = stats[key], split = key.indexOf(':');
+      if (!s || !(s.a > 0) || split < 1) return;
+      var entry = byBank.get(key.slice(0, split));
+      if (!entry) return;
+      if (entry.bank) {
+        if (!Object.hasOwn(entry.bank.byId, key.slice(split + 1))) return;
+        if (QL.store.isWrong(s)) a.wrong++;
+      }
+      entry.done++;
+      if (s.c > 0) entry.solved++;
+    });
+    byBank.forEach(function (entry) {
+      if (!entry.done) return;
+      a.total += entry.size;
+      // A remote revision may have removed questions since the last practice.
+      a.attempted += Math.min(entry.done, entry.size);
+      a.solved += Math.min(entry.solved, entry.size);
+    });
+    return a;
+  }
+
   function meter() {
     var sem = QL.catalog.semester(ui.semester);
     if (!sem) return;
-    var a = QL.agg(sem.courses.map(function (c) { return c.id; }));
-    $('meter').innerHTML = '<div class="meter__row"><span class="meter__k">' + t('meter.done') + '</span><span class="meter__v num">' + a.attempted + ' / ' + a.total + '</span></div>' +
-      '<div class="meter__row"><span class="meter__k">' + t('meter.acc') + '</span><span class="meter__v num">' + (a.attempts ? Math.round(a.correct / a.attempts * 100) + '%' : '—') + '</span></div>' +
+    var a = meterProgress(sem.courses);
+    var rate = a.total ? Math.round(a.solved * 1000 / a.total) / 10 + '%' : '—';
+    if (a.solved && rate === '0%') rate = '<0.1%';
+    if (a.solved < a.total && rate === '100%') rate = '>99.9%';
+    var hint = t('meter.formula', { solved: a.solved, total: a.total });
+    $('meter').innerHTML = '<div class="meter__row" title="' + h(t('meter.scope')) + '"><span class="meter__k">' + t('meter.done') + '</span><span class="meter__v num">' + a.attempted + ' / ' + a.total + '</span></div>' +
+      '<div class="meter__row" title="' + h(hint) + '"><span class="meter__k">' + t('meter.acc') + '</span><span class="meter__v num">' + h(rate) + '</span></div>' +
       '<div class="meter__bar"><i style="width:' + (a.total ? a.attempted / a.total * 100 : 0).toFixed(1) + '%"></i></div><div class="meter__note">' + t('meter.note', { n: a.wrong }) + '</div>';
     $('badge-wrong').textContent = a.wrong || '';
     $('badge-quiz').textContent = QL.quiz.round ? QL.quiz.answeredCount() + '/' + QL.quiz.round.items.length : '';
@@ -458,7 +494,7 @@
     }
   };
   QL.actions = actions;
-  QL.community.wire({actions:actions, go:go, ask:ask, toast:toast, route:route, saveFile:saveFile});
+  QL.community.wire({actions:actions, go:go, ask:ask, toast:toast, route:route, meter:meter, saveFile:saveFile});
 
   /* ---------- events ---------- */
 
