@@ -429,6 +429,56 @@ pages.QL.actions['toggle-course'](remote);
 await until(()=>pages.QL.ui.selected.includes(remote));
 assert.equal(pages.QL.catalog.banks[remote].questions.length,4);
 assert(!pages.calls.some(path=>path.startsWith('/api/')&&!path.startsWith('/api/public')));
+
+// Quizzz files carry their semester in the original repository's catalog.
+// Check the file picker, a fresh private copy and a moderated copy with a new ID.
+const importer=await page('#account',signup.cookie);
+const original=JSON.parse(readFileSync('banks/2026-s2/advanced-optimisation.json'));
+delete original.course.term;
+async function chooseBank(view, name, bank) {
+  const input=view.$('bankFile');
+  const content=Buffer.from(JSON.stringify(bank));
+  input.files=[{name,size:content.length,arrayBuffer:async()=>content}];
+  change(input);
+  await until(()=>view.$('bankResult').textContent.length>0);
+}
+await chooseBank(importer,'advanced-optimisation.figures.json',{});
+assert.match(importer.$('bankResult').textContent,/配图文件/);
+assert(importer.$('saveBank').disabled);
+await chooseBank(importer,'advanced-optimisation.json',original);
+assert.equal(importer.$('offeringSchool').value,'Adelaide University');
+assert.equal(importer.$('offeringYear').value,'2026');
+assert.equal(importer.$('offeringPeriod').value,'s2');
+await importer.QL.actions['save-bank']();
+importer.QL.render();
+const privateCopy=Object.values(importer.QL.catalog.courses).find(c=>c.remote==='private' && c.code==='AO');
+assert(privateCopy);
+const verifyFigures=async (view,entry)=>{
+  const copy=await view.QL.catalog.load(entry.id);
+  const withFigures=copy.questions.filter(q=>q.figure);
+  assert.equal(withFigures.length,original.questions.filter(q=>q.figure).length);
+  for (const q of withFigures) assert(view.QL.catalog.figureSrc(q).startsWith('data:image/svg+xml'));
+};
+await verifyFigures(importer,privateCopy);
+await importer.QL.actions.preview(privateCopy.id);
+importer.$('confirmOffering').checked=true;
+await importer.QL.actions['submit-bank'](privateCopy.id);
+const moderator=await page('#account',admin.cookie);
+await moderator.QL.actions.review(privateCopy.id);
+await moderator.QL.actions.approve(privateCopy.id);
+const approved=await page('#home','','pages');
+const approvedCopy=()=>Object.values(approved.QL.catalog.courses).find(c=>c.remote==='public' && c.code==='AO');
+await until(approvedCopy);
+await verifyFigures(approved,approvedCopy());
+const changed=structuredClone(original);
+const diagram=changed.questions.find(q=>q.figure);
+diagram.figure.latex+=' % changed diagram';
+diagram.figure.svg='<svg/>';
+await chooseBank(importer,'changed.json',changed);
+await importer.QL.actions['save-bank']();
+const edited=Object.values(importer.QL.catalog.courses).find(c=>c.remote==='private' && c.code==='AO' && c.id!==privateCopy.id);
+const editedBank=await importer.QL.catalog.load(edited.id);
+assert.equal(importer.QL.catalog.figureSrc(editedBank.byId[diagram.id]),'');
 const revision=await page('#account',signup.cookie);
 revision.QL.quiz.finish();
 await revision.QL.actions.revise(id);

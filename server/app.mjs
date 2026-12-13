@@ -15,11 +15,10 @@ const lifetime = 12 * 3600;
 const root = new URL('../', import.meta.url);
 const safePath = /^\/(?:index\.html|(?:js|css)\/[\w.-]+\.(?:js|css)|vendor\/typography\/(?:[\w-]+\.woff2|LICENSE-[\w-]+\.txt)|vendor\/katex\/(?:fonts\/[\w.-]+\.(?:woff2?|ttf)|katex\.min\.(?:js|css))|banks\/(?:bundle\.js|(?:[\w-]+\/)*[\w.-]+\.json)|templates\/(?:bank\.template|quickstart\.zh)\.json)$/;
 const publicFiles = new Set(['/banks/catalog.json','/banks/bundle.js']);
-for (const term of JSON.parse(readFileSync(new URL('banks/catalog.json',root))).semesters) {
-  for (const {bank} of term.courses) {
-    publicFiles.add('/banks/'+bank);
-    publicFiles.add('/banks/'+bank.slice(0,-5)+'.figures.json');
-  }
+const builtins = JSON.parse(readFileSync(new URL('banks/catalog.json',root))).semesters.flatMap(s=>s.courses);
+for (const {bank} of builtins) {
+  publicFiles.add('/banks/'+bank);
+  publicFiles.add('/banks/'+bank.slice(0,-5)+'.figures.json');
 }
 const mime = {'.js':'text/javascript', '.css':'text/css', '.html':'text/html', '.json':'application/json',
   '.txt':'text/plain; charset=utf-8', '.woff2':'font/woff2', '.woff':'font/woff', '.ttf':'font/ttf'};
@@ -261,7 +260,7 @@ export function createApp(file, config) {
     if (path === '/api/banks') {
       if (get) return json(sql('SELECT id,uid,summary,status,created,feedback FROM banks WHERE uid=? ORDER BY created DESC').all(uid).map(detail));
       throttle('upload:'+uid, 30);
-      const raw = await input(validation.limit);
+      const raw = validation.withCatalogTerm(await input(validation.limit),builtins);
       const info=classify(raw?.course);
       let clean;
       try { clean = validation.publishable(raw,info.school); } catch (err) { reject(400,err.message); }
@@ -276,7 +275,8 @@ export function createApp(file, config) {
       if (get) return json(versions.history(revision[1],uid,Number(revision[2])));
       if (revision[2]) missing();
       throttle('upload:'+uid,30);
-      return json(versions.revise(revision[1],uid,await input(validation.limit+4096)),201);
+      const body=await input(validation.limit+4096);
+      return json(versions.revise(revision[1],uid,{...body,bank:validation.withCatalogTerm(body.bank,builtins)}),201);
     }
     const match = path.match(/^\/api\/banks\/(private-[a-f0-9-]{36})(?:\/(submit|withdraw|remove|preview))?$/);
     if (match) {

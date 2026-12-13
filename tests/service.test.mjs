@@ -90,6 +90,31 @@ test('existing banks and four-type template accepted, malformed items fail as a 
   }
 });
 
+test('Quizzz imports recover only missing catalog terms and preserve all original questions',async t=>{
+  const {request}=setup(t);
+  const {cookie}=await request('register','',{...fields,username:'题库测试'});
+  const files=['statx303','advanced-optimisation','stat3006'];
+  for (const name of files) {
+    const classified=JSON.parse(readFileSync('banks/2026-s2/'+name+'.json'));
+    const original=structuredClone(classified);
+    delete original.course.term;
+    const {value:{id}}=await request('banks',cookie,original,201);
+    const path='banks/'+id;
+    assert.deepEqual((await request(path,cookie)).value,classified);
+    await request(path+'/versions',cookie,{bank:original,base:1,note:'保留原格式'},201);
+    assert.deepEqual((await request(path,cookie)).value,classified);
+  }
+  const sample=JSON.parse(readFileSync('banks/2026-s2/statx303.json'));
+  delete sample.course.term;
+  for (const change of [{title:'另一门课'},{code:'NEW'},{institution:'北京大学'},{term:'S2'}]) {
+    await request('banks',cookie,{...sample,course:{...sample.course,...change}},400);
+  }
+  await request('banks',cookie,{...sample,id:'other-2026s2'},400);
+  const custom={...sample,course:{...sample.course,term:'2027-s1'}};
+  const {value:{id}}=await request('banks',cookie,custom,201);
+  assert.deepEqual((await request('banks/'+id,cookie)).value,custom);
+});
+
 test('owner reservation, concurrent registration, encrypted storage, cookies and session revocation',async t=>{
   const {request,file,fetch,restart}=setup(t);
   for(const path of ['/server/schema.sql','/.env','/server/data/schools.json','/ledger.sqlite','/tests/service.test.mjs']) {

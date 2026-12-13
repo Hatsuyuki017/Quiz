@@ -237,6 +237,7 @@
       user ? tr('先保存到私有题库。只有你和项目拥有者可查看，投稿需另行确认。','Saving is private to you and the owner. Submission is a separate step.') :
       tr('可直接在浏览器中校验文件。登录后可保存到私有题库，再选择是否投稿。','Check a file locally. Sign in to save a private bank and optionally submit it.')}</p>
       <div class="row upload-row"><label class="account-field"><span>${tr('题库文件','Bank file')}</span><input id="bankFile" type="file" required accept=".json,application/json"></label></div>
+      <p class="account-note">${tr('支持 Quizzz 原题库。请选择主文件 .json，已收录的配图会自动匹配。','Quizzz banks are supported. Select the main JSON file to reuse matching built-in figures.')}</p>
       ${user?'<div id="offeringEditor" hidden></div>':''}
       <p class="account-note" id="bankResult" role="status">${tr('UTF-8 编码，最大 2 MiB，最多 3,000 题。','UTF-8 · 2 MiB · up to 3,000 questions.')}</p>
       <div class="row upload-row">${user ? '<button class="btn btn--solid" type="button" data-act="save-bank" id="saveBank" disabled>'+tr('保存到私有题库','Save privately')+'</button>' : enabled ? loginLink() : guide}</div>`,showTemplate?templateLink():'');
@@ -565,12 +566,15 @@
     QL.validation.offering(raw.course);
     return raw;
   }
-  async function readFile(file) {
+  async function readFile(file, useCatalog=true) {
     if (!file || !/\.json$/i.test(file.name) || file.size > QL.validation.limit) throw Error(tr('请选取不超过 2 MiB 的 JSON 文件','Choose a JSON file up to 2 MiB'));
     const source = new TextDecoder('utf-8',{fatal:true}).decode(await file.arrayBuffer());
-    const raw=JSON.parse(source);
+    const input=JSON.parse(source);
+    if (!input?.schema && /\.figures\.json$/i.test(file.name))
+      throw Error(tr('这是配图文件，请选择同名的题库主文件 .json。','This file contains figures. Select the corresponding bank JSON instead.'));
+    const raw=useCatalog ? QL.validation.withCatalogTerm(input,Object.values(catalog.courses)) : input;
     const bank = QL.validation.publishable(raw);
-    return {raw,bank};
+    return {raw,bank,fromCatalog:raw!==input};
   }
   async function inspectFile(input) {
     const file = input.files[0], output = $('bankResult'), save = $('saveBank');
@@ -578,7 +582,7 @@
     output.textContent = '';
     if (!file) return;
     try {
-      const {bank,raw} = await readFile(file);
+      const {bank,raw,fromCatalog} = await readFile(file);
       if (save) await offeringDirectory();
       if (input.files[0] !== file || !input.isConnected) return;
       if (save) {
@@ -592,6 +596,7 @@
       output.classList.remove('account-error');
       if (save) save.disabled = false;
       else output.textContent+=' · '+(typeof raw.course.institution==='string'?raw.course.institution:tr('学校待补充','School unspecified'))+' · '+termLabel(bank.course.term);
+      if (fromCatalog) output.textContent+=' · '+tr('学期来自内置目录','Term from the built-in catalog');
     } catch (e) {
       output.textContent = e.message;
       output.classList.add('account-error');
@@ -821,7 +826,7 @@
         ${field('note',tr('更新说明','Change note'),'text','required maxlength="300"')}`,tr('保存新版本','Save new version')));
     });
     tasks.revise=async data=>{
-      const {raw}=await readFile($('revisionFile').files[0]);
+      const {raw}=await readFile($('revisionFile').files[0],false);
       const old=mine.find(b=>b.id===data.id);
       raw.course.institution ||= old.school;
       raw.course.term ||= old.term;

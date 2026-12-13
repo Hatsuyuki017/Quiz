@@ -1,6 +1,9 @@
 {
   "_readme": [
+    "沿用 Quizzz 的 quiz-ledger/bank@1 格式。请替换示例学校、课程名称和开设学期，26S2 写作 2026-s2。",
+    "已收录的 Quizzz 原题库可直接选择主 JSON 文件。配图文件 .figures.json 不是独立题库。",
     "The school, title and term are examples. Replace all three with the actual course offering.",
+    "For an existing Quizzz bank, select the main JSON file. A .figures.json file is not a bank.",
     "Copy this file to banks/<semester>/<course>.json, replace its contents and delete _readme.",
     "Then list the course in banks/catalog.json and run: python3 tools/build.py",
     "Text fields are LaTeX-flavoured plain text: $...$ is inline math and $$...$$ is display math, typeset by KaTeX.",
