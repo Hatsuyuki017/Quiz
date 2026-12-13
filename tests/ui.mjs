@@ -314,8 +314,14 @@ practice.QL.store.privateSession(null);
 assert(practice.QL.store.importAll({app:'quiz-ledger',data:{prefs:{fonts:{zh:'song'}}}}));
 assert.equal(practice.QL.fonts.current('zh').id,'brush');
 
+function noLoginMfa(view) {
+  assert(!view.$('accountForm').querySelector('[name="otp"]'));
+  assert.doesNotMatch(view.$('view').textContent,/站长双重验证|Owner two-factor authentication/);
+}
 const signup=await page('#account');
+noLoginMfa(signup);
 await signup.QL.actions['auth-page']('register');
+noLoginMfa(signup);
 await until(()=>!signup.$('accountSubmit').disabled);
 assert.equal(signup.$('accountForm').querySelectorAll('.required-star').length,6);
 assert(!signup.$('accountForm').elements.namedItem('email').closest('label').querySelector('.required-star'));
@@ -357,6 +363,7 @@ assert(!visitor.calls.some(path=>path.startsWith('/api/omni/')));
 assert(!visitor.$('omniMail'));
 const gate=await page('#account','','omni');
 assert(gate.$('accountForm'));
+noLoginMfa(gate);
 await gate.QL.actions['auth-page']('register');
 await until(()=>gate.$('schoolChoice')?.querySelectorAll('option').length>1);
 const cloud=await page('#overview',signup.cookie,'omni');
@@ -552,6 +559,43 @@ await submitFeature(admin,'mfa-enable',{otp});
 const codes=admin.document.querySelector('pre.secret').textContent.split('\n');
 assert.equal(codes.length,8);
 admin.$('sheet').close();
+// Only the owner who has supplied a valid password can reach the second step.
+for (const [i,mode] of ['host','omni'].entries()) {
+  const guest=await page('#account','',mode);
+  const form=guest.$('accountForm');
+  const input=name=>form.elements.namedItem(name);
+  const submit=async()=>{
+    form.dispatchEvent(event('submit'));
+    await until(()=>guest.reload || !guest.$('accountSubmit')?.disabled);
+  };
+  noLoginMfa(guest);
+  input('username').value='站长';
+  input('password').value=token();
+  await submit();
+  assert(guest.$('authError').textContent);
+  noLoginMfa(guest);
+  input('password').value=ownerPassword;
+  await submit();
+  assert(!guest.cookie && !guest.reload);
+  assert.equal(guest.$('authError').textContent,'');
+  assert(input('otp').hasAttribute('required'));
+  assert.match(guest.$('loginMfa').textContent,/站长双重验证/);
+  const changed=i===0?'username':'password';
+  input(changed).value=i===0?'练习者':token();
+  input(changed).dispatchEvent(event('input'));
+  noLoginMfa(guest);
+  input('username').value='站长';
+  input('password').value=ownerPassword;
+  await submit();
+  input('otp').value='invalid';
+  await submit();
+  assert(guest.$('authError').textContent && !guest.cookie);
+  assert.equal(input('otp').value,'');
+  assert.equal(form.querySelectorAll('[name="otp"]').length,1);
+  input('otp').value=codes[i+1];
+  await submit();
+  assert(guest.cookie && guest.reload);
+}
 await admin.QL.actions.mfa();
 await submitFeature(admin,'mfa-disable',{password:ownerPassword,otp:codes[0]});
 assert.match(admin.$('view').textContent,/开启双重验证/);

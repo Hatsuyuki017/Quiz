@@ -43,7 +43,11 @@
       const response = await fetch(endpoint + '/api/' + path, {...options,signal:controller.signal});
       const value = await response.json();
       if (response.status === 401 && user) reset();
-      if (!response.ok) throw Error(value.error || 'HTTP ' + response.status);
+      if (!response.ok) {
+        const error = Error(value.error || 'HTTP ' + response.status);
+        if (path==='login' && response.status===403 && value.mfaRequired===true) error.mfaRequired=true;
+        throw error;
+      }
       return value;
     } finally { clearTimeout(timeout); }
   }
@@ -302,7 +306,7 @@
       <div class="chooser">${region}<input type="search" placeholder="${hint}" aria-label="${tr('搜索','Filter ')+label}" autocomplete="off" data-filter="${name}" disabled>
       <select id="${name}Choice" name="${name}" required disabled><option value="">${tr('读取目录中…','Loading…')}</option></select></div></div>`;
   }
-  const otpField = () => field('otp',tr('站长动态码或备用码','Owner authenticator or recovery code'),'text',(user?.mfa?'required ':'')+'autocomplete="one-time-code" maxlength="24"');
+  const otpField = () => field('otp',tr('站长动态码或备用码','Owner authenticator or recovery code'),'text','required autocomplete="one-time-code" autocapitalize="none" spellcheck="false" maxlength="24"');
   const passwordField = () => field('password',tr('当前密码','Current password'),'password','required autocomplete="current-password" maxlength="128"');
   const codeField = () => field('code',tr('邮件验证码','Email code'),'text','required autocomplete="one-time-code"');
   function form(name,body,submit,style='btn--solid') {
@@ -355,6 +359,23 @@
       '<div class="row">'+requestLink()+btn('email',user.emailVerified?tr('邮箱已验证 · 更换','Change verified email'):tr('验证邮箱','Verify email'))+
         (user.owner?btn('mfa',user.mfa?tr('管理双重验证','Manage 2FA'):tr('开启双重验证','Enable 2FA'),'','btn--solid'):btn('delete-account',tr('注销账号','Delete account'),'','btn--danger'))+'</div>');
   }
+  function showLoginMfa(form) {
+    const group = document.createElement('div');
+    group.id = 'loginMfa';
+    group.className = 'stack';
+    group.innerHTML = '<strong>'+tr('站长双重验证','Owner two-factor authentication')+'</strong>'+otpField();
+    form.querySelector('.account-fields').after(group);
+    markRequired(group);
+    $('accountSubmit').textContent=tr('验证并登录','Verify and sign in');
+    group.querySelector('input').focus();
+  }
+  function clearLoginMfa(form) {
+    const group=form.querySelector('#loginMfa');
+    if (!group) return;
+    group.remove();
+    $('accountSubmit').textContent=tr('登录','Sign in');
+    $('authError').textContent='';
+  }
   function authForm(activate) {
     const register = activate || authPage === 'register';
     const label = activate ? tr('激活项目拥有者账户','Activate owner') : register ? tr('注册','Register') : tr('登录','Sign in');
@@ -366,7 +387,6 @@
       <div class="account-fields">
       ${field('username',tr('用户名','Username'),'text','required minlength="2" maxlength="32" autocomplete="username"')}
       ${field('password',tr('密码','Password'),'password','required minlength="12" maxlength="128" autocomplete="'+(register?'new':'current')+'-password"')}
-      ${!register?'<details class="account-note"><summary>'+tr('站长双重验证','Owner two-factor authentication')+'</summary>'+otpField()+'</details>':''}
       ${register ? picker('school',tr('学校','University'))+picker('department',tr('学院 / 院系','Department'))+picker('major',tr('专业','Major'))+picker('grade',tr('年级（入学年份）','Entry year'))+
           field('email',tr('邮箱（选填）','Email (optional)'),'email','maxlength="254" autocomplete="email"') : ''}
       ${activate ? field('activation',tr('一次性激活码','One-time activation code'),'password','required autocomplete="off"') : ''}</div>
@@ -928,16 +948,30 @@
       if (submit.disabled) return;
       submit.disabled = true;
       error.textContent = '';
+      const data = Object.fromEntries(new FormData(form));
       try {
-        const data = Object.fromEntries(new FormData(form));
         await request(form.dataset.endpoint,data);
         changedSession();
-       } catch (e) {
-        if (e.message.includes('动态码') && form.querySelector('details')) form.querySelector('details').open=true;
-        error.textContent = e.message; submit.disabled = false;
+      } catch (e) {
+        if (!form.isConnected) return;
+        submit.disabled = false;
+        if (form.dataset.endpoint==='login') {
+          // Discard a late challenge after the user has switched accounts.
+          if (form.elements.namedItem('username').value!==data.username ||
+              form.elements.namedItem('password').value!==data.password) return;
+          const otp=form.elements.namedItem('otp');
+          if (e.mfaRequired && !otp) { showLoginMfa(form); return; }
+          if (otp) { otp.value=''; otp.focus(); }
+        }
+        error.textContent = e.message;
       }
     });
     document.addEventListener('input',e=>{
+      if ((e.target.name==='username' || e.target.name==='password') &&
+          e.target.closest('#accountForm[data-endpoint="login"]')) {
+        clearLoginMfa($('accountForm'));
+        return;
+      }
       if (e.target.dataset.schoolPicker) { suggestSchools(e.target.dataset.schoolPicker); return; }
       if (e.target.name==='school' && e.target.closest('[data-task="missing-school"]')) {
         const form=e.target.closest('form');

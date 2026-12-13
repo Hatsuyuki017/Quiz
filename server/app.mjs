@@ -149,7 +149,13 @@ export function createApp(file, config) {
     if (loginOnly) {
       row=sql('SELECT * FROM users WHERE login=?').get(login);
       if (!row || !equal(hash,row.verifier)) reject(401,'用户名或密码不正确');
-      if (row.uid===1) mfa.verify(body.otp);
+      if (row.uid===1) {
+        // Only challenge after verifying the password. Do not issue a session yet.
+        if (!body.otp && mfa.active()) {
+          return json({mfaRequired:true,error:'请输入动态码或备用码'},403);
+        }
+        mfa.verify(body.otp);
+      }
     } else {
       // No await between uniqueness check, UID assignment and insert. SQLite serializes writers.
       if (row || sql('SELECT uid FROM users WHERE login=?').get(login)) reject(409,'此用户名不可用');

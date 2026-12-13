@@ -131,8 +131,14 @@ test('5. RFC vector, owner-only activation, replay prevention, recovery and revo
   assert.equal(codes.length,8);
   assert.equal((await another('me')).user,null);
   s.restart();
-  await fresh('login',login,403);
+  const student=await s.client()('login',form);
+  assert.equal(student.user.owner,false);
+  assert.equal(student.mfaRequired,undefined);
+  assert.equal((await fresh('login',{...login,password:token()},401)).mfaRequired,undefined);
+  assert.equal((await fresh('login',login,403)).mfaRequired,true);
+  assert.equal((await fresh('me')).user,null);
   await fresh('login',{...login,otp},403);
+  assert.equal((await fresh('me')).user,null);
   await fresh('login',{...login,otp:codes[0]});
   await fresh('owner/mfa/disable',{...login,otp:codes[0]},403);
   await fresh('owner/mfa/disable',{...login,otp:codes[1]});
