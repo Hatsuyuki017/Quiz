@@ -132,6 +132,16 @@
       if (catalog.pending[id]) return catalog.pending[id];
       var entry = catalog.courses[id];
       if (!entry) return Promise.resolve(null);
+      if (entry.remote) {
+        catalog.pending[id] = QL.community.load(entry).then(function (raw) {
+          if (catalog.courses[id] !== entry) return null;
+          var bank = normalise(raw, entry);
+          catalog.banks[id] = bank;
+          return bank;
+        }).catch(function (e) { entry.error = e.message; return null; })
+          .finally(function () { delete catalog.pending[id]; });
+        return catalog.pending[id];
+      }
       var url = BASE + entry.bank;
       var figures = fetchJSON(url.replace(/\.json$/, '.figures.json')).catch(function () { return {}; });
       catalog.pending[id] = Promise.all([fetchJSON(url), figures]).then(function (res) {

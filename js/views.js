@@ -56,6 +56,10 @@
 
   function agg(ids) {
     var a = { total: 0, attempted: 0, attempts: 0, correct: 0, wrong: 0 };
+    ids.forEach(function (id) {
+      var entry = course(id);
+      if (entry && entry.remote && !QL.catalog.banks[id]) a.total += entry.count;
+    });
     loaded(ids).forEach(function (id) {
       QL.catalog.banks[id].questions.forEach(function (q) {
         var s = QL.store.stat(q.key);
@@ -185,7 +189,7 @@
   function home() {
     var sem = QL.catalog.semester(ui.semester), entries = sem.courses, ids = entries.map(function (c) { return c.id; });
     var a = agg(ids), r = QL.quiz.round;
-    var body = '<div class="pad stack">';
+    var body = '<div class="pad stack">' + QL.community.homeNotice();
     if (r) {
       body += '<div class="banner"><p>' + t('home.resume', { a: QL.quiz.answeredCount(), n: r.items.length }) + '</p>' +
         '<a class="btn btn--solid" href="#quiz">' + t('home.resumeBtn') + '</a><button type="button" class="btn btn--ghost" data-act="end">' + t('home.endBtn') + '</button></div>';
@@ -195,7 +199,7 @@
       tile(t('home.accuracy'), pct(a.correct, a.attempts), t('home.attempts', { n: a.attempts })) +
       tile(t('home.wrong'), a.wrong, t('home.wrongRule')) + '</div>';
 
-    body += '<section class="panel"><div class="panel__head"><h3 class="panel__title">' + t('home.courses') + '</h3><span class="panel__note">' + t('home.coursesNote') + '</span></div><div class="courses">';
+    body += '<section class="panel"><div class="panel__head"><h3 class="panel__title">' + t('home.courses') + '</h3><span class="panel__note">' + t('home.coursesNote') + '</span></div>' + QL.community.searchBar() + '<div class="courses">';
     entries.forEach(function (c) {
       var bank = QL.catalog.banks[c.id], on = ui.selected.indexOf(c.id) >= 0, meta, stats = '', bar = 0;
       if (bank) {
@@ -205,11 +209,14 @@
         bar = ca.total ? ca.attempted / ca.total * 100 : 0;
         stats = '<span class="course__stats"><span><b>' + ca.attempted + '</b>/ ' + ca.total + ' ' + t('home.done') + '</span><span><b>' + pct(ca.correct, ca.attempts) + '</b>' + t('home.accuracy') +
           '</span><span><b>' + ca.wrong + '</b>' + t('home.wrong') + '</span></span>';
-      } else meta = c.error ? t('home.loadFail', { e: h(c.error) }) : t('ui.loading');
-      body += '<button type="button" class="course" data-act="toggle-course" data-arg="' + h(c.id) + '" aria-pressed="' + on + '" style="--c:var(--cat-' + c.slot + ')"' + (bank ? '' : ' disabled') + '>' +
+      } else if (c.remote && !c.error && !QL.catalog.pending[c.id]) meta = QL.community.loadHint(c);
+      else meta = c.error ? t('home.loadFail', { e: h(c.error) }) : t('ui.loading');
+      if (c.remote === 'public') body += '<div class="published-course">';
+      body += '<button type="button" class="course" data-act="toggle-course" data-arg="' + h(c.id) + '" aria-pressed="' + on + '" style="--c:var(--cat-' + c.slot + ')"' + (bank || (c.remote && !QL.catalog.pending[c.id]) ? '' : ' disabled') + '>' +
         '<span class="course__top"><span class="course__code">' + h(c.code || c.id) + '</span><span class="course__check">✓</span></span>' +
         '<span class="course__title">' + h(c.title || c.id) + '</span><span class="course__meta">' + meta + '</span>' +
         '<span class="course__bar"><i style="width:' + bar.toFixed(1) + '%"></i></span>' + stats + '</button>';
+      if (c.remote === 'public') body += '<div class="row"><button type="button" class="linkbtn" data-act="versions" data-arg="'+h(c.id)+'">v'+(Number(c.version)||1)+' · '+(QL.lang==='zh'?'历史版本':'Versions')+'</button><span class="account-note">'+h(c.author || (QL.lang==='zh'?'匿名投稿':'Anonymous'))+(c.school?' · '+h(c.school):'')+'</span></div></div>';
     });
     body += '</div></section>';
 
@@ -256,13 +263,13 @@
     }
     body += '</section></div>';
 
-    var nq = 0;
-    loaded(ids).forEach(function (id) { nq += QL.catalog.banks[id].questions.length; });
-    var right = QL.catalog.semesters.length > 1
-      ? '<select id="semSelect" aria-label="semester">' + QL.catalog.semesters.map(function (x) {
+    var nq = a.total;
+    var publicTerms = QL.catalog.semesters.filter(function (s) { return s.id !== 'private'; });
+    var right = ui.semester !== 'private' && publicTerms.length > 1
+      ? '<select id="semSelect" aria-label="semester">' + publicTerms.map(function (x) {
           return '<option value="' + h(x.id) + '"' + (x.id === ui.semester ? ' selected' : '') + '>' + h(semLabel(x)) + '</option>';
         }).join('') + '</select>' : '';
-    return { title: t('nav.home'), sub: t('home.sub', { sem: h(semLabel(sem)), c: entries.length, q: nq }), right: right, body: body };
+    return { title: t('nav.home'), sub: t('home.sub', { sem: h(semLabel(sem)), c: entries.length, q: nq }), right: right + QL.community.tabs(), body: body };
   }
 
   /* ---------- quiz ---------- */
@@ -304,7 +311,7 @@
     if (!st) main += '<button type="button" class="btn btn--solid" data-act="submit">' + t('quiz.submit') + '</button>';
     if (last && done) main += '<button type="button" class="btn btn--solid" data-act="end">' + t('quiz.finish') + '</button>';
     else main += '<button type="button" class="btn' + (done ? ' btn--solid' : '') + '" data-act="next"' + (last ? ' disabled' : '') + '>' + t('quiz.next') + '</button>';
-    main += '<span class="spacer"></span><button type="button" class="btn btn--ghost btn--danger" data-act="end">' + t('quiz.end') + '</button></div><p class="hint">' + t('quiz.hint') + '</p>';
+    main += QL.community.reportLink(q) + '<span class="spacer"></span><button type="button" class="btn btn--ghost btn--danger" data-act="end">' + t('quiz.end') + '</button></div><p class="hint">' + t('quiz.hint') + '</p>';
 
     var tabs = '<div class="tabs">' + TYPES.filter(function (ty) { return r.ranges[ty]; }).map(function (ty) {
       var p = QL.quiz.typeProgress(ty);
@@ -469,7 +476,7 @@
     var main = '<div class="qhead">' + qTags(q) + '</div><div class="qtext rich">' + rich(q.question) + '</div>' + figureHTML(q);
     main += q.type === 'fill_blank' ? fillsHTML(q, { inputs: null }, null) : optionsHTML(q, null, e ? String(e.ua).split(/,\s*/) : null, s);
     if (e) main += '<div class="fb ' + (e.ok ? 'fb--ok">✓ ' : 'fb--bad">✗ ') + t('detail.then') + '<strong>' + h(e.ua) + '</strong> · ' + fmtTime(e.t) + '</div>';
-    main += explainHTML(q);
+    main += explainHTML(q) + QL.community.reportLink(q);
     var body = '<div class="pad"><div class="quiz"><section class="panel">' + main + '</section><aside class="side">' + notesPanel(q.key, true) + '</aside></div></div>';
     return { title: t('detail.title'), sub: s.a ? t('detail.sub', { a: s.a, p: pct(s.c, s.a) }) : t('detail.never'), right: back, body: body };
   }
@@ -559,7 +566,37 @@
       '" autocomplete="off" spellcheck="false"><span class="pfilter__count num" id="palCount">' + list.count + '</span>' +
       (active ? '<button type="button" class="linkbtn" data-act="pal-reset">' + t('pal.reset') + '</button>' : '') + '</div></section>';
     var body = '<div class="pad"><div class="pal">' + now + filters + '<div id="palList">' + list.html + '</div></div></div>';
-    return { title: t('nav.palette'), sub: t('palette.sub', { n: QL.PALETTES.length }), right: '', body: body };
+    return { title: t('nav.palette'), sub: t('palette.sub', { n: QL.PALETTES.length }), right: '<a class="btn" href="#fonts">' + t('nav.fonts') + '</a>', body: body };
+  }
+
+  QL.languageButtons = function () {
+    return '<div class="segmented" role="group" aria-label="'+t('set.lang')+'">' + Object.keys(QL.langs).map(function (k) {
+      return '<button type="button" data-act="lang" data-arg="' + k + '" aria-pressed="' + (QL.lang === k) + '">' + QL.langs[k].name + '</button>';
+    }).join('') + '</div>';
+  };
+
+  // The same typography cards appear in the settings dialog and the main view.
+  QL.fontCards = function () {
+    var cur = QL.fonts.current(QL.lang), spec = QL.fonts.specimen(QL.lang);
+    return '<div class="fplans">' + QL.fonts.plansFor(QL.lang).map(function (p) {
+      var on = p.id === cur.id;
+      return '<button type="button" class="fplan' + (on ? ' is-on' : '') + '" data-act="font" data-arg="' + h(p.id) + '" aria-pressed="' + on + '">' +
+        '<span class="fplan__spec" style="font-family:' + h(p.display) + '">' + h(spec) + '</span>' +
+        '<span class="fplan__name" style="font-family:' + h(p.body) + '">' + h(p.name) + '</span>' +
+        '<span class="fplan__note">' + h(p.note) + '</span></button>';
+    }).join('') + '</div>';
+  };
+  function fonts() {
+    var zh=QL.lang==='zh';
+    var body='<div class="pad stack font-page"><section class="panel"><div class="panel__head"><h3 class="panel__title">'+
+      t('set.lang')+'</h3>'+QL.languageButtons()+'</div>'+QL.fontCards()+'</section>'+
+      '<section class="panel font-example" aria-live="polite"><div class="panel__head"><h3 class="panel__title">'+
+      (zh?'作答样张':'Practice sample')+'</h3><span class="tag" data-font-name>'+h(QL.fonts.current(QL.lang).name)+'</span></div>'+
+      '<div class="eyebrow">'+(zh?'判断题':'True or false')+' · 01 / 12</div>'+
+      '<h3>'+(zh?'逻辑学入门 · 命题':'An introduction to logic')+'</h3><p class="qtext">'+
+      (zh?'在经典命题逻辑中，若命题 P 为真，则 P 的否定为假。':'In classical logic, if proposition P is true, its negation is false.')+
+      '</p></section></div>';
+    return {title:t('nav.fonts'),sub:t('font.hint'),right:'<a class="btn" href="#palette">'+t('nav.palette')+'</a>',body:body};
   }
 
   /* ---------- adding a bank ---------- */
@@ -598,8 +635,8 @@
       'Run <code>python3 tools/build.py</code>. It validates every bank, compiles the figures to SVG, and names the question and the reason for each problem.',
       'Run <code>python3 -m http.server</code>, check formulas and figures in the page, then open a pull request.'
     ];
-    var body = '<div class="pad"><div class="prose">' +
-      '<p>' + (zh ? '平台本身不认识任何课程。它读取 <code>banks/catalog.json</code> 里列出的学期和课程，再按需加载各门课的题库文件。接入一门新课不需要改动代码。'
+    var body = '<div class="pad">' + QL.community.uploadPanel(false) + '<div class="prose">' +
+      '<h3>' + (zh ? '通过 GitHub 贡献内置题库' : 'Contribute a bundled bank on GitHub') + '</h3><p>' + (zh ? '平台本身不认识任何课程。它读取 <code>banks/catalog.json</code> 里列出的学期和课程，再按需加载各门课的题库文件。接入一门新课不需要改动代码。'
                   : 'The platform knows no course by name. It reads the semesters and courses listed in <code>banks/catalog.json</code> and loads each bank on demand. Adding a course needs no code change.') + '</p>' +
       '<h3>' + (zh ? '步骤' : 'Steps') + '</h3><ol>' + steps.map(function (s) { return '<li>' + s + '</li>'; }).join('') + '</ol>' +
       '<h3>' + (zh ? '字段' : 'Fields') + '</h3></div><div class="tablewrap" style="max-width:900px"><table class="ftable"><tbody>' +
@@ -611,8 +648,8 @@
       '<div class="codebox" style="max-width:900px"><button type="button" class="btn btn--sm" data-act="copy" data-arg="tplCode">' + t('ui.copy') + '</button><pre id="tplCode">' + h(ui.template || t('ui.loading')) + '</pre></div>' +
       '<div class="prose"><h3>' + (zh ? '目录条目' : 'Catalog entry') + ' <code>banks/catalog.json</code></h3></div>' +
       '<div class="codebox" style="max-width:900px"><button type="button" class="btn btn--sm" data-act="copy" data-arg="catCode">' + t('ui.copy') + '</button><pre id="catCode">' + h(CATALOG_SNIPPET) + '</pre></div></div>';
-    return { title: t('nav.contribute'), sub: t('contribute.sub'), right: '', body: body };
+    return { title: t('nav.contribute'), sub: t('contribute.sub'), right: QL.community.templateLink(), body: body };
   }
 
-  QL.views = { home: home, quiz: quiz, wrong: wrong, stats: stats, history: history, detail: detail, palette: palette, contribute: contribute };
+  QL.views = { home: home, quiz: quiz, wrong: wrong, stats: stats, history: history, detail: detail, palette: palette, fonts: fonts, contribute: contribute };
 })(typeof window !== 'undefined' ? window : globalThis);

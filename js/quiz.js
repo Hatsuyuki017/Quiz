@@ -148,14 +148,23 @@
     restore: function () {
       var r = QL.store.round();
       if (!r || r.v !== 1 || !Array.isArray(r.items)) { quiz.round = null; return null; }
+      // A temporary service outage must not erase a resumable cloud round.
+      if (Array.isArray(r.courses) && r.courses.some(function(id) {
+        return !QL.catalog.banks[id] && (QL.catalog.courses[id]?.error || QL.community?.unavailable(id));
+      })) { quiz.round=null; return null; }
       var cur = r.items[r.index];
       var list = r.items.map(QL.catalog.question).filter(Boolean);
       if (!list.length) { quiz.round = null; QL.store.setRound(null); return null; }
-      if (list.length !== r.items.length) {
+      if (list.length !== r.items.length || list.some(function(q,i) {
+        var range = r.ranges && r.ranges[q.type];
+        return !range || i < range[0] || i >= range[1];
+      })) {
         layout(r, list);
         r.index = Math.max(0, r.items.indexOf(cur));
         r.tab = QL.catalog.question(r.items[r.index]).type;
       }
+      if (!r.items[r.index]) r.index=0;
+      r.tab = QL.catalog.question(r.items[r.index]).type;
       quiz.round = r;
       return r;
     },

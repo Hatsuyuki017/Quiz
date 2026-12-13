@@ -5,10 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Quiz Ledger</title>
 <meta name="description" content="A question-bank practice site for university courses: pick courses, practise with LaTeX-rendered questions, review mistakes.">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<!-- The default 宋体 plan; js/fonts.js rewrites this link when another plan is chosen. -->
-<link id="fontPlan" rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+SC:wght@400;600;700&family=Spectral:ital,wght@0,300;0,400;0,500;0,600;1,400&family=Fraunces:ital,opsz,wght@0,9..144,400;0,9..144,600;0,9..144,700;1,9..144,400&family=IBM+Plex+Mono:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="css/fonts.css">
 <link rel="stylesheet" href="vendor/katex/katex.min.css">
 <link rel="stylesheet" href="css/themes.css">
 <link rel="stylesheet" href="css/app.css">
@@ -29,8 +26,6 @@
     <div class="spine__motif" id="spineMotif" aria-hidden="true"></div>
     <div class="spine__meter" id="meter" aria-live="polite"></div>
     <footer class="spine__foot">
-      <button class="linkbtn" id="btnFonts" type="button" data-act="open-fonts">字体</button>
-      <span class="spine__dot">·</span>
       <button class="linkbtn" id="btnSettings" type="button" data-act="open-settings">备份与设置</button>
       <span class="spine__dot">·</span>
       <button class="linkbtn" id="btnHelp" type="button" data-act="open-help">帮助</button>
@@ -74,16 +69,10 @@
 <div class="peek pal-scope" id="peek" aria-hidden="true"></div>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
-<!-- KaTeX from the CDN; the copy in vendor/ takes over when the CDN cannot be reached. -->
-<script src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.11/katex.min.js" crossorigin="anonymous"></script>
-<script>
-if (!window.katex) {
-  var local = document.createElement('script');
-  local.src = 'vendor/katex/katex.min.js';
-  local.onload = function () { if (window.QL && QL.rerender) QL.rerender(); };
-  document.head.appendChild(local);
-}
-</script>
+<!-- Use the local build on every host, including the account service. -->
+<script src="vendor/katex/katex.min.js"></script>
+<script src="js/config.js"></script>
+<script src="js/validation.js"></script>
 <script src="js/i18n.js"></script>
 <script src="js/palettes.js"></script>
 <script src="js/tex.js"></script>
@@ -94,6 +83,8 @@ if (!window.katex) {
 <script src="js/bank.js"></script>
 <script src="js/quiz.js"></script>
 <script src="js/views.js"></script>
+<script src="js/sync.js"></script>
+<script src="js/community.js"></script>
 <script src="js/app.js"></script>
 </body>
 </html>

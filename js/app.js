@@ -2,8 +2,8 @@
 (function (root) {
   'use strict';
   var QL = root.QL, ui = QL.ui, t = QL.t, h = QL.esc, doc = root.document;
-  var NAV = ['home', 'quiz', 'wrong', 'stats', 'history', 'palette', 'contribute'];
-  var ROMAN = ['i', 'ii', 'iii', 'iv', 'v', 'vi', 'vii'];
+  var NAV = ['home', 'quiz', 'wrong', 'stats', 'history', 'palette', 'fonts', 'contribute', 'account'];
+  var ROMAN = ['i', 'ii', 'iii', 'iv', 'v', 'vi', 'vii', 'viii', 'ix'];
   var ready = false, noteTimer = null, toastTimer = null;
 
   function $(id) { return doc.getElementById(id); }
@@ -11,7 +11,7 @@
   function route() {
     var r = root.location.hash.replace(/^#/, '');
     if (r === 'detail' && !ui.detail) return 'home';
-    return QL.views[r] ? r : 'home';
+    return Object.hasOwn(QL.views, r) ? r : 'home';
   }
   function go(name) {
     if (route() === name && root.location.hash === '#' + name) render();
@@ -23,10 +23,27 @@
   /* A palette is seven colours, a margin texture and a motif. The colours go
      onto <html> as custom properties; themes.css reads the three attributes. */
   var applied = null;
+  // Prefer a vivid accent with sufficient contrast against this palette's paper.
+  function requiredColor(p) {
+    function rgb(hex) { return hex.slice(1).match(/../g).map(function (s) { return parseInt(s,16)/255; }); }
+    function light(values) {
+      return values.reduce(function (sum,v,i) {
+        return sum + [0.2126,0.7152,0.0722][i] * (v<=0.04045 ? v/12.92 : Math.pow((v+0.055)/1.055,2.4));
+      },0.05);
+    }
+    var bg=light(rgb(p.bg)), best=-1, chosen=p.cats[0];
+    p.cats.forEach(function (color) {
+      var values=rgb(color), lum=light(values), ratio=Math.max(lum/bg,bg/lum);
+      var score=Math.min(ratio,4.5) + (ratio>=4.5 ? Math.max(...values)-Math.min(...values) : 0);
+      if (score>best) { chosen=color; best=score; }
+    });
+    return chosen;
+  }
   function applyPalette(id) {
     var p = QL.palette(id), el = doc.documentElement, svg;
     if (applied === p.id) return;
     applied = p.id;
+    el.style.setProperty('--required-color', requiredColor(p));
     ['--p-bg', '--p-ink', '--p-a', '--p-b', '--p-c', '--p-d', '--p-e'].forEach(function (k, i) {
       el.style.setProperty(k, i === 0 ? p.bg : i === 1 ? p.ink : p.cats[i - 2]);
     });
@@ -92,7 +109,6 @@
   function shell() {
     doc.documentElement.lang = QL.lang === 'zh' ? 'zh-CN' : 'en';
     $('tagline').textContent = t('app.tagline');
-    $('btnFonts').textContent = t('ui.fonts');
     $('btnSettings').textContent = t('ui.settings');
     $('btnHelp').textContent = t('ui.help');
     $('skip').textContent = t('ui.skip');
@@ -132,10 +148,11 @@
       if (is) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');
     });
     meter();
+    QL.community.mounted(name);
     if (name === 'contribute' && ui.template == null) {
       ui.template = '';
       root.fetch('templates/bank.template.json').then(function (r) { return r.ok ? r.text() : ''; }).catch(function () { return ''; })
-        .then(function (txt) { ui.template = txt || 'templates/bank.template.json'; if (route() === 'contribute') render(true); });
+        .then(function (txt) { ui.template = txt || 'templates/bank.template.json'; if (route() === 'contribute' && $('tplCode')) $('tplCode').textContent = ui.template; });
     }
   }
   QL.render = render;
@@ -145,6 +162,7 @@
 
   function toast(msg, bad) {
     var el = $('toast');
+    if (!el) return;
     el.textContent = msg;
     el.classList.toggle('is-bad', !!bad);
     el.classList.add('is-on');
@@ -175,31 +193,14 @@
   }
 
   function settingsSheet() {
-    var langs = Object.keys(QL.langs).map(function (k) {
-      return '<button type="button" data-act="lang" data-arg="' + k + '" aria-pressed="' + (QL.lang === k) + '">' + QL.langs[k].name + '</button>';
-    }).join('');
     openSheet(t('ui.settings'),
-      '<div class="sheet__section"><h4>' + t('set.lang') + '</h4><div class="segmented">' + langs + '</div></div>' +
-      '<div class="sheet__section"><h4>' + t('set.backup') + '</h4><p>' + t('set.backupNote') + '</p><div class="row" style="margin-top:12px">' +
+      '<div class="sheet__section"><h4>' + t('set.lang') + '</h4>' + QL.languageButtons() + '</div>' +
+      '<div class="sheet__section"><h4>' + t('ui.fonts') + '</h4><p class="fplans__hint">' + t('font.hint') + '</p>' + QL.fontCards() + '</div>' +
+      '<div class="sheet__section"><h4>' + t('set.backup') + '</h4><p>' + QL.community.backupNote() + '</p><div class="row" style="margin-top:12px">' +
       '<button type="button" class="btn btn--solid" data-act="export">' + t('set.export') + '</button><button type="button" class="btn" data-act="copy-backup">' + t('set.copyBackup') +
       '</button><button type="button" class="btn" data-act="import-file">' + t('set.import') + '</button></div>' +
       '<textarea id="backupText" placeholder="' + t('set.pastePh') + '"></textarea><div class="row" style="margin-top:8px"><button type="button" class="btn" data-act="import-paste">' + t('set.importPaste') + '</button></div></div>' +
       '<div class="sheet__section"><h4>' + t('set.danger') + '</h4><button type="button" class="btn btn--danger" data-act="clear-all">' + t('set.clear') + '</button></div>');
-  }
-
-  /* Typography: the four plans of the interface language, each a card with a
-     specimen in its display face, its name in its body face and a note.
-     Each language remembers its own choice (js/fonts.js). */
-  function fontsSheet() {
-    var cur = QL.fonts.current(QL.lang), spec = QL.fonts.specimen(QL.lang);
-    QL.fonts.preloadAll(QL.lang);
-    openSheet(t('ui.fonts'), '<p class="fplans__hint">' + t('font.hint') + '</p><div class="fplans">' + QL.fonts.plansFor(QL.lang).map(function (p) {
-      var on = p.id === cur.id;
-      return '<button type="button" class="fplan' + (on ? ' is-on' : '') + '" data-act="font" data-arg="' + h(p.id) + '" aria-pressed="' + on + '">' +
-        '<span class="fplan__spec" style="font-family:' + h(p.display) + '">' + h(spec) + '</span>' +
-        '<span class="fplan__name" style="font-family:' + h(p.body) + '">' + h(p.name) + '</span>' +
-        '<span class="fplan__note">' + h(p.note) + '</span></button>';
-    }).join('') + '</div>');
   }
 
   function helpSheet() {
@@ -251,10 +252,14 @@
     try { obj = JSON.parse(text); } catch (e) { obj = null; }
     var legacy = obj && !obj.app && obj.stats && Array.isArray(obj.history);   // 旧版 习思想刷题.html 的备份
     if (!obj || (obj.app !== 'quiz-ledger' && !legacy)) { toast(t('set.badFile'), true); return; }
-    ask(t('set.importConfirm')).then(function (yes) {
+    ask(t(QL.community.signedIn() ? 'set.cloudImportConfirm' : 'set.importConfirm')).then(function (yes) {
       if (!yes) return;
       if (!QL.store.importAll(obj)) { toast(t('set.badFile'), true); return; }
-      root.location.reload();
+      if (QL.community.signedIn()) {
+        $('sheet').close();
+        QL.quiz.round = QL.quiz.summary = ui.detail = null;
+        restorePractice().then(function () { QL.quiz.restore(); go('home'); });
+      } else root.location.reload();
     });
   }
 
@@ -329,6 +334,16 @@
   var actions = {
     'skip': function () { $('main').focus(); },
     'toggle-course': function (id) {
+      if (!QL.catalog.banks[id] && QL.catalog.courses[id].remote) {
+        var current = ui.semester;
+        if (QL.catalog.pending[id]) return;
+        QL.catalog.load(id).then(function (bank) {
+          if (bank && current === ui.semester && route() === 'home') actions['toggle-course'](id);
+          else render(true);
+        });
+        render(true);
+        return;
+      }
       toggleIn(ui.selected, id);
       var order = Object.keys(QL.catalog.courses);
       ui.selected.sort(function (a, b) { return order.indexOf(a) - order.indexOf(b); });
@@ -388,7 +403,7 @@
     'spage': function (v) { ui.spage = Math.max(0, Number(v)); render(true); },
     'hpage': function (v) { ui.hpage = Math.max(0, Number(v)); render(true); },
     'clear-history': function () {
-      ask(t('history.clearConfirm')).then(function (yes) { if (yes) { QL.store.clearHistory(); render(); } });
+      ask(t(QL.community.signedIn() ? 'history.cloudClearConfirm' : 'history.clearConfirm')).then(function (yes) { if (yes) { QL.store.clearHistory(); render(); } });
     },
     'palette': function (id, el, e) {
       var box = el.getBoundingClientRect(), keyed = !e || (!e.clientX && !e.clientY);
@@ -397,9 +412,20 @@
     'pal-filter': function (v, el) { ui.pal[el.getAttribute('data-key')] = v; render(true); },
     'pal-reset': function () { ui.pal = { g: 'all', h: 'all', s: 'all', d: 'all', q: '' }; render(true); },
     'copy': function (id) { copyText($(id).textContent); },
-    'lang': function (k) { QL.lang = k; QL.store.setPref('lang', k); QL.fonts.applyFor(k); shell(); render(true); settingsSheet(); },
-    'open-fonts': fontsSheet,
-    'font': function (id) { QL.fonts.choose(QL.lang, id); fontsSheet(); var on = doc.querySelector('.fplan.is-on'); if (on) on.focus(); },
+    'lang': function (k) {
+      QL.lang = k; QL.store.setPref('lang', k); QL.fonts.applyFor(k);
+      shell(); render(true);
+      if ($('sheet').open) settingsSheet();
+    },
+    'font': function (id) {
+      var picked = QL.fonts.choose(QL.lang, id);
+      doc.querySelectorAll('.fplan').forEach(function (card) {
+        var on = card.dataset.arg === picked.id;
+        card.classList.toggle('is-on', on);
+        card.setAttribute('aria-pressed', String(on));
+      });
+      doc.querySelectorAll('[data-font-name]').forEach(function (el) { el.textContent = picked.name; });
+    },
     'open-settings': settingsSheet,
     'open-help': helpSheet,
     'close-sheet': function () { $('sheet').close(); },
@@ -411,7 +437,7 @@
     'import-file': function () { $('importFile').click(); },
     'import-paste': function () { importBackup($('backupText').value); },
     'clear-all': function () {
-      ask(t('set.clearConfirm')).then(function (yes) {
+      ask(t(QL.community.signedIn() ? 'set.cloudClearConfirm' : 'set.clearConfirm')).then(function (yes) {
         if (!yes) return;
         QL.store.clearAll();
         QL.quiz.round = null; QL.quiz.summary = null;
@@ -422,6 +448,7 @@
     }
   };
   QL.actions = actions;
+  QL.community.wire({actions:actions, go:go, ask:ask, toast:toast, route:route, saveFile:saveFile});
 
   /* ---------- events ---------- */
 
@@ -454,16 +481,18 @@
     doc.addEventListener('change', function (e) {
       var el = e.target;
       if (el.id === 'semSelect') {
+        QL.community.selectSemester(el.value);
         ui.semester = el.value;
         QL.store.setPref('semester', ui.semester);
         render();
-        QL.catalog.loadMany(QL.catalog.semester(ui.semester).courses.map(function (c) { return c.id; })).then(function () { render(true); });
+        QL.catalog.loadMany(QL.catalog.semester(ui.semester).courses.filter(function (c) { return !c.remote; }).map(function (c) { return c.id; })).then(function () { render(true); });
       } else if (el.id === 'importFile' && el.files && el.files[0]) {
         var reader = new root.FileReader();
         reader.onload = function () { importBackup(String(reader.result)); };
         reader.readAsText(el.files[0]);
         el.value = '';
       } else if (el.hasAttribute && el.hasAttribute('data-note')) {
+        root.clearTimeout(noteTimer);
         QL.store.setNote(el.getAttribute('data-note'), el.value);
       }
     });
@@ -516,6 +545,21 @@
     $('view').innerHTML = '<div class="pad"><div class="banner"><p>' + h(t('err.catalogHint')) + '</p></div></div>';
   }
 
+  function restorePractice() {
+    var sem = QL.store.pref('semester', '');
+    ui.semester = QL.catalog.semester(sem) ? sem : QL.catalog.defaultSemester;
+    var saved = QL.store.pref('setup', null);
+    if (saved) Object.keys(ui.setup).forEach(function (k) { if (k in saved) ui.setup[k] = saved[k]; });
+    if (!ui.setup.units || typeof ui.setup.units !== 'object') ui.setup.units = {};
+    var first = QL.catalog.semester(ui.semester).courses[0];
+    ui.selected = (QL.store.pref('selected', null) || (first ? [first.id] : [])).filter(function (id) { return QL.catalog.courses[id]; });
+    render();
+    var round = QL.store.round();
+    var ids = QL.catalog.semester(ui.semester).courses.filter(function (c) { return !c.remote; }).map(function (c) { return c.id; }).concat(ui.selected, round && Array.isArray(round.courses) ? round.courses : []);
+    ids = ids.filter(function (id, i) { return ids.indexOf(id) === i && QL.catalog.courses[id]; });
+    return QL.catalog.loadMany(ids);
+  }
+
   function init() {
     QL.lang = QL.store.pref('lang', 'zh');       // 默认中文；英文界面可在备份与设置里切换
     if (!QL.langs[QL.lang]) QL.lang = 'zh';
@@ -525,20 +569,7 @@
     wire();
     $('viewTitle').textContent = t('nav.home');
     $('viewSub').textContent = t('ui.loading');
-    QL.catalog.init().then(function () {
-      var sem = QL.store.pref('semester', '');
-      ui.semester = QL.catalog.semester(sem) ? sem : QL.catalog.defaultSemester;
-      var saved = QL.store.pref('setup', null);
-      if (saved) Object.keys(ui.setup).forEach(function (k) { if (k in saved) ui.setup[k] = saved[k]; });
-      if (!ui.setup.units || typeof ui.setup.units !== 'object') ui.setup.units = {};
-      var first = QL.catalog.semester(ui.semester).courses[0];
-      ui.selected = (QL.store.pref('selected', null) || (first ? [first.id] : [])).filter(function (id) { return QL.catalog.courses[id]; });
-      render();
-      var round = QL.store.round();
-      var ids = QL.catalog.semester(ui.semester).courses.map(function (c) { return c.id; }).concat(ui.selected, round && Array.isArray(round.courses) ? round.courses : []);
-      ids = ids.filter(function (id, i) { return ids.indexOf(id) === i && QL.catalog.courses[id]; });
-      return QL.catalog.loadMany(ids);
-    }).then(function () {
+    QL.catalog.init().then(QL.community.init).then(restorePractice).then(function () {
       QL.quiz.restore();
       ready = true;
       render();

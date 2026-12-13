@@ -90,6 +90,14 @@
 
   var store = {
     backend: local,
+    // Keep authenticated practice data and notes out of this origin's shared localStorage.
+    privateSession: function (data,changed) {
+      var prefs = read('prefs');
+      cache = {prefs:{lang:prefs.lang || 'zh', palette:prefs.palette || 'warm', fonts:prefs.fonts || {}}};
+      if (data) ['stats','daily','notes','history','round'].forEach(function (key) { cache[key]=data[key]; });
+      function update(key) { if (changed && key!=='prefs.v1') changed(); return true; }
+      store.backend = {get:function () { return null; }, set:update, remove:update};
+    },
     WRONG_RATE: WRONG_RATE,
 
     stat: function (key) { return read('stats')[key] || null; },
@@ -131,7 +139,21 @@
     },
 
     pref: function (key, fallback) { var p = read('prefs'); return key in p ? p[key] : fallback; },
-    setPref: function (key, value) { var p = read('prefs'); p[key] = value; write('prefs', p); },
+    setPref: function (key, value) {
+      var p = read('prefs'); p[key] = value; write('prefs', p);
+      // Only device appearance crosses sessions. Never persist private selections or practice.
+      if (store.backend === local || !['fonts','lang','palette'].includes(key)) return;
+      var saved;
+      try { saved = JSON.parse(local.get('prefs.v1')); } catch {}
+      if (!saved || typeof saved !== 'object' || Array.isArray(saved)) saved = {};
+      if (key === 'fonts') {
+        saved.fonts = {};
+        Object.keys(QL.langs).forEach(function (lang) {
+          if (value[lang]) saved.fonts[lang] = QL.fonts.plan(lang,value[lang]).id;
+        });
+      } else saved[key] = value;
+      local.set('prefs.v1',JSON.stringify(saved));
+    },
 
     round: function () { return read('round'); },
     setRound: function (r) { write('round', r); },
@@ -147,7 +169,16 @@
       if (!obj || obj.app !== 'quiz-ledger' || !obj.data || typeof obj.data !== 'object') return false;
       if (obj.data.stats && typeof obj.data.stats !== 'object') return false;
       if (obj.data.history && !Array.isArray(obj.data.history)) return false;
-      NAMES.forEach(function (n) { write(n, n in obj.data ? obj.data[n] : blank(n)); });
+      // Account imports restore practice. Keep device appearance in sync
+      // with the active page and the settings saved for the next visit.
+      var prefs = read('prefs');
+      NAMES.forEach(function (n) {
+        var value = n in obj.data ? obj.data[n] : blank(n);
+        if (n === 'prefs' && store.backend !== local) {
+          value = { ...value, lang: prefs.lang, palette: prefs.palette, fonts: prefs.fonts };
+        }
+        write(n, value);
+      });
       return true;
     },
     clearAll: function () {
