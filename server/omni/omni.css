@@ -41,12 +41,10 @@
 .om-mail-entry a:hover { text-decoration:underline; text-underline-offset:3px; }
 .om-mail-entry p { white-space:pre-line; }
 .om-mail-body summary { cursor:pointer; font-size:.88rem; color:var(--ink-70); }
-.om-mail-body .account-error { display:block; }
+.om-mail-status > .account-note { flex:1 1 26rem; }
+.om-mail-status + .account-note, .om-mail-setup, .om-mail-setup form { margin-top:10px; }
+.om-mail-setup form { gap:12px; }
 #omniMail > .account-error:not(:empty) { margin-top:8px; }
-#omniMailPair .row { align-items:end; margin-top:12px; }
-#omniMailPair .account-field { flex:1 1 24rem; }
-#omniMailPair input, #omniMailPair code { font-family:var(--mono); }
-#omniMailPair .btn { min-height:44px; }
 .om-panels { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:16px; }
 .om-panels .panel { display:flex; flex-direction:column; min-width:0; }
 .om-panels .panel > .row { margin-top:auto; padding-top:18px; }

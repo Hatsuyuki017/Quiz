@@ -223,12 +223,6 @@ export function createApp(file, config) {
     if (path.startsWith('/api/public/')) missing();
     const origin = req.headers.get('origin');
     if ((!get || origin) && origin !== accountOrigin) reject(403,'来源不匹配');
-    // Device-signed digest replacement never uses a browser session. All
-    // pairing, removal and reads still go through the authenticated UID path.
-    if (!get && path === '/api/omni/mail/push') {
-      if (!omni.pushMail) missing();
-      return json(await omni.pushMail(await readBody(req,96*1024),address));
-    }
     const key = req.headers.get('cookie')?.split(/;\s*/).find(s=>s.startsWith(cookie+'='))?.slice(cookie.length+1);
     const sessionDigest = digest(key || '');
     const passwordReset=path.match(/^\/api\/reset\/(request|confirm)$/);
@@ -236,6 +230,18 @@ export function createApp(file, config) {
     const auth = path.match(/^\/api\/(register|login|activate)$/);
     if (!get && auth) return authenticate(auth[1],await readBody(req,8192),address,sessionDigest);
     const user = sql('SELECT users.*,sessions.expires FROM sessions JOIN users USING(uid) WHERE digest=? AND expires>?').get(sessionDigest, Date.now());
+    if (get && path==='/api/omni/outlook/callback') {
+      const result=await omni.outlook.callback(user?.uid,sessionDigest,new URL(req.url));
+      return respond(null,303,{Location:'/omni/?outlook='+result+'#account'});
+    }
+    if (get && path==='/api/omni/outlook/certificate.cer') {
+      // Only the public certificate is exported. Provider and account hosts
+      // share a persistent signing key, never a user's session cookie.
+      return respond(omni.outlook.certificate(),200,{
+        'Content-Type':'application/pkix-cert',
+        'Content-Disposition':'attachment; filename="Omni-Outlook.cer"'
+      });
+    }
     const expected=req.headers.get('x-quiz-uid');
     if (expected && (!user || uidText(user.uid)!==expected)) reject(401,'账号已切换');
     if (!get && path === '/api/logout') {
@@ -270,10 +276,11 @@ export function createApp(file, config) {
         sql('DELETE FROM banks WHERE uid=?').run(uid);
         sql('DELETE FROM users WHERE uid=?').run(uid);
       });
+      omni.outlook.cancel(uid);
       return json({ok:true},200,setCookie('',0));
     }
     if (path==='/api/practice') return json(get ? practice.read(uid) : practice.write(uid,await input(8*1024*1024)));
-    if (path.startsWith('/api/omni/')) return json(await omni(path.slice('/api/omni/'.length),uid,get,input,expected));
+    if (path.startsWith('/api/omni/')) return json(await omni(path.slice('/api/omni/'.length),uid,get,input,expected,{origin:accountOrigin,session:sessionDigest}));
     if (path==='/api/tickets') return get ? json(tickets.list(uid)) : json(tickets.create(uid,await input()),201);
     if (path==='/api/owner/tickets' && !get) return json(tickets.decide(uid,await input()));
     if (path === '/api/banks') {
@@ -359,6 +366,6 @@ export function createApp(file, config) {
         return json({error:'服务暂不可用'},500);
       }
     },
-    close() { db.close(); }
+    close() { omni.outlook.close(); db.close(); }
   };
 }

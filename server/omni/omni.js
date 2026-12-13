@@ -4,7 +4,7 @@
   const $=id=>document.getElementById(id), h=QL.esc;
   const tr=(zh,en)=>QL.lang==='en'?en:zh;
   const kinds=['calendar','blog','conference'];
-  let identity,request,generation=0,selection;
+  let identity,request,ask,generation=0,selection;
   const books=new Map();
   const labels={
     zh:{'app.tagline':'学习与记录','nav.overview':'总览','nav.calendar':'日历','nav.learning':'学习记录','nav.account':'我的账户','nav.home':'刷题平台'},
@@ -373,28 +373,64 @@ function renderBlog(container, { lang = 'zh', id = '', adapter = null }) {
       <div class="account-note"><span>${h(item.sender||'Outlook')}</span>${mailTime(item.receivedDateTime)}</div>
       <div><h4>${title}</h4><p class="account-note">${h(item.summary||'')}</p></div></article>`;
   }
+  function mailCallback() {
+    if (!location.search) return;
+    const url=new URL(location.href), result=url.searchParams.get('outlook');
+    if (!result) return;
+    url.searchParams.delete('outlook');
+    history.replaceState(null,'',url.pathname+url.search+url.hash);
+    // Show success only after the current account's server status confirms it.
+    if (result==='denied') return tr('未授予 Outlook 访问权限。你可以重新绑定。','Outlook permission was declined. You can try again.');
+    if (result==='expired') return tr('授权请求已过期，请确认登录账号后重新绑定 Outlook。','Authorization expired. Check your sign-in and connect Outlook again.');
+    if (result==='failed') return tr('绑定 Outlook 失败，请重试。工作或学校邮箱可能需要管理员批准。','Could not connect Outlook. Try again. Work or school accounts may need admin approval.');
+  }
+  function outlookSetup(mfa) {
+    return `<details class="om-mail-setup"><summary>${tr('启用全站 Outlook','Enable Outlook for all users')}</summary>
+      <form id="omniMailConfigure" method="post" autocomplete="off" class="stack">
+        <p class="account-note">1. ${tr('按上方绑定说明在 Microsoft Entra 注册 Web 应用。','Follow the setup guide above to register a web app in Microsoft Entra. ')}
+          <a class="linkbtn" href="/api/omni/outlook/certificate.cer" download>${tr('下载公钥证书','Download the public certificate')}</a>${tr('，上传到应用的「证书和密码 → 证书」。',', then upload it under Certificates & secrets → Certificates.')}</p>
+        <p class="account-note">2. ${tr('输入应用 ID 和站长验证信息。保存后绑定你自己的 Outlook 即可开放全站使用。','Enter the app ID and verify your owner account. Save and connect your own Outlook to enable access for everyone.')}</p>
+        <label class="account-field">${tr('应用程序（客户端）ID','Application (client) ID')}
+          <input type="text" name="clientId" maxlength="36" required spellcheck="false" autocapitalize="none"
+            pattern="[A-Fa-f0-9]{8}-[A-Fa-f0-9]{4}-[A-Fa-f0-9]{4}-[A-Fa-f0-9]{4}-[A-Fa-f0-9]{12}"></label>
+        <div class="account-fields">
+          <label class="account-field">${tr('当前 Omni 密码','Current Omni password')}
+            <input type="password" name="password" autocomplete="current-password" maxlength="128" required></label>
+          ${mfa?`<label class="account-field">${tr('动态码或备用码','Authenticator or recovery code')}
+            <input type="text" name="otp" autocomplete="one-time-code" maxlength="24" spellcheck="false" required></label>`:''}
+        </div>
+        <div class="row"><button type="submit" class="btn btn--solid">${tr('保存应用 ID','Save app ID')}</button></div>
+      </form></details>`;
+  }
   function mailBody(mail,overview) {
-    if (!mail.paired) {
-      if (overview) return `<div class="row"><p class="account-note">${tr('配对 Mac 并启用 Codex 每小时任务后，可查看 Outlook 中文摘要。','Pair your Mac and enable the hourly Codex task to see Outlook summaries in Chinese.')}</p>
-        ${link('#account',tr('我的账户 →','My account →'),'linkbtn')}</div>`;
-      return `<form id="omniMailPair">
-        <p class="account-note">${tr('在 Mac 的 Omni 项目目录中运行','In the Omni directory on your Mac, run')} <code>node tools/outlook-sync.mjs pair</code>${tr('，仅粘贴生成的设备公钥。无需填写微软密码。','. Paste only the device public key. No Microsoft password is needed.')}</p>
-        <div class="row"><label class="account-field">${tr('设备公钥','Device public key')}
-          <input id="omniMailKey" name="publicKey" autocomplete="off" autocapitalize="none" spellcheck="false" required></label>
-          <button type="submit" class="btn btn--solid">${tr('配对 Mac','Pair Mac')}</button></div>
-        </form>`;
-    }
-    const stamp=mailTime(mail.updatedAt);
-    const stale=stamp && Date.now()-mail.updatedAt>90*60000;
-    const status=`<p class="account-note">${overview?'':tr('已配对 · ','Paired · ')}${tr('Mac 上的 Codex 每小时整理一次','Codex on your Mac prepares summaries hourly')} ·
-      ${stamp?tr('更新于 ','Updated ')+stamp:tr('等待首次同步','Waiting for the first sync')}
-      ${!overview && !stamp?tr('请确认已在 Codex 中启用每小时任务。','Make sure the hourly task is enabled in Codex.'):''}
-      ${stale?`<span class="account-error">${tr('超过 90 分钟未更新，请检查 Mac 上的自动化。','No update in over 90 minutes. Check the automation on your Mac.')}</span>`:''}</p>`;
-    if (!overview) return `<div class="row">${status}
-      <button type="button" id="omniMailDisconnect" class="btn btn--sm btn--danger">${tr('断开配对','Disconnect Mac')}</button></div>`;
-    const items=mail.items;
-    if (!items.length) return status+(stamp?`<p class="account-note">${tr('本次没有需要关注的邮件。','No messages need your attention this time.')}</p>`:'');
-    return status+items.slice(0,4).map(mailEntry).join('')+(items.length>4?
+    const {configured,connected,status,items}=mail;
+    const user=identity(), setup=user.owner && (!configured || mail.pending);
+    const legacy=status==='legacy', reauth=status==='reauth', syncing=status==='syncing';
+    const connect=configured && (!connected || reauth || legacy);
+    const stamp=mailTime(mail.updatedAt), notes=[];
+    if (legacy) notes.push(tr('旧版同步已停用。','Previous sync method retired.'));
+    if (setup && mail.pending) notes.push(tr('请绑定自己的 Outlook，验证成功后将向全站开放。','Connect your own Outlook to verify setup and enable access for everyone.'));
+    else if (setup) notes.push(tr('尚未启用 Outlook 同步。','Outlook sync has not been enabled yet.'));
+    else if (!configured) notes.push(tr('管理员尚未启用 Outlook 同步。','The administrator has not enabled Outlook sync yet.'));
+    else if (reauth) notes.push(tr('请重新授权 Outlook 以恢复同步。','Reconnect Outlook to resume sync.'));
+    else if (syncing) notes.push(tr('正在同步 Outlook…','Syncing Outlook…'));
+    else if (status==='retry') notes.push(tr('同步暂时失败，稍后会自动重试。','Sync failed temporarily. Omni will retry automatically.'));
+    else if (connected) notes.push(tr('Outlook 已绑定，每 15 分钟自动同步','Outlook connected, syncs every 15 minutes'));
+    if (stamp) notes.push(tr('上次更新 ','Last updated ')+stamp);
+    if (configured && status==='ready' && stamp && Date.now()-mail.updatedAt>45*60000)
+      notes.push(tr('同步延迟，请尝试立即同步。','Updates are delayed. Try syncing now.'));
+    const controls=[];
+    if (overview && setup && !configured) controls.push(link('#account',tr('前往设置','Go to setup'),'btn btn--sm'));
+    if (connect) controls.push(`<button type="button" id="omniMailConnect" class="btn btn--solid">${reauth?tr('重新授权 Outlook','Reconnect Outlook'):tr('绑定 Outlook','Connect Outlook')}</button>`);
+    else if (configured && connected && status==='ready') controls.push(`<button type="button" id="omniMailSync" class="btn btn--sm">${tr('立即同步','Sync now')}</button>`);
+    if (connected || legacy || reauth) controls.push(`<button type="button" id="omniMailDisconnect" class="btn btn--sm btn--danger">${tr('断开连接','Disconnect')}</button>`);
+    const notice=connect?tr('在 Microsoft 授予只读邮件和离线访问权限。Omni 云端每 15 分钟从收件箱预览中提取中文要点，展示近 7 天最多 12 封重要邮件。','Grant read-only mail and offline access at Microsoft. Every 15 minutes, Omni summarizes inbox previews in Chinese and shows up to 12 important messages from the past week.'):'';
+    const info=`<div class="row om-mail-status">
+      <div class="account-note" role="status">${notes.join(' · ')}${notice?`<p>${notice}</p>`:''}</div>
+      ${controls.length?`<div class="row">${controls.join('')}</div>`:''}</div>`;
+    if (!overview) return info+(setup?outlookSetup(user.mfa):'');
+    if (!items.length) return info+(status==='ready'?`<p class="account-note">${tr('近 7 天暂无重要邮件。','No important mail in the past week.')}</p>`:'');
+    return info+items.slice(0,4).map(mailEntry).join('')+(items.length>4?
       `<details><summary>${tr('更多邮件','More messages')} · ${items.length-4}</summary>${items.slice(4).map(mailEntry).join('')}</details>`:'');
   }
 
@@ -410,7 +446,7 @@ function renderBlog(container, { lang = 'zh', id = '', adapter = null }) {
   function refreshMail() {
     if (!mailView) return;
     if (!mailView.panel.isConnected || mailView.uid!==identity()?.uid) return closeMail();
-    if (mailView.overview && !document.hidden) mailView.refresh();
+    if (!document.hidden) mailView.refresh();
   }
   addEventListener('pagehide',closeMail);
   addEventListener('pageshow',()=>{
@@ -435,70 +471,89 @@ function renderBlog(container, { lang = 'zh', id = '', adapter = null }) {
     panel.id='omniMail';
     panel.className='panel';
     panel.innerHTML=`<div class="panel__head"><h3 class="panel__title">${tr('重要邮件','Important mail')}${overview?'':' · Outlook'}</h3>
-      <div class="row"><button type="button" class="btn btn--sm" id="omniMailRefresh">${tr('刷新','Refresh')}</button>
-        ${overview?'':outside('https://github.com/Hatsuyuki017/Omni/blob/main/docs/Outlook.md',tr('配对说明','Setup guide'))}</div></div>
+      <div class="row"><button type="button" class="btn btn--sm" id="omniMailRefresh" hidden>${tr('重试','Retry')}</button>
+        ${overview?'':outside('https://github.com/Hatsuyuki017/Omni/blob/main/docs/Outlook.md',tr('绑定说明','Setup guide'))}</div></div>
       <div class="om-mail-body"><p class="account-note">${tr('正在读取…','Loading…')}</p></div>
       <p class="account-error" role="alert"></p>`;
     if (overview) anchor.before(panel);
     else anchor.after(panel);
     const body=panel.querySelector('.om-mail-body'), error=panel.querySelector('[role=alert]'), button=$('omniMailRefresh');
     let last='',busy=false;
-    const view=mailView={uid,panel,overview,refresh:()=>update()};
+    const view=mailView={uid,panel,refresh:()=>update()};
     function current() {
       if (mailView!==view) return false;
       if (panel.isConnected && uid===identity()?.uid) return true;
       closeMail();
       return false;
     }
-    async function update(action) {
+    async function update(action,fields) {
       if (busy || !current()) return;
+      if (!action && body.querySelector('.om-mail-setup')?.open) return;
       busy=true;
+      clearTimeout(view.timer);
+      let delay=60000;
       error.textContent='';
+      button.hidden=true;
       panel.setAttribute('aria-busy','true');
-      for (const control of panel.querySelectorAll('button,input')) control.disabled=true;
+      for (const control of panel.querySelectorAll('button')) control.disabled=true;
       try {
-        const mail=await request('mail',action);
+        if (action==='connect' && !await flush()) {
+          error.textContent=tr('请先保存或导出尚未同步的更改。','Save or export pending changes before continuing.');
+          return;
+        }
         if (!current()) return;
+        const mail=await request('mail',action?{action,...fields}:undefined);
+        if (!current()) return;
+        if (action==='connect') {
+          const url=new URL(mail.authorizeUrl);
+          if (url.origin!=='https://login.microsoftonline.com' || url.pathname!=='/common/oauth2/v2.0/authorize' ||
+              url.username || url.password || url.hash) throw Error();
+          location.assign(url.href);
+          return;
+        }
+        if (mail.status==='syncing') delay=2000;
         const html=mailBody(mail,overview);
-        if (html!==last) {
-          const expanded=body.querySelector('details')?.open;
+        if (action==='configure' || html!==last) {
+          const expanded=overview && body.querySelector('details')?.open;
           body.innerHTML=last=html;
           if (expanded) body.querySelector('details')?.setAttribute('open','');
         }
       } catch {
         if (!current()) return;
-        if (overview || !last) body.innerHTML=last='';
-        error.textContent=action?.action==='pair'?tr('配对失败，请核对公钥后重试。','Pairing failed. Check the public key and try again.'):
-          action?tr('断开配对失败，请刷新后重试。','Could not disconnect. Refresh and try again.'):
-          tr('暂时无法读取邮件摘要，请刷新重试。','Could not load summaries. Please refresh.');
+        if (!action) {
+          body.innerHTML=last='';
+          button.hidden=false;
+        }
+        error.textContent=action==='connect'?tr('无法开始授权，请稍后重试。','Could not start authorization. Please try again.'):
+          action==='configure'?tr('保存失败。请先下载公钥证书，再核对应用 ID 和站长验证信息后重试。','Could not save. Download the certificate first, then check your app ID and owner credentials and retry.'):
+          action==='disconnect'?tr('断开失败，请稍后重试。','Could not disconnect. Please try again.'):
+          action==='sync'?tr('暂时无法同步，请稍后重试。','Could not sync now. Try again later.'):
+          tr('暂时无法读取邮件摘要。','Could not load mail summaries.');
       } finally {
         busy=false;
         panel.removeAttribute('aria-busy');
-        for (const control of panel.querySelectorAll('button,input')) control.disabled=false;
+        for (const control of panel.querySelectorAll('button')) control.disabled=false;
+        if (current()) view.timer=setTimeout(refreshMail,delay);
       }
     }
     button.onclick=view.refresh;
     panel.onsubmit=event=>{
       event.preventDefault();
-      const publicKey=event.target.elements.namedItem('publicKey').value.trim();
-      if (!/^[A-Za-z0-9_-]{43}$/.test(publicKey)) {
-        error.textContent=tr('请粘贴 43 个字符的设备公钥。','Paste the 43-character device public key.');
-        return;
-      }
-      update({action:'pair',publicKey});
+      if (event.target.id!=='omniMailConfigure' || !identity()?.owner || busy || !current()) return;
+      const field=name=>event.target.elements.namedItem(name);
+      const password=field('password'), otp=field('otp');
+      const values={clientId:field('clientId').value.trim(),password:password.value,otp:otp?.value.trim()||''};
+      password.value='';
+      if (otp) otp.value='';
+      return update('configure',values);
     };
-    panel.onclick=event=>{
-      if (event.target.id==='omniMailDisconnect' && confirm(tr('断开 Mac 配对并删除 Omni 云端已保存的所有邮件摘要？Outlook 原信将保留。请另行停用 Codex 每小时任务。','Disconnect this Mac and delete all saved mail summaries from Omni? Original messages will remain in Outlook. Disable the hourly task separately in Codex.'))) {
-        update({action:'disconnect'});
-      }
+    panel.onclick=async event=>{
+      if (event.target.id==='omniMailConnect') return update('connect');
+      if (event.target.id==='omniMailSync') return update('sync');
+      if (event.target.id==='omniMailDisconnect' && await ask(tr('断开 Outlook 并删除 Omni 保存的授权凭据和邮件摘要？Outlook 原信会保留。','Disconnect Outlook and delete the credentials and summaries saved in Omni? Your messages in Outlook will be kept.')))
+        return update('disconnect');
     };
-    function tick() {
-      if (mailView!==view) return;
-      refreshMail();
-      if (mailView===view) view.timer=setTimeout(tick,60000);
-    }
-    if (overview) tick();
-    else view.refresh();
+    view.refresh();
   }
 
   function stage(name) {
@@ -623,6 +678,14 @@ function renderBlog(container, { lang = 'zh', id = '', adapter = null }) {
         note.className='account-note';
         note.textContent=tr('Omni 与 Quiz Ledger 共用账号、密码、UID 和练习进度。','Omni and Quiz Ledger share your account, password, UID and practice history.');
         host.prepend(note);
+        const message=mailCallback();
+        if (message) {
+          const warning=document.createElement('p');
+          warning.className='account-error';
+          warning.setAttribute('role','alert');
+          warning.textContent=message;
+          note.after(warning);
+        }
         mountMail(host.querySelector('.panel')||note,false);
       }
     }
@@ -645,7 +708,7 @@ function renderBlog(container, { lang = 'zh', id = '', adapter = null }) {
   for (const name of ['overview','calendar','learning']) QL.views[name]=()=>stage(name);
   QL.omni={
     navigation:['overview','calendar','learning','home','quiz','wrong','stats','history','contribute','palette','fonts','account'],
-    connect(getUser,api) {identity=getUser;request=api;},
+    connect(getUser,api,confirmAction) {identity=getUser;request=api;ask=confirmAction||((message)=>window.confirm(message));},
     route(hash) {
       if (hash==='/quiz' || hash.startsWith('/quiz/')) return 'home';
       const page=hash.replace(/^\//,'').split('/')[0]||'overview';

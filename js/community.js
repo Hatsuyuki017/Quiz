@@ -690,7 +690,7 @@
   }
   function wire(helpers) {
     api = helpers;
-    QL.omni?.connect(()=>user,(kind,data)=>request('omni/'+kind,data));
+    QL.omni?.connect(()=>user,(kind,data)=>request('omni/'+kind,data),api.ask);
     const {actions,go,toast,ask} = api;
     function on(name,handler) {
       actions[name] = async (arg,el)=>{
@@ -779,7 +779,7 @@
       user.mfa=false; $('sheet').close(); QL.render(true);
     };
     on('delete-account',()=>sheet(tr('永久注销账号','Delete account permanently'),
-      form('delete-account','<p class="account-error">'+tr('Quiz Ledger 和 Omni 共用账号。注销将永久删除个人资料、私有题库、待审稿、反馈、练习数据、Omni 云端日历、文章、草稿和会议笔记，并退出所有设备。已公开的题库、历史版本、更新说明和学校标签保留，用户名署名将移除。请提前下载需要的文件。','This deletes your shared Quiz Ledger and Omni account, profile, private banks, pending submissions, feedback, practice, cloud calendar, posts, drafts and conference notes, and signs you out everywhere. Published versions, release notes and school tags remain without username credit. Export anything you need first.')+'</p>'+
+      form('delete-account','<p class="account-error">'+tr('Quiz Ledger 和 Omni 共用账号。注销将永久删除个人资料、私有题库、待审稿、反馈、练习数据、Omni 云端日历、文章、草稿、会议笔记、Outlook 授权和邮件摘要，并退出所有设备。已公开的题库、历史版本、更新说明和学校标签保留，用户名署名将移除。请提前下载需要的文件。','This deletes your shared Quiz Ledger and Omni account, profile, private banks, pending submissions, feedback, practice, cloud calendar, posts, drafts, conference notes, Outlook connection and mail summaries, and signs you out everywhere. Published versions, release notes and school tags remain without username credit. Export anything you need first.')+'</p>'+
         passwordField()+field('confirm',tr('输入 DELETE 确认','Type DELETE to confirm'),'text','required pattern="DELETE" autocomplete="off"'),tr('确认永久注销','Permanently delete'),'btn--danger')));
     tasks['delete-account']=async data=>{
       await request('account/delete',data); changedSession();

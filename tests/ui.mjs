@@ -1,6 +1,5 @@
 // Optional DOM integration smoke test. node tests/ui.mjs after installing linkedom.
 import assert from 'node:assert/strict';
-import {generateKeyPairSync, sign} from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { runInContext, createContext } from 'node:vm';
 import { setTimeout as wait } from 'node:timers/promises';
@@ -13,6 +12,16 @@ const activation = token(), origin = 'https://tests.invalid';
 const config = readConfig({DATA_KEY:token(),OWNER_SETUP_HASH:digest(activation),APP_ORIGIN:origin});
 const outbox=[];
 config.sendMail=async message=>outbox.push(message);
+const mailboxItem={id:'test',subject:'Test <b>subject</b>',from:{emailAddress:{name:'Test'}},
+  bodyPreview:'请在明天前确认会议时间。',importance:'high',isRead:false,
+  receivedDateTime:new Date().toISOString(),webLink:'https://outlook.live.com/owa/?ItemID=test'};
+const delta='https://graph.microsoft.com/v1.0/me/mailFolders/inbox/messages/delta';
+config.outlook={async fetchImpl(url) {
+  if (String(url)==='https://login.microsoftonline.com/common/oauth2/v2.0/token')
+    return Response.json({scope:'Mail.Read',access_token:token(),refresh_token:token(),token_type:'Bearer',expires_in:3600});
+  if (String(url).startsWith(delta+'?')) return Response.json({value:[mailboxItem],'@odata.deltaLink':delta+'?$deltatoken=next'});
+  throw Error('Unexpected Microsoft endpoint');
+}};
 const app = createApp(':memory:',config);
 const html = readFileSync('index.html','utf8');
 const template = JSON.parse(readFileSync('templates/bank.template.json'));
@@ -40,8 +49,8 @@ const select = (el,value)=>{
   option.selected=true;
   change(el);
 };
-async function until(predicate) {
-  for(let i=0;i<200;i++) { if (predicate()) return; await wait(10); }
+async function until(predicate,attempts=200) {
+  for(let i=0;i<attempts;i++) { if (predicate()) return; await wait(10); }
   assert.fail('Timed out waiting for '+predicate.toString());
 }
 
@@ -52,9 +61,15 @@ async function page(hash, cookie='', mode='host', unavailable=new Set(), values=
   const calls = [];
   const $=id=>document.getElementById(id);
   const view = {cookie,unavailable};
-  const location={hash,protocol:mode==='disk'?'file:':'https:',origin,replace(h){this.hash=h;},reload(){view.reload=true;}};
+  const location={protocol:mode==='disk'?'file:':'https:',origin,replace(h){this.hash=h;},reload(){view.reload=true;},assign(url){view.assigned=url;}};
+  const navigate=url=>{
+    const {href,hash,search}=new URL(url,base);
+    Object.assign(location,{href,hash,search});
+  };
+  navigate(hash);
   const window = {
     document,location, console, AbortController, TextDecoder, URL, crypto,
+    history:{replaceState:(_,__,url)=>navigate(url)},
     addEventListener(){}, removeEventListener(){}, scrollTo(){}, scrollY:0, clearTimeout,
     setTimeout:(fn,ms)=>setTimeout(fn,ms).unref(),
     FormData:class {
@@ -392,29 +407,8 @@ cloud.QL.render();
 assert.match(cloud.$('view').textContent,/UID · 002/);
 assert.match(cloud.$('view').textContent,/Omni 与 Quiz Ledger/);
 
-// Pair a disposable device through the account panel. A new digest updates
-// the overview without putting mail into browser storage or the Quiz UI.
-await until(()=>cloud.$('omniMailKey'));
-const device=generateKeyPairSync('ed25519');
-cloud.$('omniMailKey').value=device.publicKey.export({format:'jwk'}).x;
-cloud.$('omniMail').onsubmit({target:cloud.$('omniMailPair'),preventDefault(){}});
-await until(()=>cloud.$('omniMailDisconnect'));
-const mailboxItem={subject:'Test <b>subject</b>',sender:'Test',summary:'明天前确认。',receivedDateTime:'2026-12-01T09:00:00Z',webLink:'https://outlook.live.com/owa/?ItemID=test'};
-const packet={uid:'000000002',issuedAt:Date.now(),items:[mailboxItem]};
-const deviceSignature=sign(null,Buffer.from('omni-outlook:v1\n'+JSON.stringify(packet)),device.privateKey).toString('base64url');
-const accepted=await app.fetch(new Request(origin+'/api/omni/mail/push',{method:'POST',headers:{origin,'content-type':'application/json'},
-  body:JSON.stringify({payload:packet,signature:deviceSignature})}));
-assert.equal(accepted.status,200);
-cloud.location.hash='#overview';
-cloud.QL.render();
-await until(()=>cloud.document.querySelector('.om-mail-entry h4 a'));
-const mailTitle=cloud.document.querySelector('.om-mail-entry h4 a');
-assert.match(mailTitle.textContent,/Test <b>subject<\/b>/);
-assert(!mailTitle.querySelector('b'));
-assert.equal(mailTitle.getAttribute('href'),mailboxItem.webLink);
-assert.equal(mailTitle.getAttribute('target'),'_blank');
-assert.match(cloud.$('omniMail').textContent,/明天前确认/);
-assert.equal(cloud.values.size,0);
+await until(()=>cloud.$('omniMail').textContent.includes('管理员尚未启用'));
+assert(!cloud.$('omniMailConfigure') && !cloud.$('omniMailConnect'));
 
 const p=await page('#account',signup.cookie);
 const {$,QL}=p;
@@ -559,6 +553,76 @@ await submitFeature(admin,'mfa-enable',{otp});
 const codes=admin.document.querySelector('pre.secret').textContent.split('\n');
 assert.equal(codes.length,8);
 admin.$('sheet').close();
+
+// The owner enables the service once. Each user grants consent separately.
+const setup=await page('#account',admin.cookie,'omni');
+await until(()=>setup.$('omniMailConfigure'));
+const certificate=setup.$('omniMail').querySelector('a[download]').getAttribute('href');
+assert.equal(certificate,'/api/omni/outlook/certificate.cer');
+assert.equal((await app.fetch(new Request(origin+certificate))).status,200);
+const configure=setup.$('omniMailConfigure'), clientId=crypto.randomUUID();
+const field=name=>configure.elements.namedItem(name);
+field('clientId').value=clientId;
+field('password').value=ownerPassword;
+field('otp').value=codes[7];
+await setup.$('omniMail').onsubmit({target:configure,preventDefault(){}});
+assert.equal(field('password').value,'');
+assert.equal(field('otp').value,'');
+assert(setup.$('omniMailConnect'),setup.$('omniMail').textContent);
+assert(setup.$('omniMailConfigure'));
+cloud.QL.render();
+await until(()=>cloud.$('omniMail').textContent.includes('管理员尚未启用'));
+assert(!cloud.$('omniMailConfigure') && !cloud.$('omniMailConnect'));
+async function connectOutlook(view) {
+  await view.$('omniMail').onclick({target:view.$('omniMailConnect')});
+  const url=new URL(view.assigned);
+  assert.equal(url.origin+url.pathname,'https://login.microsoftonline.com/common/oauth2/v2.0/authorize');
+  assert.equal(url.searchParams.get('client_id'),clientId);
+  const callback=new URL(url.searchParams.get('redirect_uri'));
+  callback.searchParams.set('state',url.searchParams.get('state'));
+  callback.searchParams.set('code','auth-code');
+  const reply=await app.fetch(new Request(callback,{headers:{cookie:view.cookie}}));
+  assert.equal(reply.status,303);
+  assert.equal(reply.headers.get('location'),'/omni/?outlook=connected#account');
+  const returned=await page(reply.headers.get('location'),view.cookie,'omni');
+  assert.equal(returned.location.search,'');
+  assert.equal(returned.location.hash,'#account');
+  await until(()=>returned.$('omniMailDisconnect'));
+  assert(!returned.$('omniMailConfigure'));
+  return returned;
+}
+await connectOutlook(setup);
+cloud.location.hash='#overview';
+cloud.QL.render();
+await until(()=>cloud.$('omniMailConnect'));
+assert(!cloud.document.querySelector('.om-mail-entry'));
+const outlook=await connectOutlook(cloud);
+outlook.location.hash='#overview';
+outlook.QL.render();
+await until(()=>outlook.document.querySelector('.om-mail-entry h4 a'));
+const mailTitle=outlook.document.querySelector('.om-mail-entry h4 a');
+assert.equal(mailTitle.textContent,mailboxItem.subject+' ↗');
+assert(!mailTitle.querySelector('b'));
+assert.equal(mailTitle.getAttribute('href'),mailboxItem.webLink);
+assert.equal(mailTitle.getAttribute('target'),'_blank');
+assert.equal(mailTitle.getAttribute('rel'),'noopener noreferrer');
+assert.match(outlook.$('omniMail').textContent,/明天前确认/);
+assert(outlook.$('omniMailSync'));
+assert.equal(outlook.values.size,0);
+mailboxItem.bodyPreview='请在后天前回复研究计划。';
+await outlook.$('omniMail').onclick({target:outlook.$('omniMailSync')});
+assert.match(outlook.$('omniMail').textContent,/正在同步/);
+await until(()=>outlook.$('omniMail').textContent.includes('后天前回复'),400);
+const disconnect=outlook.$('omniMail').onclick({target:outlook.$('omniMailDisconnect')});
+await until(()=>outlook.$('confirmSheet').open);
+assert.match(outlook.$('confirmText').textContent,/邮件摘要/);
+outlook.$('confirmYes').onclick();
+await disconnect;
+assert(outlook.$('omniMailConnect'));
+assert(!outlook.document.querySelector('.om-mail-entry'));
+const denied=await page('?outlook=denied#account',signup.cookie,'omni');
+assert.match(denied.$('view').textContent,/未授予 Outlook/);
+assert.equal(denied.location.search,'');
 // Only the owner who has supplied a valid password can reach the second step.
 for (const [i,mode] of ['host','omni'].entries()) {
   const guest=await page('#account','',mode);
@@ -726,4 +790,4 @@ assert(removal.reload);
 const guest=await page('#account',recovery.cookie);
 assert(guest.$('accountForm'));
 app.close();
-console.log('DOM smoke passed: signup, email recovery, UID, sync retries and conflicts, feedback, directory, MFA, versions, moderation, authorship, search, logout and deletion.');
+console.log('DOM smoke passed: signup, email recovery, UID, sync retries and conflicts, feedback, directory, MFA, Outlook setup and sync, versions, moderation, authorship, search, logout and deletion.');
