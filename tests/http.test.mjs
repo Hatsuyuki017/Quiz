@@ -2,6 +2,9 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { Duplex } from 'node:stream';
 import { once } from 'node:events';
+import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { join } from 'node:path';
+import { tmpdir } from 'node:os';
 import { httpServer } from '../server/http.mjs';
 import { createApp } from '../server/app.mjs';
 import { token } from '../server/secrets.mjs';
@@ -68,4 +71,51 @@ test('Render separates private sessions, public API and provider health checks',
   }
   assert.match(await send(http,'/api/public',null,'',p),/200 OK/);
   assert.match(await send(http,'/api/public',null,'',platform),/404/);
+});
+
+test('two users and owner can complete review across restarts on separate hosts', async t=>{
+  const a='https://account.hatsuyuki.app', p='https://api.hatsuyuki.app';
+  const dir=mkdtempSync(join(tmpdir(),'ledger-review-'));
+  const env={RENDER:'true',APP_ORIGIN:a,PUBLIC_API_ORIGIN:p,RENDER_DATA_SECRET:token(),OWNER_ACTIVATION_CODE:token()};
+  let app, http;
+  function start() {
+    const config=readConfig(env);
+    app=createApp(join(dir,'ledger.sqlite'),config);
+    http=httpServer(app,config);
+  }
+  function stop() { http.close(); app.close(); }
+  start();
+  t.after(()=>{ stop(); rmSync(dir,{recursive:true,force:true}); });
+  const form={school:'清华大学',department:'计算机科学与技术系',major:'计算机科学与技术',grade:'2025级'};
+  async function user(username, activation) {
+    const body={...form,username,password:token(),activation};
+    const result=await send(http,activation?'/api/activate':'/api/register',body,'',a);
+    assert.match(result,/^HTTP\/1\.1 200 /);
+    assert.match(result,/set-cookie: .*Secure/i);
+    return result.match(/set-cookie: ([^;]+)/i)[1];
+  }
+  const author=await user('作者'), other=await user('读者');
+  const owner=await user('站长',env.OWNER_ACTIVATION_CODE);
+  const bank=JSON.parse(readFileSync(new URL('../templates/bank.template.json',import.meta.url)));
+  const created=await send(http,'/api/banks',{...bank,secret:'private-only-marker'},author,a);
+  assert.match(created,/^HTTP\/1\.1 201 /);
+  const id=created.match(/private-[a-f0-9-]{36}/)[0], path='/api/banks/'+id;
+  assert.match(await send(http,path,null,other,a),/^HTTP\/1\.1 404 /);
+  assert.match(await send(http,path+'/submit',{},author,a),/^HTTP\/1\.1 200 /);
+  stop();
+  delete env.OWNER_ACTIVATION_CODE;
+  start();
+  assert.match(await send(http,path,null,author,a),/private-only-marker/);
+  assert.match(await send(http,'/api/owner/queue',null,other,a),/^HTTP\/1\.1 403 /);
+  assert.match(await send(http,'/api/owner/queue',null,owner,a),new RegExp(id));
+  assert.doesNotMatch(await send(http,'/api/public',null,'',p),/public-|private-/);
+  assert.match(await send(http,'/api/owner/review/'+id,{decision:'approved'},owner,a),/^HTTP\/1\.1 200 /);
+  stop();
+  start();
+  const list=await send(http,'/api/public',null,'',p);
+  const published=list.match(/public-[a-f0-9-]{36}/)[0];
+  const response=await send(http,'/api/public/'+published,null,'',p);
+  assert.match(response,/^HTTP\/1\.1 200 /);
+  assert.match(response,/"questions"/);
+  assert.doesNotMatch(list+response,/private-only-marker|private-[a-f0-9-]{36}/);
 });
