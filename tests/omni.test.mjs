@@ -55,6 +55,26 @@ test('Omni uses the Quiz shell and a script-pinned, isolated calendar',async t=>
   assert(!policy.includes('allow-same-origin'));
   assert.equal(frame.headers.get('x-frame-options'),'SAMEORIGIN');
 });
+test('calendar applies Quiz paper and control colors for dark and light palettes',async t=>{
+  const {fetch}=setup(t);
+  const html=await (await fetch('/omni/calendar.html')).text();
+  const bridge=html.match(/<script>([\s\S]*?)\n;\n/)[1];
+  for(const dark of [true,false]){
+    const handlers={},attrs=new Map([['data-paper','dark']]),props=new Map();
+    const style={setProperty:(k,v)=>props.set(k,v)};
+    const parent={postMessage(){}};
+    const root={style,setAttribute:(k,v)=>attrs.set(k,v),removeAttribute:k=>attrs.delete(k)};
+    new Script(bridge).runInNewContext({window:{},document:{documentElement:root},parent,
+      location:{origin},addEventListener:(event,handler)=>{handlers[event]=handler;}});
+    const colors={'--p-bg':dark?'#1b1230':'#f5f0eb','--other':'#ffffff'};
+    handlers.message({source:parent,origin,data:{type:'calendar-init',dark,colors}});
+    handlers['calendar-ready']();
+    assert.equal(attrs.get('data-paper'),dark?'dark':undefined);
+    assert.equal(style.colorScheme,dark?'dark':'light');
+    assert.equal(props.get('--p-bg'),colors['--p-bg']);
+    assert.equal(props.size,1);
+  }
+});
 test('same Quiz users, sessions and SQLite file, distinct private Omni data, stale writes and revocation',async t=>{
   const {api,file,restart}=setup(t);
   const owner=await api('activate',null,{...fields,username:'OmniOwner',activation});

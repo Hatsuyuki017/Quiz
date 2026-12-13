@@ -440,12 +440,15 @@ function renderBlog(container, { lang = 'zh', id = '', adapter = null }) {
     calendarListener=e=>{
       if (e.source!==frame.contentWindow || e.origin!=='null' || !frame.isConnected) return;
       if (e.data?.type==='calendar-ready') {
-        const css=document.documentElement.style, colors={};
+        const html=document.documentElement,css=html.style,colors={},fonts={};
+        const dark=html.getAttribute('data-paper')==='dark';
+        for (const prop of ['display','body','mono']) fonts['--'+prop]=css.getPropertyValue('--'+prop);
         for (const prop of ['bg','ink','a','b','c','d','e']) colors['--p-'+prop]=css.getPropertyValue('--p-'+prop);
         let entry='';
         try {entry=decodeURIComponent(key||'');} catch {}
-        frame.contentWindow.postMessage({type:'calendar-init',lang:QL.lang,colors,action,day,entry,value:JSON.parse(item.raw)},'*');
+        frame.contentWindow.postMessage({type:'calendar-init',lang:QL.lang,colors,dark,fonts,action,day,entry,value:JSON.parse(item.raw)},'*');
       }
+      if (e.data?.type==='calendar-palette') location.hash='#palette';
       if (e.data?.type==='calendar-open' && action) history.replaceState(null,'','#calendar');
       if (e.data?.type==='calendar-save' && typeof e.data.text==='string') {
         try {
