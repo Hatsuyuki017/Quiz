@@ -298,6 +298,39 @@
   function field(name,label,type,more='') {
     return `<label class="account-field"><span>${label}</span><input type="${type}" name="${name}" ${more}></label>`;
   }
+  function setPasswordVisible(input,visible) {
+    const button=input.nextElementSibling;
+    input.type=visible?'text':'password';
+    button.title=visible?tr('隐藏密码','Hide password'):tr('显示密码','Show password');
+    button.setAttribute('aria-label',button.title);
+  }
+  let passwordId=0;
+  function preparePasswords(container) {
+    // Keep the original input and its validation. The toggle is outside its label.
+    for (const input of container.querySelectorAll('label.account-field > input[name="password"][type="password"]')) {
+      const label=input.parentElement, field=document.createElement('div'), control=document.createElement('div');
+      field.className='account-field';
+      control.className='password-control';
+      input.id ||= 'password-'+(++passwordId);
+      input.setAttribute('spellcheck','false');
+      input.setAttribute('autocapitalize','none');
+      input.setAttribute('autocorrect','off');
+      label.replaceWith(field);
+      label.classList.remove('account-field');
+      label.setAttribute('for',input.id);
+      control.innerHTML=`<button type="button" class="password-toggle" data-act="toggle-password" aria-controls="${input.id}">
+        <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/>
+          <path class="eye-slash" d="M3 3l18 18"/>
+        </svg></button>`;
+      control.prepend(input);
+      field.append(label,control);
+      setPasswordVisible(input,false);
+      control.lastElementChild.addEventListener('pointerdown',e=>{
+        if (document.activeElement===input) e.preventDefault();
+      });
+    }
+  }
   function picker(name,label) {
     const isSchool=name==='school';
     const region=isSchool?`<select id="schoolRegion" aria-label="${tr('国家或地区','Country or region')}" disabled><option>${tr('全部国家和地区','All countries and regions')}</option></select>`:'';
@@ -325,6 +358,7 @@
   function sheet(title,body) {
     $('sheetTitle').textContent=title;
     $('sheetBody').innerHTML=body;
+    preparePasswords($('sheetBody'));
     markRequired($('sheetBody'));
     if (!$('sheet').open) $('sheet').showModal();
   }
@@ -552,7 +586,7 @@
     const entries = [[tr('学校','University'),user.school],[tr('院系','Department'),user.department],
       [tr('专业','Major'),user.major],[tr('年级','Year'),user.grade],[tr('邮箱','Email'),user.email || '—']];
     const uid = btn('uid','UID · '+h(fullUID ? user.uid : user.uid.slice(-3))+'  '+(fullUID?tr('收起','Hide'):tr('查看完整','Reveal')),'','btn--sm');
-    const avatar='<span class="portrait" id="accountAvatar">'+QL.avatars.portrait(user.avatar)+'</span>';
+    const avatar='<span class="portrait" id="accountAvatar">'+QL.avatars.portrait(user.avatar,user.avatarColor)+'</span>';
     const edit=btn('choose-avatar',tr('更换头像','Change avatar'),'','btn--sm avatar-edit');
     return panel(avatar+h(user.username)+(user.owner?' · '+tr('项目拥有者','Owner'):'')+edit,
       '<dl class="account-profile">'+entries.map(([k,v])=>`<div><dt>${k}</dt><dd>${h(v)}</dd></div>`).join('')+'</dl>',uid) +
@@ -581,23 +615,29 @@
     return user ? tr('作答、笔记和当前进度随账号同步。导出的备份含私人作答，请妥善保存。','Practice and notes sync with your account. Keep exported backups private.') : QL.t('set.backupNote');
   }
   function showIdentity(view) {
-    const link=$('profileLink'), face=$('profileAvatar');
-    const label=user || !enabled ? QL.t('nav.account') : tr('登录 / 注册','Sign in / Register');
+    const link=$('profileLink'), face=$('profileAvatar'), uid=$('profileUid');
+    const account=QL.t('nav.account');
+    const label=user ? user.username : enabled ? tr('登录 / 注册','Sign in / Register') : account;
+    uid.textContent=user ? 'UID · '+user.uid.slice(-3) : '';
+    uid.hidden=!user;
     const id=user ? user.avatar || QL.validation.defaultAvatar : 'guest';
     const href=!hosted && enabled ? origin+'/#account' : '#account';
     link.setAttribute('href',href);
-    link.setAttribute('aria-label',user || !enabled ? label : QL.t('nav.account')+' · '+label);
+    link.setAttribute('aria-label',user ? [account,label,uid.textContent].join(' · ') : enabled ? account+' · '+label : account);
     link.title=link.getAttribute('aria-label');
     if (view==='account' && href==='#account') link.setAttribute('aria-current','page');
     else link.removeAttribute('aria-current');
     $('profileLabel').textContent=label;
-    if (face.dataset.avatar!==id) {
+    const color=user?.avatarColor || QL.validation.defaultAvatarColor;
+    if (face.dataset.avatar!==id || face.dataset.color!==color) {
       face.dataset.avatar=id;
-      face.innerHTML=QL.avatars.portrait(id);
+      face.dataset.color=color;
+      face.innerHTML=QL.avatars.portrait(id,color);
     }
   }
   function mounted(view) {
     showIdentity(view);
+    if ($('accountForm')) preparePasswords($('accountForm'));
     if (['account','activate','contribute'].includes(view)) markRequired($('view'));
     if (view==='home' && $('schoolSearch')) { syncSearchChoices(); applySearch(); }
     if (view !== 'account') fullUID = false;
@@ -722,6 +762,18 @@
     api = helpers;
     QL.omni?.connect(()=>user,(kind,data)=>request('omni/'+kind,data),api.ask);
     const {actions,go,toast,ask} = api;
+    actions['toggle-password']=(_,button)=>{
+      const input=button.previousElementSibling;
+      setPasswordVisible(input,input.type==='password');
+    };
+    // Omni loads the owner's Outlook settings asynchronously inside a disclosure.
+    if (QL.omni) document.addEventListener('toggle',e=>{
+      if (e.target.open && e.target.matches('details')) preparePasswords(e.target);
+    },true);
+    document.addEventListener('submit',e=>{
+      const input=e.target.querySelector('.password-control input[type="text"]');
+      if (input) setPasswordVisible(input,false);
+    },true);
     function on(name,handler) {
       actions[name] = async (arg,el)=>{
         if (el) el.disabled = true;
@@ -814,14 +866,16 @@
     tasks['delete-account']=async data=>{
       await request('account/delete',data); changedSession();
     };
+    actions['avatar-group']=QL.avatars.group;
     on('choose-avatar',()=>sheet(tr('更换头像','Change avatar'),
-      form('avatar',QL.avatars.picker(user.avatar),tr('保存头像','Save avatar'))));
+      form('avatar',QL.avatars.picker(user.avatar,user.avatarColor),tr('保存头像','Save avatar'))));
     tasks.avatar=async (data,target)=>{
-      const {avatar}=await request('account/avatar',{avatar:data.avatar});
+      const {avatar,avatarColor}=await request('account/avatar',{avatar:data.avatar,avatarColor:data.avatarColor});
       user.avatar=avatar;
+      user.avatarColor=avatarColor;
       if (target.isConnected && $('sheet').open) $('sheet').close();
       showIdentity(api.route());
-      if ($('accountAvatar')) $('accountAvatar').innerHTML=QL.avatars.portrait(avatar);
+      if ($('accountAvatar')) $('accountAvatar').innerHTML=QL.avatars.portrait(avatar,avatarColor);
       toast(tr('头像已更新','Avatar updated'));
     };
     on('email',()=>sheet(tr('验证邮箱','Verify email'),emailTools()));
@@ -1036,6 +1090,7 @@
       if (resetSchool) changeSchool(form);
     });
     document.addEventListener('change',e=>{
+      if (e.target.closest('.avatar-picker')) { QL.avatars.update(e.target); return; }
       if (e.target.id==='termSearch') { search.term=search.schoolId ? e.target.value : ''; applySearch(); return; }
       if (e.target.id === 'bankFile') inspectFile(e.target);
       if (e.target.id === 'schoolRegion') {

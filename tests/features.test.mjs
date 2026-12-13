@@ -44,18 +44,28 @@ test('profile avatars are shared, persisted and restricted to the current accoun
   for (const avatar of ['__proto__','https://example.invalid/a.png',null,['fox']]) {
     await a('register',{...form,avatar},400);
   }
-  const signed=await a('register',{...form,avatar:'owl'});
-  assert.equal(signed.user.avatar,'owl');
+  await a('register',{...form,avatarColor:'#123456'},400);
+  const signed=await a('register',{...form,avatar:'rocket',avatarColor:'lilac'});
+  assert.equal(signed.user.avatar,'rocket');
+  assert.equal(signed.user.avatarColor,'lilac');
   await a('email/confirm',{code:lastCode(s.messages)});
-  assert.equal((await a('me')).user.avatar,'owl');
+  assert.equal((await a('me')).user.avatar,'rocket');
   const b=await other('register',{...form,username:'同学乙',email:''});
   assert.equal(b.user.avatar,'fox');
+  assert.equal(b.user.avatarColor,'auto');
   await a('account/avatar',{avatar:'unknown'},400);
-  assert.equal((await a('me')).user.avatar,'owl');
+  for (const avatarColor of ['__proto__',null,['mint'],'url(invalid)']) {
+    await a('account/avatar',{avatar:'book',avatarColor},400);
+  }
+  assert.equal((await a('me')).user.avatar,'rocket');
+  await a('account/avatar',{avatar:'owl'});
+  assert.equal((await a('me')).user.avatarColor,'lilac');
+  await a('account/avatar',{avatar:'owl',avatarColor:'mint'});
   await a('account/avatar',{avatar:'panda',uid:b.user.uid,email:'fake@example.test',owner:true});
   s.restart();
   const me=(await a('me')).user;
   assert.equal(me.avatar,'panda');
+  assert.equal(me.avatarColor,'mint');
   assert.equal(me.email,form.email);
   assert.equal(me.emailVerified,true);
   assert.equal(me.owner,false);

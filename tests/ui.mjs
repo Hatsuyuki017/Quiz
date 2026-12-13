@@ -54,7 +54,7 @@ async function until(predicate,attempts=200) {
   assert.fail('Timed out waiting for '+predicate.toString());
 }
 
-async function page(hash, cookie='', mode='host', unavailable=new Set(), values=new Map()) {
+async function page(hash, cookie='', mode='host', unavailable=new Set(), values=new Map(), browser={}) {
   const base=mode==='omni'?origin+'/omni/':origin+'/';
   const {document} = parseHTML(mode==='omni'?await (await app.fetch(new Request(base))).text():html);
   Object.defineProperty(document,"compatMode",{value:"CSS1Compat"});
@@ -89,6 +89,7 @@ async function page(hash, cookie='', mode='host', unavailable=new Set(), values=
       return res;
     }
   };
+  Object.assign(window,browser);
   window.window = window;
   const ctx = createContext(window);
   for(const dia of document.querySelectorAll('dialog')) {
@@ -262,6 +263,88 @@ const templateLink=submission.$('viewRight').querySelector('a[download]');
 assert.equal(templateLink.getAttribute('download'),'bank.template.json');
 assert.equal(templateLink.getAttribute('href'),'templates/bank.template.json');
 assert.match(templateLink.textContent,/下载 JSON 题库模板/);
+// Fake the responsive breakpoint, clock and window events without sleeping.
+{
+  const mobile=new EventTarget(), events=new EventTarget(), timers=new Set();
+  mobile.matches=true;
+  let now=1000;
+  const view=await page('#palette','','disk',undefined,undefined,{
+    Date:class extends Date { static now(){return now;} },
+    matchMedia:query=>query.includes('max-width')?mobile:{matches:true},
+    addEventListener:events.addEventListener.bind(events),
+    setTimeout(fn,ms){
+      if(ms!==3000) return setTimeout(fn,ms).unref();
+      timers.add(fn);
+      return fn;
+    },
+    clearTimeout(fn){if(!timers.delete(fn)) clearTimeout(fn);}
+  });
+  const nav=view.$('nav'), idle=()=>nav.classList.contains('is-idle');
+  const expire=()=>{assert.equal(timers.size,1);const [fn]=timers;timers.clear();fn();assert(idle());};
+  assert(!idle());
+  expire();
+  for (const type of ['scroll','touchmove','scroll','hashchange']) {
+    events.dispatchEvent(new Event(type));
+    assert(!idle());
+    events.dispatchEvent(new Event(type));
+    expire();
+  }
+  nav.dispatchEvent(event('scroll'));
+  assert(!idle());
+  expire();
+  view.$('showNav').click();
+  assert(!idle());
+  expire();
+  mobile.matches=false;
+  mobile.dispatchEvent(new Event('change'));
+  events.dispatchEvent(new Event('scroll'));
+  assert(!idle());
+  assert.equal(timers.size,0);
+
+  const saved=()=>view.QL.store.pref('palette','warm');
+  const displayed=()=>view.document.documentElement.dataset.palette;
+  const options=()=>[...view.document.querySelectorAll('.pcard:not(.is-on)')];
+  const tap=(card,detail=1)=>card.dispatchEvent(Object.assign(event('click'),{detail,clientX:90,clientY:210}));
+  const [a,b]=options();
+  tap(a);
+  assert.equal(saved(),'warm');
+  assert.equal(displayed(),a.dataset.arg);
+  assert(a.classList.contains('is-preview'));
+  now+=900;
+  tap(a);
+  assert.equal(saved(),'warm');
+  tap(b);
+  assert.equal(saved(),'warm');
+  assert.equal(displayed(),b.dataset.arg);
+  assert(!a.classList.contains('is-preview'));
+  view.document.dispatchEvent(Object.assign(event('keydown'),{key:'Escape'}));
+  assert.equal(displayed(),'warm');
+  a.dispatchEvent(Object.assign(event('click'),{detail:0,pointerType:'touch'}));
+  assert.equal(saved(),'warm');
+  assert.equal(displayed(),a.dataset.arg);
+  events.dispatchEvent(new Event('pagehide'));
+  assert.equal(displayed(),'warm');
+  tap(a);
+  now+=200;
+  tap(a); // two touch clicks, even on browsers reporting a count of 1
+  assert.equal(saved(),a.dataset.arg);
+  assert.equal(view.document.querySelector('.pcard[aria-pressed="true"]').dataset.arg,saved());
+  const [other]=options();
+  tap(other);
+  view.location.hash='#fonts';
+  view.QL.render();
+  assert.equal(displayed(),a.dataset.arg);
+  view.location.hash='#palette';
+  view.QL.render();
+  const [mouse]=options();
+  tap(mouse);
+  tap(mouse,2);
+  assert.equal(saved(),mouse.dataset.arg);
+  const [key]=options();
+  tap(key,0);
+  assert.equal(saved(),key.dataset.arg);
+  assert.equal(displayed(),saved());
+}
 const appearance=await page('#fonts','','disk');
 assert(appearance.document.querySelector('[data-view="palette"] + [data-view="fonts"]'));
 assert.equal(appearance.document.querySelectorAll('.fplan').length,4);
@@ -333,10 +416,21 @@ function noLoginMfa(view) {
   assert(!view.$('accountForm').querySelector('[name="otp"]'));
   assert.doesNotMatch(view.$('view').textContent,/站长双重验证|Owner two-factor authentication/);
 }
-function chooseAvatar(form,id) {
-  const choices=form.querySelectorAll('input[type="radio"][name="avatar"]');
-  assert.equal(choices.length,8);
-  const selected=form.querySelector('[name="avatar"][value="'+id+'"]');
+function togglePassword(form,visible=true) {
+  const input=form.elements.namedItem('password'), value=input.value;
+  const button=form.querySelector('button.password-toggle');
+  assert.equal(button.getAttribute('type'),'button');
+  assert.equal(button.getAttribute('aria-controls'),input.id);
+  assert.equal(input.type,visible?'password':'text');
+  button.click();
+  assert.equal(input.type,visible?'text':'password');
+  assert.equal(input.value,value);
+  assert.equal(button.getAttribute('aria-label'),visible?'隐藏密码':'显示密码');
+}
+function chooseAvatar(form,id,name='avatar') {
+  const choices=form.querySelectorAll('input[type="radio"][name="'+name+'"]');
+  assert.equal(choices.length,name==='avatar'?32:12);
+  const selected=form.querySelector('[name="'+name+'"][value="'+id+'"]');
   assert(selected && selected.getAttribute('aria-label'));
   for (const option of choices) option.toggleAttribute('checked',option===selected);
   change(selected);
@@ -378,11 +472,25 @@ select(signup.$('gradeChoice'),'2026级');
 const form=signup.$('accountForm');
 form.elements.namedItem('username').value='练习者';
 assert(form.querySelector('[name="avatar"][value="fox"][checked]'));
+assert(form.querySelector('[name="avatarColor"][value="auto"][checked]'));
+const avatarTab=(node,name)=>node.querySelector('.avatar-groups [data-arg="'+name+'"]').click();
+avatarTab(form,'space');
+assert(!form.querySelector('[data-collection="space"]').hidden);
+assert(form.querySelector('[data-collection="animals"]').hidden);
+assert.equal(form.querySelector('.avatar-summary [aria-live]').textContent,'小狐狸 · 原色');
+chooseAvatar(form,'planet');
+chooseAvatar(form,'blue','avatarColor');
+assert.equal(form.querySelector('.avatar-summary [aria-live]').textContent,'土星 · 晴空');
+assert(form.querySelector('.avatar-summary .portrait').innerHTML.includes('#96b9f1'));
+avatarTab(form,'animals');
 chooseAvatar(form,'penguin');
+assert.equal(form.querySelector('.avatar-summary [aria-live]').textContent,'企鹅 · 晴空');
 const rule=new RegExp('^'+form.elements.namedItem('password').getAttribute('pattern')+'$','u');
 assert(rule.test('abc12345') && rule.test('A1'+'?'.repeat(18)));
 assert(!rule.test('12345678') && !rule.test('ABCDEFGH') && !rule.test('Ab12345') && !rule.test('a1'+'x'.repeat(19)));
 form.elements.namedItem('password').value='badpass';
+togglePassword(form);
+assert.equal(form.elements.namedItem('password').getAttribute('pattern'),signup.QL.validation.passwordPattern);
 form.dispatchEvent(event('submit'));
 assert.match(signup.$('authError').textContent,/8–20/);
 assert(!signup.calls.includes('/api/register'));
@@ -402,17 +510,25 @@ assert(gate.$('accountForm'));
 noLoginMfa(gate);
 await gate.QL.actions['auth-page']('register');
 await until(()=>gate.$('schoolChoice')?.querySelectorAll('option').length>1);
-assert.equal(gate.$('accountForm').querySelectorAll('[name="avatar"]').length,8);
+assert.equal(gate.$('accountForm').querySelectorAll('[name="avatar"]').length,32);
 const omniProfile=await page('#account',signup.cookie,'omni');
 assert.equal(omniProfile.$('profileAvatar').dataset.avatar,'penguin');
+assert.equal(omniProfile.$('profileAvatar').dataset.color,'blue');
 await omniProfile.QL.actions['choose-avatar']();
 assert(omniProfile.$('sheetBody').querySelector('[value="penguin"][checked]'));
+assert(omniProfile.$('sheetBody').querySelector('[value="blue"][checked]'));
+chooseAvatar(omniProfile.$('sheetBody'),'mint','avatarColor');
+assert.equal(omniProfile.$('profileAvatar').dataset.color,'blue');
+await submitFeature(omniProfile,'avatar');
+assert.equal(omniProfile.$('profileAvatar').dataset.color,'mint');
+await omniProfile.QL.actions['choose-avatar']();
 chooseAvatar(omniProfile.$('sheetBody'),'rabbit');
 await submitFeature(omniProfile,'avatar');
 assert.equal(omniProfile.$('profileAvatar').dataset.avatar,'rabbit');
 assert.equal(omniProfile.$('profileAvatar').innerHTML,omniProfile.$('accountAvatar').innerHTML);
 const cloud=await page('#overview',signup.cookie,'omni');
 assert.equal(cloud.$('profileAvatar').dataset.avatar,'rabbit');
+assert.equal(cloud.$('profileAvatar').dataset.color,'mint');
 await until(()=>cloud.document.querySelectorAll('.om-day').length===7);
 assert.match(cloud.$('viewRight').textContent,/已同步/);
 assert.equal(cloud.$('nav').querySelectorAll('a').length,12);
@@ -442,7 +558,13 @@ await until(()=>cloud.$('omniMail').textContent.includes('管理员尚未启用'
 assert(!cloud.$('omniMailConfigure') && !cloud.$('omniMailConnect'));
 
 const p=await page('#account',signup.cookie);
+for (const view of [p,omniProfile]) {
+  assert.equal(view.$('profileLabel').textContent,'练习者');
+  assert.equal(view.$('profileUid').textContent,'UID · 002');
+  assert(!view.$('profileUid').hidden);
+}
 assert.equal(p.$('profileAvatar').dataset.avatar,'rabbit');
+assert.equal(p.$('profileAvatar').dataset.color,'mint');
 assert.equal(p.$('profileLink').getAttribute('aria-current'),'page');
 assert(p.$('accountAvatar').querySelector('svg'));
 const {$,QL}=p;
@@ -453,6 +575,7 @@ await submitFeature(p,'email-confirm',{code:outbox.at(-1).text.split('\n')[2]});
 assert.match($('view').textContent,/邮箱已验证/);
 await QL.actions.uid();
 assert.match($('view').textContent,/000000002/);
+assert.equal($('profileUid').textContent,'UID · 002');
 template.course.title='<img src=x onerror=alert(1)>';
 const file = new File([JSON.stringify(template)],'practice.json');
 $('bankFile').files=[file];
@@ -595,9 +718,14 @@ const certificate=setup.$('omniMail').querySelector('a[download]').getAttribute(
 assert.equal(certificate,'/api/omni/outlook/certificate.cer');
 assert.equal((await app.fetch(new Request(origin+certificate))).status,200);
 const configure=setup.$('omniMailConfigure'), clientId=crypto.randomUUID();
+const details=configure.closest('details');
+details.open=true;
+details.dispatchEvent(event('toggle'));
 const field=name=>configure.elements.namedItem(name);
 field('clientId').value=clientId;
 field('password').value=ownerPassword;
+togglePassword(configure);
+togglePassword(configure,false);
 field('otp').value=codes[7];
 await setup.$('omniMail').onsubmit({target:configure,preventDefault(){}});
 assert.equal(field('password').value,'');
@@ -669,8 +797,11 @@ for (const [i,mode] of ['host','omni'].entries()) {
   noLoginMfa(guest);
   input('username').value='站长';
   input('password').value='BadPass9';
+  togglePassword(form);
   await submit();
   assert(guest.$('authError').textContent);
+  assert.equal(input('password').type,'password');
+  assert.equal(form.querySelector('.password-toggle').getAttribute('aria-label'),'显示密码');
   noLoginMfa(guest);
   input('password').value=ownerPassword;
   await submit();
@@ -678,6 +809,10 @@ for (const [i,mode] of ['host','omni'].entries()) {
   assert.equal(guest.$('authError').textContent,'');
   assert(input('otp').hasAttribute('required'));
   assert.match(guest.$('loginMfa').textContent,/站长双重验证/);
+  input('otp').value='123456';
+  togglePassword(form);
+  togglePassword(form,false);
+  assert.equal(input('otp').value,'123456');
   const changed=i===0?'username':'password';
   input(changed).value=i===0?'练习者':token();
   input(changed).dispatchEvent(event('input'));
@@ -810,11 +945,15 @@ await QL.actions.logout();
 assert.equal(p.reload,true);
 const recovery=await page('#account');
 await recovery.QL.actions.forgot();
+const login=recovery.$('accountForm');
+const resetForm=recovery.$('sheetBody').querySelector('[data-task="reset-confirm"]');
+assert.notEqual(login.elements.namedItem('password').id,resetForm.elements.namedItem('password').id);
+togglePassword(resetForm);
+assert.equal(login.elements.namedItem('password').type,'password');
 assert.equal(recovery.$('sheetBody').querySelector('[name="password"]').getAttribute('pattern'),recovery.QL.validation.passwordPattern);
 await submitFeature(recovery,'reset-request',{username:'练习者',email:'student@example.test'});
 const newPass='Q7'+token().slice(0,16);
 await submitFeature(recovery,'reset-confirm',{code:outbox.at(-1).text.split('\n')[2],password:newPass});
-const login=recovery.$('accountForm');
 login.elements.namedItem('username').value='练习者';
 login.elements.namedItem('password').value=newPass;
 login.dispatchEvent(event('submit'));

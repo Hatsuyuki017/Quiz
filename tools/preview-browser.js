@@ -53,9 +53,11 @@
   function dispatch(path,data) {
     const role=preview.role, me=accounts[role];
     const list=[...banks.values()];
-    if (path==='account/avatar' && me && root.QL.validation.avatars.includes(data.avatar)) {
+    if (path==='account/avatar' && me && root.QL.validation.avatars.includes(data.avatar) &&
+        root.QL.validation.avatarColors.includes(data.avatarColor)) {
       me.avatar=data.avatar;
-      return {avatar:me.avatar};
+      me.avatarColor=data.avatarColor;
+      return {avatar:me.avatar,avatarColor:me.avatarColor};
     }
     if (path==='public') return list.filter(r=>r.published.length).map(r=>describe(r,true));
     if (path==='directory') return directory;

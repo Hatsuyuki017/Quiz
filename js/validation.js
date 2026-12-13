@@ -102,9 +102,16 @@
   const passwordPattern = '(?=.*[A-Za-z])(?=.*[0-9]).{8,20}';
   const newPassword = new RegExp('^' + passwordPattern + '$', 'u');
   const validNewPassword = value => typeof value === 'string' && newPassword.test(value);
-  const avatars = Object.freeze(['fox','cat','bear','rabbit','penguin','owl','panda','dog']);
+  const avatarGroups = Object.freeze({
+    animals:Object.freeze(['fox','cat','bear','rabbit','penguin','owl','panda','dog']),
+    nature:Object.freeze(['sunflower','sprout','cactus','mushroom','peach','cherry','whale','bee']),
+    space:Object.freeze(['planet','rocket','astronaut','comet','moon','robot','ufo','sun']),
+    hobbies:Object.freeze(['book','camera','headphones','gamepad','paint','coffee','piano','ball'])
+  });
+  const avatars = Object.freeze(Object.values(avatarGroups).flat());
+  const avatarColors = Object.freeze(['auto','rose','peach','gold','lime','mint','ice','blue','lilac','grape','sand','slate']);
   const validation = {limit, publishable, offering, validTerm, withCatalogTerm,
-    avatars, defaultAvatar:avatars[0], passwordPattern, validNewPassword};
+    avatarGroups, avatars, avatarColors, defaultAvatar:avatars[0], defaultAvatarColor:avatarColors[0], passwordPattern, validNewPassword};
   if (typeof module !== 'undefined' && module.exports) module.exports = validation;
   else (root.QL = root.QL || {}).validation = validation;
 })(globalThis);

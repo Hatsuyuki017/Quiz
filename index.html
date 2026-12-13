@@ -20,7 +20,10 @@
     <div class="spine__mark">
       <span class="spine__no" id="spineIcon" aria-hidden="true"></span>
       <a class="profile-link" id="profileLink" href="#account" aria-label="个人主页">
-        <span id="profileLabel">个人主页</span>
+        <span class="profile-identity">
+          <span id="profileLabel" dir="auto">个人主页</span>
+          <small id="profileUid" hidden></small>
+        </span>
         <span class="portrait" id="profileAvatar" aria-hidden="true"></span>
       </a>
       <h1 class="spine__title">Quiz Ledger</h1>
@@ -33,6 +36,7 @@
       <button class="linkbtn" id="btnSettings" type="button" data-act="open-settings">备份与设置</button>
       <span class="spine__dot">·</span>
       <button class="linkbtn" id="btnHelp" type="button" data-act="open-help">帮助</button>
+      <button class="linkbtn menu-reveal" id="showNav" type="button" aria-controls="nav">菜单</button>
     </footer>
   </aside>
 

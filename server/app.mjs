@@ -70,12 +70,17 @@ function checkedAvatar(id) {
   if (!validation.avatars.includes(id)) reject(400,'请选择列表中的头像');
   return id;
 }
+function checkedColor(id) {
+  if (!validation.avatarColors.includes(id)) reject(400,'请选择列表中的头像背景色');
+  return id;
+}
 function profileFields(body, username, validStudy) {
   const {school,department,major,grade,email = ''} = body;
   if (!validStudy(body)) reject(400,'请从目录中选择学校、学院、专业和年级');
   if (typeof email !== 'string' || /[,;<>]/.test(email) || email.length > 254 || (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))) reject(400,'邮箱格式错误');
   const avatar=checkedAvatar(body.avatar === undefined ? validation.defaultAvatar : body.avatar);
-  return {username,school,department,major,grade,email,avatar};
+  const avatarColor=checkedColor(body.avatarColor === undefined ? validation.defaultAvatarColor : body.avatarColor);
+  return {username,school,department,major,grade,email,avatar,avatarColor};
 }
 function describe(bank) {
   const {title,code,term, institution}=bank.course;
@@ -95,7 +100,8 @@ export function createApp(file, config) {
   }
   const cookie = config.secure ? '__Host-ql' : 'ql-dev';
   const setCookie = (value, seconds) => ({'Set-Cookie':cookie + '=' + value + '; Path=/; HttpOnly; SameSite=Lax; Max-Age=' + seconds + (config.secure ? '; Secure' : '')});
-  const readProfile = row => ({avatar:validation.defaultAvatar,...box.open('user:'+row.login,row.profile),uid:uidText(row.uid),owner:row.uid === 1,mfa:row.uid===1 && mfa.active()});
+  const readProfile = row => ({avatar:validation.defaultAvatar,avatarColor:validation.defaultAvatarColor,
+    ...box.open('user:'+row.login,row.profile),uid:uidText(row.uid),owner:row.uid === 1,mfa:row.uid===1 && mfa.active()});
   // Called inside a transaction. Merge only validated fields into the latest
   // profile, since other requests may have finished while we read the body.
   function updateProfile(uid, changes) {
@@ -282,12 +288,14 @@ export function createApp(file, config) {
       return body;
     }
     if (!get && path==='/api/account/avatar') {
-      const avatar=checkedAvatar((await input()).avatar);
+      const body=await input(), changes={avatar:checkedAvatar(body.avatar)};
+      // Clients predating colour selection only send the drawing.
+      if (body.avatarColor!==undefined) changes.avatarColor=checkedColor(body.avatarColor);
       transaction(()=>{
         checkSession(uid,sessionDigest);
-        updateProfile(uid,{avatar});
+        updateProfile(uid,changes);
       });
-      return json({avatar});
+      return json(changes);
     }
     const verify=path.match(/^\/api\/email\/(request|confirm)$/);
     if (!get && verify) return json(await mail.verify(verify[1],await input(),user,sessionDigest));

@@ -71,6 +71,38 @@
   }
   function hidePeek() { $('peek').classList.remove('is-on'); }
 
+  // A preview paints the real page but leaves the saved preference and the
+  // card DOM intact. Mobile browsers do not all dispatch a native dblclick.
+  var previewCard = null, previewTime = 0;
+  function cancelPreview() {
+    if (!previewCard) return;
+    previewCard.classList.remove('is-preview');
+    previewCard.removeAttribute('data-hint');
+    previewCard = null;
+    applyPalette(QL.store.pref('palette', 'warm'));
+    if ($('toast').textContent === t('pal.hint')) $('toast').classList.remove('is-on');
+  }
+  function pickPalette(id, card, e) {
+    var now = Date.now(), keyed = !e || (e.detail === 0 && !e.pointerType);
+    var confirm = keyed || (previewCard === card && (e.detail === 2 || now - previewTime <= 380));
+    hidePeek();
+    if (id === QL.store.pref('palette', 'warm')) { cancelPreview(); return; }
+    if (confirm) {
+      previewCard = null;
+      var box = card.getBoundingClientRect();
+      switchPalette(id, keyed ? box.left + box.width / 2 : e.clientX, keyed ? box.top + box.height / 2 : e.clientY);
+      toast(t('pal.saved'));
+      return;
+    }
+    if (previewCard && previewCard !== card) cancelPreview();
+    previewCard = card;
+    previewTime = now;
+    card.classList.add('is-preview');
+    card.setAttribute('data-hint', t('pal.preview'));
+    applyPalette(id);
+    toast(t('pal.hint'));
+  }
+
   /* Keep the choice and repaint. Where the browser can, the new palette opens
      as a circle from (x, y); elsewhere a disc of the new paper colour does the
      same job; with reduced motion the change is immediate. */
@@ -112,6 +144,7 @@
     $('tagline').textContent = t('app.tagline');
     $('btnSettings').textContent = t('ui.settings');
     $('btnHelp').textContent = t('ui.help');
+    $('showNav').textContent = t('ui.menu');
     $('skip').textContent = t('ui.skip');
     $('nav').innerHTML = NAV.map(function (name, i) {
       return '<a class="nav__item" href="#' + name + '" data-view="' + name + '"><span class="nav__idx">' + ROMAN[i] + '</span><span class="nav__label">' + t('nav.' + name) +
@@ -168,6 +201,8 @@
 
   function render(keep) {
     if (!QL.catalog.semesters.length) return;
+    cancelPreview();
+    hidePeek();
     var name = route(), view = $('view');
     var top = keep ? view.scrollTop : 0, winTop = keep ? root.scrollY : 0;
     var v = QL.views[name]();
@@ -453,10 +488,7 @@
     'clear-history': function () {
       ask(t(QL.community.signedIn() ? 'history.cloudClearConfirm' : 'history.clearConfirm')).then(function (yes) { if (yes) { QL.store.clearHistory(); render(); } });
     },
-    'palette': function (id, el, e) {
-      var box = el.getBoundingClientRect(), keyed = !e || (!e.clientX && !e.clientY);
-      switchPalette(id, keyed ? box.left + box.width / 2 : e.clientX, keyed ? box.top + box.height / 2 : e.clientY);
-    },
+    'palette': pickPalette,
     'pal-filter': function (v, el) { ui.pal[el.getAttribute('data-key')] = v; render(true); },
     'pal-reset': function () { ui.pal = { g: 'all', h: 'all', s: 'all', d: 'all', q: '' }; render(true); },
     'copy': function (id) { copyText($(id).textContent); },
@@ -500,7 +532,39 @@
 
   /* ---------- events ---------- */
 
+  function wireMobileMenu() {
+    if (!root.matchMedia) return;
+    var narrow = root.matchMedia('(max-width: 860px)'), nav = $('nav'), timer;
+    function reveal() {
+      if (!narrow.matches) return;
+      root.clearTimeout(timer);
+      nav.classList.remove('is-idle');
+      timer = root.setTimeout(function () { nav.classList.add('is-idle'); }, 3000);
+    }
+    function resize() {
+      root.clearTimeout(timer);
+      nav.classList.remove('is-idle');
+      reveal();
+    }
+    // Touch movement also works on a short page and at either scroll limit.
+    for (const event of ['scroll','touchmove','hashchange','pageshow']) {
+      root.addEventListener(event, reveal, {passive:true});
+    }
+    for (const event of ['scroll','focusin','pointerdown','pointerup','pointercancel']) {
+      nav.addEventListener(event, reveal, {passive:true});
+    }
+    $('showNav').addEventListener('click', function () {
+      reveal();
+      var current = nav.querySelector('[aria-current]') || nav.querySelector('a');
+      current?.focus({preventScroll:true});
+      current?.scrollIntoView?.({block:'nearest',inline:'nearest'});
+    });
+    narrow.addEventListener?.('change', resize);
+    reveal();
+  }
+
   function wire() {
+    wireMobileMenu();
     doc.addEventListener('click', function (e) {
       var el = e.target.closest ? e.target.closest('[data-act]') : null;
       if (!el || el.disabled) return;
@@ -514,6 +578,7 @@
         ui.pick = ui.pick || [];
         ui.pick[Number(el.getAttribute('data-blank'))] = el.value;
       } else if (el.id === 'palSearch') {
+        cancelPreview();
         ui.pal.q = el.value;
         var list = QL.paletteList();
         $('palList').innerHTML = list.html;
@@ -560,8 +625,10 @@
     doc.addEventListener('focusout', out);
     $('view').addEventListener('scroll', hidePeek, { passive: true });
     root.addEventListener('scroll', hidePeek, { passive: true });
+    root.addEventListener('pagehide', cancelPreview);
 
     doc.addEventListener('keydown', function (e) {
+      if (e.key === 'Escape' && previewCard && !doc.querySelector('dialog[open]')) { cancelPreview(); return; }
       var tag = e.target.tagName;
       if (e.key === 'Enter' && tag === 'TR' && e.target.hasAttribute('data-act')) { e.target.click(); return; }
       if (route() !== 'quiz' || !QL.quiz.round || doc.querySelector('dialog[open]') || e.ctrlKey || e.metaKey || e.altKey) return;

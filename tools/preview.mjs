@@ -82,6 +82,8 @@ function code(path) {
 `);
     source=splice(source,"      const submit = $('accountSubmit')","    document.addEventListener('input',e=>",`      const selected=event.target.querySelector('[name="avatar"]:checked');
       if (selected) demo.accounts.student.avatar=selected.value;
+      const color=event.target.querySelector('[name="avatarColor"]:checked');
+      if (color) demo.accounts.student.avatarColor=color.value;
       await demo.change('student');
     });
 `);
