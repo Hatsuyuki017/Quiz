@@ -523,12 +523,19 @@
       p.cats.map(function (c) { return '<i style="background:' + c + '"></i>'; }).join('') + '<em>' + t('peek.go') + '</em></div></div></div>';
   };
   QL.paletteVars = function (p) { return palVars(p); };
+  function inCollection(p, group) {
+    return group === 'deluxe' ? QL.isDeluxe(p) : p.g === group;
+  }
+  function deluxeTag(p) {
+    return QL.isDeluxe(p) ? '<span class="deluxe-tag">' + t('pal.g.deluxe') + '</span>' : '';
+  }
   function palMatch(p) {
     var f = ui.pal, q = f.q.trim().toLowerCase();
-    if (f.g !== 'all' && p.g !== f.g) return false;
+    if (f.g !== 'all' && !inCollection(p, f.g)) return false;
     if (f.h !== 'all' && p.h !== f.h) return false;
     if (f.s !== 'all' && p.s !== f.s) return false;
     if (f.d !== 'all' && p.dark !== (f.d === 'dark')) return false;
+    if (q === 'deluxe') return QL.isDeluxe(p);
     var aliases = p.id === 'guns-n-roses' ? ' 枪花 gnr' : '';
     return !q || (p.z + ' ' + p.n + ' ' + p.src + ' ' + p.bio + ' ' + p.be + ' ' + p.id + aliases).toLowerCase().indexOf(q) >= 0;
   }
@@ -536,22 +543,34 @@
     return '--p-bg:' + p.bg + ';--p-ink:' + p.ink + ';--p-a:' + p.cats[0] + ';--p-b:' + p.cats[1] + ';--p-c:' + p.cats[2] + ';--p-d:' + p.cats[3] + ';--p-e:' + p.cats[4];
   }
   function palCard(p, cur) {
+    var edition = QL.isDeluxe(p) ? '<span class="pcard__edition">' + deluxeTag(p) +
+      '<span class="pcard__art" style="' + palVars(p) + '" aria-hidden="true">' + QL.paletteRule(p) + '</span></span>' : '';
     return '<button type="button" class="pcard' + (p.id === cur ? ' is-on' : '') + '" aria-pressed="' + (p.id === cur) + '" data-act="palette" data-arg="' + p.id + '" data-preview="' + p.id + '" title="' + h(p.src) +
       '"><span class="pcard__chips"><span class="pcard__plate" style="' + palVars(p) + '">' + QL.icon(p) + '</span>' + p.cats.map(function (c) { return '<i style="background:' + c + '"></i>'; }).join('') +
       '</span><span class="pcard__head"><span><span class="pcard__name">' + h(palName(p)) + '</span><span class="pcard__alt">' + h(palAlt(p)) + '</span></span>' +
-      (p.id === cur ? '<span class="pcard__tick">✓</span>' : '') + '</span><span class="pcard__bio">' + h(palNote(p)) + '</span></button>';
+      (p.id === cur ? '<span class="pcard__tick">✓</span>' : '') + '</span><span class="pcard__bio">' + h(palNote(p)) + '</span>' + edition + '</button>';
   }
   /* The filtered cards, grouped by collection unless one collection is chosen.
      Kept apart from the view so typing in the search box redraws only this. */
   QL.paletteList = function () {
     var cur = QL.store.pref('palette', 'warm'), hit = QL.PALETTES.filter(palMatch), html = '';
-    var groups = ui.pal.g === 'all' ? QL.PALETTE_GROUPS : [ui.pal.g];
-    groups.forEach(function (g) {
-      var ps = hit.filter(function (p) { return p.g === g; });
-      if (!ps.length) return;
-      html += '<section class="pgroup"><header class="pgroup__head"><h3 class="pgroup__name">' + t('pal.g.' + g) + '</h3><span class="pgroup__n num">' + ps.length +
-        '</span></header><div class="pgrid">' + ps.map(function (p) { return palCard(p, cur); }).join('') + '</div></section>';
+    // Deluxe overlaps the original collections. Pin each match once.
+    var deluxe = hit.filter(QL.isDeluxe).sort(function (a, b) {
+      return QL.DELUXE_IDS.indexOf(a.id) - QL.DELUXE_IDS.indexOf(b.id);
     });
+    var rest = hit.filter(function (p) { return !QL.isDeluxe(p); });
+    function section(g, ps) {
+      if (!ps.length) return;
+      html += '<section class="pgroup" data-collection="' + g + '"><header class="pgroup__head"><h3 class="pgroup__name">' + t('pal.g.' + g) + '</h3><span class="pgroup__n num">' + ps.length +
+        '</span>' + (g === 'deluxe' ? '<span class="pgroup__note">' + t('pal.deluxeNote') + '</span>' : '') +
+        '</header><div class="pgrid">' + ps.map(function (p) { return palCard(p, cur); }).join('') + '</div></section>';
+    }
+    if (ui.pal.g === 'all') {
+      section('deluxe', deluxe);
+      QL.PALETTE_GROUPS.forEach(function (g) {
+        section(g, rest.filter(function (p) { return p.g === g; }));
+      });
+    } else section(ui.pal.g, deluxe.concat(rest));
     return { html: html || '<p class="pal__empty">' + t('pal.empty') + '</p>', count: t('pal.count', { n: hit.length, total: QL.PALETTES.length }) };
   };
 
@@ -559,7 +578,7 @@
     var p = QL.palette(QL.store.pref('palette', 'warm')), f = ui.pal, list = QL.paletteList();
     function chips(key, values, label, dot) {
       return ['all'].concat(values).map(function (v) {
-        var n = key === 'g' && v !== 'all' ? QL.PALETTES.filter(function (x) { return x.g === v; }).length : 0;
+        var n = key === 'g' && v !== 'all' ? QL.PALETTES.filter(function (x) { return inCollection(x, v); }).length : 0;
         return '<button type="button" class="fchip" data-act="pal-filter" data-key="' + key + '" data-arg="' + v + '" aria-pressed="' + (f[key] === v) + '">' +
           (dot && v !== 'all' ? '<i style="background:' + dot[v] + '"></i>' : '') + (v === 'all' ? t('pal.all') : label(v)) + (n ? '<b class="num">' + n + '</b>' : '') + '</button>';
       }).join('');
@@ -568,10 +587,10 @@
     var now = '<section class="panel pal-now"><div class="pal-now__plate">' + QL.icon(p) + '</div><div class="pal-now__head"><span class="eyebrow">' + t('pal.current') +
       '</span><h3 class="pal-now__name">' + h(palName(p)) + '</h3><span class="pal-now__alt">' + h(palAlt(p)) + (palAlt(p) !== p.src ? ' · ' + h(p.src) : '') + '</span></div>' +
       '<div class="pal-now__body"><p class="pal-now__bio">' + h(palNote(p)) + '</p><div class="pal-now__meta"><span class="pal-now__sw"><i style="background:' + p.bg + '"></i>' +
-      p.cats.map(function (c) { return '<i style="background:' + c + '"></i>'; }).join('') + '</span><span class="tag">' + t('pal.g.' + p.g) + '</span><span class="tag">' + t('pal.h.' + p.h) +
+      p.cats.map(function (c) { return '<i style="background:' + c + '"></i>'; }).join('') + '</span>' + deluxeTag(p) + '<span class="tag">' + t('pal.g.' + p.g) + '</span><span class="tag">' + t('pal.h.' + p.h) +
       '</span><span class="tag">' + t('pal.s.' + p.s) + '</span><span class="tag">' + t(p.dark ? 'pal.dark' : 'pal.light') + '</span></div></div></section>';
     var filters = '<section class="panel pfilter">' +
-      '<span class="pfilter__k">' + t('pal.group') + '</span><div class="pfilter__v">' + chips('g', QL.PALETTE_GROUPS, function (v) { return t('pal.g.' + v); }) + '</div>' +
+      '<span class="pfilter__k">' + t('pal.group') + '</span><div class="pfilter__v">' + chips('g', ['deluxe'].concat(QL.PALETTE_GROUPS), function (v) { return t('pal.g.' + v); }) + '</div>' +
       '<span class="pfilter__k">' + t('pal.hue') + '</span><div class="pfilter__v">' + chips('h', HUES, function (v) { return t('pal.h.' + v); }, HUE_DOT) + '</div>' +
       '<span class="pfilter__k">' + t('pal.style') + '</span><div class="pfilter__v">' + chips('s', STYLES, function (v) { return t('pal.s.' + v); }) + '</div>' +
       '<span class="pfilter__k">' + t('pal.paper') + '</span><div class="pfilter__v">' + chips('d', ['light', 'dark'], function (v) { return t('pal.' + v); }) + '</div>' +

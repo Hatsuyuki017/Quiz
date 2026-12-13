@@ -258,7 +258,8 @@ html[data-palette="guns-n-roses"] .topbar {
               center bottom 14px / 100% 1px no-repeat var(--paper);
 }
 html[data-palette="guns-n-roses"] .palette-rule { display: none; }
-html[data-palette="guns-n-roses"] .topbar::after {
+html[data-palette="guns-n-roses"] .topbar::after,
+.pcard[data-preview="guns-n-roses"] .pcard__art::after {
   content: ''; position: absolute; bottom: 0; left: 50%; transform: translateX(-50%);
   width: 106px; height: 28px; pointer-events: none;
   background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 106 28'%3E\
@@ -311,6 +312,8 @@ html[data-palette="zima-blue"], .pal-scope[data-palette="zima-blue"] {
   --radius: 0px;
 }
 html[data-palette="zima-blue"] body::after { display: none; }
+html[data-palette="zima-blue"] .palette-rule::before { background: var(--p-ink); }
+html[data-palette="zima-blue"] .palette-rule::after { background: var(--p-bg); height: 2px; }
 html[data-palette="zima-blue"] .spine {
   background: var(--p-bg);
   --ink-70:    color-mix(in srgb, var(--p-ink) 86%, var(--p-bg));

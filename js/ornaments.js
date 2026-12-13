@@ -69,7 +69,27 @@
     '<path stroke="#A774E0" d="M82 17l21 1.5h43"/></g>' +
     '<path d="M59 24 73 2l14 22Z" fill="var(--p-ink)" fill-opacity=".08" stroke="var(--p-ink)" stroke-width="1.4"/>');
 
+  // The blue square grows through the cosmic murals, then becomes a single
+  // pool tile. The cleaner follows the floor, with just one red indicator.
+  var zima = drawing(228,
+    '<g fill="var(--p-ink)">' +
+    '<path d="M0 13.5h20v-3h10V7h20V4h49v20H50v-3H30v-3H20v-3H0z"/>' +
+    '<path fill="var(--p-bg)" d="M54 12h4v4h-4zm12-2h8v8h-8zm16-3h14v14H82z"/>' +
+    '<path fill="white" d="m35 9 .8 1.7 1.7.8-1.7.7L35 14l-.8-1.8-1.7-.7 1.7-.8zM51 7h1.3v1.3H51zM60 19h1.6v1.6H60zM77 6h1.3v1.3H77zM27 13h1v1h-1z"/>' +
+    '<circle cx="44" cy="15" r="3.5" fill="var(--p-bg)"/>' +
+    '<ellipse cx="44" cy="15" rx="6" ry="1.3" transform="rotate(-24 44 15)" fill="none" stroke="white" stroke-width=".8"/>' +
+    '<path fill="var(--p-bg)" d="M127 5h18v3h20v3h30v2.5h33v1.5h-24v3h-10v3h-20v3h-47z"/>' +
+    '<path stroke="white" d="M127 14.5h70M136 5v19m9-16v16m10-16v16m10-13v13m10-13v10m10-10v10" stroke-width=".9"/>' +
+    '<path fill="var(--p-bg)" stroke="var(--p-ink)" stroke-width="1.5" d="M102 2h24v24h-24z"/>' +
+    '<path fill="none" stroke="var(--p-bg)" d="M148 8a2 2 0 1 0 0-4 2 2 0 1 0 0 4m9-3a1 1 0 1 0 0-2 1 1 0 1 0 0 2m14 3a1.4 1.4 0 1 0 0-2.8 1.4 1.4 0 1 0 0 2.8"/>' +
+    '<path d="M153 18v-4l4-5h9l4 4v5z"/><rect x="150" y="16" width="23" height="7" rx="3.5"/>' +
+    '<path stroke="white" stroke-width="1.1" d="M155 15h13m-13 4.5h13"/>' +
+    '<circle fill="var(--p-a)" cx="164" cy="12" r="1.7"/>' +
+    '<path stroke="var(--p-ink)" d="M151 24h21m-18-1-1 3m5-3-1 3m5-3-1 3m5-3-1 3m5-3-1 3"/></g>');
+
+  // This order also determines the pinned Deluxe collection.
   var scenes = {
+    'zima-blue': zima,
     'guns-n-roses': '', // Existing CSS rose and gold rule.
     'unknown-pleasures': pulsar,
     'cyberpunk-edgerunners': circuit,
@@ -78,8 +98,10 @@
     'dark-side-of-the-moon': prism
   };
 
+  QL.DELUXE_IDS = Object.keys(scenes);
+  QL.isDeluxe = function (p) { return Object.hasOwn(scenes, p.id); };
   QL.paletteRule = function (p) {
-    if (Object.hasOwn(scenes, p.id)) return scenes[p.id];
+    if (QL.isDeluxe(p)) return scenes[p.id];
     var side = drawing(52, '<g stroke="currentColor" stroke-linejoin="round" stroke-linecap="round">' +
       frames[p.g] + '</g>');
     return side + QL.icon(p) + side;
