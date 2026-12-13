@@ -1,7 +1,7 @@
 {
   "schema": "quiz-ledger/bank@1",
   "id": "logic-intro",
-  "course": { "code": "逻辑", "title": "逻辑学入门" },
+  "course": { "code": "逻辑", "title": "逻辑学入门", "institution": "北京大学", "term": "2026-spring" },
   "units": [{ "id": "u1", "title": "命题" }],
   "questions": [
     {
