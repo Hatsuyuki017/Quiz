@@ -182,12 +182,15 @@
     return `<a class="btn template-link" href="templates/bank.template.json" download="bank.template.json">${tr('下载 JSON 题库模板','Download JSON template')}</a>`;
   }
   function uploadPanel(showTemplate=true) {
-    return panel(tr('上传 JSON 题库','Upload a JSON bank'),`
-      <p class="account-note">${user ? tr('先保存到私有题库。只有你和项目拥有者可查看，投稿需另行确认。','Saving is private to you and the owner. Submission is a separate step.') :
+    const title = enabled ? tr('上传 JSON 题库','Upload a JSON bank') : tr('校验 JSON 题库','Check a JSON bank');
+    const guide = '<a class="btn" href="https://github.com/Hatsuyuki017/26-Xi-quizbank/blob/main/docs/CONTRIBUTING.md" target="_blank" rel="noopener noreferrer">'+tr('GitHub 投稿指南','GitHub contribution guide')+'</a>';
+    return panel(title,`
+      <p class="account-note">${!enabled ? tr('文件只在当前浏览器中校验，不会上传。公开投稿请按下方步骤在 GitHub 提交合并请求，请勿提交私人资料。','Files are checked in this browser only. To contribute a public bank, follow the steps below to open a GitHub pull request. Omit personal information.') :
+      user ? tr('先保存到私有题库。只有你和项目拥有者可查看，投稿需另行确认。','Saving is private to you and the owner. Submission is a separate step.') :
       tr('可直接在浏览器中校验文件。登录后可保存到私有题库，再选择是否投稿。','Check a file locally. Sign in to save a private bank and optionally submit it.')}</p>
       <div class="row upload-row"><label class="account-field"><span>${tr('题库文件','Bank file')}</span><input id="bankFile" type="file" required accept=".json,application/json"></label></div>
       <p class="account-note" id="bankResult" role="status">${tr('UTF-8 编码，最大 2 MiB，最多 3,000 题。','UTF-8 · 2 MiB · up to 3,000 questions.')}</p>
-      <div class="row upload-row">${user ? '<button class="btn btn--solid" type="button" data-act="save-bank" id="saveBank" disabled>'+tr('保存到私有题库','Save privately')+'</button>' : loginLink()}</div>`,showTemplate?templateLink():'');
+      <div class="row upload-row">${user ? '<button class="btn btn--solid" type="button" data-act="save-bank" id="saveBank" disabled>'+tr('保存到私有题库','Save privately')+'</button>' : enabled ? loginLink() : guide}</div>`,showTemplate?templateLink():'');
   }
   // Keep the visible mark in sync with native form validation, including conditional fields.
   function markRequired(container) {
@@ -356,7 +359,7 @@
     if (problem) body += `<div class="banner"><p>${h(problem)}</p>${btn('refresh-banks',tr('重试','Retry'))}</div>`;
     if (!hosted) {
       const note = enabled ? tr('请前往独立的账号服务登录、管理私有题库及投稿。','Continue to the account service to sign in, manage banks and submit.') :
-        tr('当前是静态版，账号服务尚未连接。公共题库和本地 JSON 校验可以正常使用。','Static edition. Accounts are not connected. Public practice and local file checks are available.');
+        tr('当前开放公共题库，练习记录保存在此浏览器中。账号与私有题库暂未开放。','Public practice is available. Progress stays in this browser. Accounts and private banks are not yet available.');
       body += panel(tr('私有题库','Private banks'),`<p class="account-note">${note}</p><div class="row upload-row">
         ${enabled?loginLink():''}<a class="btn" href="#contribute">${tr('校验 JSON','Check JSON')}</a></div>`);
     } else if (user) body += dashboard();
