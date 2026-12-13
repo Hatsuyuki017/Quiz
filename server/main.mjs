@@ -10,6 +10,8 @@ import { readConfig } from './config.mjs';
 process.umask(0o077);
 const config = readConfig(process.env);
 const folder = resolve(process.env.DATA_DIR || join(homedir(),'.quiz-ledger'));
+if (process.env.RENDER && folder !== '/data') throw Error('Render requires the mounted /data directory');
+if (process.env.CI && folder === '/data') throw Error('Refusing production path during CI');
 mkdirSync(folder,{recursive:true,mode:0o700});
 const outside = relative(realpathSync(fileURLToPath(new URL('../',import.meta.url))),realpathSync(folder));
 if (!outside.startsWith('..' + sep)) throw Error('Keep DATA_DIR outside the website and repository');

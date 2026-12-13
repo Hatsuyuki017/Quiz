@@ -198,7 +198,9 @@ export function createApp(file, config) {
       return omniAsset(path,respond,item=>asset(item,config,accountOrigin),missing);
     if (get && !path.startsWith('/api/')) return asset(path,config,accountOrigin);
     if (get && path === '/api/directory') return respond(schools.get());
-    if (get && path === '/api/health') return json({ok:true});
+    if (get && path === '/api/health') {
+      return json({ok:true},200,config.revision ? {'X-Quiz-Revision':config.revision} : {});
+    }
     const archive=path.match(/^\/api\/public\/(public-[a-f0-9-]{36})\/versions(?:\/(\d+))?$/);
     if (get && archive) return json(versions.publicHistory(archive[1],Number(archive[2])),200,{'Access-Control-Allow-Origin':'*'});
     const publicMatch = path.match(/^\/api\/public(?:\/(public-[a-f0-9-]{36}))?$/);

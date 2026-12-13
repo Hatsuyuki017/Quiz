@@ -150,3 +150,16 @@ test('two users and owner can complete review across restarts on separate hosts'
   assert.match(response,/"questions"/);
   assert.doesNotMatch(list+response,/private-only-marker|private-[a-f0-9-]{36}/);
 });
+
+test('deployment health reports only the exact Render revision, keeping the health contract', async t=>{
+  const sha='a'.repeat(40);
+  const env={APP_ORIGIN:'https://account.hatsuyuki.app',RENDER:'true',RENDER_GIT_COMMIT:sha,DATA_KEY:token()};
+  const config=readConfig(env);
+  const app=createApp(':memory:',config);
+  t.after(()=>app.close());
+  const response=await app.fetch(new Request(config.origin+'/api/health'));
+  assert.equal(response.headers.get('x-quiz-revision'),sha);
+  assert.deepEqual(await response.json(),{ok:true});
+  assert.equal(readConfig({...env,RENDER:''}).revision,null);
+  assert.equal(readConfig({...env,RENDER_GIT_COMMIT:'invalid'}).revision,null);
+});

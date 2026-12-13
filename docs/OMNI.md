@@ -21,7 +21,9 @@
 
 ## 维护
 
-源码在 [Omni](https://github.com/Hatsuyuki017/Omni) 的 `cloud/` 和 `public/`。账号、数据库连接、权限检查和界面外壳在 [Quiz Ledger 后端分支](https://github.com/Hatsuyuki017/26-Xi-quizbank/tree/hatsuyuki-backend)。从 Omni 仓库根目录运行，`QUIZ` 指向该后端分支的工作目录。
+源码在 [Omni](https://github.com/Hatsuyuki017/Omni) 的 `cloud/` 和 `public/`。账号、数据库连接、权限检查和界面外壳在 [Quiz Ledger 后端分支](https://github.com/Hatsuyuki017/Quiz/tree/hatsuyuki-backend)。推送到 `main` 后，Omni CI 会在临时数据库上测试并构建云端模块。Quiz 的默认分支每 15 分钟检查一次新版本，重新构建并通过集成测试后更新共享后端。可在 [Quiz Actions](https://github.com/Hatsuyuki017/Quiz/actions) 手动运行以提前检查。GitHub 的定时任务可能排队。云端只同步公开源码生成的文件，禁止上传本机数据库、密钥、邮件和私人笔记。
+
+手动构建时，从 Omni 仓库根目录运行，`QUIZ` 指向该后端分支的工作目录。
 
 ```sh
 python3 cloud/build.py "$QUIZ/server/omni"

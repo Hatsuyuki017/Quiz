@@ -265,7 +265,7 @@
   }
   function uploadPanel(showTemplate=true) {
     const title = enabled ? tr('上传 JSON 题库','Upload a JSON bank') : tr('校验 JSON 题库','Check a JSON bank');
-    const guide = '<a class="btn" href="https://github.com/Hatsuyuki017/26-Xi-quizbank/blob/hatsuyuki-backend/docs/CONTRIBUTING.md" target="_blank" rel="noopener noreferrer">'+tr('GitHub 投稿指南','GitHub contribution guide')+'</a>';
+    const guide = '<a class="btn" href="https://github.com/Hatsuyuki017/Quiz/blob/hatsuyuki-backend/docs/CONTRIBUTING.md" target="_blank" rel="noopener noreferrer">'+tr('GitHub 投稿指南','GitHub contribution guide')+'</a>';
     return panel(title,`
       <p class="account-note">${!enabled ? tr('文件只在当前浏览器中校验，不会上传。公开投稿请按下方步骤在 GitHub 提交合并请求，请勿提交私人资料。','Files are checked in this browser only. To contribute a public bank, follow the steps below to open a GitHub pull request. Omit personal information.') :
       user ? tr('先保存到私有题库。只有你和项目拥有者可查看，投稿需另行确认。','Saving is private to you and the owner. Submission is a separate step.') :

@@ -6,6 +6,10 @@ import { DatabaseSync } from 'node:sqlite';
 import { execFile } from 'node:child_process';
 import { token, digest } from './secrets.mjs';
 
+// Local mode must never inherit host credentials, even when started from a deployment shell.
+if (process.env.RENDER) throw Error('Use server/main.mjs on Render');
+for (const name of ['RENDER_DATA_SECRET','OWNER_ACTIVATION_CODE','PUBLIC_API_ORIGIN',
+  'SENDGRID_API_KEY','RESEND_API_KEY','MAIL_FROM','RENDER_EXTERNAL_HOSTNAME','RENDER_GIT_COMMIT']) delete process.env[name];
 process.umask(0o077);
 const home = join(homedir(),'.quiz-ledger-local');
 const key = join(home,'local.key');

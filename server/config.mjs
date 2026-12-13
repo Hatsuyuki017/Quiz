@@ -33,6 +33,7 @@ export function readConfig(env) {
     publicOrigin !== 'https://hatsuyuki-backend.onrender.com'
     ? 'https://hatsuyuki-backend.onrender.com' : null;
   return {
+    revision: env.RENDER && /^[a-f0-9]{40}$/.test(env.RENDER_GIT_COMMIT || '') ? env.RENDER_GIT_COMMIT : null,
     origin: url.origin, renderOrigin, secure, sendMail:mailer(env,secure),
     key, ownerHash: env.OWNER_ACTIVATION_CODE ? digest(env.OWNER_ACTIVATION_CODE) : env.OWNER_SETUP_HASH,
     publicOrigin,
