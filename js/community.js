@@ -134,10 +134,16 @@
   }
   const periods={spring:['春季学期','Spring'],summer:['夏季学期','Summer'],autumn:['秋季学期','Autumn'],
     winter:['冬季学期','Winter'],s1:['第一学期','Semester 1'],s2:['第二学期','Semester 2'],s3:['第三学期','Semester 3']};
-  function termLabel(term) {
+  function termLabel(term, expanded=false) {
     if (!QL.validation.validTerm(term)) return tr('学期待补充','Term unspecified');
     const [year,period]=term.split('-');
-    return year+' '+tr(...periods[period]);
+    const full=year+' '+tr(...periods[period]);
+    if (!/^s[123]$/.test(period)) return full;
+    const code=year.slice(-2)+period.toUpperCase();
+    return expanded ? code+' · '+full : code;
+  }
+  function schoolLabel(school) {
+    return catalog.schoolLabels?.[school]?.[QL.lang] || school;
   }
   function courseInfo(c) {
     const local=!c.remote && catalog.banks[c.id]?.course;
@@ -145,11 +151,11 @@
   }
   function offeringLine(c) {
     const {school,term}=courseInfo(c);
-    return `<span class="offering"><span>${h(school || tr('学校待补充','School unspecified'))}</span><span>${h(termLabel(term))}</span></span>`;
+    return `<span class="offering"><span>${h(schoolLabel(school) || tr('学校待补充','School unspecified'))}</span><span title="${h(termLabel(term,true))}">${h(termLabel(term))}</span></span>`;
   }
   function courseLabel(c) {
     const {school,term}=courseInfo(c);
-    return [school,c.title,termLabel(term)].filter(Boolean).join(' · ');
+    return [schoolLabel(school),c.title,termLabel(term,true)].filter(Boolean).join(' · ');
   }
   const search={school:'',course:'',term:''};
   function resetSearch() { search.school=search.course=search.term=''; }
@@ -162,10 +168,10 @@
     if (search.term&&!terms.includes(search.term)) search.term='';
     return `<div class="bank-search">
       <label>${tr('学校','School')}<input type="search" id="schoolSearch" list="courseSchools" value="${h(search.school)}" placeholder="${tr('全部学校','All schools')}"></label>
-      <datalist id="courseSchools">${schools.map(s=>'<option value="'+h(s)+'"></option>').join('')}</datalist>
+      <datalist id="courseSchools">${schools.map(s=>'<option value="'+h(schoolLabel(s))+'">'+h(s)+'</option>').join('')}</datalist>
       <label>${tr('课程名称','Course name')}<input type="search" id="courseSearch" value="${h(search.course)}" placeholder="${tr('名称、简称或代码','Name or code')}"></label>
       <label>${tr('开设学期','Term offered')}<select id="termSearch"><option value="">${tr('全部学期','All terms')}</option>
-      ${terms.map(v=>'<option value="'+h(v)+'"'+(v===search.term?' selected':'')+'>'+h(termLabel(v))+'</option>').join('')}</select></label>
+      ${terms.map(v=>'<option value="'+h(v)+'"'+(v===search.term?' selected':'')+'>'+h(termLabel(v,true))+'</option>').join('')}</select></label>
       <div class="row search-actions">
       <span class="num" role="status" id="matchCount"></span>
       ${btn('clear-search',tr('重置','Reset'),'','btn--sm btn--ghost')}</div>
@@ -179,7 +185,8 @@
     for (const card of cards) {
       const c=catalog.courses[card.dataset.arg];
       const {school,term}=courseInfo(c);
-      const show=norm(school).includes(norm(search.school)) && norm(c.code+' '+c.title).includes(norm(search.course))
+      const matchesSchool=[school,...Object.values(catalog.schoolLabels?.[school] || {})].some(name=>norm(name).includes(norm(search.school)));
+      const show=matchesSchool && norm(c.code+' '+c.title).includes(norm(search.course))
         && (!search.term || search.term===(term||'unknown'));
       (card.closest('.published-course') || card).hidden=!show;
       if (show) count++;

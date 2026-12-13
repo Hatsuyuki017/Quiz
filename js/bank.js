@@ -20,6 +20,12 @@
   }
 
   function fetchJSON(url) {
+    // The deployed bundle already contains the catalog, banks and compiled diagrams.
+    // Keep HTTP development servers reading edited JSON without a rebuild.
+    if (root.location && root.location.protocol === 'https:') {
+      var ready = bundled(url);
+      if (ready !== undefined) return Promise.resolve(ready);
+    }
     var fallback = function (e) {
       var v = bundled(url);
       if (v === undefined) throw e;
@@ -106,6 +112,7 @@
 
     init: function () {
       return fetchJSON(BASE + 'catalog.json').then(function (data) {
+        catalog.schoolLabels = data.school_labels || {};
         catalog.semesters = (data.semesters || []).filter(function (s) { return s && s.id && Array.isArray(s.courses); });
         catalog.semesters.forEach(function (s) {
           s.courses = s.courses.filter(function (c) { return c && c.id && c.bank; });
