@@ -640,6 +640,9 @@ html.is-wiping::view-transition-new(root) { z-index: 2; }
 .bank-search { display: grid; grid-template-columns: minmax(0,1.15fr) minmax(0,1.35fr) minmax(148px,.85fr) auto; gap: 12px; margin-bottom: 16px; align-items: end; }
 .bank-search label { display: grid; min-width: 0; gap: 6px; font-size: .78rem; color: var(--ink-70); }
 .bank-search :is(select,input) { height: 39px; font-family: inherit; }
+@media (min-width: 891px) {
+  .bank-search:has(#termFilter[hidden]) { grid-template-columns: minmax(0,1fr) minmax(0,1.45fr) auto; }
+}
 .search-actions { min-height: 39px; justify-content: space-between; }
 .offering { display: flex; align-items: baseline; flex-wrap: wrap; gap: 4px 10px; font-size: .8rem; color: var(--ink-70); line-height: 1.5; }
 .offering > :first-child { font-weight: 600; overflow-wrap: anywhere; }
@@ -656,7 +659,11 @@ html.is-wiping::view-transition-new(root) { z-index: 2; }
 .published-course .row { overflow-wrap: anywhere; }
 @media (max-width: 890px) {
   .bank-search { grid-template-columns: minmax(0,1fr) minmax(0,1fr); }
+  .bank-search:has(#termFilter[hidden]) .search-actions { grid-column: 1 / -1; }
   .bank-search :is(input,select) { font-size: 1rem; }
+}
+@media (max-width: 560px) {
+  .bank-search { grid-template-columns: minmax(0,1fr); }
 }
 @media (max-width: 700px) {
   .courses { grid-template-columns: repeat(auto-fill,minmax(min(100%,270px),1fr)); }

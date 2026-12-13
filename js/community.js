@@ -158,21 +158,52 @@
     const {school,term}=courseInfo(c);
     return [schoolLabel(school),c.title,termLabel(term,true)].filter(Boolean).join(' · ');
   }
-  const search={school:'',course:'',term:''};
-  function resetSearch() { search.school=search.course=search.term=''; }
+  const norm=s=>String(s || '').normalize('NFKC').toLowerCase().replace(/\s+/g,'');
+  const schoolNames=school=>[school,...Object.values(catalog.schoolLabels?.[school] || {})];
+  function titleOptions(courses) {
+    const names=new Map();
+    for (const c of courses) {
+      if (!c.title) continue;
+      if (!names.has(c.title)) names.set(c.title,new Set());
+      if (c.code && c.code!==c.title) names.get(c.title).add(c.code);
+    }
+    return [...names].sort(([a],[b])=>a.localeCompare(b,QL.lang))
+      .map(([name,codes])=>'<option value="'+h(name)+'">'+h([...codes].join(' · '))+'</option>').join('');
+  }
+  const search={school:'',schoolId:'',course:'',term:''};
+  function resetSearch() { search.school=search.schoolId=search.course=search.term=''; }
+  function syncSearchChoices() {
+    const courses=catalog.semester(ui.semester).courses;
+    const query=norm(search.school);
+    const school=query && courses.map(c=>courseInfo(c).school).find(s=>schoolNames(s).some(n=>norm(n)===query)) || '';
+    const scoped=school ? courses.filter(c=>courseInfo(c).school===school) : courses;
+    if (school!==search.schoolId) {
+      search.term='';
+      search.schoolId=school;
+      // Drop a selected title from the previous school, but keep a free-text search.
+      if (school && courses.some(c=>c.title===search.course) && !scoped.some(c=>c.title===search.course)) {
+        $('courseSearch').value=search.course='';
+      }
+    }
+    $('courseNames').innerHTML=titleOptions(scoped);
+    const select=$('termSearch');
+    $('termFilter').hidden=select.disabled=!school;
+    const terms=school ? [...new Set(scoped.map(c=>courseInfo(c).term||'unknown'))] : [];
+    const order=key=>key==='unknown'?0:Number(key.slice(0,4))*10+Object.keys(periods).indexOf(key.slice(5));
+    terms.sort((a,b)=>order(b)-order(a));
+    if (!terms.includes(search.term)) search.term='';
+    select.innerHTML='<option value="">'+tr('全部学期','All terms')+'</option>'+
+      terms.map(v=>'<option value="'+h(v)+'"'+(v===search.term?' selected':'')+'>'+h(termLabel(v,true))+'</option>').join('');
+  }
   function searchBar() {
     const entries=catalog.semester(ui.semester).courses.map(courseInfo);
     const schools=[...new Set(entries.map(e=>e.school).filter(Boolean))].sort((a,b)=>a.localeCompare(b,QL.lang));
-    const terms=[...new Set(entries.map(e=>e.term||'unknown'))];
-    const order=key=>key==='unknown'?0:Number(key.slice(0,4))*10+Object.keys(periods).indexOf(key.slice(5));
-    terms.sort((a,b)=>order(b)-order(a));
-    if (search.term&&!terms.includes(search.term)) search.term='';
     return `<div class="bank-search">
-      <label>${tr('学校','School')}<input type="search" id="schoolSearch" list="courseSchools" value="${h(search.school)}" placeholder="${tr('全部学校','All schools')}"></label>
+      <label>${tr('学校','School')}<input type="search" id="schoolSearch" list="courseSchools" autocomplete="off" value="${h(search.school)}" placeholder="${tr('全部学校','All schools')}"></label>
       <datalist id="courseSchools">${schools.map(s=>'<option value="'+h(schoolLabel(s))+'">'+h(s)+'</option>').join('')}</datalist>
-      <label>${tr('课程名称','Course name')}<input type="search" id="courseSearch" value="${h(search.course)}" placeholder="${tr('名称、简称或代码','Name or code')}"></label>
-      <label>${tr('开设学期','Term offered')}<select id="termSearch"><option value="">${tr('全部学期','All terms')}</option>
-      ${terms.map(v=>'<option value="'+h(v)+'"'+(v===search.term?' selected':'')+'>'+h(termLabel(v,true))+'</option>').join('')}</select></label>
+      <label>${tr('课程名称','Course name')}<input type="search" id="courseSearch" list="courseNames" autocomplete="off" value="${h(search.course)}" placeholder="${tr('选择课程或输入名称、简称、代码','Select a course or type a name or code')}"></label>
+      <datalist id="courseNames"></datalist>
+      <label id="termFilter" hidden>${tr('开设学期','Term offered')}<select id="termSearch" disabled></select></label>
       <div class="row search-actions">
       <span class="num" role="status" id="matchCount"></span>
       ${btn('clear-search',tr('重置','Reset'),'','btn--sm btn--ghost')}</div>
@@ -181,9 +212,8 @@
   }
   function matchesSearch(c) {
     if (!c) return false;
-    const norm=s=>String(s || '').normalize('NFKC').toLowerCase().replace(/\s+/g,'');
     const {school,term}=courseInfo(c);
-    const matchesSchool=[school,...Object.values(catalog.schoolLabels?.[school] || {})].some(name=>norm(name).includes(norm(search.school)));
+    const matchesSchool=search.schoolId ? school===search.schoolId : schoolNames(school).some(name=>norm(name).includes(norm(search.school)));
     return matchesSchool && norm(c.code+' '+c.title).includes(norm(search.course))
       && (!search.term || search.term===(term||'unknown'));
   }
@@ -514,7 +544,7 @@
   }
   function mounted(view) {
     if (['account','activate','contribute'].includes(view)) markRequired($('view'));
-    if (view==='home') applySearch();
+    if (view==='home' && $('schoolSearch')) { syncSearchChoices(); applySearch(); }
     if (view !== 'account') fullUID = false;
     if (hosted && view==='account') {
       try {
@@ -540,18 +570,28 @@
         <input id="${prefix}School" list="${prefix}Schools" data-school-picker="${prefix}" autocomplete="off" required maxlength="300" value="${h(school)}" placeholder="${tr('输入校名或缩写，选择学校','Find a school by name or abbreviation')}"></label>
       <datalist id="${prefix}Schools"></datalist>
       <label class="account-field"><span>${tr('课程名称','Course name')}</span>
-        <input id="${prefix}Title" required maxlength="160" value="${h(course.title||'')}"></label>
-      <div class="account-field"><label for="${prefix}Year">${tr('开设学期','Term offered')}</label>
-        <div class="term-fields"><input id="${prefix}Year" required inputmode="numeric" maxlength="4" pattern="[1-9][0-9]{3}" placeholder="${tr('四位年份','Year')}" aria-label="${tr('开课年份','Year offered')}" value="${h(year)}">
-        <select id="${prefix}Period" aria-label="${tr('学期','Term')}" required><option value="">${tr('选择学期','Select term')}</option>
+        <input id="${prefix}Title" list="${prefix}Titles" autocomplete="off" required maxlength="160" value="${h(course.title||'')}" placeholder="${tr('选择或输入课程名称','Select or enter a course name')}"></label>
+      <datalist id="${prefix}Titles"></datalist>
+      <div class="account-field" id="${prefix}Term" hidden><label for="${prefix}Year">${tr('开设学期','Term offered')}</label>
+        <div class="term-fields"><input id="${prefix}Year" required disabled inputmode="numeric" maxlength="4" pattern="[1-9][0-9]{3}" placeholder="${tr('四位年份','Year')}" aria-label="${tr('开课年份','Year offered')}" value="${h(year)}">
+        <select id="${prefix}Period" aria-label="${tr('学期','Term')}" required disabled><option value="">${tr('选择学期','Select term')}</option>
         ${Object.entries(periods).map(([id,label])=>'<option value="'+id+'"'+(period===id?' selected':'')+'>'+tr(...label)+'</option>').join('')}</select></div></div>
     </div><p class="account-note">${tr('请核对实际开课信息。不同学校、课程或学期请分别保存，投稿时会公开这三项。','Check the course offering. Save different schools, courses or terms separately. All three fields are public upon approval.')}</p>`;
   }
   function suggestSchools(prefix) {
-    const query=foldStudy($(prefix+'School').value);
+    const value=$(prefix+'School').value.trim();
+    const query=foldStudy(value);
     const hits=schoolIndex.filter(s=>s.keys.some(k=>k.includes(query)));
     if(query) hits.sort((a,b)=>Number(b.keys.includes(query))-Number(a.keys.includes(query)));
     $(prefix+'Schools').innerHTML=hits.slice(0,50).map(s=>'<option value="'+h(s.value)+'">'+h(optionLabel(s.value))+'</option>').join('');
+    const school=directory.schools.includes(value) ? value : '';
+    const group=$(prefix+'Term'), year=$(prefix+'Year'), period=$(prefix+'Period');
+    if (group.dataset.school===school) return;
+    if (group.dataset.school) { year.value=''; period.selectedIndex=0; }
+    group.dataset.school=school;
+    group.hidden=year.disabled=period.disabled=!school;
+    const courses=Object.values(catalog.courses);
+    $(prefix+'Titles').innerHTML=titleOptions(school ? courses.filter(c=>courseInfo(c).school===school) : courses);
   }
   async function offeringDirectory() {
     if (!directory) directory=await request('directory');
@@ -757,7 +797,7 @@
     on('clear-search',()=>{
       resetSearch();
       $('schoolSearch').value=$('courseSearch').value='';
-      $('termSearch').selectedIndex=0;
+      syncSearchChoices();
       applySearch();
     });
     on('space',kind=>{
@@ -894,6 +934,7 @@
       }
       if (e.target.id==='schoolSearch' || e.target.id==='courseSearch') {
         search[e.target.id==='schoolSearch'?'school':'course']=e.target.value;
+        if (e.target.id==='schoolSearch') syncSearchChoices();
         applySearch(); return;
       }
       const name = e.target.dataset.filter;
@@ -904,7 +945,7 @@
       if (resetSchool) changeSchool(form);
     });
     document.addEventListener('change',e=>{
-      if (e.target.id==='termSearch') { search.term=e.target.value; applySearch(); return; }
+      if (e.target.id==='termSearch') { search.term=search.schoolId ? e.target.value : ''; applySearch(); return; }
       if (e.target.id === 'bankFile') inspectFile(e.target);
       if (e.target.id === 'schoolRegion') {
         const form=$('accountForm');
