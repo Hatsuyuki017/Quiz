@@ -103,6 +103,48 @@ async function submitFeature(p,task,values={}) {
   assert(!message.classList.contains('account-error')||!message.textContent,message.textContent);
 }
 
+function checkMeter(view,done,rate) {
+  const meter=view.$('meter');
+  assert.deepEqual([...meter.querySelectorAll('.meter__v')].map(el=>el.textContent),[done,rate]);
+  const [attempted,total]=done.split(' / ').map(Number);
+  assert.equal(meter.querySelector('.meter__bar i').style.width,(total?attempted/total*100:0).toFixed(1)+'%');
+}
+// Starting a round, selecting courses and writing notes do not count as practice.
+const progress=await page('#home','','disk');
+const journal=progress.QL.store;
+const [one,two]=progress.QL.catalog.banks.mao.questions;
+const another=progress.QL.catalog.banks.xi.questions[0];
+const attempt=(q,right)=>{ journal.record(q,'A','A',right,[]); progress.QL.render(); };
+checkMeter(progress,'0 / 0','—');
+progress.QL.actions['toggle-course']('xi');
+journal.setNote(one.key,'复习');
+progress.QL.quiz.start({courses:['mao','xi']});
+progress.QL.render();
+checkMeter(progress,'0 / 0','—');
+progress.QL.quiz.finish();
+attempt(one,false);
+checkMeter(progress,'1 / 245','0%');
+attempt(one,true);
+attempt(one,true);
+checkMeter(progress,'1 / 245','0.4%');
+attempt(two,false);
+checkMeter(progress,'2 / 245','0.4%');
+attempt(another,true);
+checkMeter(progress,'3 / 387','0.5%');
+assert.match(progress.$('meter').querySelectorAll('.meter__row')[1].title,/2.*387/);
+inputValue(progress,'schoolSearch','阿德莱德大学');
+progress.QL.actions['clear-hidden']();
+journal.clearHistory();
+progress.QL.render();
+checkMeter(progress,'3 / 387','0.5%');
+assert.equal(progress.QL.agg(['mao','xi']).attempts,5);
+assert.equal(progress.QL.agg(['mao','xi']).correct,3);
+const persisted=await page('#stats','','disk',new Set(),progress.values);
+checkMeter(persisted,'3 / 387','0.5%');
+journal.clearAll();
+progress.QL.render();
+checkMeter(progress,'0 / 0','—');
+
 const offline=await page('#home','','disk');
 assert.equal(offline.QL.agg(['mao','xi']).total,387);
 assert.equal(offline.document.querySelectorAll('.course').length,5);
@@ -373,14 +415,17 @@ assert.equal($('matchCount').textContent,'1 / 1');
 assert.equal(QL.setupOpts().courses[0],id);
 assert.equal(QL.quiz.pool(QL.setupOpts()).length,4);
 QL.actions.start(); await wait(0); QL.render();
+checkMeter(p,'0 / 0','—');
 QL.actions.pick('T'); QL.actions.submit();
 assert.equal(QL.quiz.answeredCount(),1);
+checkMeter(p,'1 / 4','25%');
 assert.equal(p.values.size,0);
 QL.store.setNote(id+':TF01','继续复习');
 await QL.actions['sync-now']();
 const resumed=await page('#quiz',signup.cookie);
 assert.equal(resumed.QL.quiz.answeredCount(),1);
 assert.equal(resumed.QL.ui.semester,'private');
+checkMeter(resumed,'1 / 4','25%');
 assert.equal(resumed.QL.store.note(id+':TF01'),'继续复习');
 assert.equal(resumed.values.size,0);
 resumed.QL.actions.font('kai');
@@ -389,6 +434,13 @@ assert.deepEqual(JSON.parse(resumed.values.get('quiz-ledger.prefs.v1')),{fonts:{
 const reloaded=await page('#fonts',signup.cookie,'host',new Set(),resumed.values);
 assert.equal(reloaded.document.querySelector('.fplan.is-on').dataset.arg,'kai');
 assert.equal(reloaded.QL.quiz.answeredCount(),1);
+await reloaded.QL.actions.space('public');
+reloaded.QL.render();
+checkMeter(reloaded,'0 / 0','—');
+assert.equal(reloaded.QL.catalog.banks.mao.questions.length,245);
+await reloaded.QL.actions.space('private');
+reloaded.QL.render();
+checkMeter(reloaded,'1 / 4','25%');
 // A failed list request must leave the resumable snapshot intact.
 const unavailable=await page('#account',signup.cookie,'host',new Set(['/api/banks']));
 assert.equal(unavailable.QL.store.round().courses[0],id);
@@ -478,6 +530,16 @@ pages.$('sheet').close();
 pages.QL.actions['toggle-course'](remote);
 await until(()=>pages.QL.ui.selected.includes(remote));
 assert.equal(pages.QL.catalog.banks[remote].questions.length,4);
+pages.QL.store.record(pages.QL.catalog.banks[remote].questions[0],'T','T',true,[]);
+pages.QL.actions['toggle-course'](remote);
+checkMeter(pages,'1 / 4','25%');
+const lazy=await page('#home','','pages',new Set(),pages.values);
+await until(()=>lazy.QL.catalog.courses[remote]);
+assert(!lazy.QL.catalog.banks[remote]);
+checkMeter(lazy,'1 / 4','25%');
+lazy.QL.store.record(lazy.QL.catalog.banks.mao.questions[0],'A','B',false,[]);
+lazy.QL.render();
+checkMeter(lazy,'2 / 249','0.4%');
 assert(!pages.calls.some(path=>path.startsWith('/api/')&&!path.startsWith('/api/public')));
 
 // Quizzz files carry their semester in the original repository's catalog.

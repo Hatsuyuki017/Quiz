@@ -112,7 +112,11 @@
     const needsFeed = selected.concat(round?.courses || []).some(id=>String(id).startsWith('public-'));
     const feed = publicList();
     if (needsFeed) await feed;
-    else feed.then(()=>{ if (QL.app.isReady() && api.route()==='home') QL.render(true); });
+    else feed.then(()=>{
+      if (!QL.app.isReady()) return;
+      if (api.route()==='home') QL.render(true);
+      else api.meter(); // Keep the current answer or form intact while the catalog arrives.
+    });
   }
   function selectSemester(id, chosen) {
     const term = catalog.semester(id);
@@ -800,7 +804,7 @@
       syncSearchChoices();
       applySearch();
     });
-    on('space',kind=>{
+    on('space',async kind=>{
       if (kind === 'private' && user && !mine.length) { go('account'); return; }
       if (kind === 'private' && !user) {
         if (enabled && !hosted) location.assign(origin+'/#account');
@@ -808,7 +812,12 @@
         return;
       }
       const id = kind === 'private' ? 'private' : catalog.defaultSemester;
-      if (id !== ui.semester) { selectSemester(id); go('home'); }
+      if (id === ui.semester) return;
+      // Resuming a private round can leave the public banks unloaded.
+      const missing=catalog.semester(id).courses.filter(c=>!c.remote && !catalog.banks[c.id]);
+      if (missing.length) await catalog.loadMany(missing.map(c=>c.id));
+      selectSemester(id);
+      go('home');
     });
     on('practise',async id=>{
       if (!await catalog.load(id)) throw Error(tr('读取失败，请刷新重试','Could not load bank'));
