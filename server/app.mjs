@@ -7,6 +7,7 @@ import { studyDirectory } from './directory.mjs';
 import { mailService } from './mail.mjs';
 import { ticketService } from './tickets.mjs';
 import { practiceService } from './practice.mjs';
+import { omniService, omniAsset } from './omni/service.mjs';
 import { ownerMfa } from './mfa.mjs';
 import { versionsService } from './versions.mjs';
 import validation from '../js/validation.js';
@@ -123,6 +124,7 @@ export function createApp(file, config) {
   const mfa=ownerMfa(context);
   context.mfa=mfa;
   const practice=practiceService(context);
+  const omni=omniService(context);
   const mail=mailService(context);
   const tickets=ticketService(context);
   async function authenticate(action, body, address, oldDigest) {
@@ -192,6 +194,8 @@ export function createApp(file, config) {
     if (accountOrigin !== config.origin && accountOrigin !== config.renderOrigin) missing();
     const get = req.method === 'GET';
     if (!get && req.method !== 'POST') reject(405,'不支持的请求方式');
+    if (get && (path==='/omni' || path.startsWith('/omni/')))
+      return omniAsset(path,respond,item=>asset(item,config,accountOrigin),missing);
     if (get && !path.startsWith('/api/')) return asset(path,config,accountOrigin);
     if (get && path === '/api/directory') return respond(schools.get());
     if (get && path === '/api/health') return json({ok:true});
@@ -255,6 +259,7 @@ export function createApp(file, config) {
       return json({ok:true},200,setCookie('',0));
     }
     if (path==='/api/practice') return json(get ? practice.read(uid) : practice.write(uid,await input(8*1024*1024)));
+    if (path.startsWith('/api/omni/')) return json(await omni(path.slice('/api/omni/'.length),uid,get,input,expected));
     if (path==='/api/tickets') return get ? json(tickets.list(uid)) : json(tickets.create(uid,await input()),201);
     if (path==='/api/owner/tickets' && !get) return json(tickets.decide(uid,await input()));
     if (path === '/api/banks') {

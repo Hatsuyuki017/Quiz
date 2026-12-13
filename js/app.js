@@ -2,14 +2,15 @@
 (function (root) {
   'use strict';
   var QL = root.QL, ui = QL.ui, t = QL.t, h = QL.esc, doc = root.document;
-  var NAV = ['home', 'quiz', 'wrong', 'stats', 'history', 'palette', 'fonts', 'contribute', 'account'];
-  var ROMAN = ['i', 'ii', 'iii', 'iv', 'v', 'vi', 'vii', 'viii', 'ix'];
+  var NAV = QL.omni?.navigation || ['home', 'quiz', 'wrong', 'stats', 'history', 'palette', 'fonts', 'contribute', 'account'];
+  var ROMAN = ['i', 'ii', 'iii', 'iv', 'v', 'vi', 'vii', 'viii', 'ix', 'x', 'xi', 'xii', 'xiii'];
   var ready = false, noteTimer = null, toastTimer = null;
 
   function $(id) { return doc.getElementById(id); }
 
   function route() {
     var r = root.location.hash.replace(/^#/, '');
+    if (QL.omni) r = QL.omni.route(r);
     if (r === 'detail' && !ui.detail) return 'home';
     return Object.hasOwn(QL.views, r) ? r : 'home';
   }
@@ -185,6 +186,7 @@
     });
     meter();
     QL.community.mounted(name);
+    if (QL.omni && ready) QL.omni.mounted(name);
     if (name === 'contribute' && ui.template == null) {
       ui.template = '';
       root.fetch('templates/bank.template.json').then(function (r) { return r.ok ? r.text() : ''; }).catch(function () { return ''; })

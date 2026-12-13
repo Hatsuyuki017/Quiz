@@ -45,15 +45,16 @@ async function until(predicate) {
 }
 
 async function page(hash, cookie='', mode='host', unavailable=new Set(), values=new Map()) {
-  const {document} = parseHTML(html);
+  const base=mode==='omni'?origin+'/omni/':origin+'/';
+  const {document} = parseHTML(mode==='omni'?await (await app.fetch(new Request(base))).text():html);
   Object.defineProperty(document,"compatMode",{value:"CSS1Compat"});
   const calls = [];
   const $=id=>document.getElementById(id);
   const view = {cookie,unavailable};
   const location={hash,protocol:mode==='disk'?'file:':'https:',origin,replace(h){this.hash=h;},reload(){view.reload=true;}};
   const window = {
-    document,location, console, AbortController, TextDecoder, URL,
-    addEventListener(){}, scrollTo(){}, scrollY:0, clearTimeout,
+    document,location, console, AbortController, TextDecoder, URL, crypto,
+    addEventListener(){}, removeEventListener(){}, scrollTo(){}, scrollY:0, clearTimeout,
     setTimeout:(fn,ms)=>setTimeout(fn,ms).unref(),
     FormData:class {
       constructor(form) {
@@ -62,7 +63,7 @@ async function page(hash, cookie='', mode='host', unavailable=new Set(), values=
     },
     localStorage:{getItem:k=>values.get(k),setItem:(k,v)=>values.set(k,v),removeItem:k=>values.delete(k)},
     async fetch(url,opts={}) {
-      const path = new URL(url,origin+'/').pathname;
+      const path = new URL(url,base).pathname;
       calls.push(path);
       if (unavailable.has(path)) throw new Error('测试断网');
       const headers = {...opts.headers,origin};
@@ -81,7 +82,7 @@ async function page(hash, cookie='', mode='host', unavailable=new Set(), values=
   for(const script of document.querySelectorAll('script[src]')) {
     const src=script.getAttribute('src');
     if(src==='js/config.js' && mode==='pages') {window.QL_CONFIG={accountOrigin:origin};continue;}
-    const source=mode==='host' ? await (await window.fetch(src)).text() : readFileSync(src,'utf8');
+    const source=mode==='host'||mode==='omni' ? await (await window.fetch(src)).text() : readFileSync(src,'utf8');
     runInContext(source,ctx,{filename:src});
   }
   const QL=window.QL;
@@ -348,6 +349,39 @@ form.elements.namedItem('email').value='student@example.test';
 form.dispatchEvent(event('submit'));
 await until(()=>signup.reload || signup.$('authError')?.textContent);
 assert(signup.cookie,signup.$('authError')?.textContent);
+
+const visitor=await page('#overview','','omni');
+await until(()=>visitor.document.querySelectorAll('.om-day').length===7);
+assert(!visitor.calls.some(path=>path.startsWith('/api/omni/')));
+const gate=await page('#account','','omni');
+assert(gate.$('accountForm'));
+await gate.QL.actions['auth-page']('register');
+await until(()=>gate.$('schoolChoice')?.querySelectorAll('option').length>1);
+const cloud=await page('#overview',signup.cookie,'omni');
+await until(()=>cloud.document.querySelectorAll('.om-day').length===7);
+assert.match(cloud.$('viewRight').textContent,/已同步/);
+assert.equal(cloud.$('nav').querySelectorAll('a').length,12);
+cloud.location.hash='#learning/blog/new';
+cloud.QL.render();
+await until(()=>cloud.$('omniEditor')?.querySelector('textarea'));
+const editor=cloud.$('omniEditor').querySelector('form');
+const note=editor.querySelector('textarea');
+note.setCustomValidity=()=>{};
+note.value='Private Omni draft';
+editor.oninput({target:note});
+assert(await cloud.QL.omni.flush());
+const nextDevice=await page('#learning/blog/new',signup.cookie,'omni');
+await until(()=>nextDevice.$('omniEditor')?.querySelector('textarea'));
+assert.equal(nextDevice.$('omniEditor').querySelector('textarea').value,note.value);
+assert.equal(nextDevice.values.size,0);
+cloud.location.hash='#calendar';
+cloud.QL.render();
+await until(()=>cloud.$('omniContent')?.querySelector('iframe'));
+assert(!cloud.$('omniContent').querySelector('iframe').getAttribute('sandbox').includes('allow-same-origin'));
+cloud.location.hash='#account';
+cloud.QL.render();
+assert.match(cloud.$('view').textContent,/UID · 002/);
+assert.match(cloud.$('view').textContent,/Omni 与 Quiz Ledger/);
 
 const p=await page('#account',signup.cookie);
 const {$,QL}=p;

@@ -538,7 +538,8 @@
         ${enabled?loginLink():''}<a class="btn" href="#contribute">${tr('校验 JSON','Check JSON')}</a></div>`);
     } else if (user) body += dashboard();
     else body += authForm(activate);
-    const right = (hosted ? `<a class="btn btn--ghost" href="${h(cfg.pages)}">${tr('返回 GitHub Pages','GitHub Pages')}</a>`:'')+
+    const right = (hosted ? (QL.omni ? `<a class="btn btn--ghost" href="#overview">${tr('返回总览','Overview')}</a><a class="btn" href="/#account">Quiz Ledger</a>` :
+      `<a class="btn" href="/omni/">Omni</a><a class="btn btn--ghost" href="${h(cfg.pages)}">${tr('返回 GitHub Pages','GitHub Pages')}</a>`) :'')+
       (user ? btn('logout',tr('退出登录','Sign out')):'');
     return {title:QL.t('nav.account'),sub:tr('私有题库与投稿','Private banks and submissions'),right,
       body:'<div class="pad stack account">'+body+'</div>'};
@@ -669,6 +670,7 @@
   }
   function wire(helpers) {
     api = helpers;
+    QL.omni?.connect(()=>user,(kind,data)=>request('omni/'+kind,data));
     const {actions,go,toast,ask} = api;
     function on(name,handler) {
       actions[name] = async (arg,el)=>{
@@ -757,7 +759,7 @@
       user.mfa=false; $('sheet').close(); QL.render(true);
     };
     on('delete-account',()=>sheet(tr('永久注销账号','Delete account permanently'),
-      form('delete-account','<p class="account-error">'+tr('这将永久删除个人资料、私有题库、待审稿、反馈和练习数据，并退出所有设备。已公开的题库、历史版本、更新说明和学校标签保留，用户名署名将移除。请提前下载需要的文件。','Permanently removes your profile, private banks, pending submissions, feedback and practice on all devices. Published versions, notes and school tags remain without username credit. Export anything you need first.')+'</p>'+
+      form('delete-account','<p class="account-error">'+tr('Quiz Ledger 和 Omni 共用账号。注销将永久删除个人资料、私有题库、待审稿、反馈、练习数据、Omni 云端日历、文章、草稿和会议笔记，并退出所有设备。已公开的题库、历史版本、更新说明和学校标签保留，用户名署名将移除。请提前下载需要的文件。','This deletes your shared Quiz Ledger and Omni account, profile, private banks, pending submissions, feedback, practice, cloud calendar, posts, drafts and conference notes, and signs you out everywhere. Published versions, release notes and school tags remain without username credit. Export anything you need first.')+'</p>'+
         passwordField()+field('confirm',tr('输入 DELETE 确认','Type DELETE to confirm'),'text','required pattern="DELETE" autocomplete="off"'),tr('确认永久注销','Permanently delete'),'btn--danger')));
     tasks['delete-account']=async data=>{
       await request('account/delete',data); changedSession();
@@ -795,6 +797,7 @@
     on('uid',()=>{fullUID=!fullUID; QL.render(true);});
     on('sync-now',()=>sync.retry(ask));
     on('logout',async ()=>{
+      if (QL.omni && !await QL.omni.flush()) throw Error(tr('Omni 还有未同步的修改，请先重试或导出。','Some Omni changes are unsaved. Retry or export them first.'));
       if (sync.unsaved() && !await sync.flush() && !await ask(tr('还有进度未同步，确定退出并丢弃未同步的更改？','Discard unsynced changes and sign out?'))) return;
       await request('logout',{}); changedSession();
     });
