@@ -94,12 +94,46 @@ async function submitFeature(p,task,values={}) {
 
 const offline=await page('#home','','disk');
 assert.equal(offline.QL.agg(['mao','xi']).total,387);
-assert.equal(offline.document.querySelectorAll('.course').length,2);
+assert.equal(offline.document.querySelectorAll('.course').length,5);
+const au=['statx303-2026s2','ao-2026s2','stat3006-2026s2'];
+assert.equal(offline.QL.agg(au).total,532);
+for (const [i,id] of au.entries()) {
+  const bank=offline.QL.catalog.banks[id];
+  assert.equal(bank.course.institution,'Adelaide University');
+  assert.equal(bank.course.term,'2026-s2');
+  assert.equal(bank.issues.length,0);
+  assert.equal(bank.questions.length,[232,150,150][i]);
+  const round=offline.QL.quiz.start({courses:[id]});
+  assert.equal(round.items.length,bank.questions.length);
+  for (const key of round.items) {
+    const q=offline.QL.catalog.question(key);
+    assert.equal(q.bank,id);
+    assert.equal(offline.QL.quiz.grade(q,q.answer).ok,true,key);
+  }
+  offline.QL.quiz.finish();
+  const diagrams=bank.questions.filter(q=>q.figure);
+  assert.equal(diagrams.length,[20,11,18][i]);
+  assert(diagrams.every(q=>offline.QL.catalog.figureSrc(q).startsWith('data:image/svg+xml')));
+  const card=offline.document.querySelector('[data-act="toggle-course"][data-arg="'+id+'"]');
+  assert.match(card.textContent,/阿德莱德大学26S2/);
+}
+select(offline.$('termSearch'),'2026-s2');
+assert.equal(offline.$('matchCount').textContent,'3 / 5');
+for (const school of ['阿德莱德大学','Adelaide University']) {
+  offline.$('schoolSearch').value=school;
+  offline.$('schoolSearch').dispatchEvent(event('input'));
+  assert.equal(offline.$('matchCount').textContent,'3 / 5');
+}
+offline.$('courseSearch').value='stat3006';
+offline.$('courseSearch').dispatchEvent(event('input'));
+assert.equal(offline.$('matchCount').textContent,'1 / 5');
+assert(!offline.document.querySelector('[data-arg="stat3006-2026s2"]').hidden);
+await offline.QL.actions['clear-search']();
 offline.$('courseSearch').value='习 概';
 offline.$('courseSearch').dispatchEvent(event('input'));
-assert.equal(offline.$('matchCount').textContent,'1 / 2');
+assert.equal(offline.$('matchCount').textContent,'1 / 5');
 await offline.QL.actions['clear-search']();
-assert.equal(offline.$('matchCount').textContent,'2 / 2');
+assert.equal(offline.$('matchCount').textContent,'5 / 5');
 
 await offline.QL.actions.space('private');
 offline.QL.render();
@@ -357,20 +391,22 @@ assert.match(pages.$('view').textContent,/匿名投稿/);
 assert.match(pages.$('view').textContent,/中国海洋大学/);
 assert.match(pages.$('view').textContent,/2026 春季学期/);
 select(pages.$('termSearch'),'2026-spring');
-assert.equal(pages.$('matchCount').textContent,'2 / 3');
+assert.equal(pages.$('matchCount').textContent,'2 / 6');
+select(pages.$('termSearch'),'2026-s2');
+assert.equal(pages.$('matchCount').textContent,'3 / 6');
 select(pages.$('termSearch'),'2027-spring');
-assert.equal(pages.$('matchCount').textContent,'1 / 3');
+assert.equal(pages.$('matchCount').textContent,'1 / 6');
 pages.$('schoolSearch').value='清华';
 pages.$('schoolSearch').dispatchEvent(event('input'));
-assert.equal(pages.$('matchCount').textContent,'1 / 3');
+assert.equal(pages.$('matchCount').textContent,'1 / 6');
 pages.$('courseSearch').value='demo101';
 pages.$('courseSearch').dispatchEvent(event('input'));
-assert.equal(pages.$('matchCount').textContent,'1 / 3');
+assert.equal(pages.$('matchCount').textContent,'1 / 6');
 pages.$('courseSearch').value='毛概';
 pages.$('courseSearch').dispatchEvent(event('input'));
-assert.equal(pages.$('matchCount').textContent,'0 / 3');
+assert.equal(pages.$('matchCount').textContent,'0 / 6');
 await pages.QL.actions['clear-search']();
-assert.equal(pages.$('matchCount').textContent,'3 / 3');
+assert.equal(pages.$('matchCount').textContent,'6 / 6');
 await pages.QL.actions.versions(remote);
 assert.match(pages.$('sheetBody').textContent,/v1/);
 pages.$('sheet').close();

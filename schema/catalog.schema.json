@@ -6,6 +6,10 @@
   "required": ["schema", "semesters"],
   "properties": {
     "schema": { "const": "quiz-ledger/catalog@1" },
+    "school_labels": {
+      "type": "object", "description": "Localized display names keyed by canonical directory name.",
+      "additionalProperties": { "type": "object", "properties": { "zh": { "type": "string" }, "en": { "type": "string" } } }
+    },
     "default_semester": { "type": "string", "description": "id of the semester opened first; the last one when omitted." },
     "semesters": {
       "type": "array", "minItems": 1,
