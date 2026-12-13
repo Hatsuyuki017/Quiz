@@ -59,7 +59,7 @@ jobs:
         if: steps.plan.outputs.run == 'yes'
         shell: bash
         run: |
-          npm install --prefix "$RUNNER_TEMP/dom" --ignore-scripts --no-audit --no-fund linkedom@0.18.12
+          npm install --prefix "$RUNNER_TEMP/dom" --ignore-scripts --no-audit --no-fund linkedom@0.18.15
           export QL_TEST_DOM="$RUNNER_TEMP/dom/node_modules/linkedom/worker.js"
           args=()
           if [[ -d upstream-omni ]]; then args+=(--omni upstream-omni); fi

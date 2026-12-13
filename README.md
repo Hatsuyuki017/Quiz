@@ -12,7 +12,7 @@ Quiz 按学校、课程和学期组织练习，支持错题、练习同步、私
 
 ```sh
 tmp_dir=$(mktemp -d)
-npm install --prefix "$tmp_dir" --ignore-scripts linkedom@0.18.12
+npm install --prefix "$tmp_dir" --ignore-scripts linkedom@0.18.15
 QL_TEST_DOM="$tmp_dir/node_modules/linkedom/worker.js" python3 tools/ci.py
 ```
 
