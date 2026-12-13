@@ -268,7 +268,9 @@ assert.match(templateLink.textContent,/下载 JSON 题库模板/);
 const copyPrompt=()=>submission.document.querySelector('[data-act="copy"][data-arg="bankPrompt"]').click();
 for (const [lang,message] of [['en','Copied'],['zh','复制成功']]) {
   submission.QL.actions.lang(lang);
-  const prompt=submission.document.querySelector('pre#bankPrompt').textContent;
+  const box=submission.$('bankPrompt'), prompt=box.textContent;
+  const links=['https://study.hatsuyuki.app/#contribute','https://study.hatsuyuki.app/templates/bank.template.json'];
+  assert.deepEqual([...box.querySelectorAll('a')].map(a=>a.getAttribute('href')),links);
   for (const type of ['true_false','single_choice','multiple_choice','fill_blank']) assert(prompt.includes(type));
   const sample=JSON.parse(prompt.split('\n').find(line=>line.startsWith('{')));
   submission.QL.validation.publishable(sample);
@@ -277,6 +279,8 @@ for (const [lang,message] of [['en','Copied'],['zh','复制成功']]) {
   await until(()=>submission.$('copyFeedback').textContent.trim()===message);
   assert(submission.$('copyFeedback').querySelector('svg'));
   assert.equal(copiedPrompt,prompt);
+  for (const url of links) assert(copiedPrompt.includes(url));
+  assert.match(copiedPrompt,lang==='zh' ? /完整读取.*标准 JSON 模板[\s\S]+读完模板后，再将.*Word/ : /read the entire standard JSON template[\s\S]+after reading the template, convert.*Word/);
 }
 clipboard.writeText=async()=>{throw Error('Clipboard unavailable');};
 copyPrompt();

@@ -612,16 +612,24 @@
 
   var CATALOG_SNIPPET = '{\n  "id": "2027-s1",\n  "label": { "zh": "2027 学年第一学期", "en": "2027 Semester 1" },\n  "courses": [\n    { "id": "math2100-2027s1", "code": "MATH 2100", "title": "Real Analysis", "school": "Adelaide University", "term": "2027-s1", "bank": "2027-s1/math2100.json" }\n  ]\n}';
 
-  // The prompt must work on its own, including before the template download finishes.
+  // Keep the public URLs in the copied text, even when this page is opened offline.
+  var bankSite = 'https://study.hatsuyuki.app/';
+  function promptLink(path) {
+    var url = bankSite + path;
+    return '<a href="' + url + '" target="_blank" rel="noopener noreferrer">' + url + '</a>';
+  }
+
   function bankPrompt(zh) {
     var example = '{"schema":"quiz-ledger/bank@1","id":"math101-2026s2","course":{"code":"MATH 101","title":"Calculus","institution":"Adelaide University","term":"2026-s2"},"units":[{"id":"U1","title":"Limits"}],"questions":[{"id":"Q001","unit":"U1","type":"true_false","question":"$1/2 = 0.5$","answer":true}]}';
-    return zh ? String.raw`请把我提供的 Word、TXT 文件或粘贴的题目原文转换成可直接导入 Quiz Ledger 的 UTF-8 JSON 题库。请交付可下载的 .json 文件。
+    return zh ? String.raw`请先打开并完整读取上方标准 JSON 模板，核对 schema、course、units、questions 和四种题型的示例。若链接无法访问，请让我提供 bank.template.json 文件，读完后再继续。
+
+读完模板后，再将我提供的 Word、TXT 文件或粘贴的题目原文转换成 Quiz Ledger 题库。请按模板生成可下载的 UTF-8 .json 主文件，移除 _readme 和示例数据，无需修改网站目录或代为投稿。
 
 先通读正文、表格和文末答案，按章节和原题号逐题核对。保留原语言、题序、选项顺序、公式与单位。把题干、选项、答案和解析分开，原文有解析时写入 explanation。去掉页眉、页码和个人信息。
 若缺少课程信息、答案缺失或冲突、图片无法辨认，或题型不在下列四类中，请先列出相关题号及疑问，等我确认再生成。不要猜测、漏题或改写题意。
 
 文件结构
-以下仅示范格式，所有示例内容都要换成原文对应的数据。
+以下为简化示例，字段和格式以网站标准模板为准。
 ${example}
 
 每个学校、课程和学期组合单独建库。schema 固定为 "quiz-ledger/bank@1"。course 中填写课程代码 code（最多 40 字）、课程全名 title（最多 160 字）、学校目录中的全称 institution 和开设学期 term。学期用四位年份、连字符和 spring、summer、autumn、winter、s1、s2 或 s3，例如 2026-s2。
@@ -635,13 +643,15 @@ ${example}
 • 填空题 fill_blank 每空用 ____ 标记，各空用文字或空格分隔。answer 按空的顺序写成等长的非空字符串数组，如 ["2","3"]，只有一空也用数组。每题 1–100 空。可选的 accept 为每空一个备选字符串数组。
 • 行内公式用 $...$，独立公式用 $$...$$。在 JSON 字符串中转义引号、换行和反斜杠，例如 "$\\frac{1}{2}$"。
 
-交付前重新解析 JSON，逐题核对题数、章节引用、选项标签、空数和答案。每份文件含 1–500 个章节、1–3000 道题，最大 2 MiB。超限时按章节分卷，每卷使用独立的题库 id。文件名为题库 id 加 .json。若无法附文件，只输出合法的 JSON 对象，不加注释、说明或 Markdown 代码围栏。` : String.raw`Convert the questions in the attached Word or TXT file or pasted text into a Quiz Ledger bank. Deliver a downloadable UTF-8 .json file.
+交付前重新解析 JSON，对照标准模板检查字段和类型，按原文核对题数、章节引用、选项标签、空数和答案。每份文件含 1–500 个章节、1–3000 道题，最大 2 MiB。超限时按章节分卷，每卷使用独立的题库 id。文件名为题库 id 加 .json。若无法附文件，只输出合法的 JSON 对象，不加注释、说明或 Markdown 代码围栏。` : String.raw`First, open and read the entire standard JSON template linked above. Check schema, course, units, questions and the examples for all four question types. If the link is unavailable, ask me for bank.template.json and read it before proceeding.
+
+Only after reading the template, convert the attached Word or TXT file or pasted questions into a Quiz Ledger bank. Deliver the main file as a downloadable UTF-8 .json file. Remove _readme and all sample data. Leave the site catalog unchanged and let me submit the file myself.
 
 Read the full text, tables and answer key. Match answers by section and original question number. Preserve the language, order, choices, formulas and units. Separate stems, choices and answers. Put any existing rationale in explanation. Remove page headers, page numbers and personal information.
 If course details or answers are missing, answers conflict, a figure is unreadable or a question falls outside the four types below, list the questions by number and ask me to clarify before generating the file. Never guess, skip items or change their meaning.
 
 File structure
-Replace all sample content with data from the source.
+This example is abbreviated. Follow the website's standard template for field names and formats.
 ${example}
 
 Create a separate bank per institution, course and term. Use schema "quiz-ledger/bank@1". In course, include code (up to 40 characters), full title (up to 160), institution as listed in the school directory and term. Use a four-digit year, a hyphen and spring, summer, autumn, winter, s1, s2 or s3, e.g. 2026-s2.
@@ -655,17 +665,19 @@ Question types and answers
 • For fill_blank, mark each blank with ____ and separate blanks with text or spaces. Use 1–100 blanks. Supply one nonempty string per blank in the answer array, e.g. ["2","3"]. Use an array even for one blank. Optional accept contains one array of alternatives per blank.
 • Use $...$ for inline math and $$...$$ for display math. Escape quotes, newlines and backslashes in JSON strings, e.g. "$\\frac{1}{2}$".
 
-Parse each finished file and verify counts, unit references, labels, blanks and answers against the original. Include 1–500 units and 1–3000 questions per file, up to 2 MiB. Split larger banks by section with a unique bank id per file. Name each file after its bank id with a .json extension. If attachments are unavailable, output only a valid JSON object without comments, commentary or Markdown fences.`;
+Parse each finished file, check fields and types against the standard template, and verify counts, unit references, labels, blanks and answers against the original. Include 1–500 units and 1–3000 questions per file, up to 2 MiB. Split larger banks by section with a unique bank id per file. Name each file after its bank id with a .json extension. If attachments are unavailable, output only a valid JSON object without comments, commentary or Markdown fences.`;
   }
 
   function promptBox(zh) {
     var label = zh ? '复制提示词' : 'Copy prompt';
+    var links = (zh ? 'Quiz Ledger 题库投稿' : 'Quiz Ledger submissions') + '  ' + promptLink('#contribute') + '\n' +
+      (zh ? '标准 JSON 模板' : 'Standard JSON template') + '  ' + promptLink('templates/bank.template.json');
     return '<section class="codebox prompt-box" aria-labelledby="promptTitle">' +
       '<header><h3 class="panel__title" id="promptTitle">Word / TXT → JSON</h3>' +
       '<button type="button" class="prompt-copy" data-act="copy" data-arg="bankPrompt" title="' + label + '">' +
       label + '<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round" stroke-linecap="round">' +
       '<rect x="8.5" y="8.5" width="12.5" height="12.5" rx="2.5"/><path d="M15.5 5.5A2.5 2.5 0 0 0 13 3H5.5A2.5 2.5 0 0 0 3 5.5V13a2.5 2.5 0 0 0 2.5 2.5"/></svg></button></header>' +
-      '<pre id="bankPrompt" tabindex="0" aria-labelledby="promptTitle">' + h(bankPrompt(zh)) + '</pre></section>';
+      '<pre id="bankPrompt" tabindex="0" aria-labelledby="promptTitle">' + links + '\n\n' + h(bankPrompt(zh)) + '</pre></section>';
   }
 
   function contribute() {

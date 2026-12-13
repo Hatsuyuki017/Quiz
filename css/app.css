@@ -565,6 +565,7 @@ html.is-wiping::view-transition-new(root) { z-index: 2; }
   padding: 14px 18px; font-size: .82rem; line-height: 1.75; max-height: clamp(150px,24vh,230px);
   white-space: pre-wrap; overflow-wrap: anywhere; user-select: text; scrollbar-color: var(--ink-38) transparent;
 }
+.prompt-box pre a { color: var(--accent-ink); text-decoration: underline; text-underline-offset: .18em; }
 @media (max-width: 420px) {
   .prompt-box header { padding-inline: 12px 4px; }
   .prompt-box h3 { font-size: .91rem; }

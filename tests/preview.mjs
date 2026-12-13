@@ -38,6 +38,7 @@ assert.equal(QL.agg(['mao','xi']).total,387);
 assert.equal($('matchCount').textContent,'6 / 6');
 win.location.hash='#contribute'; QL.render();
 assert.match($('bankPrompt').textContent,/quiz-ledger\/bank@1/);
+assert($('bankPrompt').textContent.includes('https://study.hatsuyuki.app/templates/bank.template.json'));
 assert(document.querySelector('[data-act="copy"][data-arg="bankPrompt"]'));
 const link=$('viewRight').querySelector('a[download]');
 assert.equal(link.getAttribute('download'),'bank.template.json');
