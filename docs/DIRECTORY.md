@@ -4,10 +4,23 @@
 
 | 内容 | 快照与处理 |
 |---|---|
-| 学校 | 共 3,421 个选项。内地 3,240 所，香港 22 所，澳门 10 所，台湾 149 所。保留内地成人高校及补充军队院校。学校更名、合并和校区差异可能造成缺项。 |
-| 学院 / 院系 | 在 648 所学校下有 10,534 个按校整理的候选，包含中国海洋大学的海德学院，另有 817 个通用候选。优先显示与所选学校匹配的招生单位。其余候选明确标为通用，无法证明该校确实设有此院系。 |
-| 专业 | 1,677 个去重名称。以 2026 年普通本科 883 个名称为主，补入 2021 年高职专科和 2022 年研究生目录名称。未按学校或学院核验具体开设情况。 |
+| 学校 | 默认 13,171 个选项。原有内地 3,240 所、香港 22 所、澳门 10 所、台湾 149 所，新增 196 个国家和地区的 9,750 个海外选项。不同校区、前身和合并后的学校可能各有条目。 |
+| 学院 / 院系 | 679 所学校合计 10,846 个按校候选。其中 31 所海外学校有 312 个按校候选。另有 817 个中文、90 个英文通用候选。 |
+| 专业 | 原有 1,677 个名称，补入 155 个英文专业或方向，合计 1,832 项。16 所海外学校优先显示部分本校专业或方向，未做院系到专业的强制绑定。 |
 | 年级 | 按入学年份列出当年至 2000 级，按北京时间每年更新。已有账号的旧年级文字原样保留。 |
+
+## 海外院校怎么选
+
+注册和首次激活使用同一个目录。可先选国家或地区，也可直接输入校名。未选地区时下拉框最多同时显示 180 个结果，继续输入即可缩小范围。选定地区后可浏览该地区的全部条目。搜索忽略大小写、常见标点及拉丁字母重音。部分院校另有中文检索词及常用缩写，如 UNSW、MIT、EPFL。选中后保存目录里的正式选项，搜索词不写入资料。
+
+搜索「阿德莱德」或「Adelaide」时，请按学籍区分 Adelaide University、University of Adelaide 和 University of South Australia。以 Adelaide University 为例，搜索 CSIT 可选 School of Computer Science and Information Technology，搜索 AIML 也能找到研究所。专业可选 Computer Science，或按实际方向选 Artificial Intelligence and Machine Learning。院系栏目包含学部、学院、系和部分研究机构。通用名称只供自报资料选择，不能据此推断某校开设了对应专业。
+
+## 海外数据来源与更新
+
+- 校名来自 [Hipo 的目录快照](https://github.com/Hipo/university-domains-list/tree/90b1067126ef2726fb087b965dae5991a5a9777b)，保留名称和地区码，按 [MIT 授权](../server/data/LICENSE-hipo)分发。剔除了与现有地区重复的来源和部分明显非高校条目，处理大小写重复、异地同名和常用名称，补入合并后的新校。该数据包括研究机构、学院及历史名称，不能用作学历认证、排名或最新在招学校名册。
+- [海外校名索引](../server/data/overseas-schools.json)可用 `python3 tools/import_overseas.py /path/to/world_universities_and_domains.json` 重建。更新时需核对更名、旧资料兼容和同名条目，运行目录测试后再发布。
+- [院系、专业和别名](../server/data/overseas-options.json)包含各校资料来源链接、人工整理的常见专业和院系名称。中文译名与缩写用于辅助搜索，未覆盖所有高校。学校官网会更新，候选并非专业、招生单位的完整对照。可参考[阿德莱德大学院系](https://adelaide.edu.au/about/colleges-schools/)、[计算机科学专业](https://adelaide.edu.au/study/degrees/bachelor-of-computer-science/)和 [AIML](https://adelaide.edu.au/research/australian-institute-for-machine-learning/about-australian-institute-for-machine-learning/)。
+- 正式账号站的目录与本地演示使用同一份快照。运行时无需查询外站。切换学校会清空原院系，普通用户及站长仍按同一套选项校验。
 
 ## 数据说明
 

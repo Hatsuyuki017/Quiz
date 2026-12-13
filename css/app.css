@@ -605,6 +605,9 @@ html.is-wiping::view-transition-new(root) { z-index: 2; }
   border-radius: var(--radius); background: var(--surface-2); font-size: .9rem;
 }
 .chooser { display: grid; grid-template-columns: minmax(72px, 33%) minmax(0, 1fr); gap: 6px; }
+.school-choice { grid-column: 1 / -1; }
+.school-choice .chooser { grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr) minmax(0, 2.8fr); }
+.account-field:has(#departmentChoice, #majorChoice) .chooser { grid-template-columns: minmax(0, 1fr); }
 .account-field :disabled { opacity: .65; }
 .account-profile dt { font-size: .7rem; color: var(--ink-52); }
 .account-profile dd { margin: 4px 0 0; }
@@ -620,6 +623,8 @@ html.is-wiping::view-transition-new(root) { z-index: 2; }
 @media (max-width: 700px) {
   .account-fields, .account-profile { grid-template-columns: minmax(0, 1fr); gap: 12px; }
   .account-field input, .account-field select { font-size: 1rem; }
+  .school-choice .chooser { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+  #schoolChoice { grid-column: 1 / -1; }
 }
 
 .feature-form + .feature-form { border-top: 1px solid var(--rule); padding-top: 18px; margin-top: 18px; }

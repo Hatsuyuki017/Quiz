@@ -188,3 +188,51 @@ test('private, withdrawn, rejected and approved states enforce access and single
   assert(!JSON.stringify(published).includes('secret-example'));
   await request('public/'+second,'',undefined,404);
 });
+
+test('overseas directory keeps countries, names, institution-specific units and program suggestions aligned',()=>{
+  const {schools,schoolRegions,departments,schoolMajors,aliases,international,majors,common}=directory;
+  assert.equal(new Set(schools).size,schools.length);
+  assert.equal(schools.length,schoolRegions.length);
+  assert.ok(schoolRegions.filter(Boolean).length>9000);
+  assert.ok(new Set(schoolRegions.filter(Boolean)).size>=190);
+  for (const [school,code] of [['Adelaide University','AU'],['University of Adelaide','AU'],
+    ['University of Sydney','AU'],['Massachusetts Institute of Technology','US'],['University of Oxford','GB'],
+    ['University of Tokyo','JP'],['National University of Singapore','SG'],['University of Toronto','CA'],
+    ['ETH Zurich','CH'],['University of Cape Town','ZA'],['Universidad de Buenos Aires','AR']]) {
+    assert.equal(schoolRegions[schools.indexOf(school)],code,school);
+  }
+  assert.ok(aliases['Adelaide University'][0].includes('阿德莱德'));
+  assert.ok(aliases['University of New South Wales'][1].includes('UNSW'));
+  assert.ok(aliases['School of Computer Science and Information Technology'][1].includes('CSIT'));
+  assert.ok(departments['Adelaide University'].includes('Australian Institute for Machine Learning'));
+  assert.ok(departments['University of Adelaide'].includes('School of Computer and Mathematical Sciences'));
+  assert.ok(international.license.includes('Hipo'));
+  assert.ok(international.majors.every(v=>majors.includes(v)));
+  assert.ok(international.departments.every(v=>common.includes(v)));
+  for (const [school,options] of Object.entries(schoolMajors)) {
+    assert.ok(schools.includes(school));
+    assert.ok(options.every(v=>majors.includes(v)),school);
+  }
+  const choices=new Set([...schools,...majors,...common,...Object.values(departments).flat()]);
+  for (const key of Object.keys(aliases)) assert.ok(choices.has(key),key);
+});
+
+test('overseas owner activation and student registration use closed lists and persist after restart',async t=>{
+  const {request,restart}=setup(t);
+  const base={...fields,school:'Adelaide University',department:'School of Computer Science and Information Technology',
+    major:'Artificial Intelligence and Machine Learning',username:'海外站长',activation};
+  const {value:d}=await request('directory');
+  assert.ok(d.schoolMajors[base.school].includes(base.major));
+  assert.ok(d.departments[base.school].includes(base.department));
+  const owner=await request('activate','',base);
+  assert.equal(owner.value.user.uid,'000000001');
+  assert.equal(owner.value.user.major,base.major);
+  const student={...fields,username:'海外同学',school:'University of Sydney',major:'Computer Science',department:'School of Computer Science'};
+  for (const patch of [{department:base.department},{major:'not listed'},{school:'AU'},{school:'USYD'}])
+    await request('register','',{...student,...patch},400);
+  const author=await request('register','',student);
+  restart();
+  assert.equal((await request('me',author.cookie)).value.user.school,student.school);
+  assert.equal((await request('me',owner.cookie)).value.user.department,base.department);
+  assert.ok(validStudy({...student,school:'University of Otago',department:'Department of Computer Science'}));
+});

@@ -212,8 +212,11 @@
     return `<label class="account-field"><span>${label}</span><input type="${type}" name="${name}" ${more}></label>`;
   }
   function picker(name,label) {
-    return `<div class="account-field"><label for="${name}Choice">${label}</label>
-      <div class="chooser"><input type="search" placeholder="${tr('搜索','Filter')}" aria-label="${tr('搜索','Filter ')+label}" autocomplete="off" data-filter="${name}" disabled>
+    const isSchool=name==='school';
+    const region=isSchool?`<select id="schoolRegion" aria-label="${tr('国家或地区','Country or region')}" disabled><option>${tr('全部国家和地区','All countries and regions')}</option></select>`:'';
+    const hint=isSchool?tr('校名或缩写','Name or abbreviation'):tr('搜索','Filter');
+    return `<div class="account-field${isSchool?' school-choice':''}"><label for="${name}Choice">${label}</label>
+      <div class="chooser">${region}<input type="search" placeholder="${hint}" aria-label="${tr('搜索','Filter ')+label}" autocomplete="off" data-filter="${name}" disabled>
       <select id="${name}Choice" name="${name}" required disabled><option value="">${tr('读取目录中…','Loading…')}</option></select></div></div>`;
   }
   const otpField = () => field('otp',tr('站长动态码或备用码','Owner authenticator or recovery code'),'text',(user?.mfa?'required ':'')+'autocomplete="one-time-code" maxlength="24"');
@@ -284,37 +287,119 @@
       ${register ? picker('school',tr('学校','University'))+picker('department',tr('学院 / 院系','Department'))+picker('major',tr('专业','Major'))+picker('grade',tr('年级（入学年份）','Entry year'))+
           field('email',tr('邮箱（选填）','Email (optional)'),'email','maxlength="254" autocomplete="email"') : ''}
       ${activate ? field('activation',tr('一次性激活码','One-time activation code'),'password','required autocomplete="off"') : ''}</div>
-      ${register ? `<p class="account-note">${tr('用户名 2–32 个字，密码 12–128 个字符。请搜索后从下拉框选择。院系优先列出本校招生目录中的候选，通用院系和专业不代表学校实际开设情况。','Username 2–32 characters, password 12–128. Filter, then select. General departments and majors are not verified school offerings.')}</p>
+      ${register ? `<p class="account-note">${tr('用户名 2–32 个字，密码 12–128 个字符。可用中文、英文或常用缩写搜索学校。请在下拉框中选择，通用院系和专业不代表学校实际开设情况。','Username 2–32 characters, password 12–128. Search by name or abbreviation, then choose from the lists. General options are not verified school offerings.')}</p>
       <p class="account-note">${tr('资料用于账户管理，仅本人和项目拥有者可查看。绑定并验证邮箱后才能找回密码。','Only you and the owner can access your profile. Verify your email to enable password recovery.')}</p>` : ''}
       ${register?requestLink():''}<div class="row"><button class="btn btn--solid" id="accountSubmit" type="submit" ${register?'disabled':''}>${label}</button>
       ${!register?btn('forgot',tr('忘记密码','Forgot password'),'','btn--ghost'):''}<span class="account-error" id="authError" role="alert"></span></div></form>`, tabs);
   }
 
+  const foldStudy = text => text.normalize('NFKD').toLowerCase().replace(/\p{M}/gu,'')
+    .replace(/&/g,'and').replace(/[^\p{L}\p{N}]/gu,'');
+  const studyNames = new Map();
+  let indexedSchools, schoolIndex, regionLabels;
+  function studyName(value) {
+    if (!studyNames.has(value)) {
+      const [zh,short=''] = directory.aliases?.[value] || [];
+      const keys=[value,zh,short,...short.split(' ')].filter(Boolean).map(foldStudy);
+      studyNames.set(value,{zh,keys});
+    }
+    return studyNames.get(value);
+  }
+  function optionLabel(value) {
+    const {zh}=studyName(value);
+    return zh ? tr(zh+' · '+value,value+' · '+zh) : value;
+  }
+  function prepareRegions(form) {
+    const region=form.querySelector('#schoolRegion');
+    if(indexedSchools!==directory.schools || schoolIndex?.length!==directory.schools.length) {
+      indexedSchools=directory.schools;
+      studyNames.clear();
+      const codes=new Set((directory.schoolRegions||[]).filter(Boolean));
+      const regions=locale=>typeof Intl.DisplayNames==='function'?new Intl.DisplayNames([locale],{type:'region'}):null;
+      const zh=regions('zh-Hans'), en=regions('en');
+      regionLabels=new Map([...codes].map(code=>[code,[zh?.of(code)||code,en?.of(code)||code]]));
+      schoolIndex=directory.schools.map((value,i)=>{
+        const code=directory.schoolRegions?.[i]||'';
+        const labels=regionLabels.get(code)||[];
+        return {value,code,keys:studyName(value).keys,regionKeys:labels.map(foldStudy),priority:code && directory.departments[value]?1:0};
+      });
+    }
+    const label=code=>regionLabels.get(code)[QL.lang==='zh'?0:1];
+    const sorted=[...regionLabels.keys()].sort((a,b)=>label(a).localeCompare(label(b),QL.lang));
+    region.innerHTML='<option value="">'+tr('全部国家和地区','All countries and regions')+'</option>'+
+      '<option value="local">'+tr('国内及补充院校','Domestic and added schools')+'</option>'+
+      sorted.map(code=>'<option value="'+h(code)+'">'+h(label(code))+' · '+h(code)+'</option>').join('');
+    region.disabled=false;
+  }
+  function schoolOptions(form,select,needle,old) {
+    const country=form.querySelector('#schoolRegion').value;
+    const hits=[];
+    for(const item of schoolIndex) {
+      const {value,keys,code,regionKeys,priority}=item;
+      if(country && (code||'local')!==country) continue;
+      let rank=0;
+      if(needle) {
+        if(keys.includes(needle)) rank=5;
+        else if(keys.some(s=>s.startsWith(needle))) rank=4;
+        else if(keys.some(s=>s.includes(needle))) rank=3;
+        else if(code.toLowerCase()===needle || regionKeys.some(s=>s.includes(needle))) rank=2;
+        else continue;
+      }
+      hits.push({value,code,score:rank*3+priority});
+    }
+    hits.sort((a,b)=>b.score-a.score);
+    // Keep the initial dropdown small. A region filter exposes every school in it.
+    const visible=country?hits:hits.slice(0,180);
+    const selected=old && hits.find(item=>item.value===old);
+    if(selected && !visible.includes(selected)) visible.push(selected);
+    const prompt=!hits.length?tr('未找到匹配项','No matches'):hits.length>visible.length?
+      tr('请搜索或选地区','Search or select region')+' · '+visible.length+' / '+hits.length:
+      tr('请选择','Select')+' · '+hits.length;
+    select.innerHTML='<option value="">'+prompt+'</option>'+visible.map(({value,code})=>
+      '<option value="'+h(value)+'"'+(value===old?' selected':'')+'>'+h(optionLabel(value))+(code?' · '+h(code):'')+'</option>').join('');
+    select.disabled=false;
+  }
   function filter(name, form, keep = true) {
     const select = form.elements.namedItem(name), query = form.querySelector('[data-filter="'+name+'"]');
-    const old = keep && select.value, needle = query.value.trim().toLowerCase();
-    const local = directory.departments[form.elements.namedItem('school').value] || [];
-    const groups = name === 'department' ?
-      [[tr('本校院系候选','School suggestions'),local],[tr('通用候选 · 未核实归属','General · unverified'),directory.common.filter(d=>!local.includes(d))]]
-      : [['',directory[{school:'schools',major:'majors',grade:'grades'}[name]]]];
+    const old=keep && select.value, needle=foldStudy(query.value);
+    query.disabled=false;
+    if (name==='school') return schoolOptions(form,select,needle,old);
+    const school=form.elements.namedItem('school').value;
+    const local=name==='department'?directory.departments[school]||[]:directory.schoolMajors?.[school]||[];
+    let groups;
+    if (name==='grade') groups=[['',directory.grades]];
+    else {
+      const general=name==='department'?directory.common:directory.majors;
+      const intl=directory.international?.[name==='department'?'departments':'majors']||[];
+      const excluded=new Set([...local,...intl]);
+      const options=[
+        [tr('通用候选 · 中文','General · Chinese'),general.filter(v=>!excluded.has(v))],
+        [tr('通用候选 · 英文','General · English'),intl.filter(v=>!local.includes(v))]
+      ];
+      if(school && directory.schoolRegions?.[directory.schools.indexOf(school)]) options.reverse();
+      groups=[[name==='department'?tr('本校院系候选','School suggestions'):tr('本校专业候选','Program suggestions'),local],...options];
+    }
     let total = 0;
     const html = groups.map(([label,values])=>{
-      const matches = values.filter(v=>v.toLowerCase().includes(needle));
+      const matches=needle?values.filter(v=>studyName(v).keys.some(key=>key.includes(needle))):values;
+      if(needle) matches.sort((a,b)=>Number(studyName(b).keys.includes(needle))-Number(studyName(a).keys.includes(needle)));
       total += matches.length;
-      const options = matches.map(v=>`<option value="${h(v)}"${v===old?' selected':''}>${h(v)}</option>`).join('');
+      const options = matches.map(v=>`<option value="${h(v)}"${v===old?' selected':''}>${h(optionLabel(v))}</option>`).join('');
       return !matches.length ? '' : label ? `<optgroup label="${label}">${options}</optgroup>` : options;
     }).join('');
     select.innerHTML = '<option value="">'+(total?tr('请选择','Select')+' · '+total:tr('未找到匹配项','No matches'))+'</option>'+html;
-    query.disabled = select.disabled = name === 'department' && !form.elements.namedItem('school').value;
+    query.disabled = select.disabled = name === 'department' && !school;
   }
   function changeSchool(form) {
     form.querySelector('[data-filter="department"]').value = '';
     filter('department',form,false);
+    filter('major',form);
   }
   async function populate(form) {
     try {
       if (!directory) directory = await request('directory');
       if (!form.isConnected) return;
+      prepareRegions(form);
       for (const name of ['school','department','major','grade']) filter(name,form);
       $('accountSubmit').disabled = false;
     } catch (e) {
@@ -696,11 +781,18 @@
       const name = e.target.dataset.filter;
       if (!name || !directory) return;
       const form = $('accountForm');
+      const resetSchool = name==='school' && form.elements.namedItem('school').value;
       filter(name,form,false);
-      if (name === 'school') changeSchool(form);
+      if (resetSchool) changeSchool(form);
     });
     document.addEventListener('change',e=>{
       if (e.target.id === 'bankFile') inspectFile(e.target);
+      if (e.target.id === 'schoolRegion') {
+        const form=$('accountForm');
+        form.querySelector('[data-filter="school"]').value='';
+        filter('school',form,false);
+        changeSchool(form);
+      }
       if (e.target.id === 'schoolChoice') changeSchool($('accountForm'));
     });
     $('sheet').addEventListener('close',()=>{ if (!$('sheet').open) $('sheetBody').replaceChildren(); });

@@ -27,7 +27,7 @@ async function uploadBank(file) {
 | 方法与路径 | 访问者与作用 |
 |---|---|
 | `GET /api/public`、`GET /api/public/{publicId}` | 公开目录与题库允许跨域读取。目录含课程名 `title`、代码 `code`、`author`（匿名为 `null`）、可选 `school`、版本及题量。前端组合搜索，无须传递账号信息。内置题库由静态文件提供。 |
-| `GET /api/directory` | 注册目录，包含学校、院系候选、通用院系、专业和年级。 |
+| `GET /api/directory` | 注册及激活目录。`schoolRegions` 按索引对应 `schools`，海外选项用两位地区码，原有及后续申请的条目用空串。`departments`、`schoolMajors` 按校提供候选，`common` 和 `majors` 包含通用选项。`international` 指明英文通用子集及许可信息。`aliases` 仅用于显示和搜索。提交时使用目录值和 `grades` 中的年级。 |
 | `POST /api/register` | 提交 `username`、`password`、`school`、`department`、`major`、`grade`，可选 `email`。`grade` 使用目录中的入学年份字符串，例如 `2025级`。注册成功后自动登录。 |
 | `POST /api/activate` | 仅首次激活站长。注册字段另加 `activation`，由服务器校验一次性激活码。 |
 | `POST /api/login`、`POST /api/logout` | 登录提交 `username` 和 `password`，站长启用双重验证后还须传字符串 `otp`。退出提交空对象，服务端撤销当前会话。 |

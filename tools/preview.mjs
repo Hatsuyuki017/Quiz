@@ -103,7 +103,7 @@ function code(path) {
 }
 const fontLicenses=readdirSync(at('vendor/typography/')).filter(f=>f.startsWith('LICENSE-')).sort()
   .map(f=>'vendor/typography/'+f);
-const notices=['LICENSE','vendor/katex/LICENSE',...fontLicenses,'server/data/LICENSE-cn-universities','server/data/LICENSE-kaoyan','docs/DIRECTORY.md'].map(read).join('\n\n');
+const notices=['LICENSE','vendor/katex/LICENSE',...fontLicenses,'server/data/LICENSE-cn-universities','server/data/LICENSE-kaoyan','server/data/LICENSE-hipo','docs/DIRECTORY.md'].map(read).join('\n\n');
 const html=read('index.html')
   .replace('<title>Quiz Ledger</title>',`<title>Quiz Ledger · 本地预览</title>
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; font-src data:; img-src data:; connect-src 'none'; form-action 'none'; base-uri 'none'">`)
