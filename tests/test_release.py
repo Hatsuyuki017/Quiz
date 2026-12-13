@@ -30,6 +30,7 @@ class ReleaseTests(unittest.TestCase):
             pages.stage(site)
             names = {f.relative_to(site).as_posix() for f in site.rglob('*') if f.is_file()}
             self.assertTrue({'index.html','banks/catalog.json','CNAME','js/app.js'} <= names)
+            self.assertTrue({'css/icons/gnr.png', 'css/icons/aladdin-sane.png'} <= names)
             self.assertEqual((site/'CNAME').read_text().strip(),'study.hatsuyuki.app')
             for name in names:
                 self.assertNotRegex(name, r'^(server|docs|tests|tools|runtime|\.git)/|\.(?:sqlite|env|key|pem|db)')

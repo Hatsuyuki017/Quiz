@@ -500,9 +500,10 @@
     return all[0];
   };
   var iconSeq = 0;
+  var paletteArt = { 'guns-n-roses': 'gnr', 'aladdin-sane': 'aladdin-sane' };
   /* Library icons that carry ids (masks) are written with '~' in front of each id; every drawing gets its own prefix. */
   QL.icon = function (p) {
-    if (p.id === 'guns-n-roses') return '<span class="ico ico--gnr" aria-hidden="true"></span>';
+    if (paletteArt[p.id]) return '<span class="ico ico--art ico--' + paletteArt[p.id] + '" aria-hidden="true"></span>';
     var body = p.icon.indexOf('~') < 0 ? p.icon : p.icon.replace(/~/g, 'i' + (++iconSeq) + '-');
     return '<svg class="ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false">' + body + '</svg>';
   };

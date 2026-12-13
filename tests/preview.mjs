@@ -45,8 +45,15 @@ assert.equal(link.getAttribute('download'),'bank.template.json');
 assert.deepEqual(Buffer.from(link.getAttribute('href').split(',')[1],'base64'),readFileSync('templates/bank.template.json'));
 win.location.hash='#palette'; QL.render();
 assert(document.querySelectorAll('.pcard[data-preview]').length>200);
-assert(document.querySelector('[data-preview="guns-n-roses"] .ico--gnr'));
-assert(html.includes('data:image/png;base64,'+readFileSync('css/icons/gnr.png').toString('base64')));
+for (const [id,art] of [['guns-n-roses','gnr'], ['aladdin-sane','aladdin-sane']]) {
+  const card=document.querySelector('[data-preview="'+id+'"]');
+  assert(card.querySelector('.ico--'+art));
+  assert(html.includes('data:image/png;base64,'+readFileSync('css/icons/'+art+'.png').toString('base64')));
+  QL.actions.palette(id,card);
+  for (const area of ['#spineIcon','#spineMotif','.pal-now__plate']) {
+    assert(document.querySelector(area+' .ico--'+art),area+' '+id);
+  }
+}
 assert.equal(document.querySelectorAll('[data-demo-role]').length,3);
 assert(!document.querySelector('.previewbar [data-preview]'));
 win.location.hash='#fonts'; QL.render();

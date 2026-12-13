@@ -48,13 +48,14 @@ test('account site serves the same local fonts as the static build',async t=>{
   assert.equal((await fetch('/vendor/typography/unlisted.json')).status,404);
 });
 
-test('Quiz and Omni serve the same Guns N’ Roses palette artwork',async t=>{
+test('Quiz and Omni serve the same Guns N’ Roses and Aladdin Sane palette artwork',async t=>{
   const {fetch}=setup(t);
-  const icon=readFileSync('css/icons/gnr.png');
   for (const prefix of ['/','/omni/']) {
-    const res=await fetch(prefix+'css/icons/gnr.png');
-    assert.equal(res.headers.get('content-type'),'image/png');
-    assert.deepEqual(Buffer.from(await res.arrayBuffer()),icon);
+    for (const asset of ['css/icons/gnr.png','css/icons/aladdin-sane.png']) {
+      const res=await fetch(prefix+asset);
+      assert.equal(res.headers.get('content-type'),'image/png');
+      assert.deepEqual(Buffer.from(await res.arrayBuffer()),readFileSync(asset));
+    }
     assert.equal((await fetch(prefix+'css/icons/unknown.png')).status,404);
   }
 });

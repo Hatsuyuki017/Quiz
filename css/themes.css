@@ -178,13 +178,85 @@ html[data-palette="mellon-collie-deluxe"] {
   --rule-firm: color-mix(in srgb, var(--p-a) 52%, var(--surface));
 }
 
-/* Guns N' Roses: the rose and the vine already mean wrong and right. */
-html[data-palette="guns-n-roses"] {
-  --ok: #5FBF6A;
-  --bad: #F05462;
-  --ok-ink: #A5E0AB;
-  --bad-ink: #F8A3AB;
+/* Guns N' Roses. Black behind gunmetal panels, with the colours of
+   the emblem for actions, wrong answers and correct answers. */
+html[data-palette="guns-n-roses"],
+.peek.pal-scope[data-palette="guns-n-roses"] {
+  --surface:   #191D21;
+  --surface-2: #242A30;
+  --surface-3: #303840;
+  --rule-soft: #30373E;
+  --rule:      #3C454E;
+  --rule-firm: #687582;
+  --ink-70: var(--p-e);
+  --ink-52: #ADB7BE;
+  --ink-38: var(--p-d);
+  --ok: var(--p-c);
+  --bad: var(--p-b);
+  --ok-ink: color-mix(in srgb, var(--ok) 65%, var(--ink));
+  --bad-ink: color-mix(in srgb, var(--bad) 60%, var(--ink));
+  --gilt: linear-gradient(110deg, #E3A33B, #FFE28B 44%, var(--p-a) 70%, #EDB548);
 }
+html[data-palette="guns-n-roses"] body::after { display: none; }
+html[data-palette="guns-n-roses"] .main,
+.peek[data-palette="guns-n-roses"] .peek__main { background: var(--paper); }
+html[data-palette="guns-n-roses"] :is(input, textarea)::placeholder { color: var(--ink-38); opacity: 1; }
+html[data-palette="guns-n-roses"] .spine,
+.peek.pal-scope[data-palette="guns-n-roses"] .peek__spine {
+  background: linear-gradient(160deg, var(--surface) 0, var(--paper) 45%, var(--surface));
+  border-color: var(--rule);
+}
+html[data-palette="guns-n-roses"] :is(.spine__title, .topbar__title, .pal-now__name),
+.peek[data-palette="guns-n-roses"] :is(.peek__mark b, .peek__top b) { color: var(--accent); }
+html[data-palette="guns-n-roses"] .nav__item.is-on {
+  color: var(--accent-ink);
+  background: linear-gradient(100deg, color-mix(in srgb, var(--accent) 12%, var(--surface)), var(--surface));
+}
+/* Keep the rose and its gold rule inside the header, clear of scrolling content. */
+html[data-palette="guns-n-roses"] .topbar {
+  border-bottom: 0; padding-bottom: 32px;
+  background: linear-gradient(90deg, var(--rule), var(--accent) 47% 53%, var(--rule))
+              center bottom 14px / 100% 1px no-repeat var(--paper);
+}
+html[data-palette="guns-n-roses"] .view > .pad { padding-top: 10px; }
+html[data-palette="guns-n-roses"] .topbar::after {
+  content: ''; position: absolute; bottom: 0; left: 50%; transform: translateX(-50%);
+  width: 106px; height: 28px; pointer-events: none;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 106 28'%3E\
+%3Cg id='sprig'%3E\
+%3Cpath fill='%23F6C955' d='m1 14 5-3 5 3-5 3z'/%3E\
+%3Cpath fill='%235A9C51' stroke='%23090A0B' d='M45 15Q36 9 20 24Q37 23 45 15ZM42 14Q35 1 23 3Q30 14 42 14ZM33 13Q26 8 12 12Q21 21 33 13Z'/%3E\
+%3Cpath fill='%2399CD69' d='M26 5Q35 6 41 14ZM25 22Q36 14 43 15ZM15 12Q25 10 32 13Z'/%3E\
+%3Cpath fill='none' stroke='%23325538' d='M15 13Q31 12 44 15'/%3E%3C/g%3E\
+%3Cuse href='%23sprig' transform='translate(106 0) scale(-1 1)'/%3E\
+%3Cg stroke='%23440C16' stroke-linejoin='round' stroke-width='1.15'%3E\
+%3Cpath fill='%23D92032' d='M42 20Q37 15 42 10Q42 5 48 5Q53-1 60 5Q66 6 65 12Q69 19 62 21Q58 28 51 25Q45 26 42 20Z'/%3E\
+%3Cpath fill='%23FF454B' d='M43 8Q43 16 55 17Q48 20 43 15Q43 22 54 22Q63 22 65 12Q61 16 56 15Q57 9 63 7Q56 5 52 12Q50 7 43 8Z'/%3E\
+%3Cpath fill='%23F42B3D' d='M47 13C46 5 58 3 59 10Q60 16 53 17C46 17 48 10 53 10Q57 11 54 14Q54 12 52 13Q53 17 57 13C60 7 49 5 47 13Z'/%3E%3C/g%3E\
+%3Cpath fill='%23FF9381' d='M45 9Q49 9 50 11L47 11ZM50 5Q53 1 58 5ZM55 21Q62 20 64 15Q60 19 55 21Z'/%3E%3C/svg%3E") center / contain no-repeat var(--paper);
+}
+html[data-palette="guns-n-roses"] .nav__item::before,
+html[data-palette="guns-n-roses"] :is(.btn--solid:not(:hover), .progress i, .meter__bar i),
+.peek[data-palette="guns-n-roses"] .peek__foot em { background: var(--gilt); }
+html[data-palette="guns-n-roses"] :is(.segmented button, .fchip)[aria-pressed="true"],
+html[data-palette="guns-n-roses"] .opt.is-sel .opt__label {
+  color: var(--paper); background: var(--accent); border-color: var(--accent);
+}
+html[data-palette="guns-n-roses"] :is(.opt.is-sel, .pcard.is-on),
+.peek[data-palette="guns-n-roses"] .peek__opts span.on {
+  border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent);
+}
+html[data-palette="guns-n-roses"] .course[aria-pressed="true"] {
+  border-color: var(--c); box-shadow: none;
+}
+html[data-palette="guns-n-roses"] .course[aria-pressed="true"] .course__check {
+  background: var(--c); border-color: var(--c); color: var(--paper);
+}
+html[data-palette="guns-n-roses"] .opt:is(.is-ok, .is-bad) .opt__label { color: var(--paper); }
+html[data-palette="guns-n-roses"] .opt.is-ok .opt__mark { color: var(--ok-ink); }
+html[data-palette="guns-n-roses"] .opt.is-bad .opt__mark,
+html[data-palette="guns-n-roses"] #badge-wrong { color: var(--bad-ink); }
+html[data-palette="guns-n-roses"] #badge-quiz { color: var(--ok-ink); }
 
 /* Zima Blue: flat colour and black outlines. The spine is the blue field,
    panels are white, secondary surfaces grey; type is black throughout and
