@@ -185,11 +185,29 @@ test('a restore without a provably complete privacy journal alerts, keeps rankin
   assert.equal(after.replay.status, 'complete');
   assert.deepEqual(after.replayed, {off: 1, on: 0, deleted: 1, absent: 2});
   assert.equal(verifyRestore({data: join(root, 'restore-later'), env}).ok, true);
-  // A restore that fails half-way leaves no database behind, so nothing can be verified as ready.
+  // A malformed line after the backup point (here a version that is not a number) used to stop
+  // the restore half-way. Since the fourth acceptance round every line is checked before
+  // anything is replayed: the copy is kept, reported corrupt, never verified, logins held.
   const broken = variant('broken', lines.join('\n') + '\n' +
     JSON.stringify({seq: 4, uid: JSON.parse(lines[1]).uid, action: 'rankings-on', version: 'not a number', at: Date.now()}) + '\n');
+  const flagged = restoreBackup({input: backup.file, to: join(root, 'restore-malformed'), journal: broken, expectSeq: 4, env});
+  assert.equal(flagged.replay.status, 'corrupt');
+  assert.deepEqual(flagged.replayed, {off: 0, on: 0, deleted: 0, absent: 0}, 'nothing from a damaged journal is applied');
+  assert.equal(verifyRestore({data: join(root, 'restore-malformed'), env}).ok, false);
+  // A restore that fails half-way leaves no database behind, so nothing can be verified as ready.
+  // The failure is now caused by a snapshot that breaks a foreign key (checked after the copy
+  // was written to the target directory).
+  const {DatabaseSync} = await import('node:sqlite');
+  const {cpSync} = await import('node:fs');
+  const damagedLive = join(root, 'live-damaged');
+  cpSync(live, damagedLive, {recursive: true});
+  const raw = new DatabaseSync(join(damagedLive, 'ledger.sqlite'));
+  raw.exec('PRAGMA foreign_keys=OFF');
+  raw.prepare('INSERT INTO ranking_prefs VALUES(9999,0,1,0,0)').run();
+  raw.close();
+  const damaged = await createBackup({data: damagedLive, out: join(root, 'backups-damaged'), env});
   const failed = join(root, 'restore-failed');
-  assert.throws(() => restoreBackup({input: backup.file, to: failed, journal: broken, expectSeq: 4, env}));
+  assert.throws(() => restoreBackup({input: damaged.file, to: failed, journal, expectSeq: 3, env}), /inconsistent/);
   assert.deepEqual(readdirSync(failed), [], 'the failed copy is removed');
   assert.throws(() => verifyRestore({data: failed, env}));
 

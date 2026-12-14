@@ -221,7 +221,9 @@
     var result = grade(q, resp);
     result.ca = answerText(q);
     quiz.round.answers[q.key] = result;
-    if (QL.rankings) QL.rankings.onAnswer(q, resp);
+    // The version the learner answered: a draft's own mark, or what the page shows now.
+    var written = (quiz.round.dm && quiz.round.drafts[q.key] && quiz.round.dm[q.key]) || versionMark(q);
+    if (QL.rankings) QL.rankings.onAnswer(q, resp, written);
     delete quiz.round.drafts[q.key];
     if (result.ok !== null) records.push(attempt(q, result));
     return result;
@@ -234,17 +236,16 @@
     return !!(q && mark && compareMark(mark, q) === 'answer');
   }
   // Keep a draft written for an older answer key exactly as written, ungraded, and out of
-  // statistics and rankings. It is also added to the question's note, so it can still be found
-  // after the round ends and on other devices.
+  // statistics and rankings. It goes to the question's "earlier-version answers" (kept with the
+  // practice record, apart from notes and their size limit), so it can be found after the round
+  // ends and on other devices. It never enters the ranking flow (fourth acceptance round, 16).
   function keepStale(q, key) {
     var r = quiz.round, values = r.drafts[key], kept = grade(q, quiz.response(q, values));
     r.answers[key] = { ua: kept.ua, picks: kept.picks || [], inputs: values, ok: null, score: null, versionChanged: true, ca: answerText(q) };
-    if (QL.rankings) QL.rankings.onAnswer(q, quiz.response(q, values));
+    if (QL.rankings && QL.rankings.skip) QL.rankings.skip(key, 'version_changed');
     delete r.drafts[key];
     if (r.dm) delete r.dm[key];
-    var line = (QL.lang === 'en' ? '[Answer to an earlier version, ungraded ' : '[旧版作答，未判分 ') + new Date().toISOString().slice(0, 10) + '] ' + kept.ua;
-    var note = QL.store.note(key);
-    if (note.indexOf(line) < 0) QL.store.setNote(key, note ? note + '\n\n' + line : line);
+    QL.store.keepUnscored(q, kept.ua);
   }
 
   var quiz = {

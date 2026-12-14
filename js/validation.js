@@ -231,13 +231,19 @@
     if (data.rankPending !== undefined) {
       // Unconfirmed ranking answers (js/rankings.js). Small and bounded; the server grades them.
       const rp = data.rankPending;
-      if (!Array.isArray(rp) || rp.length > 20 || JSON.stringify(rp).length > 64 * 1024 || !rp.every(x => record(x) &&
+      if (!Array.isArray(rp) || rp.length > 100 || JSON.stringify(rp).length > 160 * 1024 || !rp.every(x => record(x) &&
           typeof x.n === 'string' && /^[A-Za-z0-9_-]{8,64}$/.test(x.n) && (x.id === null || x.id === undefined || /^rr-[a-f0-9-]{36}$/.test(x.id)) &&
           (x.pv === undefined || x.pv === null || count(x.pv)) && (x.s === undefined || x.s === null || count(x.s)) &&
           (x.r === undefined || x.r === null || (typeof x.r === 'string' && /^[A-Za-z0-9_-]{8,64}$/.test(x.r))) && record(x.q) && Object.keys(x.q).every(key) &&
           (x.fp === undefined || (record(x.fp) && Object.values(x.fp).every(v => typeof v === 'string'))) &&
           (x.res === undefined || record(x.res)))) return 'rankPending';
     }
+    if (data.unscored !== undefined && !(Array.isArray(data.unscored) && data.unscored.length <= 200 && data.unscored.every(e => record(e) &&
+        count(e.t) && key(e.k) && typeof e.ua === 'string' && e.ua.length <= 4000))) return 'unscored';
+    if (data.rankAck !== undefined && !(Array.isArray(data.rankAck) && data.rankAck.length <= 500 &&
+        data.rankAck.every(a => typeof a === 'string' && /^[A-Za-z0-9_-]{8,64} \S{3,200}$/.test(a)))) return 'rankAck';
+    if (data.rankAcked !== undefined && !(Array.isArray(data.rankAcked) && data.rankAcked.length <= 500 &&
+        data.rankAcked.every(a => typeof a === 'string' && /^[A-Za-z0-9_-]{8,64} \S{3,200}$/.test(a)))) return 'rankAcked';
     if (data.rankDone !== undefined && !(Array.isArray(data.rankDone) && data.rankDone.length <= 50 &&
         data.rankDone.every(n => typeof n === 'string' && /^[A-Za-z0-9_-]{8,64}$/.test(n)))) return 'rankDone';
     const r = data.round;

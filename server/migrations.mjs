@@ -137,6 +137,28 @@ export const migrations = [
       round_id TEXT NOT NULL REFERENCES ranking_rounds(id) ON DELETE CASCADE,
       PRIMARY KEY(uid, started, practice)
     ) STRICT;
+  `},
+  // Fourth acceptance round (R04, 29): cleaning up expired rounds must not let the same round
+  // register again. The practice link no longer disappears with its ranking round, and the
+  // nonces of cleaned-up rounds are kept. Both go with the account. Old code inserts the same
+  // four columns into ranking_practice, so rolling back still works.
+  {version: 9, name: 'keep round identities after clean-up', sql: `
+    CREATE TABLE ranking_practice_next (
+      uid INTEGER NOT NULL REFERENCES users(uid) ON DELETE CASCADE,
+      started INTEGER NOT NULL,
+      practice TEXT NOT NULL DEFAULT '',
+      round_id TEXT NOT NULL,
+      PRIMARY KEY(uid, started, practice)
+    ) STRICT;
+    INSERT INTO ranking_practice_next SELECT p.uid, p.started, p.practice, p.round_id FROM ranking_practice p
+      WHERE p.uid IN (SELECT uid FROM users);
+    DROP TABLE ranking_practice;
+    ALTER TABLE ranking_practice_next RENAME TO ranking_practice;
+    CREATE TABLE IF NOT EXISTS ranking_spent (
+      uid INTEGER NOT NULL REFERENCES users(uid) ON DELETE CASCADE,
+      nonce TEXT NOT NULL,
+      PRIMARY KEY(uid, nonce)
+    ) STRICT;
   `}
 ];
 

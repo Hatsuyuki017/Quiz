@@ -10,29 +10,37 @@
   'use strict';
   var QL = root.QL = root.QL || {};
   var PREFIX = 'quiz-ledger.';
-  var NAMES = ['stats', 'history', 'notes', 'daily', 'round', 'prefs'];
+  // unscored: answers written for an earlier version of a question, kept as written and never
+  // graded (fourth acceptance round): separate from notes so a long note can never refuse them.
+  var NAMES = ['stats', 'history', 'notes', 'daily', 'round', 'unscored', 'prefs'];
+  var UNSCORED_CAP = 200, UNSCORED_TEXT = 4000;
   var HISTORY_CAP = 5000;
   var WRONG_RATE = 0.3;           // a question joins the wrong-answer set above this error rate
   var mem = {};
+  // Keys whose newest value lives only in page memory because the browser refused to store it:
+  // the older copy on disk must not hide it (fourth acceptance round, guest-memory).
+  var memOnly = {};
   var cache = {};
 
   var local = {
     get: function (k) {
+      if (memOnly[k] && k in mem) return mem[k];
       var v = null;
       try { v = root.localStorage.getItem(PREFIX + k); } catch (e) { /* storage blocked */ }
       return v != null ? v : (k in mem ? mem[k] : null);
     },
     set: function (k, v) {
       mem[k] = v;
-      try { root.localStorage.setItem(PREFIX + k, v); return true; } catch (e) { return false; }
+      try { root.localStorage.setItem(PREFIX + k, v); delete memOnly[k]; return true; } catch (e) { memOnly[k] = true; return false; }
     },
     remove: function (k) {
       delete mem[k];
+      delete memOnly[k];
       try { root.localStorage.removeItem(PREFIX + k); } catch (e) { /* storage blocked */ }
     }
   };
 
-  function blank(name) { return name === 'history' ? [] : (name === 'round' ? null : {}); }
+  function blank(name) { return name === 'history' || name === 'unscored' ? [] : (name === 'round' ? null : {}); }
   // Kept after blank(): tools/preview.mjs replaces everything from `var local` up to blank().
   function withoutRanking(round) {
     var copy = {};
@@ -195,6 +203,7 @@
       cache = {prefs:{lang:prefs.lang || 'zh', fonts:prefs.fonts || {}}};
       if (prefs.palette) cache.prefs.palette = prefs.palette;
       if (data) ['stats','daily','notes','history','round'].forEach(function (key) { cache[key]=data[key]; });
+      if (data) cache.unscored = Array.isArray(data.unscored) ? data.unscored : [];
       // Never seed account templates from the guest's local preferences.
       // Standalone previews pass a saved, role-specific export instead.
       var savedTemplates = templates ?? data?.prefs?.questionTemplates;
@@ -284,6 +293,20 @@
       local.set('prefs.v1',JSON.stringify(saved));
     },
 
+    // Answers kept ungraded because they were written for an earlier version of the question.
+    unscored: function (key) {
+      var list = read('unscored');
+      if (!Array.isArray(list)) list = [];
+      return key ? list.filter(function (e) { return e && e.k === key; }) : list;
+    },
+    keepUnscored: function (q, ua) {
+      var entry = { t: Date.now(), k: q.key, ua: String(ua == null ? '' : ua).slice(0, UNSCORED_TEXT) };
+      var list = store.unscored().slice();
+      list.unshift(entry);
+      var ok = write('unscored', list.slice(0, UNSCORED_CAP));
+      emit({ type: 'unscored', entry: entry });
+      return ok;
+    },
     round: function () { return read('round'); },
     setRound: function (r) {
       var ok = write('round', r);
@@ -318,8 +341,14 @@
       // Guest import: if the browser refuses part of it, put back what was stored before,
       // so a reload never shows half an import. The page keeps the import for export.
       var guest = store.backend === local, before = {}, failed = false, written = [], wasPersisted = store.persisted;
-      // local.get also sees records kept only in page memory (storage already full before).
-      if (guest) NAMES.forEach(function (n) { before[n] = local.get(n + '.v1'); });
+      // Page memory and disk can differ (storage already full before: the page holds edits the
+      // disk never took), so both are kept, along with the page's cached objects, and each is
+      // put back as it was (fourth acceptance round, guest-memory).
+      if (guest) NAMES.forEach(function (n) {
+        var k = n + '.v1', disk = null;
+        try { disk = root.localStorage.getItem(PREFIX + k); } catch (e) { /* storage blocked */ }
+        before[n] = { disk: disk, inMem: k in mem, mem: mem[k], only: !!memOnly[k], cached: n in cache, value: cache[n] };
+      });
       NAMES.forEach(function (n) {
         var value = n in obj.data ? obj.data[n] : blank(n);
         // An imported round is personal practice only: its answers and drafts were made at
@@ -344,13 +373,13 @@
         written.forEach(function (n) { try { root.localStorage.removeItem(PREFIX + n + '.v1'); } catch (e) { /* blocked */ } });
         var restored = true;
         NAMES.forEach(function (n) {
-          var k = n + '.v1';
-          if (before[n] == null) { delete mem[k]; return; }
-          mem[k] = before[n];
-          if (written.indexOf(n) < 0) return;
-          try { root.localStorage.setItem(PREFIX + k, before[n]); } catch (e) { restored = false; }
+          var k = n + '.v1', was = before[n];
+          if (was.inMem) mem[k] = was.mem; else delete mem[k];
+          if (was.only) memOnly[k] = true; else delete memOnly[k];
+          if (was.cached) cache[n] = was.value; else delete cache[n];
+          if (written.indexOf(n) < 0 || was.disk == null) return;
+          try { root.localStorage.setItem(PREFIX + k, was.disk); } catch (e) { restored = false; }
         });
-        NAMES.forEach(function (n) { delete cache[n]; });
         if (restored) store.persisted = wasPersisted;
         store.importRolledBack = restored;
       }

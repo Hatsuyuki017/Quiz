@@ -138,8 +138,17 @@
     // the note is typed as Markdown with LaTeX and shown rendered underneath, redrawn on every keystroke (app.js)
     return '<section class="panel notes"><div class="panel__head"><h3 class="panel__title">' + t('quiz.notes') + '</h3><span class="panel__note">Markdown · LaTeX</span></div>' +
       (open ? '<textarea id="noteText" data-note="' + h(key) + '" placeholder="' + h(t('quiz.notesPh')) + '" spellcheck="false">' + h(note) + '</textarea>' +
-              '<div class="notes__view" id="noteView"' + (note ? '' : ' hidden') + '>' + QL.md(note) + '</div>'
+              '<div class="notes__view" id="noteView"' + (note ? '' : ' hidden') + '>' + QL.md(note) + '</div>' + oldAnswers(key)
             : '<div class="notes__locked">' + t('quiz.notesLocked') + '</div>') + '</section>';
+  }
+  // Answers handed in for an earlier version of the question: kept as written, ungraded,
+  // apart from the note (fourth acceptance round, version-longnote).
+  function oldAnswers(key) {
+    var list = QL.store.unscored ? QL.store.unscored(key) : [];
+    if (!list.length) return '';
+    return '<div class="explain" id="oldAnswers"><span class="eyebrow">' + t('quiz.oldAnswers') + '</span>' + list.map(function (e) {
+      return '<p class="account-note"><span class="num">' + h(new Date(e.t).toISOString().slice(0, 10)) + '</span> ' + h(e.ua) + '</p>';
+    }).join('') + '</div>';
   }
 
   function qTable(rows, withErr) {
@@ -298,7 +307,9 @@
       if (QL.quiz.summary) return summary();
       return { title: t('nav.quiz'), sub: '', right: '', body: '<div class="pad">' + empty(t('quiz.none'), '<a class="btn btn--solid" href="#home">' + t('quiz.toHome') + '</a>') + '</div>' };
     }
-    var q = QL.quiz.current(), st = QL.quiz.state(q.key), done = !!st && st.ok !== null, pending = !!st && st.ok === null;
+    var q = QL.quiz.current(), st = QL.quiz.state(q.key), done = !!st && st.ok !== null, pending = !!st && st.ok === null && !st.versionChanged;
+    // An old draft handed in after the answer changed: kept ungraded, never self-assessed.
+    var keptOld = !!st && st.versionChanged;
     ui.pick = QL.quiz.draft(q.key);
     var counts = QL.quiz.counts(), answered = counts.answered, total = r.items.length, range = r.ranges[q.type], last = r.index === total - 1;
 
@@ -318,6 +329,8 @@
       main += st.ok ? '<div class="fb fb--ok">✓ ' + t('quiz.correct') + '</div>'
         : st.score > 0 ? '<div class="fb fb--ask">' + t('quiz.partial', { score: Math.round(st.score * 100) / 100 }) + '</div>'
         : '<div class="fb fb--bad">✗ ' + (['blanks','text'].includes(QL.types.get(q.type).mode) ? t('quiz.judgeBad') : t('quiz.wrong') + '<strong>' + h(changed === 'answer' && st.ca ? st.ca : QL.quiz.answerText(q)) + '</strong>') + '</div>';
+    } else if (keptOld) {
+      main += '<div class="fb fb--ask" role="status"><p>' + t('quiz.keptOld', { ua: h(st.ua || '') }) + '</p></div>';
     } else if (pending) {
       if (r.reviewing) main += '<p class="draft-status">' + t('quiz.reviewing', counts) + '</p>';
       main += '<div class="fb fb--ask"><p>' + t('quiz.judge') + '</p><button type="button" class="btn" data-act="judge" data-arg="1">✓ ' + t('quiz.judgeOk') +
@@ -347,7 +360,8 @@
       card += '<span class="eyebrow card__sep">' + t('type.' + ty) + '</span>';
       for (var i = rg[0]; i < rg[1]; i++) {
         var key = r.items[i], a = r.answers[key], cls, status;
-        if (a && a.ok === null) { cls = 'is-wait'; status = 'quiz.pending'; }
+        if (a && a.versionChanged) { cls = 'is-wait'; status = 'quiz.ungraded'; }
+        else if (a && a.ok === null) { cls = 'is-wait'; status = 'quiz.pending'; }
         else if (a) { cls = a.ok ? 'is-ok' : 'is-bad'; status = a.ok ? 'quiz.correct' : 'quiz.incorrect'; }
         else if (r.drafts[key]) { cls = 'is-draft'; status = 'quiz.draft'; }
         else { cls = ''; status = 'quiz.empty'; }

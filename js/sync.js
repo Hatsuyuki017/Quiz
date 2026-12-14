@@ -20,7 +20,11 @@
     var unrestored = false;    // a refused import is still on the page; the cloud copy is not
     var fullGen = 0;           // bumped by every whole-record replacement (import, clear)     // ranking answers another tab or device left unconfirmed (js/rankings.js)
     var seed = Math.random().toString(36).slice(2, 10);
-    const templates = { path: 'question-templates', dirty: false, failure: '', sending: null };
+    // withImport: the import (fullGen) whose templates are waiting; they are saved together with
+    // its practice records in one request, all or nothing. restore: the page shows a refused
+    // import's templates and the account's copy could not be read back yet; they are never sent
+    // (fourth acceptance round, template-retry and refuse-template). edits counts template changes.
+    const templates = { path: 'question-templates', dirty: false, failure: '', sending: null, withImport: -1, restore: false, edits: 0 };
     function loaded() { return ready && templates.revision !== undefined; }
     function pending() { return full || queue.length > 0; }
     function status() {
@@ -39,10 +43,12 @@
     function snapshot() {
       var d = QL.store.exportAll({ sync: true }).data;
       var snap = { stats: d.stats, history: d.history, notes: d.notes, daily: d.daily, round: d.round };
+      if (Array.isArray(d.unscored) && d.unscored.length) snap.unscored = d.unscored;
       var pendingRanks = QL.rankings && QL.rankings.pendingList ? QL.rankings.pendingList() : [];
       if (pendingRanks.length) snap.rankPending = pendingRanks;
+      // Answers this page had confirmed ("nonce key"): the account copy drops exactly those.
       var doneRanks = QL.rankings && QL.rankings.doneList ? QL.rankings.doneList() : [];
-      if (doneRanks.length) snap.rankDone = doneRanks;
+      if (doneRanks.length) snap.rankAck = doneRanks;
       return snap;
     }
     function nextId() { counter += 1; return seed + '-' + Date.now().toString(36) + '-' + counter.toString(36); }
@@ -52,6 +58,10 @@
       if (op.type === 'replace') { full = true; fullGen++; queue = []; unrestored = false; schedule(0); return; }
       op.id = nextId();
       op.t = Date.now();
+      // The revision this edit was made on. A resend carries it unchanged, so an edit made
+      // before another page's import is judged as such even when a later request carries it
+      // (fourth acceptance round, late-two).
+      op.base = rev;
       if (op.type === 'note') {
         // Coalesce typing into one op per note, but only while that op has never been
         // sent: once a request carried it, its id and text are frozen, because the server
@@ -112,13 +122,29 @@
         var gen = -1;
         try {
           if (full) {
-            var data = snapshot(), had = queue.length;
             gen = fullGen;
-            var saved = await request('practice', { uid: uid, revision: rev, data: data });
+            // An import that brings templates saves them with its practice records in one request:
+            // the account takes both or neither, so a refusal of either half replaces nothing.
+            var withTemplates = templates.dirty && templates.withImport === gen && !templates.restore && templates.revision !== undefined;
+            if (withTemplates) await templates.sending;
+            var data = snapshot(), had = queue.length, request0 = { uid: uid, revision: rev, data: data }, edits = templates.edits;
+            if (withTemplates) request0.templates = { revision: templates.revision, data: QL.store.pref('questionTemplates', []) };
+            var saved = await request('practice', request0);
             rev = saved.revision;
+            // A service without combined saves (an older version) ignores the templates: they are
+            // then sent on their own below, as before.
+            if (withTemplates && typeof saved.templatesRevision === 'number') {
+              templates.revision = saved.templatesRevision; templates.failure = '';
+              if (edits === templates.edits) { templates.dirty = false; templates.withImport = -1; }
+            }
+            if (QL.rankings && QL.rankings.cloudFull) QL.rankings.cloudFull(!!saved.rankFull);
             // A newer replacement (for example "clear" while an import was being sent) still
             // has to go out: the learner's last confirmed action is what the account keeps.
-            if (gen === fullGen) { full = false; queue.splice(0, had); }
+            if (gen === fullGen) {
+              full = false; queue.splice(0, had);
+              // Edits made after the snapshot was taken were made on the replaced record.
+              queue.forEach(function (op) { op.base = rev; });
+            }
             known = Object.assign({}, data.notes);
             if (!full) sendTemplates();
           } else {
@@ -130,7 +156,10 @@
             batch.forEach(function (op) {
               var r = reply.results && reply.results[op.id];
               if (op.type === 'note') known[op.k] = op.text;
-              if (r === 'merged' || r === 'expired') stale = true;
+              // stale: the account refused a position made before a newer replacement or
+              // finish; take the account's copy so this page shows what is kept.
+              if (r === 'merged' || r === 'expired' || r === 'stale') stale = true;
+              if (op.type === 'rank-pending' && QL.rankings && QL.rankings.cloudFull) QL.rankings.cloudFull(r === 'full');
             });
             if (reply.merged) stale = true;
           }
@@ -174,15 +203,9 @@
       // content, which is neither saved nor the account's record (acceptance 13).
       unrestored = true;
       var ok = await adopt(true);
-      // Templates replaced by the refused import come back from the cloud copy as well.
-      if (templates.dirty && !templates.sending) {
-        try {
-          var library = await request(templates.path);
-          templates.dirty = false; templates.failure = '';
-          QL.store.replaceTemplates(library.data || []);
-          templates.revision = library.revision;
-        } catch (e) { ok = false; }
-      }
+      // Templates replaced by the refused import come back from the cloud copy as well. Until
+      // they do, they stay quarantined: shown on this page, never sent.
+      if (!await restoreTemplates()) ok = false;
       if (ok) unrestored = false;
       paint();
       return ok;
@@ -206,7 +229,7 @@
         schedule(wait * 1000);
         return;
       }
-      if (code === 413) { block(tr('记录过大，请导出备份或清理历史后再同步', 'Too large. Export a backup or clear history, then sync')); return; }
+      if (code === 413) { block(tr('记录过大，请导出备份或清理历史后再同步', 'Too large. Export a backup or clear history, then sync') + (e.message && e.details && e.details.part === 'templates' ? ' · ' + e.message : '')); return; }
       if (code === 409) { block(tr('其他设备已更新。可先导出本页备份，再选择保留哪一份', 'Another device saved first. Export this page, then choose which copy to keep')); return; }
       block(e.message);
     }
@@ -215,13 +238,27 @@
       toast(failure + tr(' · 请到个人主页处理', ' · Open My account'), true);
       paint();
     }
+    // After a refused import: put the account's templates back on the page. Returns false while
+    // that is not done; the page then keeps the refused templates quarantined (never sent).
+    async function restoreTemplates(library) {
+      await templates.sending;
+      if (!(templates.dirty && (templates.withImport >= 0 || templates.restore))) return true;
+      try {
+        if (!library) library = await request(templates.path);
+        QL.store.replaceTemplates(library.data || []);
+        templates.revision = library.revision;
+        templates.dirty = false; templates.failure = ''; templates.restore = false; templates.withImport = -1;
+        return true;
+      } catch (e) {
+        templates.restore = true;
+        return false;
+      }
+    }
     async function drainTemplates() {
-      while (templates.dirty && !templates.failure && !stopped) {
+      while (templates.dirty && !templates.failure && !templates.restore && !stopped) {
         templates.dirty = false;
         try {
-          const saved = await request(templates.path, {
-            uid, revision: templates.revision, data: QL.store.pref('questionTemplates', [])
-          });
+          const saved = await request(templates.path, { uid, revision: templates.revision, data: QL.store.pref('questionTemplates', []) });
           templates.revision = saved.revision;
         } catch (error) {
           if (stopped) return;
@@ -232,9 +269,10 @@
       }
     }
     function sendTemplates() {
-      // While a whole-record replacement (an import) is waiting, its templates wait too: both
-      // are saved, or the refused import is undone with the cloud templates (third acceptance round, 13).
-      if (full) return templates.sending;
+      // While a whole-record replacement (an import) is waiting, its templates wait too: both are
+      // saved in one request, or the refused import is undone with the cloud templates (third
+      // acceptance round, 13; fourth round, refuse-template). Quarantined templates never go out.
+      if (full || templates.restore) return templates.sending;
       if (templates.dirty && !templates.sending && !templates.failure && templates.revision !== undefined) {
         templates.sending = Promise.resolve().then(drainTemplates).finally(() => {
           templates.sending = null;
@@ -253,7 +291,9 @@
     function changed(key) {
       if (stopped) return;
       if (key === 'questionTemplates') {
-        templates.dirty = true;
+        templates.dirty = true; templates.edits++;
+        // Templates that come with an import wait for it and are saved with it (see drain).
+        templates.withImport = full ? fullGen : -1;
         if (templates.revision === undefined) toast(status(), true);
         sendTemplates();
       } else if (!ready) {
@@ -284,7 +324,10 @@
       await Promise.all([sending, templates.sending]);
       const [latest, library] = await Promise.all([request('practice'), request(templates.path)]);
       if (stopped) return;
-      if (library.revision !== templates.revision) {
+      // A refused import's templates are never sent: they are replaced by the account's copy read just now.
+      if (templates.restore && !full) {
+        if (!await restoreTemplates(library)) { paint(); toast(status(), true); return; }
+      } else if (library.revision !== templates.revision) {
         if (templates.dirty && !await ask(tr('云端模板有更新。确定用本页全部模板覆盖云端？取消后可先导出模板。', 'Replace newer cloud templates with this page’s templates? Cancel to export first.'))) return;
         if (!templates.dirty) QL.store.replaceTemplates(library.data || []);
         templates.revision = library.revision;

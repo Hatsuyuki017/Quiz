@@ -277,5 +277,11 @@ test('an old draft handed in alone follows the same rule as the whole round, and
   assert.equal(a.ok, null, 'not marked wrong with the new key');
   assert.equal(a.versionChanged, true);
   assert.equal(QL.store.history().length, 0);
-  assert.match(QL.store.note(k0), new RegExp(was), 'the original answer is kept in the note');
+  // Contract change in the fourth acceptance round (version-longnote): the original answer used
+  // to be appended to the note, which a note near its 20,000-character limit could refuse. It is
+  // now kept in the question's own "earlier-version answers" record, and the note is left alone.
+  const kept = QL.store.unscored(k0);
+  assert.equal(kept.length, 1);
+  assert.match(kept[0].ua, new RegExp(was), 'the original answer is kept, ungraded, with the question');
+  assert.equal(QL.store.note(k0), '', 'and the note is not changed');
 });

@@ -138,7 +138,9 @@
         tried.add(round);
         loadSettings().then(function (loaded) {
           if (!loaded || QL.quiz.round !== round) return;
-          if (round.rk && !round.rk.id && round.rk.pv === undefined) round.rk.pv = loaded.version;
+          // The setting read now says nothing about the time before it was read, so it is not
+          // written into the round (fourth acceptance round, R10): the server judges the round
+          // by when it began, on its own clock.
           attach(round); rerenderQuiz();
         });
       }
@@ -201,10 +203,18 @@
     if (Number.isSafeInteger(rk.s) && rk.s > 0) {
       body.started = rk.s;
       if (typeof rk.r === 'string') body.practice = rk.r;
+      // How long ago the round began, by this page's clock at both ends: a clock that is off by a
+      // fixed amount still gives the right age, which the server turns into its own time (R10).
+      var age = Date.now() - rk.s;
+      if (Number.isSafeInteger(age) && age >= 0) body.age = age;
     }
     return service().request('rankings/rounds', body).then(function (r) {
       delete rk.err;
       if (r.round) rk.id = r.round;
+      // A cached setting that another device changed: read it again, so the switch and the next
+      // round use the current one without a visit to the account page (R05).
+      var known = state.settings && state.settings.version;
+      if (Number.isSafeInteger(r.prefVersion) && r.prefVersion !== known) loadSettings(true).then(function () { rerender(); });
       if (r.stale) {
         rk.closed = true;
         if (!rk.id) Object.keys(rk.q || {}).forEach(function (k) { rk.res[k] = { s: 'not_counted', r: r.reason || 'round_closed' }; delete rk.q[k]; });
@@ -212,12 +222,23 @@
       return r;
     });
   }
-  function onAnswer(q, resp) {
+  // An answer that cannot count for the rankings (an old draft kept ungraded, for example).
+  function skip(key, reason) {
+    var round = QL.quiz.round, rk = round && round.rk;
+    if (!rk || rk.off || rk.res[key]) return;
+    rk.res[key] = { s: 'not_counted', r: reason };
+    if (rk.q) delete rk.q[key];
+  }
+  // written: the version mark of what the learner answered (a draft keeps the mark of the
+  // version it was written for). Only an answer to the version the round registered can count.
+  function onAnswer(q, resp, written) {
     var round = QL.quiz.round;
     if (!round || !signedIn()) return;
     var rk = round.rk;
     if (!rk || rk.off) return;
     if (rk.res[q.key]) return;
+    var registered = round.marks && round.marks[q.key];
+    if (written && registered && written !== registered) { rk.res[q.key] = { s: 'not_counted', r: 'version_changed' }; return; }
     if (rk.closed && rk.q[q.key] === undefined) { rk.res[q.key] = { s: 'not_counted', r: 'round_closed' }; return; }
     if (QL.types.get(q.type).mode === 'text') {
       rk.res[q.key] = { s: 'not_counted', r: 'self_assessed' };
@@ -248,7 +269,22 @@
     return outboxOwner && outboxOwner === account() ? outbox.filter(function (o) { return pendingKeys(o.rk).length; }).map(serial) : [];
   }
   var sentPending = '[]';
+  // The account copy refused new unconfirmed rounds (over capacity): they stay with this page only.
+  var overCapacity = false;
+  function cloudFull(value) {
+    if (value !== undefined && !!value !== overCapacity) { overCapacity = !!value; if (QL.quiz.summary) rerenderQuiz(); }
+    return overCapacity;
+  }
   function doneList() { return outboxOwner && outboxOwner === account() ? done.slice() : []; }
+  // A finished entry reports each answer it had confirmed ("nonce key"), so the account copy
+  // removes exactly those and keeps another device's answers to the same round (R14).
+  function confirmEntry(rk) {
+    Object.keys(rk.res || {}).forEach(function (k) {
+      if (rk.res[k].s === 'pending') return;
+      var a = rk.n + ' ' + k;
+      if (done.indexOf(a) < 0) { done.push(a); if (done.length > 200) done.shift(); }
+    });
+  }
   function saveOutbox() {
     var list = outbox.map(serial);
     try {
@@ -260,13 +296,30 @@
     // Each page sends only its own entries plus the nonces it finished: the account copy merges
     // them per round, so two devices never overwrite each other's unconfirmed answers.
     var cloud = JSON.stringify([pendingList(), doneList()]);
-    if (cloud !== sentPending && QL.store.journal) { sentPending = cloud; QL.store.journal({ type: 'rank-pending', list: pendingList(), drop: doneList() }); }
+    if (cloud !== sentPending && QL.store.journal) { sentPending = cloud; QL.store.journal({ type: 'rank-pending', list: pendingList(), ack: doneList() }); }
   }
+  // Rounds from the account copy or this tab's storage. A round this page already holds gains
+  // the answers it does not have yet (another device answered other questions of it).
   function merge(list) {
+    var added = 0;
     (Array.isArray(list) ? list : []).forEach(function (x) {
-      if (!x || typeof x.n !== 'string' || outbox.some(function (o) { return o.rk.n === x.n; })) return;
-      outbox.push({ rk: { n: x.n, id: x.id || null, pv: x.pv, s: x.s, r: x.r, closed: !!x.closed, q: x.q || {}, fp: x.fp || {}, res: x.res || {} } });
+      if (!x || typeof x.n !== 'string' || !x.q || typeof x.q !== 'object') return;
+      var have = outbox.filter(function (o) { return o.rk.n === x.n; })[0];
+      if (!have) {
+        outbox.push({ rk: { n: x.n, id: x.id || null, pv: x.pv, s: x.s, r: x.r, closed: !!x.closed, q: x.q || {}, fp: x.fp || {}, res: x.res || {} } });
+        added++;
+        return;
+      }
+      var rk = have.rk;
+      if (!rk.id && x.id) rk.id = x.id;
+      Object.keys(x.q).forEach(function (k) {
+        if (rk.q[k] !== undefined || (rk.res[k] && rk.res[k].s !== 'pending')) return;
+        rk.q[k] = x.q[k];
+        if (x.fp && x.fp[k]) (rk.fp || (rk.fp = {}))[k] = x.fp[k];
+        added++;
+      });
     });
+    return added;
   }
   function loadOutbox() {
     outboxOwner = account();
@@ -284,13 +337,11 @@
   }
   function adoptPending(list) {
     if (!signedIn() || outboxOwner !== account()) return;
-    var before = outbox.length;
-    merge(list);
-    if (outbox.length !== before) drainOutbox();
+    if (merge(list)) drainOutbox();
   }
   function forgetLocal() {
     try { root.sessionStorage.removeItem(outboxKey()); } catch (e) { /* storage blocked */ }
-    outbox = []; outboxOwner = ''; sentPending = '[]'; done = [];
+    outbox = []; outboxOwner = ''; sentPending = '[]'; done = []; overCapacity = false;
   }
   function pendingKeys(rk) {
     return Object.keys(rk.q || {}).filter(function (k) { return !rk.res[k] || rk.res[k].s === 'pending'; });
@@ -380,7 +431,7 @@
       if (!pendingKeys(entry.rk).length) {
         var at = outbox.indexOf(entry);
         if (at >= 0) outbox.splice(at, 1);
-        if (done.indexOf(entry.rk.n) < 0) { done.push(entry.rk.n); if (done.length > 50) done.shift(); }
+        confirmEntry(entry.rk);
       }
     }
     saveOutbox();
@@ -421,6 +472,9 @@
     // Personal and ranking states are reported separately; "you may leave" is only said when
     // the account copy (which also carries these answers) is actually saved.
     var mine = personal(), saved = mine === tr('个人已保存', 'Saved');
+    // Never promise more than the account copy holds (fourth acceptance round, R14).
+    if (overCapacity) return '<p class="rank-status" role="alert">' + h(tr(n + ' 题的排名待确认。待交答案超出账号能代存的数量，有一部分只在本页：请勿关闭本页，计分恢复后会自动提交；也可先导出备份。',
+      n + ' answers are waiting for ranking confirmation. There are more than your account can hold for later, so some are only on this page: keep it open until scoring is back, or export a backup first.')) + '</p>';
     if (!saved) return '<p class="rank-status" role="alert">' + h(tr(n + ' 题的排名待确认。' + mine + '：请先导出备份或重试同步；在此之前请勿关闭本页，否则这些排名可能无法补交。',
       n + ' answers are waiting for ranking confirmation. ' + mine + ': export a backup or retry sync first, and keep this page open until then or these results may be lost.')) + '</p>';
     return '<p class="rank-status" role="status">' + h(tr(n + ' 题的排名待确认：个人记录与待交答案已保存到账号，计分恢复后会自动提交，可以离开本页。',
@@ -638,7 +692,7 @@
   }
 
   QL.rankings = { view: view, wire: wire, start: start, attach: attach, onAnswer: onAnswer, onFinish: onFinish, flush: flush, summaryNote: summaryNote, mounted: mounted, paintPersonal: paintPersonal,
-    pendingList: pendingList, doneList: doneList, adoptPending: adoptPending, forgetLocal: forgetLocal,
+    pendingList: pendingList, doneList: doneList, adoptPending: adoptPending, forgetLocal: forgetLocal, skip: skip, cloudFull: cloudFull,
     badge: badge, quizBanner: quizBanner, accountPanel: accountPanel, boardLink: boardLink, open: open, state: state, percent: percent };
   QL.views.rankings = view;
 })(window);

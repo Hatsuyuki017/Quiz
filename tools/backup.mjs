@@ -94,6 +94,17 @@ export function readBackup(file, env = process.env) {
   return {header, plain};
 }
 
+const ACTIONS = new Set(['rankings-on', 'rankings-off', 'account-deleted']);
+// The fields a replay needs, checked before anything is applied. null when the line is usable.
+function entryProblem(entry) {
+  if (!entry || typeof entry !== 'object') return 'not an object';
+  if (!Number.isSafeInteger(entry.uid) || entry.uid < 1 || entry.uid > 999999999) return 'missing or invalid user';
+  if (!ACTIONS.has(entry.action)) return 'missing or unknown action';
+  if (entry.action !== 'account-deleted' && !(Number.isSafeInteger(entry.version) && entry.version >= 1)) return 'missing or invalid participation version';
+  if (!Number.isFinite(entry.at)) return 'missing time';
+  return null;
+}
+
 // Reads the journal and decides whether it provably covers everything after the backup.
 export function readJournal(journal, base, expect = null, created = Infinity) {
   const result = {status: 'complete', path: journal || null, base, last: base, entries: [], problem: null};
@@ -109,10 +120,13 @@ export function readJournal(journal, base, expect = null, created = Infinity) {
     if (entry.seq === undefined) {
       // Lines written before numbering. They may only come before the first numbered line.
       if (previous !== null) return fail('corrupt', 'Unnumbered journal line ' + (i + 1) + ' after numbered lines');
-      if (entry.at > created) result.entries.push(entry);
+      if (entry.at > created) { const bad = entryProblem(entry); if (bad) return fail('corrupt', 'Journal line ' + (i + 1) + ': ' + bad); result.entries.push(entry); }
       continue;
     }
     if (!Number.isSafeInteger(entry.seq) || entry.seq < 1) return fail('corrupt', 'Bad sequence on journal line ' + (i + 1));
+    // Every line must say who and what (fourth acceptance round): a line that lost its user or
+    // action cannot be replayed, and skipping it would put an opted-out or deleted user back.
+    if (entry.seq > base) { const bad = entryProblem(entry); if (bad) return fail('corrupt', 'Journal line ' + (i + 1) + ' (sequence ' + entry.seq + '): ' + bad); }
     // A repeated number can only come from a write whose transaction then failed; replaying it is the cautious choice.
     if (previous !== null && entry.seq !== previous && entry.seq !== previous + 1) return fail('truncated', 'Journal skips from ' + previous + ' to ' + entry.seq);
     if (previous === null && entry.seq > base + 1) return fail('truncated', 'Journal starts at ' + entry.seq + ', after the backup point ' + base);
@@ -175,8 +189,14 @@ export function restoreBackup({input, to, journal = null, expectSeq = null, live
           problem: 'No latest sequence from an independent source (--live-db or --expect-seq); a stale journal copy would look complete'});
       }
       const exists = db.prepare('SELECT 1 FROM users WHERE uid=?');
+      // Account numbers only grow (AUTOINCREMENT): an account created after the backup point has a
+      // number above the highest one the snapshot ever issued. A missing account at or below it
+      // was deleted before the backup, so a later line for it means the copy is damaged.
+      const issued = Number(db.prepare("SELECT seq FROM sqlite_sequence WHERE name='users'").get()?.seq || 0);
+      const unknown = replay.entries.find(entry => !exists.get(entry.uid) && entry.uid <= issued);
+      if (unknown) Object.assign(replay, {status: 'corrupt', entries: [],
+        problem: 'Journal sequence ' + (unknown.seq ?? '?') + ' names account ' + unknown.uid + ', which the backup does not contain although it was issued before it'});
       for (const entry of replay.entries) {
-        if (!Number.isSafeInteger(entry.uid)) continue;
         if (!exists.get(entry.uid)) { replayed.absent++; continue; }   // created after the backup point
         if (entry.action === 'account-deleted') {
           db.prepare('DELETE FROM banks WHERE uid=?').run(entry.uid);
@@ -229,6 +249,10 @@ export function verifyRestore({data, env = process.env, open = true, liveDb = nu
     const facts = inspect(db);
     const box = vault(env.DATA_KEY);
     if (db.prepare("SELECT value FROM metadata WHERE key='key'").get()?.value !== box.fingerprint) {
+      if (db.prepare("SELECT 1 FROM metadata WHERE key='restored_from'").get()) {
+        db.prepare("INSERT INTO metadata VALUES('rankings_open','0') ON CONFLICT(key) DO UPDATE SET value='0'").run();
+        db.prepare("INSERT INTO metadata VALUES('login_hold','1') ON CONFLICT(key) DO UPDATE SET value='1'").run();
+      }
       return {ok: false, keyMatches: false, integrity: facts.integrity, foreignKeyViolations: facts.foreignKeyViolations, counts: facts.counts};
     }
     const sample = db.prepare('SELECT login,profile FROM users WHERE login IS NOT NULL ORDER BY uid LIMIT 1').get();
@@ -261,6 +285,11 @@ export function verifyRestore({data, env = process.env, open = true, liveDb = nu
     if (ok && open) {
       db.prepare("INSERT INTO metadata VALUES('rankings_open','1') ON CONFLICT(key) DO UPDATE SET value='1'").run();
       db.prepare("INSERT INTO metadata VALUES('login_hold','0') ON CONFLICT(key) DO UPDATE SET value='0'").run();
+    } else if (!ok && restored) {
+      // A copy that passed once and fails now (the original wrote opt-outs or deletions after
+      // the first check) closes again: rankings off and ordinary sign-in held (fourth round).
+      db.prepare("INSERT INTO metadata VALUES('rankings_open','0') ON CONFLICT(key) DO UPDATE SET value='0'").run();
+      db.prepare("INSERT INTO metadata VALUES('login_hold','1') ON CONFLICT(key) DO UPDATE SET value='1'").run();
     }
     return {ok, keyMatches: true, privacyReplay: replay, privacySeq: applied, latestSeq: latest, integrity: facts.integrity, foreignKeyViolations: facts.foreignKeyViolations, decrypted, rankingDifferences: totals, orphans, counts: facts.counts};
   } finally { db.close(); }

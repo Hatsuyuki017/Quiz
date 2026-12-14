@@ -160,6 +160,11 @@ export function rankingsService({sql, box, transaction, reject, missing, config}
 
   function purge() {
     const cutoff = now() - 7 * 86400000;
+    // The scored facts and totals stay; only the round's working rows go. Its nonce is kept
+    // (ranking_spent), and its practice link stays (ranking_practice), so a page that registers
+    // the same round again after the clean-up is told it is closed instead of getting a fresh
+    // round that would count the same answers twice (fourth acceptance round, R04).
+    sql('INSERT OR IGNORE INTO ranking_spent SELECT uid, nonce FROM ranking_rounds WHERE expires<?').run(cutoff);
     sql('DELETE FROM ranking_rounds WHERE expires<?').run(cutoff);
   }
   function describeRound(row, items) {
@@ -180,6 +185,11 @@ export function rankingsService({sql, box, transaction, reject, missing, config}
     const practice = body.practice === undefined ? '' : body.practice;
     if (practice !== '' && (started === undefined || typeof practice !== 'string' || !noncePattern.test(practice))) reject(400, '轮次标识无效');
     if (body.prefVersion !== undefined && !(Number.isSafeInteger(body.prefVersion) && body.prefVersion >= 0)) reject(400, '参榜版本无效');
+    // age: how long ago the round began, measured by the page's own clock at both ends, so a
+    // device clock that is off by a fixed amount still gives the right age. The server turns it
+    // into its own time (fourth acceptance round, R10); started alone is the page's clock.
+    const age = body.age;
+    if (age !== undefined && !(Number.isSafeInteger(age) && age >= 0 && age <= 400 * 86400000)) reject(400, '轮次开始时间无效');
     if (!Array.isArray(items) || !items.length || items.length > MAX_ITEMS || new Set(items).size !== items.length ||
         !items.every(k => typeof k === 'string' && keyPattern.test(k))) reject(400, '题目列表无效');
     const pref = prefs(uid);
@@ -194,22 +204,36 @@ export function rankingsService({sql, box, transaction, reject, missing, config}
         // A round registered before leaving the rankings never counts again; the client starts a fresh one.
         return {...describeRound(old, rows), stale: old.pref_version !== pref.version || !!old.finished || old.expires <= now()};
       }
+      // Registered once and cleaned up since: it stays closed.
+      if (sql('SELECT 1 FROM ranking_spent WHERE uid=? AND nonce=?').get(uid, nonce)) return {stale: true, reason: 'round_closed'};
       // The same practice round registered before under another nonce (a page that lost its
       // nonce, a toggle, an import, another device): it keeps that ranking round, so a question
       // it already answered never counts twice. Only a round the learner starts gets a new one.
       if (started !== undefined) {
-        const linked = sql('SELECT r.* FROM ranking_practice p JOIN ranking_rounds r ON r.id=p.round_id WHERE p.uid=? AND p.started=? AND p.practice=?').get(uid, started, practice);
+        const link = sql('SELECT round_id FROM ranking_practice WHERE uid=? AND started=? AND practice=?').get(uid, started, practice);
+        const linked = link && sql('SELECT * FROM ranking_rounds WHERE id=?').get(link.round_id);
+        if (link && !linked) return {stale: true, reason: 'round_closed'};     // its ranking round was cleaned up
         if (linked) {
           const rows = sql('SELECT * FROM ranking_round_items WHERE round_id=?').all(linked.id);
           return {...describeRound(linked, rows), stale: linked.pref_version !== pref.version || !!linked.finished || linked.expires <= now(),
             reason: linked.pref_version !== pref.version ? 'participation_changed' : 'round_closed'};
         }
       }
-      // The page began this round under an older participation setting (changed on any
-      // device since). Registering it now would let answers from that period count. A page that
-      // could not read its setting sends no version; then the round's start time decides.
-      if (body.prefVersion !== undefined && body.prefVersion !== pref.version) return {stale: true, reason: 'participation_changed'};
-      if (body.prefVersion === undefined && started !== undefined && pref.changed && started < pref.changed) return {stale: true, reason: 'participation_changed'};
+      // Which participation setting governed this round. The version the page read before the
+      // round began, if it is still current, settles it. Otherwise (no version: the setting was
+      // unread; an older one: a cached page) the round counts only if it began after the last
+      // change, by the server's clock, so the current setting held for all of it. A setting read
+      // later never vouches for answers given earlier (fourth acceptance round, R05, R10).
+      const begun = age !== undefined ? now() - age : started;
+      if (body.prefVersion !== pref.version) {
+        if (begun === undefined) { if (body.prefVersion !== undefined) return {stale: true, reason: 'participation_changed', prefVersion: pref.version}; }
+        else if (pref.changed && begun < pref.changed) return {stale: true, reason: 'participation_changed', prefVersion: pref.version};
+      } else if (age !== undefined && pref.changed && begun < pref.changed) {
+        // The current version, for a round that began before that version existed: the page
+        // cannot have read it before the round began, so it was filled in afterwards (an older
+        // page did this). The measured age, not the device clock, shows it.
+        return {stale: true, reason: 'participation_changed', prefVersion: pref.version};
+      }
       if (Math.random() < 0.05) purge();
       const id = 'rr-' + randomUUID(), created = now(), expires = created + ROUND_DAYS * 86400000;
       sql('INSERT INTO ranking_rounds VALUES(?,?,?,?,?,?,NULL)').run(id, uid, nonce, pref.version, created, expires);
@@ -222,7 +246,7 @@ export function rankingsService({sql, box, transaction, reject, missing, config}
         insert.run(id, bankId, questionId, spot.version ?? 0, spot.fingerprint || '', row.eligible, row.reason);
         return row;
       });
-      return {...describeRound({id, expires}, rows), stale: false};
+      return {...describeRound({id, expires}, rows), stale: false, prefVersion: pref.version};
     }), ...extra};
   }
 

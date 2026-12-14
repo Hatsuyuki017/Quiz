@@ -191,8 +191,8 @@ export function createApp(file, config) {
   context.mfa=mfa;
   const storage=storageService({sql,reject,config,space:config.space || (()=>watch.space())});
   context.storage=storage;
-  const practice=practiceService(context);
   const templates=templateService(context);
+  const practice=practiceService(context,templates);
   const omni=omniService(context);
   const research=researchService(config);
   // Retry pending file deletions after an interruption. Account IDs are never reused.
@@ -316,6 +316,7 @@ export function createApp(file, config) {
     // Default deny: an undeclared route is unreachable, whatever the handlers below contain.
     if (!policy) missing();
     if (+req.headers.get('content-length') > policy.body && !get) reject(413,'文件或请求过大');
+    if (config.writesPaused && !get) reject(503,'站点只读维护中，暂不接受任何修改，请稍后再试',{'Retry-After':'120'});
     if (get && path === '/api/ready') {
       const state=watch.readiness(db);
       return json(state,state.ready?200:503);
