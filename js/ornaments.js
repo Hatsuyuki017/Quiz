@@ -130,8 +130,22 @@
     '<path stroke="var(--p-a)" stroke-width="2.6" stroke-linecap="round" d="M149 13h25"/>' +
     '<path stroke="var(--p-a)" stroke-width="1.5" d="m144 11-5-2m5 6h-7m8 4-4 3"/>');
 
+  // The two-state chain on the Quiz Ledger cover (STATX 303, MC01).
+  var markov = '<svg class="markov-chain" width="228" height="44" viewBox="0 0 228 44" fill="none" focusable="false">' +
+    '<path stroke="var(--p-a)" d="M0 22h19m190 0h19"/><path fill="var(--p-a)" d="m19 19 3 3-3 3-3-3zm190 0 3 3-3 3-3-3z"/>' +
+    '<g stroke="var(--p-e)" stroke-width="1.25" stroke-linecap="round">' +
+    '<path d="M89 15Q114 7 139 15M139 29Q114 37 89 29M70 14C47-5 47 49 70 30M158 14C181-5 181 49 158 30"/>' +
+    '<circle cx="80" cy="22" r="12"/><circle cx="148" cy="22" r="12" stroke="var(--p-b)"/></g>' +
+    '<path fill="var(--p-e)" d="m140 16-5-1 2-4zM88 28l5 1-2 4zM71 29l-2 5-3-3zM157 29l2 5 3-3z"/>' +
+    '<circle fill="var(--p-ink)" cx="80" cy="22" r="10"/><circle fill="var(--p-b)" cx="148" cy="22" r="10"/>' +
+    '<g font-family="Georgia, serif" text-anchor="middle" font-weight="bold">' +
+    '<g fill="var(--p-bg)" font-size="14" font-style="italic"><text x="80" y="26.5">1</text><text x="148" y="26.5">2</text></g>' +
+    '<g fill="var(--p-ink)" font-size="10"><text x="37" y="25">0.5</text><text x="114" y="8">0.5</text>' +
+    '<text x="114" y="43">0.2</text><text x="191" y="25">0.8</text></g></g></svg>';
+
   // This order also determines the pinned Deluxe collection.
   var scenes = {
+    'markov-blackboard': markov,
     'zima-blue': zima,
     'attack-on-titan': wings,
     'ghost-of-tsushima': tsushima,

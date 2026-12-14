@@ -142,6 +142,80 @@ html[data-tex="rays"]   { --tex: repeating-conic-gradient(from -90deg at 50% 100
    whichever file loads first.
    ============================================================ */
 
+/* Markov's Blackboard uses the paper, gilding and bookmark from docs/assets/quiz-ledger.svg. */
+html[data-palette="markov-blackboard"],
+.peek.pal-scope[data-palette="markov-blackboard"] {
+  --surface: #123B3C;
+  --surface-2: #154747;
+  --surface-3: #245856;
+  --ink-70: #E5E2CA;
+  --ink-52: #B9D0C1;
+  --ink-38: #A1C2B6;
+  --cat-4: color-mix(in srgb, var(--p-d) 76%, var(--ink));
+  --rule-soft: #24504C;
+  --rule: #38615B;
+  --rule-firm: #60897F;
+  --board: linear-gradient(90deg, var(--paper), var(--surface) 40%, var(--surface-2));
+  --tx-line: color-mix(in srgb, var(--p-c) 10%, transparent);
+  --tex-size: 20px 20px;
+}
+html[data-palette="markov-blackboard"] body::after { opacity: .12; }
+html[data-palette="markov-blackboard"] .main { background: var(--paper); }
+html[data-palette="markov-blackboard"] .spine,
+.peek.pal-scope[data-palette="markov-blackboard"] .peek__spine {
+  background: var(--board);
+  border-color: var(--rule-firm);
+}
+html[data-palette="markov-blackboard"] .spine__title span {
+  color: var(--accent); font-style: italic;
+}
+html[data-palette="markov-blackboard"] .pal-now__bio:lang(zh) { max-width: 31.5em; }
+html[data-palette="markov-blackboard"] .spine__mark {
+  background: linear-gradient(90deg, #efc88b70 1px, transparent 1px 4px, #efc88b70 4px 5px, transparent 5px)
+              9px 0 / 5px 100% no-repeat;
+}
+html[data-palette="markov-blackboard"] .spine__motif .ico { --motif-o: .72; }
+html[data-palette="markov-blackboard"] .topbar {
+  background: var(--board);
+  padding-bottom: 52px;
+}
+html[data-palette="markov-blackboard"] .topbar::before {
+  inset: 0 0 0 32%; opacity: .72;
+}
+html[data-palette="markov-blackboard"] .topbar::after {
+  content: ''; position: absolute; top: 0; right: 12px; width: 15px; height: 24px;
+  clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 78%, 0 100%);
+  background: var(--p-d); pointer-events: none;
+}
+html[data-palette="markov-blackboard"] .palette-rule { height: 44px; bottom: 3px; }
+html[data-palette="markov-blackboard"] .palette-rule::before,
+html[data-palette="markov-blackboard"] .palette-rule::after {
+  background: linear-gradient(90deg, #efc88b44, var(--accent));
+}
+.pcard[data-preview="markov-blackboard"] :is(.pcard__art, .pcard__plate) {
+  background: linear-gradient(90deg, var(--p-bg), #123B3C 40%, #154747);
+}
+html[data-palette="markov-blackboard"] :is(.nav__item.is-on, .pal-now__name, .panel__title),
+.peek[data-palette="markov-blackboard"] :is(.peek__mark b, .peek__top b) { color: var(--accent); }
+html[data-palette="markov-blackboard"] .nav__item.is-on { background: var(--surface-2); }
+html[data-palette="markov-blackboard"] .nav__item.is-on::before { background: var(--p-b); }
+html[data-palette="markov-blackboard"] :is(.segmented button, .fchip)[aria-pressed="true"],
+html[data-palette="markov-blackboard"] .opt.is-sel .opt__label {
+  background: var(--accent); border-color: var(--accent); color: var(--paper);
+}
+html[data-palette="markov-blackboard"] :is(.pcard.is-on, .opt.is-sel),
+.peek[data-palette="markov-blackboard"] .peek__opts span.on {
+  border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent);
+}
+html[data-palette="markov-blackboard"] :is(.meter__bar, .progress) i {
+  background: linear-gradient(90deg, var(--p-a), var(--p-b));
+}
+@media (max-width: 860px) {
+  html[data-palette="markov-blackboard"] .spine__mark { background: none; }
+  html[data-palette="markov-blackboard"] .topbar::before { display: block; inset: 0 0 0 53%; }
+  html[data-palette="markov-blackboard"] .topbar::after { right: 20px; }
+}
+
 /* Transparent white ridges need a dark field, especially at menu size. */
 .ico.ico--ghost-of-tsushima { background-color: #242321; border-radius: 50%; }
 .ico.ico--unknown-pleasures { background-color: #080808; }

@@ -43,6 +43,9 @@
   function applyPalette(id) {
     var p = QL.palette(id), el = doc.documentElement;
     if (applied === p.id) return;
+    // Include changes to the height of the theme's divider in the scroll correction.
+    var panel = $('palNow'), list = $('palList');
+    var top = list && list.getBoundingClientRect().top;
     applied = p.id;
     el.style.setProperty('--required-color', requiredColor(p));
     ['--p-bg', '--p-ink', '--p-a', '--p-b', '--p-c', '--p-d', '--p-e'].forEach(function (k, i) {
@@ -56,9 +59,7 @@
     $('spineMotif').innerHTML = QL.icon(p);
     $('paletteRule').innerHTML = QL.paletteRule(p);
     // Keep the focused card, filters and scroll position while changing themes.
-    var panel = $('palNow'), list = $('palList');
     if (!panel || !list) return;
-    var top = list.getBoundingClientRect().top;
     panel.innerHTML = QL.paletteSummary(p);
     list.querySelectorAll('.pcard.is-on, .pcard[data-preview="' + p.id + '"]').forEach(function (card) {
       var selected = card.dataset.preview === p.id;
@@ -716,6 +717,8 @@
   }
 
   function init() {
+    var wordmark = doc.querySelector('.spine__title');
+    if (wordmark && wordmark.textContent === 'Quiz Ledger') wordmark.innerHTML = 'Quiz <span>Ledger</span>';
     QL.lang = QL.store.pref('lang', 'zh');       // 默认中文；英文界面可在备份与设置里切换
     if (!QL.langs[QL.lang]) QL.lang = 'zh';
     QL.fonts.applyFor(QL.lang);
