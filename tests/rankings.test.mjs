@@ -131,6 +131,8 @@ test('fixed sample: accuracy boards for A and B and the site-wide volume board',
   assert.deepEqual(board(v.rows), [[1, '学员乙', 9, 12], [1, '学员丁', 10, 12], [3, '学员甲', 7, 10]]);
   assert.deepEqual(v.rows.map(percent), ['75.00', '83.33', '70.00']);
   assert.equal(v.total, 3);
+  // Print the actual boards for the hand-off record.
+  for (const [name, reply] of [['A', a], ['B', b], ['volume', v]]) t.diagnostic(name + ' ' + JSON.stringify(reply.rows.map(r => [r.rank, r.username, r.correct, r.attempts, percent(r) + '%'])));
   // Only the account username and the necessary scores are returned.
   for (const row of [...a.rows, ...b.rows, ...v.rows]) assert.deepEqual(Object.keys(row).sort(), ['attempts', 'correct', 'rank', 'self', 'username']);
   assert.doesNotMatch(JSON.stringify([a, b, v]), /北京大学|法学|000000|uid|email/);
