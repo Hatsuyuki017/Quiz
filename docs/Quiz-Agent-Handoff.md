@@ -1,12 +1,96 @@
 # Quiz-Agent-Handoff · 32 项任务与双排行榜
 
-**交付状态：待独立验收（第四轮）。** 本文是开发方自测记录，不代表最终验收通过。未部署到任何生产环境，未推送 `hatsuyuki-backend`，未创建外部资源、未改线上配置、未轮换密钥、未运行生产迁移。全部测试使用临时数据库、虚构账号、模拟邮件与模拟 Outlook。
+**交付状态：待独立验收（第五轮）。** 本文是开发方自测记录，不代表最终验收通过。未部署到任何生产环境，未推送 `hatsuyuki-backend`，未创建外部资源、未改线上配置、未轮换密钥、未运行生产迁移。全部测试使用临时数据库、虚构账号、模拟邮件与模拟 Outlook。
 
 任务书原文保留在 [docs/Quiz-Agent-Prompt.md](Quiz-Agent-Prompt.md)，作为独立验收依据。
 
+## 0000. 第四轮验收后的返工（2026-12-14）
+
+依据：`Quiz-PR6-R4.md`（复验对象 PR #6 `fe8f523`）与随附 `Quiz-PR6-R4-Evidence/`（`verify.py` 26 条、`extended.py` 21 条、`audit.py` 22 条与 4 份人工观察）。返工基于 `95ee814`（`fe8f523` 合并正式分支 `923b714`，无冲突），在分支 `claude/project-thread-2ng8bm` 上提交，经 PR #6 送审，**未合并、未部署**。本节优先于第 000 节及以下旧记录，冲突处以本节为准。**交付状态：待独立验收（第五轮）。**
+
+变更提交：`95ee814`（合并 `hatsuyuki-backend` 的 `923b714`）、`f7be252`（全部代码修复与 29 项回归测试），以及本次文档提交（交接文档、`docs/OPERATIONS.md`、`docs/API.md`）。
+
+### 0000.1 逐项修复与证据
+
+“95ee814 上失败”均为把新测试复制到 `95ee814` 的检出上实际运行的结果：`tests/acceptance4.test.mjs` 22 条全部失败，`tests/acceptance4-ui.mjs` 7 段（`ACC4_ALL=1` 逐段运行）全部失败；修复后全部通过。
+
+| 报告项 | 变更 | 回归测试 | `audit.py` |
+|---|---|---|---|
+| 一.1 手册的暂停方式仍可写入，二次核验失败后旧副本仍开放（`cli-freeze`） | `verify` 不通过时把恢复副本重新关榜并冻结普通登录（`rankings_open=0`、`login_hold=1`），即使它此前核验通过；`DATA_KEY` 不符同样处理。新增只读维护开关 `WRITES_PAUSED=1`：所有非 GET 请求返回 503 与 `Retry-After: 120`（退出参榜、注销、登录、练习保存都在内）。手册 §02 改为“停服务或 `WRITES_PAUSED=1`”，并写明 `RANKINGS_PAUSED`/`MAIL_PAUSED` 不停写 | “a restored copy that fails its repeat verification is closed and held again”“read-only maintenance (WRITES_PAUSED)…” | `cli-freeze` 两条 PASS |
+| 一.2 隐私日志缺字段仍判完整（`journal-fields`） | 重放前逐行校验：`uid` 正整数、`action` ∈ {rankings-on, rankings-off, account-deleted}、参榜事件 `version ≥ 1`、`at` 为时间戳；任一行不合格即 `corrupt`，一条不重放，已应用编号不推进。快照里没有的账号：编号大于快照 `sqlite_sequence` 才是备份后新注册（`absent`），否则判 `corrupt` | 缺 `uid`、缺 `action`、未知 `action`、缺 `version` 各 1 条；“an account missing from the backup is legitimate only when it was created after it” | `journal-fields` 三条 PASS |
+| 二 R10 设置迟到、设备快一分钟（`delayed`、`skew`） | 页面不再把迟到读到的参榜版本写进轮次。登记带 `age`（本页时钟量出的开局至今毫秒数），服务端用自己的时钟换算开局时间，不受设备时钟偏差影响。规则：开局前读到的版本仍是当前版本则计；否则开局早于最近一次变更即 `participation_changed`；**版本相符但开局早于该版本生效**（只能是事后填入的版本）也判 `participation_changed` | “a setting read late does not vouch for a round begun while away”；UI“delayed” | `delayed`、`skew` 两条 PASS |
+| 二 R05 远端重开后再开新轮（`cached`） | 版本过期但开局晚于变更的新轮直接计分；登记回复带 `prefVersion`，页面发现版本不同即重读设置，无需访问个人页 | “a page with an old cached setting counts the rounds it starts after the change”；UI“cached” | `cached` PASS（6/6） |
+| 二 R04、29 清理过期轮次（`retention`） | 迁移 9：重建 `ranking_practice`，去掉随计分轮次级联删除的外键（用户删除仍级联）；新增 `ranking_spent(uid, nonce)`，例行清理前记下被清理轮次的登记标识。原 nonce 或同一练习轮次再登记都返回 `stale / round_closed`。累计成绩不动 | “after routine clean-up the same practice round registered again stays closed” | `retention` PASS（1/1） |
+| 二 R11 旧版导入后升级（`legacy-guest`、`legacy-off`） | 服务端整份写入不再相信页面标志：轮次与账号已存的轮次不同（开始时间或轮次标识不同）就标记为个人练习（`rk.off`、`rk.imported`）；同一轮次保留原状态，已标记的轮次不会被后来的写入去掉标记 | “a whole-record write marks a round the account does not hold as personal practice”；UI“legacy-import” | `legacy-guest`、`legacy-off` PASS（0/0） |
+| 二 R14 两端续同一轮分别答题（`shared-round`） | 待计分答案按**轮次 + 题目**合并（服务端与页面都改），页面按题确认（`ack`/`rankAck`：“nonce 题目键”），服务端保留最近 500 条已确认记录（`rankAcked`，读取接口不返回），旧列表不能复活已确认题 | “two devices answering different questions of one round keep both”；UI“shared-round” | `shared-round` PASS（2/2） |
+| 二 R14 第 21 轮（`round-limit`） | 代存上限由 20 轮 / 64 KB 提高到 100 轮 / 160 KB。超出时不截断：已存的轮次保留，新轮次只留在页面，操作结果 `full`（整份写入返回 `rankFull:true`），结算页改为“请勿关闭本页”的警告，不再说可以离开 | “21 unconfirmed rounds are all kept; past capacity the page is told”；UI“round-limit”“capacity” | `limit-control`、`round-limit` PASS（20/20、21/21） |
+| 三 模板回读暂时失败（`template-retry`） | 被拒导入的模板在读回失败时隔离：页面显示“未恢复”，从不发送；“同步 / 获取更新”时用读到的云端模板替换 | VM“a refused import whose templates cannot be read back is quarantined…” | `control`、`template-retry` PASS |
+| 三 两条迟到编辑（`late-two`） | 每个增量操作带入队时版本 `base`，重发不变；服务端按 `min(base, revision)` 判断，排队后才发出的旧编辑判 `stale`。整份写入成功后，其后入队的操作改用新版本。页面收到 `stale` 会读取账号副本 | 服务端“an edit queued before another page's import…”；VM“queued edits carry the revision they were made on” | `late-one`、`late-two` PASS |
+| 三 答案 A→B→A（`version-steps`） | 旧稿保留（`keepStale`）不再调用计分，只记 `not_counted / version_changed`；计分按实际作答版本：草稿带书写时版本，与轮次登记时版本不符不计 | VM“a draft written on a middle version never enters the ranking flow” | `version-control`、`version-steps` PASS（0/0） |
+| 观察 访客空间耗尽前后的笔记（`guest-memory`） | 本机存储记下“只在页面内存”的键，读时不被磁盘旧值遮住；导入回滚分别保存并恢复磁盘、页面内存与缓存对象 | VM“a guest import rolled back keeps the newer note that only the page held” | 回滚后本页 611 字符、磁盘 10 字符；刷新后 10（未落盘部分页面已警告） |
+| 观察 模板写入被拒（`refuse-template`） | 带模板的导入改为**一次请求、同一事务**保存练习与模板（`POST /api/practice` 带 `templates`），两者都成功才返回 `templatesRevision`，任一半被拒两者都不改 | 服务端“an import that brings templates saves them with its records, all or nothing”；VM“a template refusal during an import replaces nothing…” | 适配后：整份导入被拒，提示“已恢复云端原记录”，刷新后原笔记、原模板，已同步 |
+| 观察 原笔记 19,995 字符（`version-longnote`） | 旧版作答不再追加到笔记，改存练习记录里独立的 `unscored`（≤200 条、每条 ≤4,000 字），随同步、导出；题目下“旧版作答（未判分）”列出 | “answers kept for an earlier version of a question are stored apart from notes”；UI“version-single” | 交卷保存成功，轮次结束，笔记仍 19,995 字符，0/0 |
+| 观察 单题提交旧稿仍有自评按钮（`version-single`） | 只显示未判分原因与保存位置，不显示自评按钮；答题卡标“未判分” | VM“an old draft handed in alone is kept ungraded with no self-assessment”；UI“version-single” | 适配后：自评按钮 0 个，个人 0、榜单 0/0 |
+
+### 0000.2 有意改变的旧约定
+
+- **恢复**：格式错误的日志行（例如 `version` 不是数字）原来让恢复中途抛错，现在判 `corrupt` 并保留副本、不重放、不通过核验。`backup.test.mjs` 对应断言改为 `corrupt`，“中途失败不留下数据库”这条断言保留，改用外键损坏的快照触发，测试内有注释。`verify` 不通过会重新关榜并冻结登录。
+- **只读维护**：新开关 `WRITES_PAUSED=1`。
+- **计分登记**：可选字段 `age`；回复多 `prefVersion`；版本相符但开局早于该版本生效判 `participation_changed`。
+- **整份写入**：账号未持有的轮次一律成为个人练习。这同样适用于非导入的整份写入（409 后选“用本页覆盖”、首次读取失败后的保存），只影响另一设备续练时是否计分，本页已登记的轮次照常计分。
+- **待计分答案**：按轮次 + 题目合并；新页面用 `ack`/`rankAck`，旧页面的 `drop`/`rankDone` 仍按轮次删除；上限 100 轮 / 160 KB；新结果 `full`、`rankFull`。
+- **导入模板**：整份写入可带 `templates`，与练习同一事务。旧服务端忽略该字段，页面随后按原方式单独发送模板。
+- **增量操作**：可选字段 `base`。
+- **旧稿留存**：从“追加到笔记”改为“旧版作答”记录（`unscored`）。`acceptance3.test.mjs`“stays findable”的断言改为查该记录并确认笔记未改，测试内有注释。提示文字 `quiz.staleDrafts`、`quiz.changedDraft` 随之更新，新增 `quiz.keptOld`、`quiz.oldAnswers`、`quiz.ungraded`。
+- **迁移 9**：重建本分支新增的 `ranking_practice`，新增 `ranking_spent`（见 0000.5）。
+- 其余旧断言未删改；`tests/ranking-site.mjs` 未改。
+
+### 0000.3 验收脚本适配
+
+`verify.py`、`extended.py` 及其 `cases/` 未改。`audit.py` 的 `new/` 中 3 个脚本在副本中适配，原包未动：
+
+- `migrate-current.mjs` 第 59 行：候选版本的结构版本由 8 改为 9（新增迁移 9）。其余步骤与断言不变。
+- `template-retry.mjs` 只改 `refuse-template` 模式：导入不再单独调用模板接口，改为在带 `templates` 的练习写入上模拟“模板容量不足”（413，`part: templates`）。不适配时，被模拟拒绝的接口不会被调用，导入整体成功（笔记与空模板都保存），也属于“整体成功”，但不再演练拒绝。
+- `version-steps.mjs` 的 `single` 模式：自评按钮已按报告要求去掉，脚本改为先数按钮（0 个），有按钮才点击。不适配时该步等待 7.5 秒超时。
+
+原样运行 `audit.py`：21 PASS、1 CHECK（`migrate-current` 的结构版本常量），执行错误 `migrate-current`、`version-single`，原因同上。
+
+### 0000.4 测试证据（本地隔离环境，Node 24.24.0、Python 3.13、linkedom 0.18.15、Playwright 1.63、Chrome for Testing 158）
+
+- `audit.py`：`95ee814` 基线 **8/22**（与报告一致）；修复后适配运行 **22 PASS / 0 CHECK，无执行错误**。
+- `verify.py`：**26 pass / 0 fail**。`extended.py`：**21 PASS / 0 CHECK**。
+- 四份人工观察与 `extended.py` 要求人工复核的“旧稿留存”：见 0000.1 末四行；旧稿现在在该题的“旧版作答”记录里找回，笔记不变。
+- 全量 CI `python3 tools/ci.py --site <空目录>` 退出码 0：Node **192/192**（170 + 新增 22）、Python 12/12；DOM 冒烟、排行榜 DOM、第二轮复验 DOM、第三轮验收 DOM、第四轮验收 DOM（7 段）、浏览器桌面与 Pixel 7 流程、离线预览与 Pages 构建通过。
+- **正式版升级与回退**（`migrate-current` 适配版）：`923b714` 建库（结构 7）→ 候选版（7→9）→ 回退 `923b714` 运行在结构 9 的库上 → 再升候选版。四次登录 200、笔记保留、累计题量 1、2、3、4，完整性 ok、外键错误 0；旧代码运行期间练习轮次映射保留，再升级后同一练习轮次仍回到原计分轮次。
+- **恢复切换**：报告的 `cli-freeze` 流程（只开 `RANKINGS_PAUSED`/`MAIL_PAUSED`）：二次核验失败后，第一份副本普通登录 503（原为 200，已注销账号可登录）；先停服务再恢复的对照只显示正常者，已注销者 401。改用 `WRITES_PAUSED=1` 的同一流程：切换窗口内退出参榜、注销都返回 503，两次核验都通过，副本与原站一致。
+- **恢复演练**（上轮 9 种情形的同一脚本）：输出与第三轮逐行相同。
+- **Chrome 双会话**：`audit.py` 的 `shared-round`（同一账号两个浏览器上下文）、`late-one`/`late-two`（两个标签）、`cached`、`delayed`、`skew`、`round-limit`；`verify.py` 的 `duplicate-ui`、`browser-edge`、`browser-click`；`extended.py` 的 `cross`、`rank3`、`two-rounds`、`same-tab`，均用本地 Chrome 跑通。
+
+### 0000.5 部署前提与回滚
+
+**部署前提**（均需用户授权；合并到 `hatsuyuki-backend` 即自动发布到生产）：
+
+1. 发布前按 §22 做一次备份。迁移 9 在启动时自动执行，只重建 `ranking_practice`（本分支新增、生产没有）并新增 `ranking_spent`。
+2. 监控留存 `privacySeq` 的要求不变（§02）。以后的恢复切换用 `WRITES_PAUSED=1` 或停服务停写。
+3. 缓存的旧页面可继续使用：不发 `age`/`base`/`templates` 时服务端按原规则处理，旧页面的导入轮次由服务端标记为个人练习。
+
+**回滚**：回退 `f7be252`（文档提交可一并回退）。迁移 9 的两张表留在库里无害：`923b714` 不读写它们（已实测），`fe8f523` 写入 `ranking_practice` 的列不变。注意两点：
+
+- 回滚后的旧代码只接受 ≤20 轮、≤64 KB 的待计分代存。某个账号在新版下积累了超过 20 轮未确认的答案时，旧代码会拒绝该账号的练习保存。回滚前先确认计分服务正常、待发队列已送达，或在回滚后让该用户导出备份。
+- 旧代码保存练习记录时不保留 `unscored`，回滚后第一次保存会丢掉“旧版作答”记录（需要时先导出备份）。待计分的已确认记录 `rankAcked` 同样丢弃，不影响计分（服务端按事实表去重）。
+
+### 0000.6 仍未处理的事项
+
+- **旧页面缓存**：`923b714`、`fe8f523` 的缓存页面在页面内存里仍会给导入轮次登记、按设备时钟发 `started`（无 `age`），上线后缓存失效即消失。
+- **共享轮次被一端提前结束**：一台设备已结束该轮（finish 已送达）时，另一台设备稍后送达的答案按 `round_closed` 不计。
+- **轮次进行中系统时钟回拨**：`age` 用开局时记下的本页时间计算，进行中时钟回拨会使开局显得更晚。
+- **两台旧页面同一毫秒开局**、**换版取旧版**、**异地日志与独立监控同时滞后**、**浏览器原生离开确认**：同 000.7。
+- **磁盘紧张（507）**：带模板的导入现在整体被拒，原来是练习保存、模板被拒。
+- 原 32 项中的其余未完成工作不变，见 00.6（含 17“刷新后统计 245/919”、23 工作流 10 处未固定提交）。
+
 ## 000. 第三轮验收后的返工（2026-12-14）
 
-依据：`Quiz-PR6-Acceptance.md`（复验对象 PR #6 `b5c2684`）与随附 `Quiz-PR6-Evidence/`（`verify.py` 26 条、`extended.py` 21 条）。返工基于 `b5c2684`，在分支 `claude/project-thread-2ng8bm` 上提交，经 PR #6 送审，**未合并、未部署**。本节优先于第 00 节及以下旧记录，冲突处以本节为准。**交付状态：待独立验收（第四轮）。**
+依据：`Quiz-PR6-Acceptance.md`（复验对象 PR #6 `b5c2684`）与随附 `Quiz-PR6-Evidence/`（`verify.py` 26 条、`extended.py` 21 条）。返工基于 `b5c2684`，在分支 `claude/project-thread-2ng8bm` 上提交，经 PR #6 送审，**未合并、未部署**。本节优先于第 00 节及以下旧记录，冲突处以本节为准（第 0000 节更新）。
 
 变更提交：`1cfd6fd`（四类阻断、三条边界与 18 条回归测试）、`c76090f`（`extended.py` 在负载下暴露的同毫秒两轮合并、人工复核发现的旧稿提示文字，及 3 条回归测试），`f909c63`（运维手册 §02 与本节）、`0125994`（合并 `hatsuyuki-backend` 新增的 `e3e972b` Omni 发布，解决 `server/policy.mjs` 冲突：保留本分支 32 KiB 注册体积与基线新增的 `omni.agent` 路由），以及本次文档更新。以下测试先在 `c76090f` 上取得；合并后在 `0125994` 上重跑全量 CI、`verify.py`、`extended.py` 与恢复演练，结果相同（Node 用例数因基线新增测试变为 170）。
 

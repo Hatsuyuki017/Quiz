@@ -118,6 +118,8 @@ async function uploadBank(file) {
 
 `data` 对应练习备份的数据部分，排除 `prefs`。历史最多 5,000 条。`uid` 必须与当前会话一致，版本落后返回 409。请保留本页副本，再由用户决定读取新记录或用本页覆盖，禁止遇到版本冲突就强制重试。整份写入仅用于导入备份和清空记录。
 
+导入带题目模板的备份时，模板随整份写入一起提交：请求体加 `"templates":{"revision":<模板当前版本>,"data":[…]}`。练习与模板在同一事务里保存，两者都成功才返回 `{revision,updated,templatesRevision}`；任一半被拒（模板格式错误 400 并带 `part:"templates"`、模板版本落后 409、超出容量 413/507）则两者都不改。整份写入中账号未持有的轮次（开始时间与轮次标识都与已存轮次不同）一律标记为个人练习（`rk.off`、`rk.imported`），不参与排行榜。可选字段：`unscored`（为旧版题目写的作答，原样保存、不判分，≤200 条、每条 ≤4,000 字）、`rankPending`（待计分答案，≤100 轮、≤160 KB）、`rankAck`（本页已确认的 `"nonce 题目键"`，≤500 条）；超出待计分容量时响应带 `rankFull:true`，已存的轮次保留，新轮次只留在页面。
+
 日常练习使用增量接口 `POST /api/practice/ops`，请求体最多 1 MiB、每次最多 200 个操作：
 
 ```json
@@ -129,7 +131,7 @@ async function uploadBank(file) {
 ]}
 ```
 
-服务端以 UID 和操作 `id` 去重（保留 8 天，超过 7 天的操作返回 `expired`，不会补记），在同一事务内合并并返回 `{revision,results,merged}`。`results` 对每个操作给出 `applied`、`duplicate`、`merged`、`stale` 或 `expired`。`revision` 只是客户端看到的基础版本，不同也会合并，`merged:true` 时页面应重新读取。冲突规则：同一笔记若另一设备已改动（`prev` 不符），两份文字都保留并以分隔线连接；轮次位置以操作时间较新者为准，已记入的作答不受影响。格式错误的批次整体回滚。旧客户端的整份写入与新接口互不覆盖。
+服务端以 UID 和操作 `id` 去重（保留 8 天，超过 7 天的操作返回 `expired`，不会补记），在同一事务内合并并返回 `{revision,results,merged}`。`results` 对每个操作给出 `applied`、`duplicate`、`merged`、`stale`、`expired`，或 `full`（`rank-pending` 超出代存容量）。每个操作可带 `base`：页面做出这项修改时的版本；服务端按 `min(base, revision)` 判断它是否早于另一页面的整份替换，所以排队后才发出的旧修改不会因为请求带了新版本而生效。其他操作类型：`unscored`（`entry:{t,k,ua}`，旧版作答）、`rank-pending`（`list` 按轮次和题目合并，`ack` 为已确认的 `"nonce 题目键"`，旧页面的 `drop` 仍按轮次删除）。`revision` 只是客户端看到的基础版本，不同也会合并，`merged:true` 时页面应重新读取。冲突规则：同一笔记若另一设备已改动（`prev` 不符），两份文字都保留并以分隔线连接；轮次位置以操作时间较新者为准，已记入的作答不受影响。格式错误的批次整体回滚。旧客户端的整份写入与新接口互不覆盖。
 
 客户端同一页面只保留一个在途请求：断网与 5xx 按 1、2、4…最长 60 秒退避，最多 8 次；429 按 `Retry-After` 等待；413 提示导出或清理；409（仅整份写入）提示先导出再选择保留哪份；状态分为“已同步”“同步中”“待同步”“保存失败”。存储超出配额返回 507，练习另有 16 MiB 预留。
 
@@ -178,7 +180,7 @@ async function uploadBank(file) {
 | 方法与路径 | 参数与行为 |
 |---|---|
 | `GET /api/rankings/settings`、`POST /api/rankings/settings` | 读取 `{enabled,version,noticed}`。修改传 `{enabled,version}`，`version` 落后返回 409 和服务器当前设置；`{ack:true}` 记录已阅读参榜提示。默认参与。 |
-| `POST /api/rankings/rounds` | 传 `{nonce,items:["bankId:questionId",…]}`（≤5,000）。同一 `nonce` 重试返回同一轮次。返回 `{round,expires,items,ineligible}`；未参榜返回 `{enabled:false}`，未阅读提示返回 `{notice}`。 |
+| `POST /api/rankings/rounds` | 传 `{nonce,items:["bankId:questionId",…]}`（≤5,000），可带 `started`、`practice`（练习轮次的开始时间与标识）、`prefVersion`（开局前读到的参榜版本）和 `age`（本页时钟量出的开局至今毫秒数，服务端换算成自己的时间，不受设备时钟偏差影响）。同一 `nonce` 重试返回同一轮次；已被例行清理的轮次再登记返回 `stale`。开局早于最近一次参榜变更、且开局前没有读到当前版本的，返回 `{stale:true,reason:"participation_changed"}`。返回 `{round,expires,items,ineligible,prefVersion}`；未参榜返回 `{enabled:false}`，未阅读提示返回 `{notice}`。 |
 | `POST /api/rankings/answers` | 传 `{round,key,response}`。服务端按登记时固定的版本判分，返回 `{counted,correct}` 或 `{counted:false,reason}`。同轮同题只入账一次，重发返回第一次结果。 |
 | `POST /api/rankings/rounds/{id}/finish` | 结束轮次，之后不再计分。 |
 | `GET /api/rankings/accuracy?bankId=…&page=&size=` | 单库正确率榜（每页 ≤50），含本人名次与状态。 |
