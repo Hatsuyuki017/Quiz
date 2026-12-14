@@ -32,13 +32,13 @@ BACKUP_KEY=… node tools/backup.mjs restore --in /backups/<file>.qlbak --to /re
 BACKUP_KEY=… node tools/backup.mjs restore --in /backups/<file>.qlbak --to /restore --journal <异地日志副本> --expect-seq N [--expect-uid M] # 原库已失时，N/M 取自监控留存的 privacySeq 与 issuedUid
 # 核对 DATA_KEY、样本解密、排行榜汇总与事实一致、无孤儿记录、隐私日志重放完整；通过后才重开排行榜和普通登录
 DATA_KEY=… node tools/backup.mjs verify --data /restore                                   # 重新读取恢复时记下的原库路径；原库已失则不通过
-DATA_KEY=… node tools/backup.mjs verify --data /restore --live-db /data/ledger.sqlite      # 或显式给出原库
-DATA_KEY=… node tools/backup.mjs verify --data /restore --expect-seq N                     # 或给出监控最新留存的编号
+DATA_KEY=… node tools/backup.mjs verify --data /restore --live-db /data/ledger.sqlite      # 或显式给出原库（同时推进已发号上限）
+DATA_KEY=… node tools/backup.mjs verify --data /restore --expect-seq N [--expect-uid M]    # 或给出监控最新留存的编号与已发号上限
 ```
 
-**恢复到切换的顺序**：先**真正停止原站写入**并保持到切换结束，再恢复，再 `verify`，最后切换。停写只有两种办法：直接停服务，或用 `WRITES_PAUSED=1` 重启原站进入只读维护（所有非 GET 请求返回 503 和 `Retry-After: 120`，退出参榜、注销、登录、注册、练习保存都在内；读取照常）。`RANKINGS_PAUSED=1` 与 `MAIL_PAUSED=1` 只停榜单计分和发信，**不停止**退出参榜、注销等写入，不能当作停写手段。`verify` 会重新读取最新编号（优先用这次给出的 `--live-db`/`--expect-seq`，否则重读恢复时记下的原库），并与该副本已观察到的最高可信目标 `privacy_target` 取最大值并持久化；只要最新高水位大于已重放到的编号就不通过，后续默认核验或传更低 `--expect-seq` 均不能降低要求或重新放行。核验候选副本时会先暂停普通登录和榜单（`rankings_open=0`、`login_hold=1`），无论核验不通过、原库路径不可读、密钥错误、密文损坏还是抛出其他异常，副本均保持锁定，仅在全部检查通过后才重新开放。恢复事务会同步将 `sqlite_sequence`（`users`）推进到快照、隐私日志、原库与 `--expect-uid` 中已知的最大账号编号，确保不复用已发出的 UID；重放 `account-deleted` 时同时写入 `research-retire:<9位UID>` 清理标记。
+**恢复到切换的顺序**：先**真正停止原站写入**并保持到切换结束，再恢复，再 `verify`，最后切换。停写只有两种办法：直接停服务，或用 `WRITES_PAUSED=1` 重启原站进入只读维护（所有非 GET 请求返回 503 和 `Retry-After: 120`，退出参榜、注销、登录、注册、练习保存都在内；读取照常）。`RANKINGS_PAUSED=1` 与 `MAIL_PAUSED=1` 只停榜单计分和发信，**不停止**退出参榜、注销等写入，不能当作停写手段。`verify` 在核验候选副本时会先暂停普通登录和榜单（`rankings_open=0`、`login_hold=1`），并在检查 `DATA_KEY` 和解密样本**之前**读取并持久化独立来源带来的最新目标 `privacy_target`（取历史高水位与当前值的最大值）以及最大已发号上限（包括原库直到核验阶段才可读的情况，亦可通过 `--expect-uid` 补充）；若无法从原库读取最大发号或独立证据不可读，则标记 `verify_needs_evidence=1` 并中止锁定，下一次核验必须重新提供可读的 `--live-db` 或 `--expect-seq`（不能凭旧缓存值或默认重试放行）。无论密钥错误、密文损坏、原库不可读还是重放未追平，副本均保持锁定，仅在全部检查通过后才重新开放。恢复事务同步推进 `sqlite_sequence`（`users`）与 `reserved_uid`，确保不复用已发出的 UID；重放 `account-deleted` 时同时写入 `research-retire:<9位UID>` 清理标记。
 
-恢复库的 `metadata` 分开记三项：`privacy_seq` 是**实际重放到**的编号（重放不完整时就是备份点，一条都不算已应用），`privacy_target` 是恢复时给出的独立最新编号，`privacy_source` 是它的来源（原库路径或 `expect-seq`）。因此对一个未通过核验的恢复库再做备份，新备份头只记录真正已应用的部分，从它恢复仍会要求补齐之后的日志，不会把已退出或已注销的人重新放回榜单。`--expect-seq 0` 是有效的可信编号（站点从未写过隐私日志），只有完全不给才判为 `unanchored`。独立编号恰好等于备份点时，日志副本可以不存在：备份之后没有任何退出或注销，重放视为完整。
+恢复库的 `metadata` 分开记多组防降级字段：`privacy_seq` 是**实际重放到**的编号（重放不完整时就是备份点，一条都不算已应用），`privacy_target` 是已观察到的最高独立目标编号，`privacy_source` 是它的来源（原库路径或 `expect-seq`），`snapshot_issued_uid` 是原快照实际发号上限（核验通过并开放后移除），`reserved_uid` 是恢复或核验后预留的最高账号编号。因此对一个未通过核验的恢复库再做备份并重新恢复时：（1）新备份头只记录真正已应用的 `privacy_seq`，且内部的 `privacy_target` 与 `reserved_uid` 单调继承，传更旧的 `--expect-seq`（如 `0`）也不能降级放行；（2）区分了 `snapshot_issued_uid` 与预留的 `sqlite_sequence`，补齐完整日志与原库重新恢复时，快照后新增用户的日志行不会因预留号被误判为损坏。`--expect-seq 0` 是有效的可信编号（站点从未写过隐私日志且未曾观察到更高目标），只有完全不给才判为 `unanchored`。独立编号恰好等于备份点且不低于已有 `privacy_target` 时，日志副本可以不存在：备份之后没有任何退出或注销，重放视为完整。
 
 隐私日志重放位置：服务端每写一行退出、重新参加或注销日志，都在同一事务里把 `metadata.privacy_seq` 加一并写进该行的 `seq`；备份文件头记录 `privacySeq`（备份已包含到第几条）；`/api/owner/metrics` 返回当前 `privacySeq`，请让监控定时留存这个数（与日志副本分开存放）。恢复时必须给出与日志副本无关的最新编号：原库还在时用 `--live-db`（只读打开原库读取），否则用 `--expect-seq`，取监控留存的最近值。**不得用日志副本自己的末行编号**，否则过期副本会被当成完整日志。只有日志存在、从备份点之后连续无缺号、末条不早于该编号时才算完整重放；没有给出编号时判为 `unanchored`。重放前逐行校验必填字段：`uid` 为正整数，`action` 只能是 `rankings-on`、`rankings-off`、`account-deleted`，参榜事件带 `version ≥ 1`，`at` 为时间戳；任一行缺字段或无法解释即判 `corrupt`，一条都不重放、已应用编号不推进，`verify` 不通过。快照里不存在的账号：编号大于备份已发出的最大账号编号（快照的 `sqlite_sequence`）才是备份后新注册的合法账号，其日志行跳过并计入 `absent`；编号不大于它而快照里没有，说明副本损坏，同样判 `corrupt`。
 
@@ -88,4 +88,4 @@ DATA_KEY=… node tools/backup.mjs verify --data /restore --expect-seq N        
 
 ## 23 发布检查
 
-`python3 tools/check_workflows.py` 列出未固定到提交 SHA 的 Actions（当前 10 处，需维护者在网页端或具备 `workflow` 权限的环境下核对 SHA 后固定，本次未修改工作流；对应 SHA 见 `docs/Quiz-Agent-Handoff.md` §00000.6）。发布后运行 `tools/verify_release.py <SHA>`（备用入口，门禁）和 `--entries`（主域、公共只读域、静态站分别报告）。定时任务不发布 Pages 的情况以工作流 `pages` 作业条件为准。
+`python3 tools/check_workflows.py` 列出未固定到提交 SHA 的 Actions（`--strict` 当前仍报告 10 处未固定，属任务 23 未完成项，不能将绿色 CI 视作通过依据；清单见 `docs/Quiz-Agent-Handoff.md` §000000.5，待维护者在网页端或具备 `workflow` 权限的环境下核对后固定）。发布后运行 `tools/verify_release.py <SHA>`（备用入口，门禁）和 `--entries`（主域、公共只读域、静态站分别报告）。定时任务不发布 Pages 的情况以工作流 `pages` 作业条件为准。

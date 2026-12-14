@@ -1,8 +1,82 @@
 # Quiz-Agent-Handoff · 32 项任务与双排行榜
 
-**交付状态：待独立验收（第六轮）。** 本文是开发方自测记录，不代表最终验收通过。未部署到任何生产环境，未推送 `hatsuyuki-backend`，未合并 PR #6，未创建外部资源、未改线上配置、未轮换密钥、未运行生产迁移。全部测试使用临时数据库、虚构账号、模拟邮件与模拟 Outlook。
+**交付状态：待独立验收（第七轮）。** 本文是开发方自测记录，不代表最终验收通过。未部署到任何生产环境，未推送 `hatsuyuki-backend`，未合并 PR #6，未创建外部资源、未改线上配置、未轮换密钥、未运行生产迁移。全部测试使用临时数据库、虚构账号、模拟邮件与模拟 Outlook。
 
 任务书原文保留在 [docs/Quiz-Agent-Prompt.md](Quiz-Agent-Prompt.md)，作为独立验收依据。
+
+## 000000. 第六轮验收后的返工（2026-12-15）
+
+依据：`Quiz-PR6-R6.md`（复验对象 PR #6 `7f9bc403821715679f15e80922655d1f7d14d01b`）与随附 `Quiz-PR6-R6-Evidence/`（四套旧检查 88 条 + 本轮 `boundary.py` 36 条 + `tworounds/trace.mjs`）。返工基于 `7f9bc40` 在分支 `claude/project-thread-2ng8bm` 上提交，经 PR #6 送审，**未合并、未部署**。本节优先于第 00000 节及以下旧记录，冲突处以本节为准。**交付状态：待独立验收（第七轮）。**
+
+变更提交：`41cdcc270d3f1a9955a29b15377ff4ca1173e22d`（全部代码修复与 15 项新增自动化回归），以及本次文档提交（交接文档、`docs/OPERATIONS.md`、`docs/API.md`）。
+
+### 000000.1 逐项修复与证据
+
+“基线 `7f9bc40` 上失败”均为将两份新测试文件复制到独立只读检出 `7f9bc40` 后实际运行的结果：`tests/acceptance6.test.mjs` **0/9 通过（9/9 失败）**，`tests/acceptance6-ui.mjs`（`ACC6_ALL=1`）**0/6 通过（6/6 失败）**；在 `41cdcc2` 上分别为 **9/9 通过**与 **6/6 通过**。
+
+| 报告项 | 变更 | 回归测试 | 包内复验与实测 |
+|---|---|---|---|
+| 一.1 错误 `DATA_KEY` 核验遗失更高目标序号、异常读取后默认重试放行（`restore-chain`） | `tools/backup.mjs` `verifyRestore` 在校验 `DATA_KEY` 与解密样本**之前**先读取并持久化 `privacy_target` 高水位与最大发号；若独立证据读取失败（如 `--live-db` 不可读），写入 `metadata.verify_needs_evidence='1'` 并锁定副本，后续默认重试拒绝信任旧缓存目标，必须重新取得独立可信证据 | `acceptance6.test.mjs`“wrong DATA_KEY with final expectSeq still persists privacy_target and stays locked on retry” | `boundary.py` `wrong-key-with-final-seq` 与 `correct-key-default-retry` 均 PASS（`privacy_target:2, login_hold:1, deletedLogin:503`） |
+| 一.2 已锁定副本二次备份后用旧监控值 0 重恢复被放行（`restore-chain`） | `restoreBackup` 读取快照内已有 `metadata.privacy_target` 与 `reserved_uid`，以 `effectiveTarget = max(anchor, prevTarget)` 作为单调下界，不再被旧 `--expect-seq 0` 覆盖降级；补齐完整日志与原库后可正常恢复 | `acceptance6.test.mjs`“backing up a held copy and re-restoring with older monitor value stays locked until full replay” | `boundary.py` `backup-of-held-copy-stale-monitor`（锁定 503）与 `backup-of-held-copy-full-replay`（仅 `正常者` 上榜、注销 401）均 PASS |
+| 一.3 核验时原库才可读导致复用 UID 5、二次重恢复误判快照后用户损坏（`live-at-verify`、`replay-uid`） | `verifyRestore` 同步读取 `--live-db` / 已记录原库 / `--expect-uid` 的最大发号并推进 `sqlite_sequence` 与 `reserved_uid`（无法确定时报错中止并保持锁定）；`restoreBackup` 新增 `metadata.snapshot_issued_uid` 区分原快照实际发号范围与恢复后预留号（核验通过开放后删除该标记），从未核验副本重恢复不再把快照后新增用户误判为 `corrupt` | `acceptance6.test.mjs`“verify with liveDb advances max issued UID…”、“re-restoring from an unverified held copy distinguishes snapshot UIDs from reserved UIDs” | `boundary.py` `live-at-verify`（新号 `000000006`, `reused:false`）与 `replay-uid` `from-held-copy`（`complete`, `verified:true`, `visible:['正常者']`）均 PASS |
+| 二.1 两设备独立开轮在普通同步时被替换成同一轮（`tworounds/trace-2.log`） | `server/practice.mjs` `ops()` 在存在 `base < replacedRev` 时返回 `replaced:true`，`GET /api/practice` 在顶层（`data` 外）返回 `replacedRev`；`js/sync.js` `adopt()` 区分整份替换与普通增量合并：普通合并绝不替换用户当前进行中的独立轮次，也不因另一端结轮（云端 `round:null`）抹掉本端未完成轮次；`js/app.js` `syncAdopted()` 同轮引用不变时不重建 `#quiz` DOM | `acceptance6-ui.mjs` `tworounds-deterministic`（强制复现 `trace-2.log` 时序：A 在途草稿晚于 B 轮次提交、A 读到 B 轮次仍保 A，A 结轮后 B 读到 `null` 仍保 B，最终 6/6 且同题重复去重） | `extended.py` `two-rounds` PASS；`tworounds/trace.mjs` 连续 4 次（含实测捕捉 A 读 B 及 B 读 A）全部 **6/6** PASS |
+| 二.2 开轮登记失败且两题已代存，A 先恢复漏计 B 题（`offline-start`） | `js/rankings.js` 在未取得服务端 `rk.id` 前保存原固定题单 `rk.it`（取得 `id` 后清理），随 `rankPending` 序列化合并，恢复登记时提交完整 `it` 而非本地 `Object.keys(rk.q)`；`js/validation.js` 与 `server/practice.mjs` 校验并合并 `it`（非法 `it` 直接拒收 400） | `acceptance6.test.mjs`“rank-pending preserves original fixed item list…”；`acceptance6-ui.mjs` `offline-start-A-and-B`（覆盖 A 先、B 先、重试去重及结轮后 Q3 `round_closed`） | `boundary.py` `offline-A`、`offline-B` 均 **2/2** PASS，无 `not_in_round` |
+| 二.3 未交卷同一轮两页各交一题，计分 503 后关页第三端漏计（`active`） | `server/practice.mjs` 新增 `mergeActiveRound`/`mergeActiveRk`：同轮增量更新按题并集合并 `answers` 与 `rk`（`res`/`q`/`fp`/`id`/`closed`/`off`/`imported`），已终态结果不被旧待定覆盖，且即使后到请求的 `op.t` 更早仍保留其作答与待交，翻页位置与未答草稿按较新时间单独合并；`js/sync.js` 同步在客户端同轮合并（保护当前在答题目提交按钮不丢失） | `acceptance6.test.mjs`“same active round merges per-question answers and pending ranking state even out of timestamp order”；`acceptance6-ui.mjs` `active-parallel-and-healthy` | `boundary.py` `active` `parallel`/`serial`/`healthy` 全 PASS（结轮前 `roundAnswers` 与 `activeQueue` 均完整保留两题，结轮榜单 2/2）；`extended.py` `cross` PASS |
+| 二.4 远端先重开参榜，慢设置返回前仅点选草稿导致返回后提交三题变成 0/0（`slow-pref`） | `js/rankings.js` 以 `unsubmitted(round, rk)`（零已提交作答）替代原 `untouched`（不再因本地点选草稿而放弃核对），并在异步核对期间通过 `quizBanner()` 显示 `.ranking-checking` 提示；核对返回后按服务端时钟（`begun >= pref.changed`）登记，未等核对完成即直接提交则仅计个人练习不追认 | `acceptance6-ui.mjs` `slow-pref-off-and-on`（覆盖缓存关/开先点选 3/3、核对横幅、核对前直接提交仅个人练习 0/0） | `boundary.py` `slow-pref` 六组（`offSlow`/`onSlow`/`offWait`/`onWait`/`neverOff`/`stillOff`）全 PASS |
+| 二.5 `923b714` 已打开页面升级后对切换过参榜账号陷入自动重试循环（`rollover`） | `server/rankings.mjs` 对 `pref.version > 0` 且同时缺少 `prefVersion`/`started`/`age` 的旧版请求返回 **HTTP 426** `{error, reason:'client_refresh_required', refreshRequired:true}`（不返回触发旧页无限重试的 `{stale:true}`，也不放宽退出期校验）。旧页收到 426 后立即在 1 次请求停止、记录刷新提示 `rk.err` 并继续保留个人练习；刷新加载新页后 1 次成功 | `acceptance6.test.mjs`“legacy 923b714 page stops after one attempt on HTTP 426…”（加载真实 `923b714:js/rankings.js` 实测）及独立 Chrome 强断言脚本 `rollover-strong` | 见 000000.2 差异说明：`rollover` 原脚本 `always-on`/`new-page` PASS，`rejoined` 改为 426 安全拒绝（`attempts:1, hasId:false`），强断言确认个人练习 `1`、榜单 `0/0`、刷新后新轮 `1/1` |
+| 三 跨端清空/导入后在回读慢网或一次 503 窗口内翻页复活旧草稿（`adopt-delay`） | `js/sync.js` 分离 `baseRev`（最近实际采纳版本）与传输 `rev`，收到 `reply.replaced` 后置 `mustAdopt=true`：窗口期丢弃旧轮次翻页 `round` 操作（不阻止新笔记/新作答等真实编辑），503/断网时显示“待恢复”/“同步冲突”（绝不显示“已同步”）并按退避自动重试回读直到采纳完成 | `acceptance6.test.mjs`“sync blocks stale round ops during slow/503 adopt after replacement while protecting new notes”；`acceptance6-ui.mjs` `adopt-delay-slow-and-503` | `boundary.py` `adopt-{clear,import}-{normal,slow,503}` 全部 **6/6** PASS |
+| 四.1 首次读取练习失败后补读成功，确认框仍按空数据低报删除数（`preflight-retry`） | `js/app.js` `importBackup()` 在 `ensureLoaded()` 补读成功后重新计算 `QL.store.preflight(obj, text)`，确保确认框、覆盖前安全副本与写入版本一致 | `acceptance6-ui.mjs` `preflight-retry-and-template-second`（Part A） | `boundary.py` `preflight-normal`、`preflight-failure` 均 PASS（准确提示 `1 条现有笔记将被移除`、`lost:1`） |
+| 四.2 首次联合导入被拒且练习或模板回读失败，直接第二次导入混存或下载被拒内容（`template-second`） | `js/sync.js` `sync.ready()`（`importReady()`）在 `unrestored`/`templates.restore`/`mustAdopt` 任一为真时返回 `false`；`ensureLoaded()` 同步恢复云端练习与模板两部分（任一失败则 `importBackup()` 直接中止，绝不弹窗或写入）；`drain()` 禁止在 `templates.restore` 时剥离模板单独写练习 | `acceptance6.test.mjs`“sync refuses partial second import until both practice and templates restore from cloud”；`acceptance6-ui.mjs` `preflight-retry-and-template-second`（Part B） | `boundary.py` `second-control`、`second-retry`、`second-practice` 全部 **3/3** PASS（安全副本含云端原笔记与原模板，联合保存两部分） |
+
+### 000000.2 行为变更与 `rollover` 观察脚本差异说明
+
+- **旧页面升级兼容（`rollover`）选择安全拒绝而非放宽校验**：`923b714` 旧页发出的 `POST /api/rankings/rounds` 仅含 `{nonce, items}`，不含 `prefVersion`、`started` 或 `age`，服务端无法在不削弱退出期防补记的前提下区分“重开后新轮”与“退出期开轮/在途请求”。因此对 `pref.version > 0` 的此类旧格式请求，服务端改为返回 **HTTP 426 Upgrade Required**（`reason: "client_refresh_required"`, `refreshRequired: true`），旧页在单次请求后立即终止（`attempts: 1`，消除死循环），`rk.err` 写入刷新提示，且个人练习照常保存到账号；从未切换过参榜的旧页（`pref.version === 0`）仍一次成功；用户刷新到新页面后一次登记并计分。
+- **与原 `boundary.py` 的断言差异**：原 `boundary.py` 第 65 行对 `rollover` 的 `rejoined` 模式仍要求 `hasId: true && attempts == 1`，因此原样运行 `boundary.py` 会将此项标为 `CHECK`（35 PASS / 1 CHECK，原始日志中 `result {"mode":"rejoined","attempts":1,"hasId":false,"version":2}`，响应 `client_refresh_required`）。已补充同等强度的 Chrome 实测（`always-on` HTTP 200 / `attempts:1` / `1/1`；`rejoined` HTTP 426 / `attempts:1` / `hasId:false` / `rk.err` 含“刷新” / 个人保存 `personal=1` 且榜单 `0/0`；刷新后新轮 HTTP 200 / `attempts:1` / `personal=2` / `board=1/1`）及仓库自动化回归 `tests/acceptance6.test.mjs`。
+- **同步与恢复协议补充**：`POST /api/practice/ops` 在早于整份替换时新增顶层 `replaced: true`；`GET /api/practice` 在存在整份替换记录时新增顶层 `replacedRev`（`data` 内部继续剥离，不暴露给页面快照/导出）；`rankPending` 未登记条目新增可选 `it`（固定题单，登记成功后移除）；`tools/backup.mjs verify` 新增可选 `--expect-uid M`，并维护内部元数据 `snapshot_issued_uid`、`reserved_uid`、`verify_needs_evidence`。
+
+### 000000.3 测试证据（本地隔离环境，Node v26.15.0、Python 3.12.16、Google Chrome、Playwright、linkedom）
+
+- **四套原检查（88/88 全保）**：
+  - `verify.py`：**26 pass / 0 fail**
+  - `extended.py`：**21 PASS / 0 CHECK**（含 `two-rounds` 6/6 与 `cross` 1/1）
+  - `audit.py`：**22 PASS / 0 CHECK**
+  - `followup.py`：**19 PASS / 0 CHECK**
+- **第六轮新增套件与跟踪复跑**：
+  - `boundary.py`（原脚本未改）：**35 PASS / 1 CHECK**（唯一 `CHECK` 为上述 `rollover` `rejoined` 改为 HTTP 426 安全拒绝，原脚本退出码 1、无执行错误；其余 35 项含 `restore-chain` 8/8、`replay-uid` 3/3、`offline-A/B` 2/2、`active` 3/3、`slow-pref` 6/6、`adopt-delay` 6/6、`preflight-retry` 2/2、`template-second` 3/3 全部 PASS）。
+  - `rollover` 强断言实测：`always-on`（200, 1 次, 1/1）、`rejoined`（426, 1 次, `personal=1, board=0/0`, `rk.err` 提示刷新）、`reloaded`（200, 1 次, `personal=2, board=1/1`）全部 PASS。
+  - `tworounds/trace.mjs`：连续 4 次实跑全部 **6/6** PASS（均实测捕捉到 A 读到 B 轮次或 B 读到 A 轮次后仍保持各自原轮次）。
+- **全量联合 CI**（`tools/ci.py --omni <clean Omni@193b525> --site <empty dir>`）：退出码 **0**。Quiz Node **210/210**（201 + 本轮新增 9）、Quiz Python **12/12**、Omni Python **55/55**；全部 7 套 DOM 流程（含新增 `tests/acceptance6-ui.mjs` 6/6）、桌面与 Pixel 7 仿真 Chrome E2E、离线预览和 Pages 构建全部通过。
+- **六人三榜复算与对照**：`scores.py` 三榜全 **MATCH**；`core-adapted.mjs` 5 课 919 题 1,993 项判题通过；`actual.mjs` 11 题型桌面与 Pixel 7 均个人 11/11、榜单 9/9、0 错误（登录可见、真实账号用户名、默认参榜、自由退出、单库正确率、全站按题次加权、精确 70% 门槛均保持）；`real-client.mjs` 重载 919/919、5,000 条历史答 10 题个人 55,035 B + 计分 1,269 B（+ 登记 343 B + 结轮 2 B）、搜索 p95 1.90 ms；`measure-sync.mjs` 空历史 32,245 B + 1,178 B，5,000 条历史 32,270 B + 1,179 B。
+
+### 000000.4 兼容性与回滚说明
+
+- **无新增数据库结构迁移**（保持 schema 9，与 `923b714` 及前版候选库完全兼容）。
+- **在线升级期间的旧页（`923b714`）**：从未调整参榜的账号可无缝继续开轮与计分；曾退出并重开参榜的已打开旧页在新开轮时会收到 HTTP 426 停止重试，保留个人练习，刷新页面即切到新版并恢复计分。
+- **回滚**：回退本次提交（`41cdcc2` 及本文档提交）即可恢复到 `7f9bc40`；`metadata` 中新增的 `snapshot_issued_uid`/`reserved_uid`/`verify_needs_evidence` 为辅助键值，不影响运行态表结构；若回滚期间账号曾有未登记轮次在 `rankPending` 中写入 `it`，回退后旧端不再读取 `it`（其余关于 `rankPending` 超过 20 轮及旧版丢弃 `unscored` 的既有回滚限制同 0000.5/00000.5）。
+
+### 000000.5 原任务 23：严格工作流检查仍未固定的 10 个 Actions 引用（不可将绿色 CI 视作本项通过）
+
+本机推送凭据缺少 GitHub `workflow` scope，无法推送对 `.github/workflows/pages.yml` 的修改，因此**本项明确仍未完成，绿色 CI 不代表任务 23 已通过**。`python3 -B tools/check_workflows.py --strict` 实测仍报告以下 **10 处未固定到提交 SHA 的引用**：
+
+1. `.github/workflows/pages.yml:24` — `actions/checkout@v6`
+2. `.github/workflows/pages.yml:45` — `actions/checkout@v6`
+3. `.github/workflows/pages.yml:52` — `actions/setup-node@v6`
+4. `.github/workflows/pages.yml:56` — `actions/setup-python@v6`
+5. `.github/workflows/pages.yml:73` — `actions/upload-artifact@v4`
+6. `.github/workflows/pages.yml:86` — `actions/upload-pages-artifact@v4`
+7. `.github/workflows/pages.yml:101` — `actions/checkout@v6`
+8. `.github/workflows/pages.yml:102` — `actions/download-artifact@v5`
+9. `.github/workflows/pages.yml:138` — `actions/checkout@v6`
+10. `.github/workflows/pages.yml:166` — `actions/deploy-pages@v4`
+
+需由具备 `workflow` 权限的维护者在网页端或本地高权限凭据下核对对应提交 SHA 后固定（先前经 `git ls-remote` 查得的 7 个标签对应提交见 00000.6，固定前建议再次核对最新指向）。
+
+### 000000.6 剩余风险与范围外事项
+
+- **未完成任务 23（上列 10 处工作流引用未固定）**。
+- **离线恢复无 `--live-db` 且未传 `--expect-uid` 时**：若原库已彻底丢失且运维未记录 `/api/owner/metrics` 的 `issuedUid`，仅凭隐私日志只能看到发生过隐私事件的账号编号，无法感知快照后“纯静默注册”的更高 UID；因此运维手册要求监控同时留存 `privacySeq` 与 `issuedUid`。
+- **升级切换期旧页提示可见性**：`923b714` 旧页前端代码未将 `rk.err` 渲染成顶部横幅（只记录在 `rk.err` 并停止重试），需在升级公告或刷新后由新版页面承接完整提示。
+- 其余原任务书 32 项中未纳入本轮返工范围的生产环境实检项（01/03–06 线上值核验与异地备份托管、实体手机 HTTPS 回归、20 两门中文课元数据补充、21 模块拆分等）仍同 00000.6。
 
 ## 00000. 第五轮验收后的返工（2026-12-15）
 
