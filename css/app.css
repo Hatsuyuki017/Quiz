@@ -894,3 +894,5 @@ html.is-wiping::view-transition-new(root) {
 @media (max-width: 560px) {
   .ranking-table th, .ranking-table td { padding: 6px 6px; font-size: .86rem; }
 }
+
+#confirmText { white-space: pre-line; }

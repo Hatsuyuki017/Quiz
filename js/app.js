@@ -351,16 +351,32 @@
   function importBackup(text) {
     var obj = null;
     try { obj = JSON.parse(text); } catch (e) { obj = null; }
-    var legacy = obj && !obj.app && obj.stats && Array.isArray(obj.history);   // 旧版 习思想刷题.html 的备份
-    if (!obj || (obj.app !== 'quiz-ledger' && !legacy)) { toast(t('set.badFile'), true); return; }
-    ask(t(QL.community.signedIn() ? 'set.cloudImportConfirm' : 'set.importConfirm')).then(function (yes) {
+    // Task 13: check structure, size and version, and show what would change before anything is replaced.
+    var pf = QL.store.preflight(obj, text);
+    if (pf.errors.length) { toast(t('import.err.' + pf.errors[0], { n: pf.badEntries || 0 }), true); return; }
+    var cloud = QL.community.signedIn();
+    var lines = [t(cloud ? 'import.targetAccount' : 'import.targetGuest', { name: QL.community.username ? QL.community.username() : '' })];
+    lines.push(t('import.history', { cur: pf.history.current, inc: pf.history.incoming, kept: pf.history.kept }));
+    if (pf.history.dropped) lines.push(t('import.truncated', { n: pf.history.dropped }));
+    lines.push(t('import.questions', { add: pf.questions.added, rm: pf.questions.removed, keep: pf.questions.kept }));
+    lines.push(t('import.notes', { inc: pf.notes.incoming, conflicts: pf.notes.conflicts, lost: pf.notes.lost }));
+    lines.push(t('import.safety'));
+    ask(lines.join('\n')).then(function (yes) {
       if (!yes) return;
-      if (!QL.store.importAll(obj)) { toast(t('set.badFile'), true); return; }
-      if (QL.community.signedIn()) {
-        $('sheet').close();
-        QL.quiz.round = QL.quiz.summary = ui.detail = null;
-        restorePractice().then(function () { QL.quiz.restore(); go('home'); });
-      } else root.location.reload();
+      // Keep a copy of what is about to be replaced.
+      var stamp = new Date().toISOString().slice(0, 10);
+      return saveFile('quiz-ledger-before-import-' + stamp + '.json', JSON.stringify(QL.store.exportAll(), null, 1)).then(function (saved) {
+        if (!saved) return ask(t('import.noSafety'));
+        return true;
+      }).then(function (go2) {
+        if (!go2) return;
+        if (!QL.store.importAll(pf.normalized)) { toast(t('set.badFile'), true); return; }
+        if (cloud) {
+          $('sheet').close();
+          QL.quiz.round = QL.quiz.summary = ui.detail = null;
+          restorePractice().then(function () { QL.quiz.restore(); go('home'); });
+        } else root.location.reload();
+      });
     });
   }
 
@@ -716,6 +732,7 @@
   function init() {
     var wordmark = doc.querySelector('.spine__title');
     if (wordmark && wordmark.textContent === 'Quiz Ledger') wordmark.innerHTML = 'Quiz <span>Ledger</span>';
+    QL.store.onPersistFail = function () { toast(t('store.unsaved'), true); };
     QL.lang = QL.store.pref('lang', 'zh');       // 默认中文；英文界面可在备份与设置里切换
     if (!QL.langs[QL.lang]) QL.lang = 'zh';
     QL.fonts.applyFor(QL.lang);

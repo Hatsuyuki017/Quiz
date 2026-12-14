@@ -46,7 +46,10 @@
   function write(name, value) {
     cache[name] = value;
     if (value == null) { store.backend.remove(name + '.v1'); return true; }
-    return store.backend.set(name + '.v1', JSON.stringify(value));
+    var ok = store.backend.set(name + '.v1', JSON.stringify(value));
+    // Task 13: remember a failed guest write so the page keeps warning and offers an export.
+    if (!ok && store.backend === local && name !== 'prefs' && store.persisted) { store.persisted = false; if (store.onPersistFail) store.onPersistFail(); }
+    return ok;
   }
 
   function today() {
@@ -93,9 +96,51 @@
    * whole data set changed (import, clear all) and needs a full write. */
   function emit(op) { if (store.journal) store.journal(op); }
 
+  var KEY_RE = /^[a-z0-9-]+:[\w.-]+$/, TYPES = ['true_false', 'single_choice', 'multiple_choice', 'fill_blank'];
+  var IMPORT_LIMIT = 8 * 1024 * 1024;   // the account endpoint refuses larger practice bodies
+
+  /* Task 13: check a backup before anything is replaced and describe what would change. */
+  function preflight(obj, text) {
+    var report = { errors: [], legacy: false };
+    if (obj && !obj.app && obj.stats && Array.isArray(obj.history)) { obj = fromLegacy(obj); report.legacy = true; }
+    if (!obj || obj.app !== 'quiz-ledger' || !obj.data || typeof obj.data !== 'object') { report.errors.push('format'); return report; }
+    if (obj.version !== undefined && obj.version !== 1) report.errors.push('version');
+    var d = obj.data;
+    if (d.stats != null && (typeof d.stats !== 'object' || Array.isArray(d.stats))) report.errors.push('stats');
+    if (d.history != null && !Array.isArray(d.history)) report.errors.push('history');
+    if (d.notes != null && (typeof d.notes !== 'object' || Array.isArray(d.notes))) report.errors.push('notes');
+    var raw = text || JSON.stringify(obj);
+    report.bytes = typeof TextEncoder !== 'undefined' ? new TextEncoder().encode(raw).length : raw.length;
+    if (report.bytes > IMPORT_LIMIT) report.errors.push('size');
+    var history = Array.isArray(d.history) ? d.history : [];
+    report.badEntries = history.filter(function (e) {
+      return !e || typeof e !== 'object' || !KEY_RE.test(e.k || '') || TYPES.indexOf(e.ty) < 0 || typeof e.ok !== 'boolean';
+    }).length;
+    if (report.badEntries) report.errors.push('entries');
+    if (report.errors.length) return report;
+    var curStats = read('stats'), newStats = d.stats || {}, curNotes = read('notes'), newNotes = d.notes || {};
+    report.history = { current: read('history').length, incoming: history.length, kept: Math.min(history.length, HISTORY_CAP), dropped: Math.max(0, history.length - HISTORY_CAP) };
+    report.questions = {
+      added: Object.keys(newStats).filter(function (k) { return !(k in curStats); }).length,
+      removed: Object.keys(curStats).filter(function (k) { return !(k in newStats); }).length,
+      kept: Object.keys(newStats).filter(function (k) { return k in curStats; }).length
+    };
+    report.notes = {
+      current: Object.keys(curNotes).length, incoming: Object.keys(newNotes).length,
+      conflicts: Object.keys(newNotes).filter(function (k) { return curNotes[k] && curNotes[k] !== newNotes[k]; }).length,
+      lost: Object.keys(curNotes).filter(function (k) { return !(k in newNotes); }).length
+    };
+    report.round = !!d.round;
+    report.normalized = obj;
+    return report;
+  }
+
   var store = {
     backend: local,
     journal: null,
+    preflight: preflight,
+    /** False after a guest write could not reach this browser's storage (private mode, quota). */
+    persisted: true,
     // Keep authenticated practice data and notes out of this origin's shared localStorage.
     privateSession: function (data,changed) {
       var prefs = read('prefs');
@@ -184,6 +229,7 @@
       var prefs = read('prefs');
       NAMES.forEach(function (n) {
         var value = n in obj.data ? obj.data[n] : blank(n);
+        if (n === 'history' && Array.isArray(value) && value.length > HISTORY_CAP) value = value.slice(0, HISTORY_CAP);
         if (n === 'prefs' && store.backend !== local) {
           value = { ...value, lang: prefs.lang, palette: prefs.palette, fonts: prefs.fonts };
         }
