@@ -27,6 +27,7 @@ def integrate(source):
         raise ValueError('Expected the full Omni revision')
     if subprocess.check_output(['git', 'status', '--porcelain'], cwd=source):
         raise ValueError('Use a clean Omni checkout for the release build')
+    run(sys.executable, 'tools/coverage.py')
     run(sys.executable, '-B', '-m', 'unittest', 'discover', '-s', 'tests', '-p', 'test_*.py', cwd=source)
     with tempfile.TemporaryDirectory() as tmp:
         stage = Path(tmp)

@@ -1,0 +1,42 @@
+{
+ "mao": {
+  "questions": 245,
+  "topic": 0,
+  "tags": 0,
+  "difficulty": 0,
+  "explanation": 0,
+  "none": 245
+ },
+ "xi": {
+  "questions": 142,
+  "topic": 0,
+  "tags": 0,
+  "difficulty": 0,
+  "explanation": 0,
+  "none": 142
+ },
+ "statx303-2026s2": {
+  "questions": 232,
+  "topic": 232,
+  "tags": 86,
+  "difficulty": 0,
+  "explanation": 232,
+  "none": 0
+ },
+ "ao-2026s2": {
+  "questions": 150,
+  "topic": 150,
+  "tags": 0,
+  "difficulty": 150,
+  "explanation": 150,
+  "none": 0
+ },
+ "stat3006-2026s2": {
+  "questions": 150,
+  "topic": 0,
+  "tags": 0,
+  "difficulty": 150,
+  "explanation": 150,
+  "none": 0
+ }
+}

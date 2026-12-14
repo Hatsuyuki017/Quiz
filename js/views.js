@@ -10,7 +10,7 @@
 
   var ui = QL.ui = {
     semester: '', selected: [], pick: null, summaryShown: false,
-    setup: { scope: 'all', types: null, units: {}, difficulty: null, tags: null, order: 'seq', limit: 0 },
+    setup: { scope: 'all', types: null, units: {}, difficulty: null, diff0: true, tags: null, order: 'seq', limit: 0 },
     wcourse: 'all', scourse: 'all', stype: 'all', sdone: false, spage: 0, hcourse: 'all', hpage: 0,
     detail: null, template: null,
     pal: { g: 'all', h: 'all', s: 'all', d: 'all', q: '' }
@@ -260,8 +260,8 @@
         }).join('') + '</div>';
       }
       if (hasDiff) {
-        body += '<div class="setup__k">' + t('setup.diff') + '</div><div class="chips">' + [1, 2, 3].map(function (d) {
-          return chip('set-diff', d, t('quiz.diff', { n: d }), null, !s.difficulty || s.difficulty.indexOf(d) >= 0);
+        body += '<div class="setup__k">' + t('setup.diff') + '</div><div class="chips">' + [1, 2, 3, 0].map(function (d) {
+          return chip('set-diff', d, d ? t('quiz.diff', { n: d }) : t('setup.unrated'), null, !s.difficulty || s.difficulty.indexOf(d) >= 0);
         }).join('') + '</div>';
       }
       body += '<div class="setup__k">' + t('setup.order') + '</div><div>' + seg('set-order', [['seq', t('setup.order.seq')], ['shuffle', t('setup.order.shuffle')]], s.order) + '</div>';

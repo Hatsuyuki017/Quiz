@@ -76,3 +76,13 @@ test('rounds saved before version marks still resume, and two courses with the s
   assert.equal(quiz.state('ao-2026s2:TF01'), null);
   assert.equal(store.stat('ao-2026s2:TF01'), null);
 });
+
+test('difficulty filter has an explicit "unrated" choice that keeps the original unrated state', async () => {
+  const QL = await browser();
+  const {quiz} = QL;
+  assert.equal(quiz.pool({courses: ['mao'], difficulty: [1, 2, 3]}).length, 0, 'unrated questions are left out when only levels are picked');
+  assert.equal(quiz.pool({courses: ['mao'], difficulty: [0]}).length, 245);
+  assert.equal(quiz.pool({courses: ['ao-2026s2'], difficulty: [0]}).length, 0);
+  assert.equal(quiz.pool({courses: ['mao', 'ao-2026s2'], difficulty: null}).length, 395);
+  assert.ok(quiz.pool({courses: ['mao']}).every(q => !q.difficulty), 'unrated stays unrated');
+});

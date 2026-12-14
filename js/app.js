@@ -494,8 +494,8 @@
     'units-all': function (cid) { delete ui.setup.units[cid]; saveSetup(); render(true); },
     'units-none': function (cid) { ui.setup.units[cid] = []; saveSetup(); render(true); },
     'set-diff': function (d) {
-      var list = toggleIn((ui.setup.difficulty || [1, 2, 3]).slice(), Number(d));
-      ui.setup.difficulty = list.length === 3 ? null : list;
+      var list = toggleIn((ui.setup.difficulty || [0, 1, 2, 3]).slice(), Number(d));
+      ui.setup.difficulty = list.length === 4 ? null : list;
       saveSetup(); render(true);
     },
     'set-tag': function (tg) {
@@ -720,6 +720,10 @@
     var saved = QL.store.pref('setup', null);
     if (saved) Object.keys(ui.setup).forEach(function (k) { if (k in saved) ui.setup[k] = saved[k]; });
     if (!ui.setup.units || typeof ui.setup.units !== 'object') ui.setup.units = {};
+    // Task 20: difficulty 0 now stands for "unrated". Lists saved before it always
+    // included unrated questions, so keep that meaning for them.
+    if (Array.isArray(ui.setup.difficulty) && !(saved && saved.diff0)) ui.setup.difficulty.push(0);
+    ui.setup.diff0 = true;
     var first = QL.catalog.semester(ui.semester).courses[0];
     var previous = QL.store.pref('selected', null);
     ui.defaultChoice = !previous && !!first;

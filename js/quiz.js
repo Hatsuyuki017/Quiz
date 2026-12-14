@@ -165,7 +165,7 @@
   var UNTAGGED = ':untagged';   // pseudo-tag that selects questions without tags
   QL.UNTAGGED = UNTAGGED;
 
-  /** Questions matching a set-up: { courses, types, units: {course: [ids]}, difficulty: [1,2,3], tags: [names, UNTAGGED], scope }. */
+  /** Questions matching a set-up: { courses, types, units: {course: [ids]}, difficulty: [0,1,2,3] (0 = unrated), tags: [names, UNTAGGED], scope }. */
   function pool(opts) {
     var out = [];
     (opts.courses || []).forEach(function (cid) {
@@ -176,7 +176,7 @@
         if (opts.keys && opts.keys.indexOf(q.key) < 0) return;
         if (opts.types && opts.types.indexOf(q.type) < 0) return;
         if (units && units.indexOf(q.unit) < 0) return;
-        if (opts.difficulty && q.difficulty && opts.difficulty.indexOf(q.difficulty) < 0) return;
+        if (opts.difficulty && opts.difficulty.indexOf(q.difficulty || 0) < 0) return;   // 0 = unrated
         if (opts.tags && !(q.tags.length ? q.tags.some(function (tg) { return opts.tags.indexOf(tg) >= 0; }) : opts.tags.indexOf(UNTAGGED) >= 0)) return;
         var s = QL.store.stat(q.key);
         if (opts.scope === 'wrong' && !QL.store.isWrong(s)) return;
