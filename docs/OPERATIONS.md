@@ -31,8 +31,14 @@ BACKUP_KEY=… node tools/backup.mjs backup --data /data --out /backups --keep-d
 BACKUP_KEY=… node tools/backup.mjs restore --in /backups/<file>.qlbak --to /restore --journal <异地日志副本> --live-db /data/ledger.sqlite   # 原库还在时
 BACKUP_KEY=… node tools/backup.mjs restore --in /backups/<file>.qlbak --to /restore --journal <异地日志副本> --expect-seq N            # 原库已失时，N 取自监控留存的 privacySeq
 # 核对 DATA_KEY、样本解密、排行榜汇总与事实一致、无孤儿记录、隐私日志重放完整；通过后才重开排行榜和普通登录
-DATA_KEY=… node tools/backup.mjs verify --data /restore
+DATA_KEY=… node tools/backup.mjs verify --data /restore                                   # 重新读取恢复时记下的原库路径；原库已失则不通过
+DATA_KEY=… node tools/backup.mjs verify --data /restore --live-db /data/ledger.sqlite      # 或显式给出原库
+DATA_KEY=… node tools/backup.mjs verify --data /restore --expect-seq N                     # 或给出监控最新留存的编号
 ```
+
+**恢复到切换的顺序**：先停原站写入（`RANKINGS_PAUSED=1`、`MAIL_PAUSED=1`，或直接停服务），再恢复，再 `verify`，最后切换。`verify` 会重新读取最新编号（优先用这次给出的 `--live-db`/`--expect-seq`，否则重读恢复时记下的原库），只要最新编号大于已重放到的编号就不通过：恢复之后原站又写了退出或注销，必须拿新日志副本在空目录重新恢复。
+
+恢复库的 `metadata` 分开记三项：`privacy_seq` 是**实际重放到**的编号（重放不完整时就是备份点，一条都不算已应用），`privacy_target` 是恢复时给出的独立最新编号，`privacy_source` 是它的来源（原库路径或 `expect-seq`）。因此对一个未通过核验的恢复库再做备份，新备份头只记录真正已应用的部分，从它恢复仍会要求补齐之后的日志，不会把已退出或已注销的人重新放回榜单。`--expect-seq 0` 是有效的可信编号（站点从未写过隐私日志），只有完全不给才判为 `unanchored`。独立编号恰好等于备份点时，日志副本可以不存在：备份之后没有任何退出或注销，重放视为完整。
 
 隐私日志重放位置：服务端每写一行退出、重新参加或注销日志，都在同一事务里把 `metadata.privacy_seq` 加一并写进该行的 `seq`；备份文件头记录 `privacySeq`（备份已包含到第几条）；`/api/owner/metrics` 返回当前 `privacySeq`，请让监控定时留存这个数（与日志副本分开存放）。恢复时必须给出与日志副本无关的最新编号：原库还在时用 `--live-db`（只读打开原库读取），否则用 `--expect-seq`，取监控留存的最近值。**不得用日志副本自己的末行编号**，否则过期副本会被当成完整日志。只有日志存在、从备份点之后连续无缺号、末条不早于该编号时才算完整重放；没有给出编号时判为 `unanchored`。备份后新注册的账号在快照里不存在，其日志行跳过并计入 `absent`。
 

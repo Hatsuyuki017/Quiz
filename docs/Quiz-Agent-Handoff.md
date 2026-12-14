@@ -1,12 +1,92 @@
 # Quiz-Agent-Handoff · 32 项任务与双排行榜
 
-**交付状态：待独立验收（第三轮）。** 本文是开发方自测记录，不代表最终验收通过。未部署到任何生产环境，未推送 `hatsuyuki-backend`，未创建外部资源、未改线上配置、未轮换密钥、未运行生产迁移。全部测试使用临时数据库、虚构账号、模拟邮件与模拟 Outlook。
+**交付状态：待独立验收（第四轮）。** 本文是开发方自测记录，不代表最终验收通过。未部署到任何生产环境，未推送 `hatsuyuki-backend`，未创建外部资源、未改线上配置、未轮换密钥、未运行生产迁移。全部测试使用临时数据库、虚构账号、模拟邮件与模拟 Outlook。
 
 任务书原文保留在 [docs/Quiz-Agent-Prompt.md](Quiz-Agent-Prompt.md)，作为独立验收依据。
 
+## 000. 第三轮验收后的返工（2026-12-14）
+
+依据：`Quiz-PR6-Acceptance.md`（复验对象 PR #6 `b5c2684`）与随附 `Quiz-PR6-Evidence/`（`verify.py` 26 条、`extended.py` 21 条）。返工基于 `b5c2684`，在分支 `claude/project-thread-2ng8bm` 上提交，经 PR #6 送审，**未合并、未部署**。本节优先于第 00 节及以下旧记录，冲突处以本节为准。**交付状态：待独立验收（第四轮）。**
+
+变更提交：`1cfd6fd`（四类阻断、三条边界与 18 条回归测试）、`c76090f`（`extended.py` 在负载下暴露的同毫秒两轮合并、人工复核发现的旧稿提示文字，及 3 条回归测试），以及本节所在的文档提交（运维手册 §02 与本节）。以下测试结果均在 `c76090f` 上取得，文档提交只改 `docs/`。
+
+### 000.1 四类阻断问题
+
+“旧版失败”均为把新测试复制到旧提交的检出上实际运行得到的失败，不是推断。
+
+| 组 | 变更 | 回归测试（旧版失败 → 现在通过） | 补充检查 |
+|---|---|---|---|
+| 一 恢复后重新公开（02、29、R15） | `tools/backup.mjs`：恢复库分开记 `privacy_seq`（**实际重放到**的编号，不完整时就是备份点）、`privacy_target`（恢复时给出的独立最新编号）、`privacy_source`（原库路径或 `expect-seq`）。备份头只读 `privacy_seq`，所以对未通过核验的恢复库再备份，新文件头仍是 2，从它恢复会继续要求 2 之后的日志。`verify` 重新取最新编号（这次给出的 `--live-db`/`--expect-seq` 优先，否则重读记下的原库；原库已不在且没给编号则不通过），最新编号大于已重放编号就不通过、继续停用普通登录与榜单 | `backup.test.mjs`“applied and target sequences are kept apart; verify compares again; a verified zero counts”（`b5c2684` 上失败） | `restore-cycle` 两条、`restore-cutover` 两条 PASS |
+| 二 同轮再计分、关闭期间补记（R04、R10、R11） | 切换参榜不再清空 `rk`：关闭时只置 `rk.off`，**一轮中任何时刻关闭过就整轮不计**，重新加入也不把它当新轮；导入标志、轮次标识随之保留。服务端新表 `ranking_practice`（迁移 8）把“练习轮次”（开始时间 + 本轮随机标识）映射到唯一计分轮次，任何页面换 nonce 重登记都回到原轮次，已答题返回 `duplicate`。登记不带参榜版本时，开始时间早于最近一次参榜变更即 `stale / participation_changed`，不建轮次 | `acceptance3.test.mjs`“a practice round keeps one ranking round…”“after leaving and rejoining…”“a page that never read its setting…”；`acceptance3-ui.mjs` 切换同轮（1/1，主动新开才 2/2）、导入标志保留（3/3） | `cross` R04、`rank3` R10/R11 PASS |
+| 三 有效新轮漏记、误报已保存（14、15、R14） | 账号里的待发答案改为**按轮次合并**：操作 `rank-pending` 带 `{list, drop}`，只替换本页自己的轮次、删除已完成的轮次；整份保存同样合并，并带 `rankDone`（≤50 个已完成 nonce）。发送循环每页串行，按条目身份确认和移除，在途登记不重复发送。结算页只有同步状态为“已同步”才说个人记录已保存；首读失败、未恢复或重试中显示“个人记录未确认保存…请勿关闭本页” | `acceptance3.test.mjs`“two devices keep each other's unconfirmed rounds…”“two rounds begun in the same millisecond…”；`acceptance3-ui.mjs` 两次联网后第二轮仍在队列并最终 6/6、首读失败不说“可以离开”、同毫秒两轮各自登记 | `one-device`、`two-rounds`、`same-tab` 两条、`read` PASS |
+| 四 导入失败丢记录、换版判分（13–16） | 访客导入超额回滚时同时恢复页面内存、各键的本机持久化与 `store.persisted`，并重新载入当前轮，再答一题为 21 条。`prefsProblem()` 逐项预检嵌套的 `prefs.setup`（范围、顺序、数量、题型、标签、难度、单元），写入前拒绝；载入时对异常字段安全规范化。整份替换未完成时暂停模板上传，云端拒绝后重新读回云端模板。被拒的旧整份写入只撤回它自己，其后的清空照常发送。服务端整份替换记下 `replacedRev`，基于更早版本的轮次位置判 `stale`。草稿按**每次书写时**的题目版本（`r.dm`）判断：新版展示后首填或重选按新版判分并计入个人记录；改版前写的旧稿单题提交与整卷交卷同一规则：不判分、不计统计和榜单，原答案追加到该题笔记“[旧版作答，未判分 日期] …”可找回；该题的提示改为说明这一点，不再称“将按新版判分” | `acceptance3.test.mjs` 访客回滚、嵌套偏好、模板、在途导入后清空、迟到位置、新版草稿判分、旧稿单题同规则且留存；`acceptance3-ui.mjs` 旧稿提示 | `guest`、`prefs`、`templates`、`concurrent`、`late-clear`、`late-import`、`fresh`、`revise` PASS |
+
+### 000.2 其余三条边界
+
+- **开关与榜单状态**：进入榜单页、账号页各重读一次参榜设置；另一设备退出后，本机开关、个人页与榜单都显示未参与。`acceptance3-ui.mjs`“remote opt-out”（`b5c2684` 上超时失败）。
+- **登记限流**：登记遇 429 时记下 `Retry-After`（会话存储），计时器、交卷、重连、刷新以及待发轮次的补登记都等到期限。`acceptance3-ui.mjs`“registration Retry-After”（`b5c2684` 上第二次登记在 14 ms 发出）。
+- **可信序号为零**：`--expect-seq 0` 与原库编号 0 都是已验证的编号，只有完全不给才判 `unanchored`；编号等于备份点时允许日志副本不存在。`backup.test.mjs` 同上一条。
+
+### 000.3 有意改变的旧约定
+
+- **恢复编号**：`expectSeq` 未给出改用 `null` 表示，0 是有效值。`backup.test.mjs` 两处“未给出编号”的旧用例原来传 0，已改为 `null` 并加注释，断言（`unanchored`、不放行）不变。恢复库的 `privacy_seq` 含义从“目标编号”改为“已应用编号”，目标另存。恢复与核验须用同一版本的 `tools/backup.mjs`。
+- **核验再比对**：`verify` 不再只看恢复时存下的标志，会重新读取最新编号。原库在恢复后被删除时须给 `--expect-seq`。
+- **切换参榜**：旧约定为关闭再开启后同一轮可重新登记；新约定为该轮不再计分，要主动开始新一轮。
+- **计分登记**：请求多两个可选字段 `started`、`practice`；练习轮次多一个可选字段 `rid`，`rk` 多 `s`、`r`。
+- **待发答案**：`rank-pending` 从“整表替换”改为“按轮次合并”。`recheck.test.mjs` 中第二轮写的“空列表清除”用例改为用 `drop` 清除，标题同步修改，测试内有注释。练习记录多可选字段 `rankDone`。
+- **访客导入失败**：旧约定页面保留导入内容（仅磁盘回滚）；新约定页面同时回到原记录。`import.test.mjs` 一条断言从“页面显示导入的笔记”改为“页面显示原笔记”，测试内有注释。
+- **整份替换**：服务端保存 `replacedRev`，读取接口不返回。
+- **个人保存提示**：只认“已同步”。
+- **旧稿提示**：题目改答案前写下的草稿，题目页显示新文案 `quiz.changedDraft`；其余情况沿用 `quiz.changedAnswer`。
+- 其余旧断言未删改。`tests/ranking-site.mjs` 只新增故障开关（`opts.gate`、`opts.fail`、`view.respond`、`view.lastBody` 等）。
+
+### 000.4 验收脚本
+
+本轮没有改动包内任何脚本（`cases/` 与原包逐字节相同），`browser-click.mjs` 第 111 行沿用验收方上轮的适配。脚本与日志只在 `/tmp`，仓库未收录。
+
+### 000.5 测试证据（本地隔离环境，Node 24.24.0、Python 3.13、linkedom 0.18.15、Chrome for Testing 158）
+
+- `verify.py`：**26 pass / 0 fail**。
+- `extended.py`：**21 PASS / 0 CHECK，无脚本错误**（`b5c2684` 基线 6 / 21）。在 `1cfd6fd` 上第一次全量运行为 20/21：`two-rounds` 在负载下报“independent exercise IDs required”，原因是 `1cfd6fd` 只按开始时间识别练习轮次，两台设备同一毫秒开始的两轮被并成一轮（单独重跑两次均通过，属于时序问题）。`c76090f` 加入本轮随机标识后再跑全量得到上述结果。
+- 报告要求人工复核的五项（取自 `c76090f` 上的 `extended.py` 日志）：
+  - 单题判分（`single.log`）：旧稿原样单题提交不判对错，个人历史 0、榜单 0/0，本轮继续；题目页显示旧稿专用提示。
+  - 旧稿留存（`unchanged.log`）：整卷交卷后个人历史与榜单都为 0；原答案写入该题笔记，随练习记录同步和导出。脚本不读取笔记，由 `acceptance3.test.mjs` 断言。
+  - 开关文字（`cross.log`）：另一设备退出后，榜单显示“你已关闭参榜，不在榜单中”，榜单页开关和个人页均为“当前：已退出排行榜”。
+  - 等待时间（`cross.log`）：登记返回 429、`Retry-After` 5 秒，观察期内只发出 1 次登记（0 ms）；`b5c2684` 为 0、2,504、2,895 ms 三次。
+  - 可信零序号（`restore-cycle.log`）：`zero-live` 与 `zero-explicit` 均为 `complete`，核验通过，普通登录 200。
+- 全量 CI `python3 tools/ci.py --site <空目录>` 退出码 0：Node 168/168、0 跳过；Python 12/12；DOM 冒烟、排行榜 DOM、第二轮复验 DOM、第三轮验收 DOM（8 段）、浏览器桌面与 Pixel 7 流程、离线预览与 Pages 构建通过。
+- 新增回归测试 21 条：`tests/acceptance3.test.mjs` 12 条、`tests/acceptance3-ui.mjs` 8 段、`tests/backup.test.mjs` 1 条。`1cfd6fd` 中的 18 条逐条在 `b5c2684` 上确认失败；`c76090f` 补的 3 条在 `1cfd6fd` 上确认失败（同毫秒两轮的服务端与页面各 1 条针对 `1cfd6fd` 引入的问题；旧稿提示一条在 `b5c2684` 上也失败）。
+- Chrome 双会话：`verify.py` 的 `duplicate-ui`、`browser-edge`、`browser-click` 与 `extended.py` 的 `cross`、`rank3`、`two-rounds`、`same-tab` 用真实 Chrome 两个浏览器上下文跑通。
+- 隔离恢复演练（临时目录、虚构账号、命令行 `backup/restore/verify`；备份时编号 2，之后一次退出、一次注销、一个新号退出，原库到 5）：
+
+| 方式 | 结果 |
+|---|---|
+| 完整日志 + `--live-db` | 退出码 0，`complete`，重放退出 1、注销 1、跳过新号 1；核验前登录 503，核验通过后正常者 200、已注销者 401 |
+| 过期副本 + `--live-db` | 退出码 3，`behind`，不重放，核验不通过，仍 503。恢复库 `privacy_seq` 2、`privacy_target` 5 |
+| 对上一行的恢复库再备份 | 新文件头 `privacySeq` 2（不是 5）；用完整日志从它恢复：`complete`，重放退出 1、注销 1，核验通过 |
+| 过期副本、无编号 | 退出码 3，`unanchored`，不重放，核验不通过 |
+| 恢复完成后原站又有一人退出 | 不带参数的 `verify` 重读原库：已应用 5、最新 6，不通过（退出码 1） |
+| 再备份后无新事件、日志副本不存在、`--expect-seq` 等于备份点 | `complete`，核验通过 |
+| 从未写过隐私日志的新站，`--expect-seq 0` | `complete`，核验通过；不给编号仍退出码 3 |
+
+### 000.6 迁移、兼容与回滚
+
+- **迁移 8** 只新增表 `ranking_practice(uid, started, practice, round_id)`，外键随计分轮次级联删除。旧代码不读这张表、跳过未知的迁移版本，可直接运行在新库上（`tests/migrations.test.mjs` 的基线回滚用例照常通过）。迁移 8 的定义在 `1cfd6fd` 之后改过（加入 `practice` 列）。`1cfd6fd` 未交付，生产与验收方都没有执行过；如有人用 `1cfd6fd` 建过本地测试库，请删除重建。
+- **旧页面兼容**：缓存的旧页面不发 `started`/`practice`，登记照旧；它发的 `rank-pending` 没有 `drop`，服务端按合并处理，已完成的轮次由新页面送达时得到 `duplicate` 后移除。没有 `rid` 的旧轮次按开始时间识别。
+- **回滚**：回退 `c76090f`、`1cfd6fd` 两个代码提交即可（文档提交可一并回退），`ranking_practice` 留在库里无害。回滚后恢复本轮修复前的行为（第三轮报告的各条反例会重新出现）；已写入笔记的“旧版作答”文字保留为普通笔记。恢复工具回滚后，用新版工具做的恢复库须用新版工具核验，不要混用。
+- 上线前仍须按 `docs/OPERATIONS.md` §02 让监控留存 `privacySeq`，并按新写的顺序先停写再恢复与核验。
+
+### 000.7 仍未处理的事项
+
+- **换版取旧版**：报告建议优先取有权访问的旧版题目判分。本轮没有实现取回旧版；改版前写的旧稿不判分，原答案写入该题笔记。
+- **异地日志与独立监控同时滞后**：两者一起过期时无法与真实的安静期区分，只能靠操作规则（先停写、编号取自独立监控）防范。
+- **没有 `rid` 的旧轮次**：两台旧页面在同一毫秒开始的两轮仍会合并为一轮（上线后旧页面缓存失效即消失）。
+- **浏览器原生离开确认**：与报告相同，关页测试由脚本直接关闭标签，没有检验浏览器原生确认框。
+- 原 32 项中的其余未完成工作不变，见 00.6。
+
 ## 00. 第二轮验收后的返工（2026-12-14）
 
-依据：`Quiz-Recheck.md`（复验对象 PR #6 `c823ad9`）与随附 `Quiz-Recheck-Evidence/`（`verify.py` 26 条独立检查）。返工基于 `c823ad9`，在分支 `claude/project-thread-2ng8bm` 上提交，经 PR #6 送审，**未合并、未部署**。本节优先于第 0 节及以下旧记录，冲突处以本节为准。**交付状态：待独立验收（第三轮）。**
+依据：`Quiz-Recheck.md`（复验对象 PR #6 `c823ad9`）与随附 `Quiz-Recheck-Evidence/`（`verify.py` 26 条独立检查）。返工基于 `c823ad9`，在分支 `claude/project-thread-2ng8bm` 上提交，经 PR #6 送审，**未合并、未部署**。本节优先于第 0 节及以下旧记录，冲突处以本节为准（第 000 节更新）。
 
 变更提交：`fd32044`（第 6 组）、`ffa389a`（第 1–5 组）、`a4edf53`（回归测试及测试暴露的问题）、`e06650a`（离线预览构建）。
 
