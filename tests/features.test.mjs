@@ -10,6 +10,8 @@ import { readConfig } from '../server/config.mjs';
 import { token,digest } from '../server/secrets.mjs';
 const origin='https://quiz.test';
 const bank=JSON.parse(readFileSync('templates/quickstart.zh.json'));
+const privateTemplate={schema:'quiz-ledger/template@1',name:'个人题目模板未公开',
+  defaults:{id:'Q1',unit:'U1',type:'true_false',question:'这是私人题干。',answer:false},required:['topic']};
 const form={username:'学生甲',password:'Q7'+token().slice(0,16),email:'a@example.test',school:'北京大学',department:'法学院',major:'法学',grade:'2026级'};
 const activation=token();
 function setup(t) {
@@ -138,6 +140,35 @@ test('3. encrypted cross-session practice survives restart and rejects stale wri
   await b('practice',{...body,revision:1,data:{...data,stats:{'mao:q1':{a:'bad'}}}},400);
 });
 
+test('question templates are private, encrypted, validated and versioned independently from practice',async t=>{
+  const s=setup(t), a=await s.member(), b=s.client(), other=await s.member({username:'学生乙'});
+  await b('login',form);
+  const path='question-templates', uid='000000002';
+  const body={uid,revision:0,data:[privateTemplate]};
+  await s.client()(path,undefined,401);
+  await s.client()(path,body,401);
+  assert.deepEqual(await a(path),{revision:0,data:null});
+  for (const data of [null,{},[privateTemplate,privateTemplate],
+    [{...privateTemplate,required:['topic','topic']}],[{...privateTemplate,required:['script']}],
+    [{...privateTemplate,defaults:{...privateTemplate.defaults,answer:'false'}}]]) {
+    await a(path,{...body,data},400);
+  }
+  const saved=await a(path,{...body,data:[{...privateTemplate,hidden:'not exported'}]});
+  assert.equal(saved.revision,1);
+  const practice={stats:{},history:[],notes:{},daily:{},round:null};
+  await a('practice',{uid,revision:0,data:practice});
+  s.restart();
+  assert.deepEqual((await b(path)).data,[privateTemplate]);
+  assert.deepEqual((await b('practice')).data,practice);
+  assert.deepEqual(await other(path),{revision:0,data:null});
+  assert(!readFileSync(s.file).includes(Buffer.from(privateTemplate.name)));
+  await other(path,body,403);
+  await b(path,body,409);
+  await b(path,{...body,revision:1,data:[]});
+  assert.deepEqual((await a(path)).data,[]);
+  assert.equal((await a('practice')).revision,1);
+});
+
 test('4. deletion erases private data and sessions, never reassigns a UID or deletes owner',async t=>{
   const s=setup(t), user=await s.member(), other=s.client(), owner=await s.owner();
   await other('login',form);
@@ -145,6 +176,7 @@ test('4. deletion erases private data and sessions, never reassigns a UID or del
   await user('banks/'+id+'/versions',{base:1,bank,note:'私有更新'},201);
   await user('banks/'+id+'/submit',{school:form.school,signed:true});
   await user('practice',{uid:'000000002',revision:0,data:{stats:{},daily:{},notes:{'xi:note':'备忘'},history:[],round:null}});
+  await user('question-templates',{uid:'000000002',revision:0,data:[privateTemplate]});
   await user('tickets',{bank:'mao',question:'single-mao-15',category:'report',message:'请核查'},201);
   const deletion={password:form.password,confirm:'DELETE'};
   await user('account/delete',{password:form.password},400);
@@ -157,7 +189,7 @@ test('4. deletion erases private data and sessions, never reassigns a UID or del
   await owner('owner/users/000000002',undefined,404);
   const db=new DatabaseSync(s.file,{readOnly:true});
   try {
-    for(const table of ['banks','bank_versions','school_tags','submission_options','practice','tickets','challenges']) {
+    for(const table of ['banks','bank_versions','school_tags','submission_options','practice','question_templates','tickets','challenges']) {
       assert.equal(db.prepare('SELECT count(*) AS n FROM '+table).get().n,0,table);
     }
     assert.deepEqual(db.prepare('PRAGMA foreign_key_check').all(),[]);
@@ -310,6 +342,7 @@ test('old profiles and banks remain readable when opening a pre-feature database
     assert.equal((await get('banks'))[0].version,1);
     assert.equal((await get('public'))[0].author,null);
     assert.equal((await get('practice')).revision,0);
+    assert.deepEqual(await get('question-templates'),{revision:0,data:null});
     const add=await app.fetch(new Request(origin+'/api/banks/'+id+'/versions',{
       method:'POST',headers:{origin,cookie,'Content-Type':'application/json'},
       body:JSON.stringify({base:1,note:'补全课程信息',bank:{...bank,course:{...bank.course,institution:'中国海洋大学',term:'2026-spring'}}})
@@ -385,4 +418,60 @@ test('classification is validated on the server without using account or upload 
     await student('banks',{...bank,course:{...bank.course,...invalid}},400);
   }
   assert.deepEqual(await student('banks'),[]);
+});
+
+test('general exam banks keep an optional year and never inherit a school across publication and revisions',async t=>{
+  const s=setup(t), student=await s.member(), owner=await s.owner(), guest=s.client();
+  const baseCourse={scope:'general',title:'考研数学真题',code:'MATH'};
+  for (const extra of [{},{year:2026}]) {
+    const course={...baseCourse,...extra};
+    const general={...bank,course:{...course,institution:'',term:''}};
+    const {id}=await student('banks',general,201);
+    const path='banks/'+id;
+    const info=(await student('banks')).find(item=>item.id===id);
+    assert.equal(info.scope,'general');
+    assert.equal(info.year,course.year);
+    assert(!info.school && !info.term);
+    assert.deepEqual((await student(path+'/preview')).course,course);
+    await student(path+'/submit',{school:form.school},400);
+    await student(path+'/submit',{version:1});
+    const [queued]=await owner('owner/queue');
+    assert.equal(queued.scope,'general');
+    assert.equal(queued.year,course.year);
+    assert(!queued.school && !queued.term);
+    assert.deepEqual((await owner(path+'/preview')).course,course);
+    await owner('owner/review/'+id,{decision:'approved',submitted:queued.submitted});
+    for (const changed of [bank.course,{...course,year:2025},{...course,title:'其他题库'}]) {
+      await student(path+'/versions',{base:1,note:'更改范围',bank:{...bank,course:changed}},400);
+    }
+    await student(path+'/versions',{base:1,note:'补充解析',bank:{...bank,course}},201);
+    await student(path+'/submit',{version:2});
+    await owner('owner/review/'+id,{decision:'approved'});
+  }
+  s.restart();
+  const list=await guest('public');
+  assert.equal(list.length,2);
+  for (const year of [undefined,2026]) {
+    const item=list.find(b=>b.year===year);
+    assert.equal(item.scope,'general');
+    assert.equal(item.version,2);
+    assert(!item.school && !item.term);
+    const course=year ? {...baseCourse,year} : baseCourse;
+    for (const suffix of ['', '/versions/1','/versions/2'])
+      assert.deepEqual((await guest('public/'+item.id+suffix)).course,course);
+  }
+});
+
+test('general classification must be explicit and cannot combine exam years with school terms',async t=>{
+  const s=setup(t), student=await s.member();
+  const common={code:'MATH',title:'考研数学真题'};
+  for (const fields of [{scope:'other'},{scope:null},{scope:'school'},{scope:undefined},
+    {institution:'清华大学'},{term:'2026-spring'},{institution:null},
+    ...[null,999,10000,2026.1,'2026',false].map(year=>({year}))]) {
+    await student('banks',{...bank,course:{...common,scope:'general',...fields}},400);
+  }
+  await student('banks',{...bank,course:{...bank.course,year:2026}},400);
+  const {id}=await student('banks',bank,201);
+  const replacement={...bank,course:{code:bank.course.code,title:bank.course.title,scope:'general'}};
+  await student('banks/'+id+'/versions',{base:1,note:'修改范围',bank:replacement},400);
 });

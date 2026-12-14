@@ -58,6 +58,7 @@ def main():
         raise SystemExit('Do not use deployment credentials or a persistent database for tests')
     if args.omni:
         integrate(args.omni.resolve())
+    run('node', 'tools/schema.mjs', '--check')
     run(sys.executable, 'tools/build.py', '--check')
     if bundle.render(bundle.BANKS) != (bundle.BANKS/'bundle.js').read_text(encoding='utf-8'):
         raise SystemExit('Regenerate banks/bundle.js with python3 tools/bundle.py')

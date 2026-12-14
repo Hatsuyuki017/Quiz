@@ -1,0 +1,201 @@
+{
+  "schema": "quiz-ledger/bank@1",
+  "id": "practice-examples",
+  "course": {
+    "scope": "general",
+    "code": "DEMO",
+    "title": "题型示例"
+  },
+  "units": [
+    {
+      "id": "U1",
+      "title": "练习"
+    }
+  ],
+  "questions": [
+    {
+      "id": "Q1",
+      "unit": "U1",
+      "type": "true_false",
+      "question": "$1 + 1 = 2$",
+      "answer": true
+    },
+    {
+      "id": "Q2",
+      "unit": "U1",
+      "type": "single_choice",
+      "question": "$1 + 1 = ?$",
+      "options": [
+        {
+          "label": "A",
+          "text": "2"
+        },
+        {
+          "label": "B",
+          "text": "1"
+        },
+        {
+          "label": "C",
+          "text": "3"
+        }
+      ],
+      "answer": "A"
+    },
+    {
+      "id": "Q3",
+      "unit": "U1",
+      "type": "multiple_choice",
+      "question": "$x < 3$",
+      "options": [
+        {
+          "label": "A",
+          "text": "2"
+        },
+        {
+          "label": "B",
+          "text": "1"
+        },
+        {
+          "label": "C",
+          "text": "3"
+        }
+      ],
+      "answer": [
+        "A",
+        "B"
+      ]
+    },
+    {
+      "id": "Q4",
+      "unit": "U1",
+      "type": "fill_blank",
+      "question": "$1/2 = $ ____",
+      "answer": [
+        "0.5"
+      ]
+    },
+    {
+      "id": "Q5",
+      "unit": "U1",
+      "type": "numeric",
+      "question": "$10/3 = ?$",
+      "answer": [
+        "10/3"
+      ],
+      "tolerance": {
+        "absolute": 0.005
+      }
+    },
+    {
+      "id": "Q6",
+      "unit": "U1",
+      "type": "short_answer",
+      "question": "什么是质数？",
+      "answer": [
+        "大于 1 且只有 1 和自身两个正因数的整数。"
+      ]
+    },
+    {
+      "id": "Q7",
+      "unit": "U1",
+      "type": "essay",
+      "question": "试说明样本量对估计精度的影响。",
+      "answer": [
+        "独立同分布且方差有限时，样本均值的标准误随样本量的平方根成反比。"
+      ],
+      "rubric": "说明假设，写出关系并解释。"
+    },
+    {
+      "id": "Q8",
+      "unit": "U1",
+      "type": "partial_choice",
+      "question": "$x > 1$",
+      "options": [
+        {
+          "label": "A",
+          "text": "2"
+        },
+        {
+          "label": "B",
+          "text": "1"
+        },
+        {
+          "label": "C",
+          "text": "3"
+        }
+      ],
+      "answer": [
+        "A",
+        "C"
+      ],
+      "partialCredit": 0.5
+    },
+    {
+      "id": "Q9",
+      "unit": "U1",
+      "type": "ordering",
+      "question": "从小到大排序",
+      "options": [
+        {
+          "label": "A",
+          "text": "2"
+        },
+        {
+          "label": "B",
+          "text": "1"
+        },
+        {
+          "label": "C",
+          "text": "3"
+        }
+      ],
+      "answer": [
+        "B",
+        "A",
+        "C"
+      ]
+    },
+    {
+      "id": "Q10",
+      "unit": "U1",
+      "type": "matching",
+      "question": "选出对应的计算结果",
+      "prompts": [
+        "$1+2$",
+        "$1+1$"
+      ],
+      "options": [
+        {
+          "label": "A",
+          "text": "2"
+        },
+        {
+          "label": "B",
+          "text": "1"
+        },
+        {
+          "label": "C",
+          "text": "3"
+        }
+      ],
+      "answer": [
+        "C",
+        "A"
+      ]
+    },
+    {
+      "id": "Q11",
+      "unit": "U1",
+      "type": "compound",
+      "question": "$x=3$，$y=2$",
+      "prompts": [
+        "$x+y$",
+        "$x-y$"
+      ],
+      "answer": [
+        "5",
+        "1"
+      ]
+    }
+  ]
+}

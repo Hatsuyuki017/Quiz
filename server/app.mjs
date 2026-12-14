@@ -6,7 +6,7 @@ import { token, digest, equal, verifier, vault } from './secrets.mjs';
 import { studyDirectory } from './directory.mjs';
 import { mailService } from './mail.mjs';
 import { ticketService } from './tickets.mjs';
-import { practiceService } from './practice.mjs';
+import { practiceService, templateService } from './practice.mjs';
 import { omniService, omniAsset } from './omni/service.mjs';
 import { ownerMfa } from './mfa.mjs';
 import { versionsService } from './versions.mjs';
@@ -83,7 +83,8 @@ function profileFields(body, username, validStudy) {
   return {username,school,department,major,grade,email,avatar,avatarColor};
 }
 function describe(bank) {
-  const {title,code,term, institution}=bank.course;
+  const {title,code,term,institution,scope,year}=bank.course;
+  if (scope==='general') return {title,code,count:bank.questions.length,scope,...(year ? {year} : {})};
   return {title,code,count:bank.questions.length,...(term?{term}:{}),...(institution?{school:institution}:{})};
 }
 const uidText = n => String(n).padStart(9,'0');
@@ -139,13 +140,14 @@ export function createApp(file, config) {
   function classify(course) {
     let info;
     try { info=validation.offering(course); } catch (err) { reject(400,err.message); }
-    if (!schools.has(info.school)) reject(400,'请从学校目录选择开课学校');
+    if (info.scope!=='general' && !schools.has(info.school)) reject(400,'请从学校目录选择开课学校');
     return info;
   }
   const context={schools,config,db,sql,box,readProfile,updateProfile,requireNewPassword,throttle,reject,transaction,reauth,missing,classify};
   const mfa=ownerMfa(context);
   context.mfa=mfa;
   const practice=practiceService(context);
+  const templates=templateService(context);
   const omni=omniService(context);
   const mail=mailService(context);
   const tickets=ticketService(context);
@@ -315,6 +317,8 @@ export function createApp(file, config) {
       return json({ok:true},200,setCookie('',0));
     }
     if (path==='/api/practice') return json(get ? practice.read(uid) : practice.write(uid,await input(8*1024*1024)));
+    if (path==='/api/question-templates')
+      return json(get ? templates.read(uid) : templates.write(uid,await input(validation.templateLimit+1024)));
     if (path.startsWith('/api/omni/')) return json(await omni(path.slice('/api/omni/'.length),uid,get,input,expected,{origin:accountOrigin,session:sessionDigest}));
     if (path==='/api/tickets') return get ? json(tickets.list(uid)) : json(tickets.create(uid,await input()),201);
     if (path==='/api/owner/tickets' && !get) return json(tickets.decide(uid,await input()));
@@ -360,7 +364,7 @@ export function createApp(file, config) {
         const school=options.school ?? '';
         if (submit) {
           const info=classify(original(row).course);
-          if (school!==info.school) reject(400,'请在投稿前确认公开该课程的开课学校');
+          if (school!==info.school) reject(400,info.scope==='general' ? '通用题库不能指定学校' : '请在投稿前确认公开该课程的开课学校');
         }
         transaction(()=>{
           if (options.version!==undefined && options.version!==versions.current(id).version) reject(409,'题库已更新，请刷新预览');

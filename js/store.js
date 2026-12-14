@@ -54,49 +54,20 @@
     return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2);
   }
 
-  /* Backups exported by the old single-page 习思想刷题.html ({ stats, history, notes })
-   * keep their question ids; questions with "-mao-" in the id belong to the 毛概 bank,
-   * the rest to 习概. */
-  function legacyKey(id) { return (/-mao-/.test(id) ? 'mao' : 'xi') + ':' + id; }
-  var LEGACY_TYPE = { single: 'single_choice', multiple: 'multiple_choice', judge: 'true_false', '单选': 'single_choice', '多选': 'multiple_choice', '判断': 'true_false' };
-  function legacyPick(p) { p = String(p).trim(); return p === '正确' ? 'T' : p === '错误' ? 'F' : p; }
-  function legacyAnswer(a) {
-    return String(a == null ? '' : a).split(/[、,，]/).map(legacyPick).filter(function (x) { return x && x !== '(未选)'; }).join(', ') || '—';
-  }
-  function fromLegacy(old) {
-    var stats = {}, history = [], notes = {}, daily = {};
-    Object.keys(old.stats || {}).forEach(function (id) {
-      var o = old.stats[id] || {}, oc = {};
-      Object.keys(o.optionCounts || {}).forEach(function (k) {
-        String(k).split(/[、,，]/).forEach(function (p) { p = legacyPick(p); if (p && p !== '(未选)') oc[p] = (oc[p] || 0) + (o.optionCounts[k] || 0); });
-      });
-      stats[legacyKey(id)] = { a: o.attempts || 0, c: o.correct || 0, oc: oc };
-    });
-    old.history.forEach(function (e) {
-      if (!e || !e.id) return;
-      var key = legacyKey(e.id), ty = LEGACY_TYPE[e.type] || (/^judge/.test(e.id) ? 'true_false' : /^multiple/.test(e.id) ? 'multiple_choice' : 'single_choice');
-      var tm = Date.parse(String(e.time || '').replace(/-/g, '/'));
-      if (isNaN(tm)) tm = Date.now();
-      history.push({ t: tm, k: key, c: key.slice(0, key.indexOf(':')), id: e.id, ty: ty, ua: legacyAnswer(e.userAnswer), ca: legacyAnswer(e.correctAnswer), ok: !!e.isCorrect });
-      var d = new Date(tm), day = d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2);
-      var c = (daily[day] = daily[day] || {})[key.slice(0, key.indexOf(':'))] = daily[day][key.slice(0, key.indexOf(':'))] || {};
-      var cell = c[ty] = c[ty] || [0, 0];
-      cell[0] += 1;
-      if (e.isCorrect) cell[1] += 1;
-    });
-    Object.keys(old.notes || {}).forEach(function (id) { if (old.notes[id]) notes[legacyKey(id)] = String(old.notes[id]); });
-    return { app: 'quiz-ledger', version: 1, data: { stats: stats, history: history, notes: notes, daily: daily, round: null, prefs: read('prefs') } };
-  }
-
   var store = {
     backend: local,
     // Keep authenticated practice data and notes out of this origin's shared localStorage.
-    privateSession: function (data,changed) {
+    privateSession: function (data,changed,templates) {
       var prefs = read('prefs');
       cache = {prefs:{lang:prefs.lang || 'zh', palette:prefs.palette || 'warm', fonts:prefs.fonts || {}}};
       if (data) ['stats','daily','notes','history','round'].forEach(function (key) { cache[key]=data[key]; });
+      // Never seed account templates from the guest's local preferences.
+      // Standalone previews pass a saved, role-specific export instead.
+      var savedTemplates = templates ?? data?.prefs?.questionTemplates;
+      if (Array.isArray(savedTemplates)) cache.prefs.questionTemplates = savedTemplates;
       function update(key) { if (changed && key!=='prefs.v1') changed(); return true; }
-      store.backend = {get:function () { return null; }, set:update, remove:update};
+      store.backend = {get:function () { return null; }, set:update, remove:update,
+        templatesChanged:function () { if (changed) changed('questionTemplates'); }};
     },
     WRONG_RATE: WRONG_RATE,
 
@@ -106,24 +77,29 @@
 
     /** Record one graded attempt. picks: the option labels chosen (for the frequency bars). */
     record: function (q, ua, ca, ok, picks) {
-      var stats = read('stats');
-      var s = stats[q.key] || (stats[q.key] = { a: 0, c: 0, oc: {} });
-      s.a += 1;
-      if (ok) s.c += 1;
-      (picks || []).forEach(function (p) { s.oc[p] = (s.oc[p] || 0) + 1; });
-      write('stats', stats);
+      store.recordMany([{ q: q, ua: ua, ca: ca, ok: ok, picks: picks }]);
+    },
 
-      var history = read('history');
-      history.unshift({ t: Date.now(), k: q.key, c: q.bank, id: q.id, ty: q.type, ua: ua, ca: ca, ok: !!ok });
-      if (history.length > HISTORY_CAP) history.length = HISTORY_CAP;
-      write('history', history);
-
-      var daily = read('daily'), day = today();
+    /** Write each collection once, even when an entire round is submitted at once. */
+    recordMany: function (records) {
+      if (!records.length) return;
+      var stats = read('stats'), history = read('history'), daily = read('daily'), day = today();
       var d = daily[day] || (daily[day] = {});
-      var c = d[q.bank] || (d[q.bank] = {});
-      var cell = c[q.type] || (c[q.type] = [0, 0]);
-      cell[0] += 1;
-      if (ok) cell[1] += 1;
+      var entries = records.map(function (entry) {
+        var q = entry.q, ok = !!entry.ok;
+        var s = stats[q.key] || (stats[q.key] = { a: 0, c: 0, oc: {} });
+        s.a += 1;
+        if (ok) s.c += 1;
+        (entry.picks || []).forEach(function (p) { s.oc[p] = (s.oc[p] || 0) + 1; });
+        var c = d[q.bank] || (d[q.bank] = {});
+        var cell = c[q.type] || (c[q.type] = [0, 0]);
+        cell[0] += 1;
+        if (ok) cell[1] += 1;
+        return { t: Date.now(), k: q.key, c: q.bank, id: q.id, ty: q.type, ua: entry.ua, ca: entry.ca, ok: ok,
+          ...(entry.score > 0 && entry.score < 1 ? {score: entry.score} : {}) };
+      });
+      write('stats', stats);
+      write('history', entries.reverse().concat(history).slice(0, HISTORY_CAP));
       write('daily', daily);
     },
 
@@ -140,7 +116,18 @@
 
     pref: function (key, fallback) { var p = read('prefs'); return key in p ? p[key] : fallback; },
     setPref: function (key, value) {
-      var p = read('prefs'); p[key] = value; write('prefs', p);
+      const prefs = read('prefs');
+      if (key === 'questionTemplates') {
+        const next = {...prefs, questionTemplates: QL.validation.questionTemplates(value)};
+        if (!write('prefs', next)) {
+          cache.prefs = prefs;
+          throw Error(QL.lang === 'zh' ? '模板未保存，请检查存储空间或导出文件。' : 'Could not save. Check available storage or export the template.');
+        }
+        store.backend.templatesChanged?.();
+        return;
+      }
+      prefs[key] = value;
+      write('prefs', prefs);
       // Only device appearance crosses sessions. Never persist private selections or practice.
       if (store.backend === local || !['fonts','lang','palette'].includes(key)) return;
       var saved;
@@ -156,7 +143,7 @@
     },
 
     round: function () { return read('round'); },
-    setRound: function (r) { write('round', r); },
+    setRound: function (r) { return write('round', r); },
 
     exportAll: function () {
       var data = {};
@@ -165,20 +152,28 @@
     },
     /** Replace everything with a backup. Returns false when the object is not a backup. */
     importAll: function (obj) {
-      if (obj && !obj.app && obj.stats && Array.isArray(obj.history)) obj = fromLegacy(obj);
       if (!obj || obj.app !== 'quiz-ledger' || !obj.data || typeof obj.data !== 'object') return false;
       if (obj.data.stats && typeof obj.data.stats !== 'object') return false;
       if (obj.data.history && !Array.isArray(obj.data.history)) return false;
       // Account imports restore practice. Keep device appearance in sync
       // with the active page and the settings saved for the next visit.
       var prefs = read('prefs');
+      var templates = prefs.questionTemplates;
+      var includesTemplates = Object.hasOwn(obj.data.prefs || {}, 'questionTemplates');
+      if (includesTemplates) {
+        try { templates = QL.validation.questionTemplates(obj.data.prefs.questionTemplates); }
+        catch { return false; }
+      }
       NAMES.forEach(function (n) {
         var value = n in obj.data ? obj.data[n] : blank(n);
         if (n === 'prefs' && store.backend !== local) {
           value = { ...value, lang: prefs.lang, palette: prefs.palette, fonts: prefs.fonts };
         }
+        // A backup from before templates existed must not erase the library.
+        if (n === 'prefs' && templates) value = { ...value, questionTemplates: templates };
         write(n, value);
       });
+      if (includesTemplates) store.backend.templatesChanged?.();
       return true;
     },
     clearAll: function () {

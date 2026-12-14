@@ -132,4 +132,22 @@ const row=Object.values(QL.catalog.courses).find(c=>c.remote==='public' && c.cod
 assert(row);
 await QL.actions.versions(row.id);
 assert.match($('sheetBody').textContent,/v1/);
+
+const exam={...win.demoAssets.logic,course:{scope:'general',title:'考研真题',code:'EXAM',year:2026}};
+const {id}=await preview.request('banks',JSON.stringify(exam));
+const examPath='banks/'+id;
+await preview.request(examPath+'/versions',{bank:exam,note:'补充说明',base:1});
+await preview.request(examPath+'/submit',{version:2});
+await preview.change('owner');
+const pending=(await preview.request('owner/queue')).find(entry=>entry.id===id);
+assert.equal(pending.scope,'general');
+assert.equal(pending.year,2026);
+assert(!pending.school && !pending.term);
+await QL.actions.review(id);
+assert.match($('sheetBody').textContent,/通用题库 · 考研真题 · 2026/);
+await QL.actions.approve(id);
+const published=(await preview.request('public')).find(entry=>entry.code==='EXAM');
+assert.equal(published.scope,'general');
+assert.equal(published.year,2026);
+assert(!published.school && !published.term);
 console.log('Offline HTML passed: quiz, account switching, practice resume, publication, moderation and registration directory.');

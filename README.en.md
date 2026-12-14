@@ -54,7 +54,8 @@ If the site opens in Chinese, go to **备份与设置 → 界面语言 → Engli
 
 1. Open the [public banks](https://study.hatsuyuki.app/) and select **Adelaide University**. When **Term offered** appears, choose **26S2**. Select **Stochastic Processes** under **Course name**, then make sure its course card is selected.
 2. Under **This round**, choose **Unseen**, set the length to **10** and select **Start**. Filter by unit, question type or difficulty where available.
-3. Check the explanation after submitting an answer and use Markdown and LaTeX to record your reasoning. Next time, resume the round or practise just the questions in **Mistakes**. A question stays there while your error rate for it exceeds 30%.
+3. Answers are saved as editable drafts while you move between questions. Submit one answer to see feedback immediately or submit the round together. Unanswered questions are skipped. Complete any self-assessments to see your results.
+4. Check the explanation after submitting an answer and use Markdown and LaTeX to record your reasoning. Next time, resume the round or practise just the questions in **Mistakes**. A question stays there while your error rate for it exceeds 30%.
 
 **Guest progress stays in your browser.** Export a backup from **Settings** before changing devices or clearing browser data. To sync answers, notes and your current round across devices, [sign in](https://account.hatsuyuki.app/#account) before you start. The public and account sites keep separate local practice records.
 
@@ -76,9 +77,11 @@ The three Adelaide banks come from [Quizzz](https://github.com/Hatsuyuki017/Quiz
 
 ## Share a bank
 
+Open **Question templates** on the contribution page to edit prompts, options, required fields and scoring rules. Save a reusable template or choose **Add to bank** for each question and download the resulting JSON. Try the [11-type example bank](./templates/all-types.zh.json).
+
 The [bank template](./templates/bank.template.json) includes examples of true/false, single-choice, multiple-choice and fill-in-the-blank questions. You can also import a Quizzz bank. To [validate a file in your browser](https://study.hatsuyuki.app/#contribute), choose the main `.json` file. The companion `.figures.json` file contains illustrations only.
 
-- **Practise privately.** Sign in, open **My account**, check the school, course name and term, then choose **Save privately**. Only you and the site owner can view the bank.
+- **Practise privately.** Sign in, open **My account**, check the school, course name and term, then choose **Save privately**. For general exams, select **General bank** to omit the school and term. The exam year is optional. Only you and the site owner can view the bank.
 - **Share publicly.** Submit the saved bank separately, with your name or anonymously. A public copy appears only after the site owner approves it.
 - **Add a bundled course.** Follow the [contribution guide](./docs/CONTRIBUTING.md) to register the course, validate the bank and rebuild the offline bundle. Open a pull request against `hatsuyuki-backend`.
 
@@ -101,13 +104,13 @@ The local test database lives at `~/.quiz-ledger-local/db/ledger.sqlite` and is 
 <details>
 <summary><strong>Validate banks and run the test suite</strong></summary>
 
-Run the following from the repository root with Python 3.12. Validation alone requires no TeX installation.
+Run the following from the repository root with Python 3.12 and Node.js 24. Validation alone requires no TeX installation.
 
 ```sh
 python3 tools/build.py --check
 ```
 
-The full suite also needs Node.js 24 and npm. These commands install the DOM test dependency in a temporary directory and check the banks, database isolation, accounts, UI and offline preview.
+The full suite uses npm to install its test dependency. These commands install the DOM test dependency in a temporary directory and check the banks, database isolation, accounts, UI and offline preview.
 
 ```sh
 tmp_dir=$(mktemp -d)
