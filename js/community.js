@@ -269,7 +269,7 @@
   function accountLink(issue) {
     if (hosted || !enabled) return '#account';
     const query=issue ? '?issue='+encodeURIComponent(issue) : '';
-    return cfg.accountEntry ? cfg.accountEntry+query : origin+'/'+query+'#account';
+    return origin+'/'+query+'#account';
   }
   const loginLink = () => `<a class="btn btn--solid" href="${h(accountLink())}">${tr('登录 / 注册','Sign in / Register')}</a>`;
   function templateLink() {
