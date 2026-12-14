@@ -21,9 +21,9 @@ function setup(t, extra) {
   t.after(() => { app.close(); rmSync(dir, {recursive: true, force: true}); });
   const client = () => {
     let cookie = '';
-    return async (path, data, status = 200) => {
+    return async (path, data, status = 200, headers = {}) => {
       const res = await app.fetch(new Request(origin + '/api/' + path, {method: data === undefined ? 'GET' : 'POST',
-        headers: {origin, cookie, 'Content-Type': 'application/json'}, body: data === undefined ? undefined : JSON.stringify(data)}));
+        headers: {origin, cookie, 'Content-Type': 'application/json', ...headers}, body: data === undefined ? undefined : JSON.stringify(data)}));
       const value = await res.json();
       assert.equal(res.status, status, path + ' ' + JSON.stringify(value).slice(0, 200));
       if (res.headers.has('set-cookie')) cookie = res.headers.get('set-cookie').split(';')[0];
@@ -123,4 +123,32 @@ test('public list pages are stable, carry ETags and revalidate to 304; old clien
   assert.equal((await get('public?limit=2&cursor=bad')).status, 400);
   // Private endpoints stay uncacheable.
   assert.equal((await get('me')).headers.get('cache-control'), 'no-store');
+});
+
+test('experiments count toward personal storage and allow revocation under disk pressure', async t => {
+  const disk={state:'ok'};
+  const {client,file}=setup(t,{userQuotaBytes:2048,space:()=>disk});
+  const db=new DatabaseSync(file,{readOnly:true});
+  t.after(()=>db.close());
+  const api=client();
+  const {user}=await api('register',{username:'StorageLab',password});
+  const uid=Number(user.uid);
+  const {device,token:key}=await api('omni/experiments',{action:'create',kind:'local',name:'Node'},200,
+    {'X-Quiz-Uid':user.uid});
+  const before=await api('account/storage');
+  assert.ok(before.omni>0);
+  const now=Date.now();
+  const report=(log,status)=>api('omni/agent',{sampledAt:now,gpu:[],run:{name:'sample',id:'sample01',
+    status:'running',project:'',command:'python',started:now,updated:now,log}},status,{Authorization:'Bearer '+key});
+  await report('a'.repeat(2500),507);
+  assert.deepEqual(await api('account/storage'),before);
+  await report('short',200);
+  const used=await api('account/storage');
+  const bytes=table=>db.prepare('SELECT sum(octet_length(payload)) AS n FROM '+table+' WHERE uid=?').get(uid).n;
+  assert.equal(used.omni,bytes('omni_devices')+bytes('omni_runs'));
+  assert.ok(used.omni>before.omni);
+  disk.state='critical';
+  await report('longer'.repeat(60),507);
+  await api('omni/experiments',{action:'revoke',device},200,{'X-Quiz-Uid':user.uid});
+  await report('',401);
 });

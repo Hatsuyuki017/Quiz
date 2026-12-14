@@ -378,6 +378,11 @@ export function createApp(file, config) {
     if (path.startsWith('/api/public/')) missing();
     const origin = req.headers.get('origin');
     if ((!get || origin) && origin !== accountOrigin) reject(403,'来源不匹配');
+    if (policy.name==='omni.agent') {
+      if (!omni.agent) missing();
+      throttle('agent-address:'+address,6000);
+      return json(await omni.agent(req.headers.get('authorization'),()=>readBody(req,policy.body)));
+    }
     const key = req.headers.get('cookie')?.split(/;\s*/).find(s=>s.startsWith(cookie+'='))?.slice(cookie.length+1);
     const sessionDigest = digest(key || '');
     const passwordReset=path.match(/^\/api\/reset\/(request|confirm)$/);

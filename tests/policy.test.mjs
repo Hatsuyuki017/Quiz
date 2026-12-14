@@ -21,6 +21,7 @@ const samples = {
   'research.put':'/api/research/items/doc-sample', 'research.delete':'/api/research/items/doc-sample',
   'asset': '/index.html', 'health': '/api/health', 'health.ready': '/api/ready', 'directory': '/api/directory',
   'public.list': '/api/public', 'public.detail': '/api/public/public-' + zero, 'public.versions': '/api/public/public-' + zero + '/versions',
+  'omni.agent': '/api/omni/agent',
   'reset': '/api/reset/request', 'auth': '/api/login', 'omni.callback': '/api/omni/outlook/callback', 'omni.certificate': '/api/omni/outlook/certificate.cer',
   'auth.logout': '/api/logout', 'account.me': '/api/me', 'directory.request': '/api/directory/request', 'account.avatar': '/api/account/avatar',
   'account.email': '/api/email/request', 'account.password': '/api/account/password', 'account.sessions': '/api/account/sessions',
@@ -68,7 +69,7 @@ test('every route in app.mjs is declared in the policy table', () => {
   // Every entry states its full contract.
   for (const r of routes) {
     for (const key of ['name', 'method', 'pattern', 'access', 'hosts', 'origin', 'body', 'cache', 'limit']) assert.ok(key in r, r.name + ' ' + key);
-    assert.ok(['public', 'optional', 'session', 'owner', 'oauth'].includes(r.access), r.name);
+    assert.ok(['public', 'optional', 'session', 'owner', 'oauth', 'device'].includes(r.access), r.name);
     if (r.method === 'POST' && r.access !== 'public') assert.equal(r.origin, true, r.name + ' writes need the same origin');
   }
 });
