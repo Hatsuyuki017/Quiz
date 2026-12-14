@@ -86,6 +86,64 @@
     if (parent==='customize') $('viewRight').querySelector('a[href="#fonts"],a[href="#palette"]')?.remove();
   }
 
+  // Both hosts replace #view on every route. Keep the bar next to it so focus,
+// the active tab and the search field survive a switch, even on a slow load.
+function createResearchNavigation(t, experimentsHref) {
+  const sections = [
+    ['overview', '科研总览', 'Overview'], ['library', '文献库', 'Library'], ['notes', '阅读笔记', 'Notes'],
+    ['docs', 'Markdown 文档', 'Markdown'], ['ink', '手写笔记', 'Handwriting'], ['notebooks', 'Jupyter Notebook', 'Notebooks'],
+    ['manage', '管理', 'Manage'], ['experiments', '实验监控', 'Experiments']
+  ];
+  let bar, owner, language;
+  function build() {
+    const nav = document.createElement('nav');
+    nav.className = 'rs-subnav';
+    nav.setAttribute('aria-label', t('科研', 'Research'));
+    nav.innerHTML = `
+      <span class="rs-subnav__title">${t('科研', 'Research')}</span>
+      ${sections.map(([key, zh, en]) => `<a data-section="${key}" href="${key === 'experiments' ? experimentsHref : '#/research' + (key === 'overview' ? '' : '/' + key)}">${t(zh, en)}</a>`).join('')}
+      <span class="spacer"></span>
+      <form class="rs-global-search" role="search"><input type="search" name="q" placeholder="${t('搜索全部科研资料', 'Search all research')}" aria-label="${t('搜索全部科研资料', 'Search all research')}"></form>`;
+    nav.querySelector('form').addEventListener('submit', event => {
+      event.preventDefault();
+      const q = event.target.elements.q.value.trim();
+      if (q) location.hash = '#/research/search/' + encodeURIComponent(q);
+    });
+    document.getElementById('view').before(nav);
+    return nav;
+  }
+
+  return (parts, uid) => {
+    const [page, sub, id, project] = parts;
+    const lang = t('zh', 'en');
+    const visible = uid != null && (page === 'research' || page === 'experiments');
+    if (!visible || owner !== uid || language !== lang) {
+      bar?.remove();
+      bar = null;
+      if (!visible) return;
+      owner = uid;
+      language = lang;
+    }
+    bar ||= build();
+    const section = page === 'experiments' ? page :
+      ({paper:'library', note:'notes', doc:'docs', notebook:'notebooks', search:'overview'})[sub] || sub || 'overview';
+    const ref = page !== 'research' ? '' : sub === 'library' && id === 'project' ? project :
+      ['paper','doc','note','notebook','ink'].includes(sub) ? id : '';
+    for (const tab of bar.querySelectorAll('a')) {
+      if (tab.dataset.section === 'experiments') {
+        const linked = ref && ref !== 'new';
+        tab.href = experimentsHref + (linked ? '/' + encodeURIComponent(ref) : '');
+        const title = linked ? t('关联实验', 'Linked runs') : t('实验监控', 'Experiments');
+        if (tab.textContent !== title) tab.textContent = title;
+      }
+      if (tab.dataset.section === section) tab.setAttribute('aria-current', 'page');
+      else tab.removeAttribute('aria-current');
+    }
+  };
+}
+
+  const researchNavigation=createResearchNavigation(tr,'#experiments');
+
   // Shared by the loopback research workspace and the Quiz-hosted dashboard.
 // No run contents or credentials are persisted by the browser.
 function mountExperiments(root, { t, request, overview, href, research, cloud = false, filterLink = '' }) {
@@ -190,8 +248,8 @@ function mountExperiments(root, { t, request, overview, href, research, cloud = 
 
   function setupGuide() {
     return `<div class="ex-stack"><p>${t('在实验机的 Python 环境中安装 Agent，登录时粘贴设备令牌。', 'Install the agent in the Python environment on your training machine. Paste the device token at login.')}</p>
-      <p><a class="ex-ref" href="https://github.com/Hatsuyuki017/Omni/releases/tag/v1.1.0" target="_blank" rel="noopener noreferrer">${t('下载 Agent 和 Mac 小组件', 'Download the agent and Mac widget')} ↗</a></p>
-      <pre>python3 -m pip install "https://github.com/Hatsuyuki017/Omni/releases/download/v1.1.0/omni_agent-0.1.0-py3-none-any.whl#sha256=2f289a8f81676e84855d3e02d7365266629087f648d9827826c67d433443310d"
+      <p><a class="ex-ref" href="https://github.com/Hatsuyuki017/Omni/releases/tag/v1.1.1" target="_blank" rel="noopener noreferrer">${t('下载 Agent 和 Mac 小组件', 'Download the agent and Mac widget')} ↗</a></p>
+      <pre>python3 -m pip install "https://github.com/Hatsuyuki017/Omni/releases/download/v1.1.1/omni_agent-0.1.0-py3-none-any.whl#sha256=2f289a8f81676e84855d3e02d7365266629087f648d9827826c67d433443310d"
 omni login --url ${esc(location.origin)}
 omni run --project Demo --name Baseline -- python train.py</pre>
       <p>${t('已有进程可用 omni ps 查找，再用 omni attach PID 跟踪。只有进程信息时，无法推算百分比。', 'Find existing processes with omni ps and track one with omni attach PID. Process data alone cannot measure progress.')}</p>
@@ -709,18 +767,7 @@ for epoch in omni.track(range(100)):
       if (generation!==ticket || !root.isConnected || uid!==identity()?.uid) return;
       window.omniUser={id:uid};
       researchModule=mod;
-      const parts=paths();
-      await mod.research(parts);
-      if (generation!==ticket) return;
-      const nav=document.querySelector('#view .rs-subnav');
-      if (nav && !nav.querySelector('[href="#/experiments"]')) {
-        const ref=parts[1]==='library' && parts[2]==='project'?parts[3]:
-          ['paper','doc','note','notebook','ink'].includes(parts[1])?parts[2]:'';
-        const anchor=document.createElement('a');
-        anchor.href='#experiments'+(ref?'/'+encodeURIComponent(ref):'');
-        anchor.textContent=ref?tr('关联实验','Linked runs'):tr('实验监控','Experiments');
-        nav.querySelector('.spacer')?.before(anchor);
-      }
+      await mod.research(paths());
     } catch {
       if (root.isConnected) root.textContent=tr('此服务器未启用科研资料库。','Research library unavailable on this server.');
     }
@@ -1442,7 +1489,7 @@ function createHomepage({ t, uid, route, read, write }) {
       name==='research'?tr('文献、笔记与实验','Papers, notes and experiments'):name==='profile'?me.username:name==='overview'?fmtDate(new Date(),{dateStyle:'full'}):name==='calendar'?
       tr('日程、热力图与时间统计','Schedule, heatmap and time reports'):tr('随笔与会议笔记','Blog and conference notes');
     return {title:QL.t('nav.'+name),sub:h(sub),
-      right:(name==='research'?link('#experiments',tr('实验监控','Experiments'),'btn'):name==='experiments'?link('#research',tr('科研总览','Research'),'btn'):'')+
+      right:(name==='research' && !me?link('#experiments',tr('实验监控','Experiments'),'btn'):'')+
         `<span id="omniSync" role="status" class="panel__note"></span>`+
         (me && name!=='profile'?`<a class="btn" data-homepage-link href="#profile">${QL.t('nav.profile')}</a>`:'')+
         link('#account',me?me.username:tr('登录 / 注册','Sign in / Register'),me?'btn':'btn btn--solid'),
@@ -1554,6 +1601,7 @@ function createHomepage({ t, uid, route, read, write }) {
   async function mounted(name) {
     const ticket=++generation;
     selectSection(name);
+    researchNavigation(paths(),identity()?.uid);
     closeExperiments?.();
     closeExperiments=null;
     if (name!=='research') {
@@ -1600,7 +1648,7 @@ function createHomepage({ t, uid, route, read, write }) {
       showStatus();
       return;
     }
-    if (name==='research') return showResearch(root,ticket);
+    if (name==='research') { showStatus();return showResearch(root,ticket); }
     if (name==='profile') {
       root.classList.add('account');
       root.innerHTML='<section class="panel" id="homepage-panel"></section>';

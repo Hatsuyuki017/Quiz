@@ -1,4 +1,4 @@
-// 科研 / Research: routes, sub-navigation and the hand-off between views. Each view
+// 科研 / Research: routes and the hand-off between views. Each view
 // returns {leave, dirty}; leave() flushes autosave before the next view opens.
 import * as R from './api.js';
 import { t, esc, el, toast, errorText } from './ui.js';
@@ -6,11 +6,6 @@ import { overviewView, libraryView, paperHeader, bindPaperHeader, infoView, file
 import { currentReader } from './reader.js';
 import { hrefFor } from './editor.js';
 
-const SECTIONS = [
-  ['overview', '科研总览', 'Overview', ''], ['library', '文献库', 'Library', 'library'], ['notes', '阅读笔记', 'Notes', 'notes'],
-  ['docs', 'Markdown 文档', 'Markdown', 'docs'], ['ink', '手写笔记', 'Handwriting', 'ink'], ['notebooks', 'Jupyter Notebook', 'Notebooks', 'notebooks'],
-  ['manage', '管理', 'Manage', 'manage']
-];
 let current = null, version = 0;
 
 export async function flushResearch() {
@@ -54,27 +49,12 @@ document.addEventListener('click', event => {
   }
 });
 
-function frame(section, title) {
+function frame() {
   const view = document.getElementById('view');
-
   view.classList.add('rs-view');
-  view.innerHTML = '';
-  const root = el(`<div class="rs-root">
-    <nav class="rs-subnav" aria-label="${t('科研', 'Research')}">
-      <span class="rs-subnav__title">${t('科研', 'Research')}</span>
-      ${SECTIONS.map(([key, zh, en, path]) => `<a href="#/research${path ? '/' + path : ''}" ${section === key ? 'aria-current="page"' : ''}>${t(zh, en)}</a>`).join('')}
-      <span class="spacer"></span>
-      <form class="rs-global-search" role="search"><input type="search" name="q" placeholder="${t('搜索全部科研资料', 'Search all research')}" aria-label="${t('搜索全部科研资料', 'Search all research')}"></form>
-    </nav>
-    <div class="rs-stage" tabindex="-1"></div>
-  </div>`);
-  view.append(root);
-  root.querySelector('.rs-global-search').addEventListener('submit', e => {
-    e.preventDefault();
-    const q = e.target.q.value.trim();
-    if (q) location.hash = '#/research/search/' + encodeURIComponent(q);
-  });
-  document.title = (title || t('科研', 'Research')) + ' · Omni';
+  const root = el('<div class="rs-root"><div class="rs-stage" tabindex="-1"></div></div>');
+  view.replaceChildren(root);
+  document.title = t('科研', 'Research') + ' · Omni';
   return root.querySelector('.rs-stage');
 }
 
@@ -102,9 +82,7 @@ async function show(parts, token) {
   await leaveResearch();
   if (token !== version) return;
   const [, sub = '', a = '', b = '', ...rest] = parts;
-  const section = { '': 'overview', library: 'library', paper: 'library', notes: 'notes', note: 'notes', docs: 'docs', doc: 'docs',
-    ink: 'ink', notebooks: 'notebooks', notebook: 'notebooks', manage: 'manage', search: 'overview' }[sub] || 'overview';
-  const stage = frame(section);
+  const stage = frame();
   try {
     await R.load(true);
   } catch (error) {
