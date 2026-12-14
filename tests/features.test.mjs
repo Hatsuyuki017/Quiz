@@ -7,7 +7,7 @@ import { DatabaseSync } from 'node:sqlite';
 import { totp } from '../server/mfa.mjs';
 import { createApp } from '../server/app.mjs';
 import { readConfig } from '../server/config.mjs';
-import { token,digest } from '../server/secrets.mjs';
+import { token,digest,vault } from '../server/secrets.mjs';
 const origin='https://quiz.test';
 const bank=JSON.parse(readFileSync('templates/quickstart.zh.json'));
 const form={username:'学生甲',password:'Q7'+token().slice(0,16),email:'a@example.test',school:'北京大学',department:'法学院',major:'法学',grade:'2026级'};
@@ -24,7 +24,7 @@ function setup(t) {
     return async (path,data,status=200)=>{
       const res=await app.fetch(new Request(origin+'/api/'+path,{
         method:data===undefined?'GET':'POST',headers:{origin,cookie,'Content-Type':'application/json'},
-        body:JSON.stringify(data)
+        ...(data instanceof ReadableStream ? {body:data,duplex:'half'} : {body:JSON.stringify(data)})
       }));
       const result=await res.json();
       assert.equal(res.status,status,path+' '+JSON.stringify(result).slice(0,140));
@@ -32,45 +32,98 @@ function setup(t) {
       return result;
     };
   }
-  return {client,messages,file,restart(){app.close();app=createApp(file,config);},
+  return {client,messages,file,config,restart(){app.close();app=createApp(file,config);},
     async member(extra={}) {const send=client();await send('register',{...form,...extra});return send;},
     async owner() {const send=client();await send('activate',{...form,email:'',username:'管理员',activation});return send;}};
 }
 const lastCode=messages=>messages.at(-1).text.split('\n')[2];
 
-test('profile avatars are shared, persisted and restricted to the current account',async t=>{
+const defaultAvatar={id:0,bg:12,rim:4,tone:0};
+const first={id:0,bg:0,rim:0,tone:0}, last={id:89,bg:17,rim:11,tone:11};
+function avatars({avatar,avatarFavorites,avatarRevision,...other}) {
+  assert(!('avatarColor' in other));
+  return {avatar,avatarFavorites,avatarRevision};
+}
+const defaults={avatar:defaultAvatar,avatarFavorites:[],avatarRevision:0};
+
+test('shared avatars persist across sessions and cannot change other profile fields or accounts',async t=>{
   const s=setup(t), a=s.client(), other=s.client(), guest=s.client();
-  await guest('account/avatar',{avatar:'panda'},401);
-  for (const avatar of ['__proto__','https://example.invalid/a.png',null,['fox']]) {
-    await a('register',{...form,avatar},400);
-  }
-  await a('register',{...form,avatarColor:'#123456'},400);
-  const signed=await a('register',{...form,avatar:'rocket',avatarColor:'lilac'});
-  assert.equal(signed.user.avatar,'rocket');
-  assert.equal(signed.user.avatarColor,'lilac');
+  await guest('account/avatar',defaults,401);
+  const initial={avatar:last,avatarFavorites:[first,last],avatarRevision:0};
+  const signed=await a('register',{...form,...initial,avatarRevision:42});
+  assert.deepEqual(avatars(signed.user),initial);
   await a('email/confirm',{code:lastCode(s.messages)});
-  assert.equal((await a('me')).user.avatar,'rocket');
+  assert.deepEqual(avatars((await a('me')).user),initial);
   const b=await other('register',{...form,username:'同学乙',email:''});
-  assert.equal(b.user.avatar,'fox');
-  assert.equal(b.user.avatarColor,'auto');
-  await a('account/avatar',{avatar:'unknown'},400);
-  for (const avatarColor of ['__proto__',null,['mint'],'url(invalid)']) {
-    await a('account/avatar',{avatar:'book',avatarColor},400);
-  }
-  assert.equal((await a('me')).user.avatar,'rocket');
-  await a('account/avatar',{avatar:'owl'});
-  assert.equal((await a('me')).user.avatarColor,'lilac');
-  await a('account/avatar',{avatar:'owl',avatarColor:'mint'});
-  await a('account/avatar',{avatar:'panda',uid:b.user.uid,email:'fake@example.test',owner:true});
+  assert.deepEqual(avatars(b.user),defaults);
+  const state={avatar:first,avatarFavorites:[first,last],avatarRevision:1};
+  assert.deepEqual(await a('account/avatar',{avatar:first,avatarRevision:0,uid:b.user.uid,email:'fake@example.test',owner:true}),state);
   s.restart();
   const me=(await a('me')).user;
-  assert.equal(me.avatar,'panda');
-  assert.equal(me.avatarColor,'mint');
+  assert.deepEqual(avatars(me),state);
   assert.equal(me.email,form.email);
   assert.equal(me.emailVerified,true);
   assert.equal(me.owner,false);
-  assert.equal((await other('me')).user.avatar,'fox');
-  assert.equal((await guest('login',form)).user.avatar,'panda');
+  assert.deepEqual(avatars((await other('me')).user),defaults);
+  assert.deepEqual(avatars((await guest('login',form)).user),state);
+  const owner=await s.owner();
+  const lookup=(await owner('owner/users/'+me.uid)).user;
+  assert.deepEqual(lookup.avatar,first);
+  assert(!('avatarFavorites' in lookup));
+  assert.deepEqual(await guest('account/avatar',{avatar:first,avatarFavorites:[],avatarRevision:1}),
+    {avatar:first,avatarFavorites:[],avatarRevision:2});
+  assert.deepEqual(avatars((await a('me')).user),{avatar:first,avatarFavorites:[],avatarRevision:2});
+});
+
+test('avatar endpoints reject legacy IDs, unknown fields, invalid ranges and duplicate combinations',async t=>{
+  const s=setup(t), send=s.client();
+  for (const extra of [{avatar:'fox'},{avatarColor:'auto'},{avatar:null},{avatarFavorites:['cat']}]) {
+    await send('register',{...form,...extra},400);
+    await send('activate',{...form,...extra,activation},400);
+  }
+  await send('register',form);
+  await send('account/avatar',{avatarRevision:0},400);
+  await send('account/avatar',{...defaults,avatarColor:'mint'},400);
+  for (const avatarRevision of [undefined,null,'0',-1,0.5,Number.MAX_SAFE_INTEGER+1])
+    await send('account/avatar',{avatar:first,avatarRevision},400);
+  const invalid=['fox','__proto__','https://example.invalid/a.png',null,[first],{}, {...first,extra:1},
+    {id:0,bg:0,tone:0}, JSON.parse('{"id":0,"bg":0,"rim":0,"tone":0,"__proto__":{}}')];
+  for (const key of Object.keys(last)) {
+    for (const value of [-1,last[key]+1,0.5,'0',false,null]) invalid.push({...first,[key]:value});
+  }
+  for (const avatar of invalid) {
+    await send('account/avatar',{avatar,avatarRevision:0},400);
+    await send('account/avatar',{...defaults,avatarFavorites:[avatar]},400);
+  }
+  for (const avatarFavorites of [null,{},[first,{tone:0,rim:0,bg:0,id:0}]])
+    await send('account/avatar',{...defaults,avatarFavorites},400);
+  assert.deepEqual(avatars((await send('me')).user),defaults);
+});
+
+test('registration, activation and updates support 512 distinct favorites',async t=>{
+  const s=setup(t), send=s.client(), owner=s.client();
+  const avatarFavorites=Array.from({length:512},(_,i)=>({...last,id:i%90,bg:Math.floor(i/90)}));
+  const state={avatar:last,avatarFavorites,avatarRevision:0};
+  assert.deepEqual(avatars((await send('register',{...form,...state})).user),state);
+  assert.deepEqual(avatars((await owner('activate',{...form,...state,username:'管理员',activation})).user),state);
+  await send('account/avatar',{...state,avatarFavorites:[...avatarFavorites,first]},400);
+  assert.deepEqual(await send('account/avatar',{...state,avatar:first}),{...state,avatar:first,avatarRevision:1});
+});
+
+test('a delayed stale save cannot overwrite another session’s avatar or collection',async t=>{
+  const s=setup(t), a=await s.member(), b=s.client();
+  await b('login',form);
+  let writer;
+  const body=new ReadableStream({start(controller){writer=controller;}});
+  const pending=a('account/avatar',body,409);
+  const data={avatar:last,avatarRevision:0,avatarFavorites:[first]};
+  const saved=await b('account/avatar',data);
+  writer.enqueue(new TextEncoder().encode(JSON.stringify(defaults)));
+  writer.close();
+  await pending;
+  assert.deepEqual(saved,{...data,avatarRevision:1});
+  assert.deepEqual(avatars((await a('me')).user),saved);
+  await b('account/avatar',data,409);
 });
 
 test('new passwords require a Latin letter and digit, with 8 and 20 both inclusive',async t=>{
@@ -80,10 +133,10 @@ test('new passwords require a Latin letter and digit, with 8 and 20 both inclusi
     await guest('activate',{...form,password,activation},400);
   }
   const lower={...form,password:'a1234567'};
-  const upper={...form,username:'站长乙',activation,password:'Z1'+'!'.repeat(18),avatar:'bear'};
+  const upper={...form,username:'站长乙',activation,password:'Z1'+'!'.repeat(18),avatar:last};
   await guest('register',lower);
   await s.client()('login',lower);
-  assert.equal((await s.client()('activate',upper)).user.avatar,'bear');
+  assert.deepEqual((await s.client()('activate',upper)).user.avatar,last);
   await s.client()('login',upper);
 });
 
@@ -263,6 +316,59 @@ test('9. public course tags require an explicit allowed choice',async t=>{
   assert.equal(pub.author,null);
 });
 
+test('avatar migration verifies DATA_KEY, rolls back on bad ciphertext and resets active accounts only once',async t=>{
+  const s=setup(t), owner=await s.owner(), member=await s.member();
+  await member('email/confirm',{code:lastCode(s.messages)});
+  const db=new DatabaseSync(s.file), box=vault(s.config.key);
+  try {
+    const marker=()=>db.prepare("SELECT value FROM metadata WHERE key='avatar-collection-v1'").get()?.value;
+    const users=()=>db.prepare('SELECT * FROM users ORDER BY uid').all();
+    const replace=db.prepare('UPDATE users SET profile=? WHERE uid=?');
+    assert.equal(marker(),'0'); // At first boot uid 1 was still reserved.
+    db.exec("DELETE FROM metadata WHERE key='avatar-collection-v1'");
+    const expected=users().map(row=>{
+      const key='user:'+row.login;
+      const profile=box.open(key,row.profile);
+      profile.preferences={language:'zh',areas:['Quiz','Omni']};
+      const old=row.uid===1
+        ? {...profile,avatar:'owl',avatarColor:'mint'}
+        : {...profile,avatar:last,avatarFavorites:[first],avatarRevision:7};
+      replace.run(box.seal(key,old),row.uid);
+      return {...profile,...defaults};
+    });
+    const before=users();
+    assert.throws(()=>createApp(s.file,{...s.config,key:token()}),/DATA_KEY/);
+    assert.deepEqual(users(),before);
+    assert.equal(marker(),undefined);
+
+    // A failure on the second row must also undo the owner's rewrite.
+    replace.run(before[0].profile,before[1].uid);
+    const corrupted=users();
+    assert.throws(()=>createApp(s.file,s.config));
+    assert.deepEqual(users(),corrupted);
+    assert.equal(marker(),undefined);
+    replace.run(before[1].profile,before[1].uid);
+
+    s.restart();
+    assert.equal(marker(),'2');
+    const after=users();
+    assert.equal(after.length,before.length);
+    for (const [i,row] of after.entries()) {
+      assert.notEqual(row.profile,before[i].profile);
+      assert.deepEqual({...row,profile:before[i].profile},{...before[i]});
+      assert.deepEqual(box.open('user:'+row.login,row.profile),expected[i]);
+    }
+    assert.deepEqual(avatars((await owner('me')).user),defaults);
+    assert.deepEqual(avatars((await member('me')).user),defaults);
+    const saved=await owner('account/avatar',{avatar:last,avatarFavorites:[first],avatarRevision:0});
+    const updated=users();
+    s.restart();
+    assert.deepEqual(users(),updated);
+    assert.deepEqual(avatars((await owner('me')).user),saved);
+    assert.equal(marker(),'2');
+  } finally { db.close(); }
+});
+
 test('old profiles and banks remain readable when opening a pre-feature database',async t=>{
   const bank=JSON.parse(readFileSync('templates/quickstart.zh.json'));
   delete bank.course.term;
@@ -271,7 +377,7 @@ test('old profiles and banks remain readable when opening a pre-feature database
   t.after(()=>rmSync(dir,{recursive:true,force:true}));
   const file=join(dir,'old.sqlite');
   const config=readConfig({DATA_KEY:token(),APP_ORIGIN:origin});
-  const {vault,verifier}=await import('../server/secrets.mjs');
+  const {verifier}=await import('../server/secrets.mjs');
   const box=vault(config.key);
   const old=new DatabaseSync(file);
   const login=box.login(form.username), salt=Buffer.from(token().slice(0,16));
@@ -300,7 +406,7 @@ test('old profiles and banks remain readable when opening a pre-feature database
     const {user}=await res.json();
     assert.equal(user.uid,'000000002');
     assert.equal(user.email,profile.email);
-    assert.equal(user.avatar,'fox');
+    assert.deepEqual(avatars(user),defaults);
     assert.equal(user.grade,'大一');
     assert(!user.emailVerified);
     const cookie=res.headers.get('set-cookie').split(';')[0];

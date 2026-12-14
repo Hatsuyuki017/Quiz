@@ -23,7 +23,7 @@ const bridge=`
   const request=demo.request;
   demo.start();
   async function init() {
-    user=demo.accounts[demo.role];
+    user=(await request('me')).user;
     sync={ready:()=>true,unsaved:()=>false,status:()=>tr('本页临时保存','In memory only')};
     QL.store.privateSession(demo.records[demo.role] || null);
     if(user) {
@@ -36,6 +36,7 @@ const bridge=`
     if (role!==demo.role) {
       demo.records[demo.role]=QL.store.exportAll().data;
       demo.role=role;
+      registrationDraft=undefined;
       fullUID=false; mine=[]; queue=[]; privateTerm.courses=[];
       inbox={own:[],open:[]}; problem=''; directory=null;
       QL.quiz.round=QL.quiz.summary=ui.detail=ui.pick=null;
@@ -80,10 +81,7 @@ function code(path) {
     }
   }
 `);
-    source=splice(source,"      const submit = $('accountSubmit')","    document.addEventListener('input',e=>",`      const selected=event.target.querySelector('[name="avatar"]:checked');
-      if (selected) demo.accounts.student.avatar=selected.value;
-      const color=event.target.querySelector('[name="avatarColor"]:checked');
-      if (color) demo.accounts.student.avatarColor=color.value;
+    source=splice(source,"      const submit = $('accountSubmit')","    document.addEventListener('input',e=>",`      if (form.dataset.endpoint==='register') await request('register',registrationLook());
       await demo.change('student');
     });
 `);

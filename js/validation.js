@@ -102,16 +102,27 @@
   const passwordPattern = '(?=.*[A-Za-z])(?=.*[0-9]).{8,20}';
   const newPassword = new RegExp('^' + passwordPattern + '$', 'u');
   const validNewPassword = value => typeof value === 'string' && newPassword.test(value);
-  const avatarGroups = Object.freeze({
-    animals:Object.freeze(['fox','cat','bear','rabbit','penguin','owl','panda','dog']),
-    nature:Object.freeze(['sunflower','sprout','cactus','mushroom','peach','cherry','whale','bee']),
-    space:Object.freeze(['planet','rocket','astronaut','comet','moon','robot','ufo','sun']),
-    hobbies:Object.freeze(['book','camera','headphones','gamepad','paint','coffee','piano','ball'])
-  });
-  const avatars = Object.freeze(Object.values(avatarGroups).flat());
-  const avatarColors = Object.freeze(['auto','rose','peach','gold','lime','mint','ice','blue','lilac','grape','sand','slate']);
+  const defaultAvatar = Object.freeze({id:0,bg:12,rim:4,tone:0});
+  const avatarFavoriteLimit = 512;
+  const avatarSizes = {id:90,bg:18,rim:12,tone:12};
+  function validAvatar(value) {
+    if (!object(value) || Object.keys(value).length !== 4) return false;
+    return Object.keys(avatarSizes).every(key => Object.hasOwn(value,key) &&
+      Number.isInteger(value[key]) && value[key] >= 0 && value[key] < avatarSizes[key]);
+  }
+  function validAvatarFavorites(items) {
+    if (!Array.isArray(items) || items.length > avatarFavoriteLimit) return false;
+    const seen = new Set();
+    for (const item of items) {
+      if (!validAvatar(item)) return false;
+      const key = [item.id,item.bg,item.rim,item.tone].join(',');
+      if (seen.has(key)) return false;
+      seen.add(key);
+    }
+    return true;
+  }
   const validation = {limit, publishable, offering, validTerm, withCatalogTerm,
-    avatarGroups, avatars, avatarColors, defaultAvatar:avatars[0], defaultAvatarColor:avatarColors[0], passwordPattern, validNewPassword};
+    defaultAvatar, validAvatar, avatarFavoriteLimit, validAvatarFavorites, passwordPattern, validNewPassword};
   if (typeof module !== 'undefined' && module.exports) module.exports = validation;
   else (root.QL = root.QL || {}).validation = validation;
 })(globalThis);

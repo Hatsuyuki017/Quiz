@@ -66,21 +66,20 @@ async function readBody(req, max) {
 function requireNewPassword(value) {
   if (!validation.validNewPassword(value)) reject(400,'密码须为 8–20 个字符，同时包含英文字母和数字');
 }
-function checkedAvatar(id) {
-  if (!validation.avatars.includes(id)) reject(400,'请选择列表中的头像');
-  return id;
-}
-function checkedColor(id) {
-  if (!validation.avatarColors.includes(id)) reject(400,'请选择列表中的头像背景色');
-  return id;
+const avatarBodyLimit = 32 * 1024; // Enough for the full collection and registration fields.
+const initialAvatars = () => ({avatar:validation.defaultAvatar,avatarFavorites:[],avatarRevision:0});
+function checkedAvatars({avatar,avatarFavorites,avatarColor}) {
+  if (avatarColor!==undefined || !validation.validAvatar(avatar)) reject(400,'请选择有效的头像组合');
+  if (avatarFavorites===undefined) return {avatar};
+  if (!validation.validAvatarFavorites(avatarFavorites)) reject(400,'头像收藏列表无效、重复或已超出上限');
+  return {avatar,avatarFavorites};
 }
 function profileFields(body, username, validStudy) {
   const {school,department,major,grade,email = ''} = body;
   if (!validStudy(body)) reject(400,'请从目录中选择学校、学院、专业和年级');
   if (typeof email !== 'string' || /[,;<>]/.test(email) || email.length > 254 || (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))) reject(400,'邮箱格式错误');
-  const avatar=checkedAvatar(body.avatar === undefined ? validation.defaultAvatar : body.avatar);
-  const avatarColor=checkedColor(body.avatarColor === undefined ? validation.defaultAvatarColor : body.avatarColor);
-  return {username,school,department,major,grade,email,avatar,avatarColor};
+  const avatars=checkedAvatars({...initialAvatars(),...body});
+  return {username,school,department,major,grade,email,...avatars,avatarRevision:0};
 }
 function describe(bank) {
   const {title,code,term, institution}=bank.course;
@@ -100,15 +99,19 @@ export function createApp(file, config) {
   }
   const cookie = config.secure ? '__Host-ql' : 'ql-dev';
   const setCookie = (value, seconds) => ({'Set-Cookie':cookie + '=' + value + '; Path=/; HttpOnly; SameSite=Lax; Max-Age=' + seconds + (config.secure ? '; Secure' : '')});
-  const readProfile = row => ({avatar:validation.defaultAvatar,avatarColor:validation.defaultAvatarColor,
-    ...box.open('user:'+row.login,row.profile),uid:uidText(row.uid),owner:row.uid === 1,mfa:row.uid===1 && mfa.active()});
+  const readProfile = row => ({...box.open('user:'+row.login,row.profile),
+    uid:uidText(row.uid),owner:row.uid === 1,mfa:row.uid===1 && mfa.active()});
   // Called inside a transaction. Merge only validated fields into the latest
   // profile, since other requests may have finished while we read the body.
-  function updateProfile(uid, changes) {
+  function updateProfile(uid, changes, expectedAvatarRevision) {
     const row=sql('SELECT login,profile FROM users WHERE uid=?').get(uid);
     const key='user:'+row.login;
-    const profile={...box.open(key,row.profile),...changes};
+    const profile=box.open(key,row.profile);
+    if (expectedAvatarRevision!==undefined && profile.avatarRevision!==expectedAvatarRevision)
+      reject(409,'头像或收藏已在其他页面更新，请刷新后重试');
+    Object.assign(profile,changes);
     sql('UPDATE users SET profile=? WHERE uid=?').run(box.seal(key,profile),uid);
+    return profile;
   }
   const limits = new Map();
   function throttle(key, max) {
@@ -125,6 +128,31 @@ export function createApp(file, config) {
     try { const result=fn(); db.exec('COMMIT'); return result; }
     catch (e) { db.exec('ROLLBACK'); throw e; }
   }
+  // Reset every active profile exactly once. The marker and all re-encrypted
+  // profiles commit together, after verifying DATA_KEY and before serving traffic.
+  try {
+    transaction(()=>{
+      const marker='avatar-collection-v1';
+      if (sql('SELECT 1 FROM metadata WHERE key=?').get(marker)) return;
+      const batch=sql('SELECT uid,login,profile FROM users WHERE uid>? AND profile IS NOT NULL ORDER BY uid LIMIT 256');
+      const save=sql('UPDATE users SET profile=? WHERE uid=?');
+      let last=0, count=0;
+      for (;;) {
+        const rows=batch.all(last);
+        if (!rows.length) break;
+        for (const row of rows) {
+          const key='user:'+row.login;
+          const profile=box.open(key,row.profile);
+          if (!profile || typeof profile!=='object' || Array.isArray(profile)) throw Error('Invalid user profile');
+          delete profile.avatarColor;
+          save.run(box.seal(key,{...profile,...initialAvatars()}),row.uid);
+          last=row.uid;
+          count++;
+        }
+      }
+      sql('INSERT INTO metadata VALUES(?,?)').run(marker,String(count));
+    });
+  } catch (err) { db.close(); throw err; }
   function checkSession(uid,session) {
     if (!sql('SELECT 1 FROM sessions WHERE uid=? AND digest=? AND expires>?').get(uid,session,Date.now())) reject(401,'会话已失效');
   }
@@ -253,7 +281,7 @@ export function createApp(file, config) {
     const passwordReset=path.match(/^\/api\/reset\/(request|confirm)$/);
     if (!get && passwordReset) return json(await mail.reset(passwordReset[1],await readBody(req,4096),address));
     const auth = path.match(/^\/api\/(register|login|activate)$/);
-    if (!get && auth) return authenticate(auth[1],await readBody(req,8192),address,sessionDigest);
+    if (!get && auth) return authenticate(auth[1],await readBody(req,auth[1]==='login' ? 8192 : avatarBodyLimit),address,sessionDigest);
     const user = sql('SELECT users.*,sessions.expires FROM sessions JOIN users USING(uid) WHERE digest=? AND expires>?').get(sessionDigest, Date.now());
     if (get && path==='/api/omni/outlook/callback') {
       const result=await omni.outlook.callback(user?.uid,sessionDigest,new URL(req.url));
@@ -288,14 +316,15 @@ export function createApp(file, config) {
       return body;
     }
     if (!get && path==='/api/account/avatar') {
-      const body=await input(), changes={avatar:checkedAvatar(body.avatar)};
-      // Clients predating colour selection only send the drawing.
-      if (body.avatarColor!==undefined) changes.avatarColor=checkedColor(body.avatarColor);
-      transaction(()=>{
+      const body=await input(avatarBodyLimit), changes=checkedAvatars(body);
+      const revision=body.avatarRevision;
+      if (!Number.isSafeInteger(revision) || revision<0 || revision===Number.MAX_SAFE_INTEGER)
+        reject(400,'头像版本号无效');
+      const {avatar,avatarFavorites,avatarRevision}=transaction(()=>{
         checkSession(uid,sessionDigest);
-        updateProfile(uid,changes);
+        return updateProfile(uid,{...changes,avatarRevision:revision+1},revision);
       });
-      return json(changes);
+      return json({avatar,avatarFavorites,avatarRevision});
     }
     const verify=path.match(/^\/api\/email\/(request|confirm)$/);
     if (!get && verify) return json(await mail.verify(verify[1],await input(),user,sessionDigest));
@@ -387,7 +416,8 @@ export function createApp(file, config) {
         const other = sql('SELECT * FROM users WHERE uid=? AND login IS NOT NULL').get(Number(lookup[1]));
         if (!other) missing();
         const list = sql('SELECT id,uid,summary,status,created,feedback FROM banks WHERE uid=?').all(other.uid);
-        return json({user:readProfile(other),banks:list.map(detail)});
+        const {avatarFavorites,avatarRevision,...profile}=readProfile(other);
+        return json({user:profile,banks:list.map(detail)});
       }
     }
     missing();

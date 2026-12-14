@@ -42,11 +42,11 @@ async function uploadBank(file) {
 |---|---|
 | `GET /api/public`、`GET /api/public/{publicId}` | 公开目录与题库允许跨域读取。目录含课程名 `title`、代码 `code`、`author`（匿名为 `null`）、可选 `school`、版本及题量。前端组合搜索，无须传递账号信息。内置题库由静态文件提供。 |
 | `GET /api/directory` | 注册及激活目录。`schoolRegions` 按索引对应 `schools`，海外选项用两位地区码，原有及后续申请的条目用空串。`departments`、`schoolMajors` 按校提供候选，`common` 和 `majors` 包含通用选项。`international` 指明英文通用子集及许可信息。`aliases` 仅用于显示和搜索。提交时使用目录值和 `grades` 中的年级。 |
-| `POST /api/register` | 提交 `username`、`password`、`school`、`department`、`major`、`grade`，可选 `email`、`avatar` 和 `avatarColor`。新密码须为 8–20 个字符，至少包含一个英文字母和一个数字，允许符号。`grade` 使用目录中的入学年份字符串，例如 `2025级`。注册成功后自动登录。 |
+| `POST /api/register` | 提交 `username`、`password`、`school`、`department`、`major`、`grade`，可选 `email`、`avatar` 和 `avatarFavorites`。新密码须为 8–20 个字符，至少包含一个英文字母和一个数字，允许符号。`grade` 使用目录中的入学年份字符串，例如 `2025级`。注册成功后自动登录。 |
 | `POST /api/activate` | 仅首次激活站长。密码和可选头像规则同注册。另加 `activation`，由服务器校验一次性激活码。 |
 | `POST /api/login`、`POST /api/logout` | 登录提交 `username` 和 `password`，仅当密码已核对且站长启用了双重验证时，缺少验证码的请求返回 HTTP 403 和 `mfaRequired: true`，此时尚未创建会话。前端再显示动态码或备用码输入框，提交原凭据及字符串 `otp`。退出提交空对象，服务端撤销当前会话。 |
-| `GET /api/me` | 仅当前会话的资料。头像图案 `avatar` 默认为 `fox`，背景色 `avatarColor` 默认为 `auto`，保留各插画的原色。旧密码仍可登录。访客返回 `{"user":null}`。 |
-| `POST /api/account/avatar` | 登录后提交图案和可选背景色，例如 `{"avatar":"rocket","avatarColor":"mint"}`。省略颜色时保留现有背景。仅接受 [avatarGroups 和 avatarColors](../js/validation.js) 中的标识，注册和激活也适用。头像由 Quiz 和 Omni 共享，独立于本机界面配色。 |
+| `GET /api/me` | 仅当前会话的资料，含 `avatar`、`avatarFavorites` 和 `avatarRevision`。旧密码仍可登录。访客返回 `{"user":null}`。 |
+| `POST /api/account/avatar` | 登录后提交完整搭配和读到的版本号，例如 `{"avatar":{"id":3,"bg":15,"rim":11,"tone":2},"avatarRevision":0}`。可带 `avatarFavorites` 替换收藏，省略则保留，传 `[]` 清空。返回生效的搭配、收藏和递增的版本号。版本过期返回 409，须先重新读取。 |
 | `GET /api/banks` | 本人的题库摘要和审核状态。 |
 | `POST /api/banks` | 上传私有 JSON，初始状态为 `private`。 |
 | `GET /api/banks/{id}` | 本人或站长可读的原始 JSON 对象。 |
@@ -109,3 +109,9 @@ async function uploadBank(file) {
 | `POST /api/owner/tickets` | 站长传 `id`、`state`（`resolved` 或 `dismissed`）和 1–500 字的 `reply`。采纳目录申请会立即更新注册候选。处理纠错与举报只记录回复，修订题库须单独走更新流程。 |
 
 常见响应码包括 400 格式或目录项错误、401 未登录或凭据无效、403 无权限或来源不匹配、404 资源不存在或不可见、409 状态冲突、413 文件过大、415 请求类型错误、429 请求过多。
+
+## Omni 和 Quiz 的共享头像
+
+[图案目录](../js/avatars.js)按固定编号保存。搭配是含四个整数的对象，`id` 为主体（0–89），`bg` 为背景（0–17），`rim` 为边框（0–11），`tone` 为点缀色（0–11）。`avatarFavorites` 最多可保存 512 组不同的搭配。只保存编号，收藏仅对本人开放。注册及激活可省略头像和收藏，默认使用赤狐学者、日光、月桂和松绿（`{"id":0,"bg":12,"rim":4,"tone":0}`），收藏为空，版本从 0 开始。
+
+首次启动时，服务校验数据密钥，在同一数据库事务中重置所有已激活账户的头像、移除旧背景字段并写入 `metadata` 的 `avatar-collection-v1` 记录。记录值是处理的账户数。失败会回滚且不启动服务。正常重启会跳过已完成的迁移。旧版字符串头像和 `avatarColor` 参数已停用。
