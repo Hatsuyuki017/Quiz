@@ -8,7 +8,7 @@
 
 依据：`Quiz-PR6-Acceptance.md`（复验对象 PR #6 `b5c2684`）与随附 `Quiz-PR6-Evidence/`（`verify.py` 26 条、`extended.py` 21 条）。返工基于 `b5c2684`，在分支 `claude/project-thread-2ng8bm` 上提交，经 PR #6 送审，**未合并、未部署**。本节优先于第 00 节及以下旧记录，冲突处以本节为准。**交付状态：待独立验收（第四轮）。**
 
-变更提交：`1cfd6fd`（四类阻断、三条边界与 18 条回归测试）、`c76090f`（`extended.py` 在负载下暴露的同毫秒两轮合并、人工复核发现的旧稿提示文字，及 3 条回归测试），以及本节所在的文档提交（运维手册 §02 与本节）。以下测试结果均在 `c76090f` 上取得，文档提交只改 `docs/`。
+变更提交：`1cfd6fd`（四类阻断、三条边界与 18 条回归测试）、`c76090f`（`extended.py` 在负载下暴露的同毫秒两轮合并、人工复核发现的旧稿提示文字，及 3 条回归测试），`f909c63`（运维手册 §02 与本节）、`0125994`（合并 `hatsuyuki-backend` 新增的 `e3e972b` Omni 发布，解决 `server/policy.mjs` 冲突：保留本分支 32 KiB 注册体积与基线新增的 `omni.agent` 路由），以及本次文档更新。以下测试先在 `c76090f` 上取得；合并后在 `0125994` 上重跑全量 CI、`verify.py`、`extended.py` 与恢复演练，结果相同（Node 用例数因基线新增测试变为 170）。
 
 ### 000.1 四类阻断问题
 
@@ -54,7 +54,7 @@
   - 开关文字（`cross.log`）：另一设备退出后，榜单显示“你已关闭参榜，不在榜单中”，榜单页开关和个人页均为“当前：已退出排行榜”。
   - 等待时间（`cross.log`）：登记返回 429、`Retry-After` 5 秒，观察期内只发出 1 次登记（0 ms）；`b5c2684` 为 0、2,504、2,895 ms 三次。
   - 可信零序号（`restore-cycle.log`）：`zero-live` 与 `zero-explicit` 均为 `complete`，核验通过，普通登录 200。
-- 全量 CI `python3 tools/ci.py --site <空目录>` 退出码 0：Node 168/168、0 跳过；Python 12/12；DOM 冒烟、排行榜 DOM、第二轮复验 DOM、第三轮验收 DOM（8 段）、浏览器桌面与 Pixel 7 流程、离线预览与 Pages 构建通过。
+- 全量 CI `python3 tools/ci.py --site <空目录>` 退出码 0：Node 168/168（合并后 170/170）、0 跳过；Python 12/12；DOM 冒烟、排行榜 DOM、第二轮复验 DOM、第三轮验收 DOM（8 段）、浏览器桌面与 Pixel 7 流程、离线预览与 Pages 构建通过。
 - 新增回归测试 21 条：`tests/acceptance3.test.mjs` 12 条、`tests/acceptance3-ui.mjs` 8 段、`tests/backup.test.mjs` 1 条。`1cfd6fd` 中的 18 条逐条在 `b5c2684` 上确认失败；`c76090f` 补的 3 条在 `1cfd6fd` 上确认失败（同毫秒两轮的服务端与页面各 1 条针对 `1cfd6fd` 引入的问题；旧稿提示一条在 `b5c2684` 上也失败）。
 - Chrome 双会话：`verify.py` 的 `duplicate-ui`、`browser-edge`、`browser-click` 与 `extended.py` 的 `cross`、`rank3`、`two-rounds`、`same-tab` 用真实 Chrome 两个浏览器上下文跑通。
 - 隔离恢复演练（临时目录、虚构账号、命令行 `backup/restore/verify`；备份时编号 2，之后一次退出、一次注销、一个新号退出，原库到 5）：
