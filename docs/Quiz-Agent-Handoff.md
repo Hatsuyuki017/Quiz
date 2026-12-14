@@ -1,8 +1,64 @@
 # Quiz-Agent-Handoff · 32 项任务与双排行榜
 
-**交付状态：待独立验收（第五轮）。** 本文是开发方自测记录，不代表最终验收通过。未部署到任何生产环境，未推送 `hatsuyuki-backend`，未创建外部资源、未改线上配置、未轮换密钥、未运行生产迁移。全部测试使用临时数据库、虚构账号、模拟邮件与模拟 Outlook。
+**交付状态：待独立验收（第六轮）。** 本文是开发方自测记录，不代表最终验收通过。未部署到任何生产环境，未推送 `hatsuyuki-backend`，未合并 PR #6，未创建外部资源、未改线上配置、未轮换密钥、未运行生产迁移。全部测试使用临时数据库、虚构账号、模拟邮件与模拟 Outlook。
 
 任务书原文保留在 [docs/Quiz-Agent-Prompt.md](Quiz-Agent-Prompt.md)，作为独立验收依据。
+
+## 00000. 第五轮验收后的返工（2026-12-15）
+
+依据：`Quiz-PR6-R5.md`（复验对象 PR #6 `fbfec0b`）与随附 `Quiz-PR6-R5-Evidence/`（`verify.py` 26 条、`extended.py` 21 条、`audit.py` 22 条、`followup.py` 19 条）。返工基于 `fbfec0b` 在分支 `claude/project-thread-2ng8bm` 上提交，经 PR #6 送审，**未合并、未部署**。本节优先于第 0000 节及以下旧记录，冲突处以本节为准。**交付状态：待独立验收（第六轮）。**
+
+变更提交：`002dd8c`（全部代码修复、额外排查项修复与 14 项新增回归测试），以及本次文档提交（交接文档、`docs/OPERATIONS.md`、`docs/API.md`）。
+
+### 00000.1 逐项修复与证据
+
+“基线 `fbfec0b` 上失败”均为将新测试复制到只读检出 `fbfec0b` 上实际运行的结果：`tests/acceptance5.test.mjs` **9/9 失败**，`tests/acceptance5-ui.mjs`（`ACC5_ALL=1`）**5/5 失败**；修复后全部通过。
+
+| 报告项 / 排查项 | 变更 | 回归测试 | 包内复验 |
+|---|---|---|---|
+| 一.1 已知最新编号后再次核验退回旧值放行（`repeat-verify`）及传更低 `--expect-seq` 降级 | `tools/backup.mjs` `verifyRestore` 将 `metadata.privacy_target` 维护为单调递增高水位：`latest = max(storedTarget, observed)` 并立即持久化，后续默认核验或传入更低 `--expect-seq` 均不能降低要求或重新开放 | `acceptance5.test.mjs`“verify persists the highest observed trusted sequence and never downgrades on repeat verify” | `followup.py` `repeat-verify` PASS |
+| 一.2 原库路径不可读及异常路径未重新上锁（`verify-io`） | `verifyRestore` 打开恢复副本后立即先暂停登录与榜单（`rankings_open=0`、`login_hold=1`），并在 `catch` 与解密失败等全部异常路径保持锁定，仅在全部检查通过后重新开放 | `acceptance5.test.mjs`“verify re-locks an already-verified copy when reading liveDb, key or ciphertext throws” | `followup.py` `verify-io` PASS |
+| 一.3 恢复后复用已发出的账号编号（`issued-users`）及重放注销清理标记 | `restoreBackup` 取快照 `sqlite_sequence`、`max(users.uid)`、隐私日志全部合法条目的 `uid`、只读原库 `--live-db` 与可选 `--expect-uid` 的最大值推进 `sqlite_sequence`；重放 `account-deleted` 时同步写入 `research-retire:<9位UID>`；`/api/owner/metrics` 新增 `issuedUid` | `acceptance5.test.mjs`“restore advances sqlite_sequence past all known issued UIDs and marks replayed deletions for research cleanup” | `followup.py` `issued-users` PASS |
+| 二.1 开轮登记请求在途延迟导致退出期作答补计（`latency-control`、`in-flight`） | `server/rankings.mjs` 账号调整过参榜开关（`pref.version > 0`）后，登记必须携带当前 `prefVersion`，不再用 `now() - age` 追认过期或缺失版本的在途请求；保留 `pref.version === 0` 首答路径（`notice`）及同版本 `age` 校验（`delayed`、`skew`）。`js/rankings.js` 仅对零作答零草稿的全新轮次在收到 `participation_changed` 后刷新设置并带原 `rk.s` 重试一次（保留 `cached` 6/6） | `acceptance5.test.mjs`“an in-flight registration carrying an old prefVersion is refused…”；`acceptance5-ui.mjs` `latency-control` | `followup.py` `latency-control` 两条 PASS；`audit.py` `cached`/`delayed`/`skew`、 `extended.py` `notice` 全 PASS |
+| 二.2 本页缓存关闭状态导致远端重开后新轮漏计（`cached-off`） | `js/rankings.js` `attach()` 对无 `rk` 且未作答的新轮，见缓存 `!st.enabled` 不直接写 `rk.off`，改为先 `loadSettings(true)` 刷新后再决定参榜或关闭（刷新期间若已作答则不追认） | `acceptance5-ui.mjs` `cached-off` | `followup.py` `cached-off` PASS（两轮 6/6，三轮 9/9） |
+| 二.3 甲先重连提前结轮导致乙已代存答案 `round_closed`（`first-A`） | `server/rankings.mjs` `finish()` 接入 `practice.read`，结轮前在事务内核对账号 `rankPending`（按 `id`/`nonce`/`ranking_practice` 匹配），若有尚未进入 `ranking_facts` 且未终态的代存题则不关闭并返回 `{ok:false,pending}`；`js/rankings.js` `drainOnce()` 合并并补交后再结轮（非计分题先同步 `ack` 防止循环） | `acceptance5.test.mjs`“finish refuses to close a round while the account copy still holds unscored pending answers”；`acceptance5-ui.mjs` `first-back-A` | `followup.py` `first-A`、`first-B` 均 2/2 PASS |
+| 三 真实旧库（`923b714`）升级前已导入游客草稿仍能上榜（`guest-rollout`） | `server/practice.mjs` 写入内部字段 `roundChecked:true`（`visible()` 剥离，不暴露给前端与导出）；`createApp` 启动执行 `practice.checkLegacy()`（并由 `visible()` 兜底），对缺 `roundChecked` 的存量 `round` 按 `ranking_rounds` 核验来源：有对应服务端轮次则保留续练（`user-rollout` 1/1→2/2，并补连 `ranking_practice`），无法验证来源则标为 `personalOnly`（保留草稿但仅个人练习），无需新增迁移版本（保持 schema 9 兼容回滚） | `acceptance5.test.mjs`“upgrading a legacy database marks unverified rounds personal-only while keeping registered rounds active” | `followup.py` `guest-rollout`（0/0）、`user-rollout`（2/2）、`migrate-prev9` 与 `audit.py` `migrate-current` 全 PASS |
+| 四.1 跨端清空/导入后旧端翻页复活旧草稿（`next-import`、`next-clear`） | `js/sync.js` `adopt()` 采纳远端数据后调用 `QL.app.syncAdopted()`（加载缺失题库、调用 `QL.quiz.restore()`、重置 `ui.pick`、重绘）；`js/quiz.js` `go`/`next`/`prev`/`jumpTab` 增加无活动轮次防护 | `acceptance5-ui.mjs` `late-next-clear-and-import` | `followup.py` `next-import`、`next-clear` 全 PASS |
+| 四.2 初始读取模板 503 仍放行导入并只写练习（`initial-failure`） | `js/community.js` 暴露 `syncReady()`/`ensureLoaded()`；`js/app.js` `importBackup()` 在云端数据未读完时先尝试补读，失败则直接中止并提示（不弹确认框、不导出缺模板的安全副本）；`js/sync.js` `drain()` 禁止在 `templates.revision === undefined` 时剥离模板单独写练习 | `acceptance5.test.mjs`“sync refuses to strip templates during an import when initial template fetch failed”；`acceptance5-ui.mjs` `initial-failure` | `followup.py` `initial-control`、`initial-failure` 全 PASS |
+| 四.3 损坏 `unscored` 绕过预检并使练习页崩溃（`proof-missing`） | `js/store.js` `preflight()` 将 `unscored` 纳入 `practiceProblem` 校验，`importAll()` 同步拒绝非法 `unscored`；`js/views.js` `oldAnswers()` 校验时间戳有效性，异常记录不抛 `RangeError` | `acceptance5.test.mjs`“unscored records missing t are rejected by preflight and importAll, and oldAnswers never throws on damaged storage” | `followup.py` `proof-missing`、`proof-valid` 全 PASS |
+| 附带排查：按需加载统计 `245/919`（#17）、旧稿 `counts().graded` | `js/views.js` `agg()` 统计未加载懒课程的已存 `stats`；`js/quiz.js` `counts()` 将 `versionChanged` 未判分作答分离到 `ungraded` | `acceptance5.test.mjs`“agg includes stored stats from unloaded lazy courses and counts separates ungraded old drafts from graded” | `real-client` 重载后 `919/919`；`version-single` `graded:0, ungraded:1` |
+
+### 00000.2 有意改变的旧约定
+
+- **计分登记版本要求**：账号从未调整过参榜开关（`pref.version === 0`）时仍接受无 `prefVersion` 登记（保留慢网首答）。一旦发生过参榜开关变更（`pref.version > 0`），服务端不再允许用 `age` 或 `started` 替代缺失或过期的 `prefVersion`；未携带当前 `prefVersion` 一律返回 `{stale:true, reason:'participation_changed', prefVersion}`。`tests/acceptance3.test.mjs` 与 `tests/acceptance4.test.mjs` 中两处直接断言“跳过 `prefVersion` 或用旧 `prefVersion` 建轮成功”的旧服务端用例已按新契约更新并附注释。
+- **结轮接口**：`POST /api/rankings/rounds/{id}/finish` 当账号 `rankPending` 仍有该轮未计分代存题时返回 `{ok:false, pending:[…]}` 而非关闭轮次；无未计分代存题时照常关闭并返回 `{ok:true}`。
+- **恢复核验与指标**：`verifyRestore` 持久化观察到的最高可信序号 `privacy_target` 并在核验开始及异常路径锁定副本；`restoreBackup` 新增可选 `--expect-uid` 并推进 `sqlite_sequence`；`/api/owner/metrics` 新增 `issuedUid`。
+- **内部字段 `roundChecked`**：`practice` 密文内部新增 `roundChecked:true` 用于识别存量旧库轮次，`GET /api/practice` 剥离，不改变外部接口结构或数据库 schema 版本（保持 schema 9）。
+- **页面新增文案**：`js/i18n.js` 新增 `import.err.notLoaded`（中英文）；`QL.quiz.counts()` 新增 `ungraded` 字段。
+
+### 00000.3 验收脚本适配
+
+**零适配。** 包内 `verify.py`、`extended.py`、`audit.py`、`followup.py` 及其全部脚本原样运行，未做任何修改。
+
+### 00000.4 测试证据（本地隔离环境，Node v26.15.0、Python 3.12.16、Google Chrome、Playwright、linkedom）
+
+- **`followup.py`（本轮补测）**：**19 PASS / 0 CHECK**（基线 `fbfec0b` 为 8 PASS / 11 CHECK）。
+- **`audit.py`（第四轮套件）**：**22 PASS / 0 CHECK**；四份观察日志（`guest-memory`、`refuse-template`、`version-longnote`、`version-single`）均人工复核通过。
+- **`extended.py`（第三轮套件）**：**21 PASS / 0 CHECK**。
+- **`verify.py`（第二轮套件）**：**26 pass / 0 fail**。
+- **全量联合 CI**（`tools/ci.py --omni <clean Omni@193b525> --site <empty dir>`）：退出码 0。Quiz Node **201/201**（192 + 新增 9）、Quiz Python **12/12**、Omni Python **55/55**；DOM 冒烟、排行榜 DOM、第二/三/四/五轮验收 DOM、桌面 Chrome 与 Pixel 7 仿真 E2E、离线预览和 Pages 构建全部通过。
+- **附加校验**：`scores.py` 三榜全 MATCH；`core-adapted.mjs` 1,993 项判题通过；`actual.mjs` 11 题型桌面与 Pixel 7 均个人 11/11、榜单 9/9、0 错误；`real-client.mjs` 重载后显示 `919/919`（原 `245/919`），5,000 条历史答 10 题个人 55,035 B + 计分 1,614 B，搜索 p95 1.8 ms；`measure-sync.mjs` 空历史 32,245 B + 1,178 B，5,000 条历史 32,270 B + 1,177 B；`tools/check_workflows.py --strict` 因本机 OAuth 凭据无 `workflow` 权限未修改 `.github/workflows/pages.yml`，仍报告 10 处未固定 SHA（见 00000.6）。
+
+### 00000.5 部署前提与回滚
+
+- **无新增数据库结构迁移**（保持 schema 9）。上线后启动时自动扫描存量 `practice` 行并对无服务端 `ranking_rounds` 证据的旧轮次标记个人练习，正常账号已登记轮次不受影响。
+- **回滚**：回退本次代码提交（`002dd8c` 及本文档提交）即可。`metadata.legacy_rounds_checked` 与密文内 `roundChecked` 被旧代码忽略或清除，无表结构不兼容；原 0000.5 所述关于 `rankPending` 超过 20 轮与旧代码丢弃 `unscored` 的回滚限制仍适用。
+- **运维监控**：建议与 `privacySeq` 一并定时留存 `/api/owner/metrics` 的 `issuedUid`，以便原库离线恢复时传入 `--expect-uid`。
+
+### 00000.6 仍未处理的事项
+
+- **工作流 Actions 固定（任务 23）**：推送凭据缺少 `workflow` 权限，未在本次推送中改动 `.github/workflows/pages.yml`（`check_workflows.py --strict` 仍报 10 处）。经 `git ls-remote` 核对的 7 个对应提交 SHA 已列出供维护者在网页端或带 `workflow` 权限的环境下替换：`actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803`（v6）、`actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38`（v6）、`actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1`（v6）、`actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02`（v4）、`actions/upload-pages-artifact@7b1f4a764d45c48632c6b24a0339c27f5614fb0b`（v4）、`actions/download-artifact@634f93cb2916e3fdff6788551b99b062d0335ce0`（v5）、`actions/deploy-pages@d6db90164ac5ed86f2b6aed7e0febac5b3c0c03e`（v4）。
+- 其余同 0000.6 中未进入本轮范围的原 32 项（生产环境核验 01/03–06、异地备份托管配置、08–12 部分扩展项、20 两门中文课 387 题元数据补充、21 模块拆分、24 真机 HTTPS 回归、25 填空自评、换版取旧版判分等）。原 0000.6 中“刷新后统计 245/919”本轮已解决。
 
 ## 0000. 第四轮验收后的返工（2026-12-14）
 

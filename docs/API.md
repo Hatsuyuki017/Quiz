@@ -71,7 +71,7 @@ async function uploadBank(file) {
 | `GET /api/owner/users/{九位UID}` | 仅站长可以按完整 UID 查询用户名、UID 和头像，不返回学籍、联系信息、密码或会话。查询记入审计。 |
 | `POST /api/owner/public/{publicId}/takedown`、`/restore` | 站长下架（须填 `reason`）或恢复公开题库。下架后停止排行榜计分与展示，并写入审计。 |
 | `GET /api/owner/audit` | 站长查看最近 200 条审计记录（授权读取、审核、下架、申诉、查询）。 |
-| `GET /api/owner/metrics` | 站长查看按路由组的请求数、p50/p95、状态码分布、事件循环延迟、内存、数据库与 WAL 大小、剩余空间、备份年龄、限流命中、存储总量与迁移版本。 |
+| `GET /api/owner/metrics` | 站长查看按路由组的请求数、p50/p95、状态码分布、事件循环延迟、内存、数据库与 WAL 大小、剩余空间、备份年龄、限流命中、存储总量、迁移版本，以及用于灾备恢复锚定的 `privacySeq`（隐私日志最新编号）与 `issuedUid`（已发出的最高账号编号）。 |
 
 投稿时建议传入预览时的 `version`。学校课程须明确提交与开课学校完全一致的 `school`，公开副本保留开课学校、课程名称和开设学期。通用题库可提交 `{"version":1,"signed":false}`，公开副本保留通用分类、题库名称和已填写的考试年份，不附带学校。用户资料中的学校不会自动公开。只有 `signed:true` 才会公开用户名。原始 `meta`、导言区及其他未声明字段不会公开。请核对题目、解析、图形和更新说明。撤回及删除可提交 `{}`。
 
@@ -180,9 +180,9 @@ async function uploadBank(file) {
 | 方法与路径 | 参数与行为 |
 |---|---|
 | `GET /api/rankings/settings`、`POST /api/rankings/settings` | 读取 `{enabled,version,noticed}`。修改传 `{enabled,version}`，`version` 落后返回 409 和服务器当前设置；`{ack:true}` 记录已阅读参榜提示。默认参与。 |
-| `POST /api/rankings/rounds` | 传 `{nonce,items:["bankId:questionId",…]}`（≤5,000），可带 `started`、`practice`（练习轮次的开始时间与标识）、`prefVersion`（开局前读到的参榜版本）和 `age`（本页时钟量出的开局至今毫秒数，服务端换算成自己的时间，不受设备时钟偏差影响）。同一 `nonce` 重试返回同一轮次；已被例行清理的轮次再登记返回 `stale`。开局早于最近一次参榜变更、且开局前没有读到当前版本的，返回 `{stale:true,reason:"participation_changed"}`。返回 `{round,expires,items,ineligible,prefVersion}`；未参榜返回 `{enabled:false}`，未阅读提示返回 `{notice}`。 |
+| `POST /api/rankings/rounds` | 传 `{nonce,items:["bankId:questionId",…]}`（≤5,000），可带 `started`、`practice`（练习轮次的开始时间与标识）、`prefVersion`（开局前读到的参榜版本）和 `age`（本页时钟量出的开局至今毫秒数，服务端换算成自己的时间，不受设备时钟偏差影响）。同一 `nonce` 重试返回同一轮次；已被例行清理的轮次再登记返回 `stale`。账号一旦调整过参榜开关（`version > 0`），登记必须携带当前 `prefVersion`，否则一律返回 `{stale:true,reason:"participation_changed",prefVersion}`（不再用 `age` 追认过期或缺失版本的在途请求）；即便版本相符，若 `now - age` 早于该版本生效时间同样判 `participation_changed`。从未变更过开关（`version === 0`）的新老账号仍允许无 `prefVersion` 立即登记。返回 `{round,expires,items,ineligible,prefVersion}`；未参榜返回 `{enabled:false}`，未阅读提示返回 `{notice}`。 |
 | `POST /api/rankings/answers` | 传 `{round,key,response}`。服务端按登记时固定的版本判分，返回 `{counted,correct}` 或 `{counted:false,reason}`。同轮同题只入账一次，重发返回第一次结果。 |
-| `POST /api/rankings/rounds/{id}/finish` | 结束轮次，之后不再计分。 |
+| `POST /api/rankings/rounds/{id}/finish` | 结束轮次，之后不再计分。结轮前服务端核对账号练习记录中的 `rankPending`：若仍存在该轮已确认代存但尚未计分的题目，暂不关闭并返回 `{ok:false,pending:[…]}`，由客户端合并补交后再结轮；全部确认后关闭并返回 `{ok:true}`。 |
 | `GET /api/rankings/accuracy?bankId=…&page=&size=` | 单库正确率榜（每页 ≤50），含本人名次与状态。 |
 | `GET /api/rankings/volume?page=&size=` | 全站刷题量榜，仅总正确率 ≥70% 者入榜。 |
 | `GET /api/rankings/banks` | 可选题库列表。 |
