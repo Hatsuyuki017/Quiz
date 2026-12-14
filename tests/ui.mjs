@@ -12,6 +12,9 @@ const activation = token(), origin = 'https://tests.invalid';
 const config = readConfig({DATA_KEY:token(),OWNER_SETUP_HASH:digest(activation),APP_ORIGIN:origin});
 const outbox=[];
 config.sendMail=async message=>outbox.push(message);
+// Item 05's 60-second per-recipient cooldown is covered in tests/budgets.test.mjs;
+// this smoke flow requests codes back to back, so the cooldown is off here.
+config.mailLimits={cooldownMs:0};
 const mailboxItem={id:'test',subject:'Test <b>subject</b>',from:{emailAddress:{name:'Test'}},
   bodyPreview:'请在明天前确认会议时间。',importance:'high',isRead:false,
   receivedDateTime:new Date().toISOString(),webLink:'https://outlook.live.com/owa/?ItemID=test'};

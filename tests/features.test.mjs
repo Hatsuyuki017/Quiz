@@ -17,7 +17,10 @@ function setup(t) {
   const dir=mkdtempSync(join(tmpdir(),'ledger-'));
   const file=join(dir,'test.sqlite');
   const messages=[];
-  const config={...readConfig({DATA_KEY:token(),APP_ORIGIN:origin,OWNER_SETUP_HASH:digest(activation)}),sendMail:async message=>messages.push(message)};
+  // Item 05 added a 60-second per-recipient cooldown. These tests exercise code
+  // lifetimes and revocation with back-to-back mails, so the cooldown is off here;
+  // tests/budgets.test.mjs covers the cooldown, caps and pause switch.
+  const config={...readConfig({DATA_KEY:token(),APP_ORIGIN:origin,OWNER_SETUP_HASH:digest(activation)}),sendMail:async message=>messages.push(message),mailLimits:{cooldownMs:0}};
   let app=createApp(file,config);
   t.after(()=>{app.close();rmSync(dir,{recursive:true,force:true});});
   function client() {
