@@ -12,6 +12,12 @@ const mime = {'.mjs':'text/javascript', '.js':'text/javascript', '.json':'applic
   '.html':'text/html; charset=utf-8', '.wasm':'application/wasm', '.ttf':'font/ttf', '.css':'text/css'};
 const error = (status, code) => Response.json({error:code}, {status,headers:{'Cache-Control':'no-store'}});
 const mib = 1024 * 1024;
+// Storage limits are configured on the host and handed to the worker unchanged; the worker
+// validates them and falls back to the production defaults (see research_backend.configured).
+const LIMIT_ENV = ['OMNI_RESEARCH_FILE_MIB','OMNI_RESEARCH_ACCOUNT_MIB','OMNI_RESEARCH_ACCOUNT_FILES',
+  'OMNI_RESEARCH_SITE_MIB','OMNI_RESEARCH_RESERVE_MIB'];
+const limitEnv = () => Object.fromEntries(LIMIT_ENV.filter(name => typeof process.env[name] === 'string')
+  .map(name => [name, process.env[name]]));
 
 // An opaque-origin sandbox cannot use gate cookies. A random, per-process path
 // grants read-only access to the bundled runtime and nothing in the application.
@@ -53,7 +59,7 @@ async function invoke(directory, args, request) {
   const limit = (args.path.split('?')[0]==='/api/research/import' ? 52 : 16) * mib;
   if (Number(request?.headers.get('content-length')) > limit) return error(413,'size_limit');
   const worker = spawn('python3', ['-B', join(server,'research_backend.py'),directory],{
-    env:{PATH:process.env.PATH, LANG:'C.UTF-8', PYTHONUTF8:'1'}, timeout:45000,
+    env:{PATH:process.env.PATH, LANG:'C.UTF-8', PYTHONUTF8:'1', ...limitEnv()}, timeout:45000,
     stdio:['pipe','pipe','ignore']
   });
   worker.stdin.on('error', () => {});

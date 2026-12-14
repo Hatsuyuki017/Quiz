@@ -1,7 +1,7 @@
 // 科研 / Research: routes, sub-navigation and the hand-off between views. Each view
 // returns {leave, dirty}; leave() flushes autosave before the next view opens.
 import * as R from './api.js';
-import { t, esc, el, toast, errorText } from './ui.js';
+import { t, esc, el, toast, errorText, isolate } from './ui.js';
 import { overviewView, libraryView, paperHeader, bindPaperHeader, infoView, filesView, importPdfs } from './library.js';
 import { currentReader } from './reader.js';
 import { hrefFor } from './editor.js';
@@ -59,7 +59,7 @@ function frame(section, title) {
 
   view.classList.add('rs-view');
   view.innerHTML = '';
-  const root = el(`<div class="rs-root">
+  const root = isolate(el(`<div class="rs-root">
     <nav class="rs-subnav" aria-label="${t('科研', 'Research')}">
       <span class="rs-subnav__title">${t('科研', 'Research')}</span>
       ${SECTIONS.map(([key, zh, en, path]) => `<a href="#/research${path ? '/' + path : ''}" ${section === key ? 'aria-current="page"' : ''}>${t(zh, en)}</a>`).join('')}
@@ -67,7 +67,7 @@ function frame(section, title) {
       <form class="rs-global-search" role="search"><input type="search" name="q" placeholder="${t('搜索全部科研资料', 'Search all research')}" aria-label="${t('搜索全部科研资料', 'Search all research')}"></form>
     </nav>
     <div class="rs-stage" tabindex="-1"></div>
-  </div>`);
+  </div>`));
   view.append(root);
   root.querySelector('.rs-global-search').addEventListener('submit', e => {
     e.preventDefault();
@@ -79,7 +79,12 @@ function frame(section, title) {
 }
 
 async function searchView(stage, q) {
-  const hits = await R.search(q).catch(() => []);
+  // q arrives decoded once by the shell (public/omni.js locally, cloud/workspace.js in the cloud);
+  // R.search encodes it once for the request. Decoding it again here would corrupt queries with %.
+  q = String(q || '');
+  const box = document.querySelector('.rs-global-search [name=q]');
+  if (box && !box.value) box.value = q;
+  const hits = (await R.search(q).catch(() => [])).filter(h => R.item(h.id));
   const label = { paper: t('文献', 'Paper'), note: t('笔记', 'Note'), doc: 'Markdown', notebook: 'Notebook', annotation: t('标注', 'Annotation'),
     attachment: t('附件', 'File'), template: t('模板', 'Template'), ink: t('手写', 'Ink') };
   stage.append(el(`<div class="rs-pad"><section class="panel"><header class="panel__head"><h4 class="panel__title">${t('搜索：', 'Search: ')}${esc(q)}</h4>
@@ -115,7 +120,7 @@ async function show(parts, token) {
   let view = null;
   try {
     if (!sub) await overviewView(stage);
-    else if (sub === 'library') await libraryView(stage, a || 'all', decodeURIComponent(b || ''));
+    else if (sub === 'library') await libraryView(stage, a || 'all', b || '');  // the shell already decoded each segment
     else if (sub === 'search') await searchView(stage, a);
     else if (sub === 'paper') view = await paperView(stage, a, b || 'info', rest);
     else if (sub === 'notes') { const { notesList } = await import('./editor.js'); await notesList(stage, { kind: 'note' }); }

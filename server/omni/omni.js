@@ -19,7 +19,9 @@
       if (ticket!==generation || !root.isConnected || account!==identity()?.uid) return;
       researchModule=mod;
       window.omniUser={id:account};
-      await mod.research(paths());
+      // Route segments are decoded exactly once here, as the local Omni shell does; the research
+      // views (for example the search route) receive plain text and encode it again for requests.
+      await mod.research(paths().map(part => { try { return decodeURIComponent(part); } catch { return ''; } }));
     } catch {
       if (root.isConnected) root.textContent=tr('科研工作区加载失败，请刷新重试。','Reload to retry the research workspace.');
     }

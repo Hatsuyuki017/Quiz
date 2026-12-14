@@ -2,7 +2,7 @@
 // sandboxed frame. Code never runs in the Omni server. Imported notebooks are never
 // executed automatically; every run has a time limit and the kernel can be restarted.
 import * as R from './api.js';
-import { t, esc, el, toast, errorText, saveState, confirmAction, dialog, pickFiles, size, when, fullscreen } from './ui.js';
+import { t, esc, el, toast, errorText, confirmAction, dialog, pickFiles, size, when, fullscreen } from './ui.js';
 import { render, highlight } from './markdown.js';
 import { sanitize } from './sanitize.js';
 
@@ -25,26 +25,74 @@ export function blankNotebook() {
 
 const src = cell => Array.isArray(cell.source) ? cell.source.join('') : String(cell.source ?? '');
 const joinText = v => Array.isArray(v) ? v.join('') : String(v ?? '');
+const isObject = v => !!v && typeof v === 'object' && !Array.isArray(v);
+const CELL_TYPES = ['code', 'markdown', 'raw'];
+const CELL_ID = /^[A-Za-z0-9_-]{1,64}$/;
 
-// Normalize an imported .ipynb. Outputs are kept for viewing; nothing is executed.
+// Normalize an imported .ipynb (nbformat 4). Everything the file carries is kept as is:
+// notebook and cell metadata, attachments, outputs, execution counts, cell ids and any
+// other fields. Only what Omni needs is filled in (string sources, missing or duplicate
+// ids, which nbformat 4.5 requires). Outputs are kept for viewing; nothing is executed.
 export function parseNotebook(text) {
   const nb = JSON.parse(text);
-  if (!nb || typeof nb !== 'object' || !Array.isArray(nb.cells) || (nb.nbformat || 4) < 4) throw new Error('invalid_notebook');
-  nb.nbformat = 4;
-  nb.nbformat_minor = Math.max(5, nb.nbformat_minor || 0);
-  nb.metadata = nb.metadata || {};
-  nb.cells = nb.cells.filter(c => c && ['code', 'markdown', 'raw'].includes(c.cell_type)).map(c => ({
-    id: typeof c.id === 'string' && /^[\w-]{1,64}$/.test(c.id) ? c.id : cellId(), cell_type: c.cell_type,
-    metadata: c.metadata || {}, source: src(c),
-    ...(c.cell_type === 'code' ? { execution_count: c.execution_count ?? null, outputs: Array.isArray(c.outputs) ? c.outputs : [] } : {})
-  }));
-  return nb;
+  if (!isObject(nb) || !Array.isArray(nb.cells) || (nb.nbformat || 4) < 4) throw new Error('invalid_notebook');
+  const seen = new Set();
+  const cells = nb.cells.filter(c => isObject(c) && CELL_TYPES.includes(c.cell_type)).map(c => {
+    let id = typeof c.id === 'string' && CELL_ID.test(c.id) ? c.id : '';
+    while (!id || seen.has(id)) id = cellId();
+    seen.add(id);
+    const cell = { ...c, id, metadata: isObject(c.metadata) ? c.metadata : {}, source: src(c) };
+    if (c.cell_type === 'code') {
+      cell.execution_count = Number.isInteger(c.execution_count) ? c.execution_count : null;
+      cell.outputs = Array.isArray(c.outputs) ? c.outputs : [];
+    }
+    return cell;
+  });
+  return { ...nb, nbformat: 4, nbformat_minor: Math.max(5, Number.isInteger(nb.nbformat_minor) ? nb.nbformat_minor : 0),
+    metadata: isObject(nb.metadata) ? nb.metadata : {}, cells };
 }
 
+// Omni's own details go under metadata.omni; every other key (and any existing
+// metadata.omni field Omni does not set) is written back unchanged.
 export function serializeNotebook(nb, extra = {}) {
-  return JSON.stringify({ ...nb, metadata: { ...nb.metadata, omni: extra }, cells: nb.cells.map(c => ({ ...c,
-    source: c.source.split(/(?<=\n)/) })) }, null, 1) + '\n';
+  const metadata = { ...nb.metadata, omni: { ...(isObject(nb.metadata?.omni) ? nb.metadata.omni : {}), ...extra } };
+  const cells = nb.cells.map(c => {
+    const cell = { ...c, source: src(c).split(/(?<=\n)/) };
+    // A cell whose type was changed in Omni keeps only the fields nbformat allows for its type.
+    if (c.cell_type === 'code') {
+      delete cell.attachments;
+      cell.outputs = Array.isArray(c.outputs) ? c.outputs : [];
+      cell.execution_count = Number.isInteger(c.execution_count) ? c.execution_count : null;
+    } else { delete cell.outputs; delete cell.execution_count; }
+    return cell;
+  });
+  return JSON.stringify({ ...nb, metadata, cells }, null, 1) + '\n';
 }
+
+// Markdown cells may embed images as `attachment:name` (the cell's attachments field).
+// Only raster images become data URLs; SVG, HTML and anything else is never rendered.
+const ATTACHMENT_TYPES = ['image/png', 'image/jpeg', 'image/gif', 'image/webp'];
+export function attachmentImages(cell) {
+  const assets = {}, urls = {};
+  for (const [name, bundle] of Object.entries(isObject(cell.attachments) ? cell.attachments : {})) {
+    if (!isObject(bundle)) continue;
+    const type = ATTACHMENT_TYPES.find(m => typeof bundle[m] === 'string' || Array.isArray(bundle[m]));
+    if (!type) continue;
+    const data = joinText(bundle[type]).replace(/\s+/g, '');
+    if (!/^[A-Za-z0-9+/]+={0,2}$/.test(data)) continue;
+    const key = 'nb-attachment-' + Object.keys(urls).length;
+    urls[key] = `data:${type};base64,${data}`;
+    assets['attachment:' + name] = key;
+    assets['attachment:' + encodeURI(name)] = key;
+  }
+  return { assets, fileUrl: key => urls[key] || 'api/research/files/' + key };
+}
+
+// Stored outputs stay well inside the 16 MiB request limit of the cloud host: a cell
+// keeps at most 2 MiB of outputs (256 KiB of printed text) and a notebook 8 MiB.
+export const OUTPUT_LIMITS = { stream: 256 * 1024, cell: 2 * 1024 * 1024, notebook: 8 * 1024 * 1024 };
+const encoder = new TextEncoder();
+const byteLength = value => encoder.encode(typeof value === 'string' ? value : JSON.stringify(value) ?? '').length;
 
 // ---------- kernel ----------
 
@@ -57,7 +105,19 @@ class Kernel {
       if (!this.frame || event.source !== this.frame.contentWindow) return;
       const msg = event.data || {};
       if (msg.type === 'ready') { this.env = msg.env; this.setState('idle'); this.readyResolve?.(); }
-      else if (msg.type === 'fatal') { this.setState('dead'); this.readyReject?.(new Error(msg.error)); for (const p of this.pending.values()) p.done({ ok: false, ename: 'KernelError', evalue: msg.error, traceback: [] }); this.pending.clear(); }
+      else if (msg.type === 'fatal') {
+        // The worker is gone (out of memory, a crash): drop the frame so the next run
+        // starts a fresh kernel instead of posting to a dead one.
+        this.readyReject?.(new Error(msg.error));
+        for (const p of this.pending.values()) { clearTimeout(p.timer); p.done({ ok: false, ename: 'KernelError', evalue: msg.error, traceback: [] }); }
+        this.pending.clear();
+        this.filesResolve?.();
+        this.fileResolve?.({ error: msg.error });
+        this.frame?.remove();
+        this.frame = null;
+        this.ready = null;
+        this.setState('dead');
+      }
       else if (msg.type === 'files-ready') this.filesResolve?.();
       else if (msg.type === 'file') this.fileResolve?.(msg);
       else if (msg.id && this.pending.has(msg.id)) {
@@ -90,13 +150,14 @@ class Kernel {
   }
 
   async load(files) {
-    if (!files.length) return;
+    if (!files.length || !this.frame) return;
     const done = new Promise(resolve => { this.filesResolve = resolve; });
     this.frame.contentWindow.postMessage({ type: 'files', files }, '*', files.map(f => f.buffer));
     await done;
   }
 
   async readResult(name) {
+    if (!this.frame) throw new Error(t('内核未运行，请重新运行生成结果的单元格。', 'The kernel is not running. Rerun the cell that writes the result.'));
     const got = new Promise(resolve => { this.fileResolve = resolve; });
     this.frame.contentWindow.postMessage({ type: 'read', name }, '*');
     const msg = await got;
@@ -106,12 +167,13 @@ class Kernel {
 
   run(code, { timeout, onEvent }) {
     const id = cellId();
+    if (!this.frame) return Promise.resolve({ ok: false, ename: 'KernelError', evalue: t('内核未运行。', 'The kernel is not running.'), traceback: [] });
     this.setState('busy');
     return new Promise(resolve => {
       const timer = setTimeout(() => {
         this.pending.delete(id);
-        this.restart('timeout');
         resolve({ ok: false, ename: 'TimeoutError', evalue: t(`运行超过 ${timeout} 秒，内核已重启。`, `Ran longer than ${timeout} s; the kernel was restarted.`), traceback: [] });
+        this.restart('timeout');
       }, timeout * 1000);
       this.pending.set(id, { done: resolve, event: onEvent, timer });
       this.frame.contentWindow.postMessage({ type: 'run', id, code }, '*');
@@ -119,18 +181,24 @@ class Kernel {
   }
 
   // Interrupting a WebAssembly kernel means stopping it; saved code and outputs remain.
-  stop() {
-    for (const p of this.pending.values()) { clearTimeout(p.timer); p.done({ ok: false, ename: 'KeyboardInterrupt', evalue: t('已中断，内核已重启。', 'Interrupted; the kernel was restarted.'), traceback: [] }); }
+  stop(reason = 'interrupt') {
+    const evalue = reason === 'leave'
+      ? t('运行被中断：已离开此页面。中断前的输出已保存。', 'Run interrupted: you left this page. Outputs produced before that were saved.')
+      : t('已中断，内核已重启。', 'Interrupted; the kernel was restarted.');
+    for (const p of this.pending.values()) { clearTimeout(p.timer); p.done({ ok: false, ename: 'KeyboardInterrupt', evalue, traceback: [] }); }
     this.pending.clear();
+    if (this.state === 'starting') this.readyReject?.(new Error('kernel_stopped'));
+    this.filesResolve?.();
+    this.fileResolve?.({ error: 'kernel_stopped' });
     this.frame?.remove();
     this.frame = null;
     this.ready = null;
     this.setState('off');
   }
 
-  restart() { this.stop(); }
+  restart(reason) { this.stop(reason); }
 
-  destroy() { this.stop(); removeEventListener('message', this.handler); }
+  destroy(reason) { this.stop(reason); removeEventListener('message', this.handler); }
 }
 
 // ---------- outputs ----------
@@ -168,10 +236,31 @@ export async function notebookView(root, id, { paperId = null } = {}) {
   let item;
   try { item = await R.get(id); } catch (error) { root.innerHTML = `<p class="fb fb--bad">${errorText(error)}</p>`; return {}; }
   const nb = item.body.notebook || blankNotebook();
-  const saver = R.autosaver(item, { delay: 1200, onStatus: s => saveState(view.querySelector('[data-save]'), s) });
+  // Save state. Code edits use the debounced autosave. Outputs are saved while a cell
+  // runs (throttled) and when it ends. outputsRev counts output changes; savedRev is the
+  // last count confirmed by the server, so the header never claims "saved" too early.
+  let saverStatus = '', outputsRev = 0, submittedRev = 0, savedRev = 0, lastRun = '';
+  let outputTimer = null, outputDue = 0, lastOutputSave = -Infinity, left = false;
+  const inflight = new Set();
+  const saver = R.autosaver(item, { delay: 1200, onStatus: status => {
+    saverStatus = status;
+    if (status === 'saved') {
+      const rev = submittedRev;
+      // Confirm once the save loop has settled, in case more edits were queued meanwhile.
+      setTimeout(() => { if (!saver.dirty && saverStatus === 'saved') savedRev = Math.max(savedRev, rev); drawSave(); });
+    }
+    drawSave();
+  } });
+  // Every save sends the live notebook, so anything queued now includes the current outputs.
+  const update = fields => { submittedRev = outputsRev; saver.update(fields); };
   let counter = Math.max(0, ...nb.cells.map(c => c.execution_count || 0));
   let selected = nb.cells[0]?.id;
   let runAllToken = 0;
+  // A cell still marked as running was cut off (the page was closed or reloaded mid-run).
+  for (const cell of nb.cells) if (cell.metadata?.omni?.status === 'running') {
+    cell.metadata.omni = { ...cell.metadata.omni, status: 'interrupted', cutOff: true };
+    lastRun = 'interrupted';
+  }
   const kernel = new Kernel(event => { if (event.type === 'state') showState(event.state); });
 
   const view = el(`<div class="rs-notebook">
@@ -222,7 +311,52 @@ export async function notebookView(root, id, { paperId = null } = {}) {
     node.dataset.state = state;
   }
 
-  const persist = () => saver.update({ body: { ...saver.current.body, notebook: nb } });
+  // One label for code and outputs: running, saving outputs, outputs saved, save failed,
+  // run interrupted. Plain "saved" only when no run is active and nothing is pending.
+  function drawSave() {
+    const node = view?.querySelector('[data-save]');
+    if (!node) return;
+    const runningNow = inflight.size > 0, outputsPending = outputsRev > savedRev;
+    const saving = saverStatus === 'saving' || (saverStatus === 'saved' && saver.dirty);
+    const failed = { offline: t('离线：输出和修改暂未保存，恢复连接后自动重试', 'Offline: outputs and edits not saved yet; retrying automatically'),
+      error: t('保存失败，稍后自动重试', 'Save failed; retrying'), conflict: t('版本冲突：其他窗口已保存，输出未保存', 'Conflict: saved elsewhere; outputs not saved'),
+      signed_out: t('已退出登录：输出未保存', 'Signed out: outputs not saved') }[saverStatus];
+    let state, text;
+    if (failed) { state = 'failed'; text = failed; }
+    else if (runningNow && outputsPending) { state = saving ? 'outputs-saving' : 'outputs-dirty'; text = saving ? t('运行中 · 正在保存输出…', 'Running · saving outputs…') : t('运行中 · 输出尚未保存', 'Running · outputs not saved yet'); }
+    else if (runningNow && (saverStatus === 'dirty' || saving)) { state = 'running-dirty'; text = t('运行中 · 有未保存的修改', 'Running · unsaved changes'); }
+    else if (runningNow) { state = 'running-saved'; text = t('运行中 · 已显示的输出已保存', 'Running · outputs so far saved'); }
+    else if (outputsPending) { state = saving ? 'outputs-saving' : 'outputs-dirty'; text = saving ? t('正在保存输出…', 'Saving outputs…') : t('输出尚未保存', 'Outputs not saved yet'); }
+    else if (saverStatus === 'dirty') { state = 'dirty'; text = t('有未保存的修改', 'Unsaved changes'); }
+    else if (saving) { state = 'saving'; text = t('正在保存…', 'Saving…'); }
+    else if (lastRun === 'interrupted') { state = 'interrupted'; text = t('运行已中断 · 中断前的输出已保存', 'Run interrupted · earlier outputs saved'); }
+    else if (saverStatus === 'saved') { state = 'saved'; text = t('已保存', 'Saved'); }
+    else { state = ''; text = ''; }
+    node.textContent = text;
+    node.dataset.state = state;
+  }
+
+  // Outputs changed while running: save soon, coalesced. A figure is saved within ~2 s;
+  // printed text at most every 10 s, so long loops do not flood the database or history.
+  function outputsChanged(urgent) {
+    outputsRev++;
+    drawSave();
+    if (left) return;
+    const due = lastOutputSave + (urgent ? 2000 : 10000);
+    if (outputTimer && outputDue <= due) return;
+    clearTimeout(outputTimer);
+    outputDue = due;
+    outputTimer = setTimeout(saveOutputs, Math.max(0, due - performance.now()));
+  }
+  function saveOutputs() {
+    clearTimeout(outputTimer);
+    outputTimer = null;
+    lastOutputSave = performance.now();
+    update({ body: { ...saver.current.body, notebook: nb } });
+    return saver.flush();
+  }
+
+  const persist = () => update({ body: { ...saver.current.body, notebook: nb } });
 
   function cellNode(cell) {
     const node = el(`<section class="rs-cell rs-cell--${cell.cell_type}" role="listitem" data-cell="${cell.id}" aria-selected="${cell.id === selected}">
@@ -253,7 +387,7 @@ export async function notebookView(root, id, { paperId = null } = {}) {
       const isMd = cell.cell_type === 'markdown';
       md.hidden = !isMd || editing;
       node.querySelector('.rs-code').hidden = isMd && !editing;
-      if (isMd && !editing) md.innerHTML = render(area.value) || `<p class="panel__note">${t('双击编辑 Markdown', 'Double-click to edit')}</p>`;
+      if (isMd && !editing) md.innerHTML = render(area.value, attachmentImages(cell)) || `<p class="panel__note">${t('双击编辑 Markdown', 'Double-click to edit')}</p>`;
     };
     showMd(cell.cell_type === 'markdown' && !src(cell));
     md.addEventListener('dblclick', () => { showMd(true); area.focus(); paint(); });
@@ -277,6 +411,10 @@ export async function notebookView(root, id, { paperId = null } = {}) {
   function drawOutputs(node, cell) {
     const box = node.querySelector('.rs-outputs');
     box.replaceChildren(...(cell.outputs || []).map(outputNode));
+    const run = cell.metadata?.omni;
+    if (cell.cell_type === 'code' && !running.has(cell) && run?.cutOff) {
+      box.append(el(`<p class="rs-out rs-out--note" data-interrupted>${t('运行未完成：页面在运行中关闭或刷新，这里是此前已保存的输出。', 'This run did not finish: the page was closed or reloaded. Outputs saved before that are shown.')}</p>`));
+    }
     node.querySelector('.rs-prompt').textContent = cell.cell_type === 'code' ? `[${running.has(cell) ? '*' : cell.execution_count ?? ' '}]` : 'MD';
   }
 
@@ -316,6 +454,7 @@ export async function notebookView(root, id, { paperId = null } = {}) {
       drawEnv();
       return true;
     } catch (error) {
+      if (left || error.message === 'kernel_stopped') return false;
       toast(t('Python 内核启动失败：', 'The Python kernel failed to start: ') + error.message, true);
       return false;
     }
@@ -326,28 +465,87 @@ export async function notebookView(root, id, { paperId = null } = {}) {
       if (cell.cell_type === 'markdown') { const n = nodeFor(cell.id); n.querySelector('textarea').blur(); }
       return true;
     }
-    if (!await ensureKernel()) return false;
+    if (left || !await ensureKernel()) return false;
+    if (left) return false;
+    let finish;
+    const done = new Promise(resolve => { finish = resolve; });
+    inflight.add(done);
+    try {
+      const ok = await execute(cell);
+      return ok;
+    } finally {
+      inflight.delete(done);
+      finish();
+      drawSave();
+    }
+  }
+
+  // Keeps outputs within OUTPUT_LIMITS; anything beyond is replaced by a visible marker.
+  function outputSink(cell) {
+    const others = nb.cells.reduce((sum, c) => c === cell || !c.outputs?.length ? sum : sum + byteLength(c.outputs), 0);
+    let used = 0, streamed = 0, streamCut = false;
+    const room = () => Math.min(OUTPUT_LIMITS.cell, OUTPUT_LIMITS.notebook - others) - used;
+    const mark = text => {
+      cell.outputs.push({ output_type: 'stream', name: 'stderr', text: '[Omni] ' + text + '\n' });
+      used += byteLength(text) + 64;
+      cell.metadata = { ...cell.metadata, omni: { ...cell.metadata?.omni, truncated: true } };
+    };
+    return {
+      stream(name, text) {
+        if (streamCut) return;
+        const bytes = byteLength(text);
+        if (streamed + bytes > OUTPUT_LIMITS.stream || bytes > room() - 1024) {
+          streamCut = true;
+          return mark(t(`输出文本超过 ${size(OUTPUT_LIMITS.stream)} 或保存上限，其余文本已截断，未显示也未保存。`,
+            `Printed output exceeded ${size(OUTPUT_LIMITS.stream)} or the storage limit; the rest was truncated and not saved.`));
+        }
+        streamed += bytes;
+        used += bytes;
+        const last = cell.outputs[cell.outputs.length - 1];
+        if (last?.output_type === 'stream' && last.name === name) last.text = joinText(last.text) + text;
+        else { cell.outputs.push({ output_type: 'stream', name, text }); used += 48; }
+      },
+      add(output) {
+        const bytes = byteLength(output);
+        if (bytes > room() - 1024) {
+          return mark(t(`一个输出（${size(bytes)}）超过本单元格 ${size(OUTPUT_LIMITS.cell)} 或整个 Notebook ${size(OUTPUT_LIMITS.notebook)} 的保存上限，已省略。请减小图像尺寸或分辨率，或把结果写入 results/。`,
+            `An output (${size(bytes)}) exceeded the ${size(OUTPUT_LIMITS.cell)} per-cell or ${size(OUTPUT_LIMITS.notebook)} per-notebook limit and was left out. Reduce the figure size or resolution, or write the data to results/.`));
+        }
+        used += bytes;
+        cell.outputs.push(output);
+      }
+    };
+  }
+
+  async function execute(cell) {
     const node = nodeFor(cell.id);
     cell.outputs = [];
+    counter++;
+    const count = counter;
+    cell.execution_count = count;
+    const started = new Date().toISOString();
+    cell.metadata = { ...cell.metadata, omni: { status: 'running', at: started } };
     running.add(cell);
     drawOutputs(node, cell);
+    outputsRev++;
+    drawSave();
+    const sink = outputSink(cell);
     const timeout = Math.min(3600, Math.max(5, +view.querySelector('[data-timeout]').value || 120));
     const reply = await kernel.run(src(cell), { timeout, onEvent: msg => {
-      if (msg.type === 'stream') {
-        const last = cell.outputs[cell.outputs.length - 1];
-        if (last?.output_type === 'stream' && last.name === msg.name) last.text = joinText(last.text) + msg.text;
-        else cell.outputs.push({ output_type: 'stream', name: msg.name, text: msg.text });
-      }
-      if (msg.type === 'display') cell.outputs.push({ output_type: 'display_data', data: msg.data, metadata: {} });
-      if (msg.type === 'status') return;
+      if (msg.type === 'stream') sink.stream(msg.name, String(msg.text));
+      else if (msg.type === 'display') sink.add({ output_type: 'display_data', data: msg.data, metadata: {} });
+      else return;
       drawOutputs(nodeFor(cell.id) || node, cell);
+      outputsChanged(msg.type === 'display');
     } });
     running.delete(cell);
-    counter++;
-    cell.execution_count = counter;
-    if (reply.ok && reply.result) cell.outputs.push({ output_type: 'execute_result', execution_count: counter, data: reply.result, metadata: {} });
-    if (!reply.ok) cell.outputs.push({ output_type: 'error', ename: reply.ename, evalue: reply.evalue, traceback: reply.traceback || [] });
-    cell.metadata = { ...cell.metadata, omni: { ms: reply.ms, at: new Date().toISOString() } };
+    if (reply.ok && reply.result) sink.add({ output_type: 'execute_result', execution_count: count, data: reply.result, metadata: {} });
+    if (!reply.ok) sink.add({ output_type: 'error', ename: String(reply.ename), evalue: String(reply.evalue), traceback: (reply.traceback || []).map(String) });
+    const stopped = !reply.ok && ['KeyboardInterrupt', 'TimeoutError', 'KernelError'].includes(reply.ename);
+    const status = reply.ok ? 'ok' : stopped ? 'interrupted' : 'error';
+    cell.metadata = { ...cell.metadata, omni: { ...cell.metadata.omni, status, ms: reply.ms, at: started } };
+    if (!cell.metadata.omni.ms) delete cell.metadata.omni.ms;
+    lastRun = status === 'interrupted' ? 'interrupted' : 'done';
     // The cells may have been redrawn while this one ran (interrupt, edits), so look it up again.
     drawOutputs(nodeFor(cell.id) || node, cell);
     if (reply.env) {
@@ -355,7 +553,9 @@ export async function notebookView(root, id, { paperId = null } = {}) {
       drawEnv();
     }
     if (reply.results) drawResults(reply.results);
-    saver.update({ body: { ...saver.current.body, notebook: nb } });
+    outputsRev++;
+    // The final result is saved at once, whatever the throttle.
+    saveOutputs().catch(() => {});
     return reply.ok;
   }
 
@@ -405,9 +605,10 @@ export async function notebookView(root, id, { paperId = null } = {}) {
   drawEnv();
   drawFiles();
   drawLinks();
+  drawSave();
 
-  view.querySelector('.rs-title-input').addEventListener('input', e => saver.update({ title: e.target.value }));
-  view.querySelector('[data-timeout]').addEventListener('change', e => saver.update({ body: { ...saver.current.body, notebook: nb, timeout: +e.target.value || 120 } }));
+  view.querySelector('.rs-title-input').addEventListener('input', e => update({ title: e.target.value }));
+  view.querySelector('[data-timeout]').addEventListener('change', e => update({ body: { ...saver.current.body, notebook: nb, timeout: +e.target.value || 120 } }));
   cellsNode.addEventListener('change', e => {
     const sel = e.target.closest('[data-cell-type]');
     if (!sel) return;
@@ -482,13 +683,13 @@ export async function notebookView(root, id, { paperId = null } = {}) {
             list.push({ sha256: stored.sha256, name: file.name, size: stored.size });
           }
         }
-        saver.update({ body: { ...saver.current.body, notebook: nb, data: list } });
+        update({ body: { ...saver.current.body, notebook: nb, data: list } });
         drawFiles();
         if (kernel.state === 'idle') await kernel.load(await dataFiles());
       }
       if (b.dataset.removeData !== undefined) {
         const list = (saver.current.body.data || []).filter((_, i) => i !== +b.dataset.removeData);
-        saver.update({ body: { ...saver.current.body, notebook: nb, data: list } });
+        update({ body: { ...saver.current.body, notebook: nb, data: list } });
         drawFiles();
       }
       if (b.dataset.saveResult) {
@@ -502,21 +703,34 @@ export async function notebookView(root, id, { paperId = null } = {}) {
             size: stored.size, role: 'data', label: t('Notebook 结果：', 'Notebook result: ') + saver.current.title, added: Date.now(), notebook: id } });
         }
         const list = [...(saver.current.body.results || []), { sha256: stored.sha256, name, size: stored.size, at: new Date().toISOString() }];
-        saver.update({ body: { ...saver.current.body, notebook: nb, results: list } });
+        update({ body: { ...saver.current.body, notebook: nb, results: list } });
         toast(paper ? t('结果已保存为文献附件', 'Saved as an attachment of the paper') : t('结果已保存到 Notebook', 'Saved with the notebook'));
       }
       if (act === 'link') {
         const answer = await dialog({ title: t('关联文献或笔记', 'Link a paper or note'), body: `<select name="id">${R.items().filter(i => ['paper', 'note', 'doc'].includes(i.kind))
           .map(i => `<option value="${i.id}">${i.kind === 'paper' ? '📄' : '📝'} ${esc(i.title.slice(0, 80))}</option>`).join('')}</select>` });
         if (!answer?.id) return;
-        saver.update({ body: { ...saver.current.body, notebook: nb, links: [...new Set([...(saver.current.body.links || []), answer.id])] } });
+        update({ body: { ...saver.current.body, notebook: nb, links: [...new Set([...(saver.current.body.links || []), answer.id])] } });
         await saver.flush();
         drawLinks();
       }
     } catch (error) { toast(errorText(error), true); }
   });
 
-  return { leave: () => { runAllToken++; kernel.destroy(); return saver.flush(); }, dirty: () => saver.dirty };
+  // Leaving (another page, sign-out) stops the kernel; the interrupted cell keeps what it
+  // produced so far, and everything is saved before the next view opens.
+  async function leave() {
+    left = true;
+    runAllToken++;
+    kernel.destroy('leave');
+    await Promise.allSettled([...inflight]);
+    if (outputTimer || outputsRev > submittedRev) saveOutputs();
+    clearTimeout(outputTimer);
+    outputTimer = null;
+    await saver.flush();
+  }
+  // While a cell runs or outputs are not yet confirmed, closing the tab asks first.
+  return { leave, dirty: () => saver.dirty || inflight.size > 0 || outputsRev > savedRev };
 }
 
 export function notebooksList(root, { paper = null } = {}) {

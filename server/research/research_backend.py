@@ -28,13 +28,37 @@ HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE if (HERE / 'omni_research.py').is_file() else HERE.parents[1]))
 import omni_metadata
 from omni_db import Problem
-from omni_research import EXPORT_FORMAT, ITEM_ID, MIME, SCHEMA_VERSION, SHA, Research, now
+from omni_research import CHUNK_LIMIT, EXPORT_FORMAT, ITEM_ID, MIME, SCHEMA_VERSION, SHA, Research, now
 
 MIB = 1 << 20
-BODY_LIMIT, BACKUP_LIMIT = 16 * MIB, 52 * MIB
-DB_LIMIT, FILES_LIMIT, SITE_LIMIT = 16 * MIB, 32 * MIB, 256 * MIB
-MAX_ITEMS, MAX_FILES = 2048, 512
-RESERVE = 128 * MIB
+# One attachment is decrypted and served by a single process, so it must fit the 52 MiB response
+# cap and the 256 MiB address-space limit below. Larger values are lowered to this ceiling.
+FILE_CEILING = 48 * MIB
+
+
+def configured(env):
+    """Storage limits from the environment. Unset, empty or invalid values keep the defaults,
+    which are the long-standing production limits; out-of-range values are clamped."""
+    def read(name, default, low, high, unit=MIB):
+        raw = (env.get(name) or '').strip()
+        if not raw.isdigit() or int(raw) == 0:
+            return default
+        return max(low, min(high, int(raw) * unit))
+    return {
+        'file': read('OMNI_RESEARCH_FILE_MIB', 16 * MIB, MIB, FILE_CEILING),
+        'account': read('OMNI_RESEARCH_ACCOUNT_MIB', 32 * MIB, MIB, 1 << 40),
+        'files': read('OMNI_RESEARCH_ACCOUNT_FILES', 512, 1, 100000, unit=1),
+        'site': read('OMNI_RESEARCH_SITE_MIB', 256 * MIB, MIB, 1 << 44),
+        'reserve': read('OMNI_RESEARCH_RESERVE_MIB', 128 * MIB, 16 * MIB, 1 << 40),
+    }
+
+
+LIMITS = configured(os.environ)
+BODY_LIMIT, BACKUP_LIMIT = 16 * MIB, 52 * MIB  # Bytes per request (one upload chunk is at most 4 MiB)
+FILE_LIMIT = LIMITS['file']
+DB_LIMIT, FILES_LIMIT, SITE_LIMIT = 16 * MIB, LIMITS['account'], LIMITS['site']
+MAX_ITEMS, MAX_FILES = 2048, LIMITS['files']
+RESERVE = LIMITS['reserve']
 MAGIC = b'OMR1'
 OVERHEAD = len(MAGIC) + 12 + 16  # Format prefix, random GCM nonce, authentication tag
 PREFIX = '/api/research/'
@@ -131,6 +155,15 @@ class Vault:
         name = hmac.digest(self.name_key, sha.encode('ascii'), 'sha256').hex()
         return self.root / 'research' / (name + '.enc')
 
+    @staticmethod
+    def part_purpose(upload_id, start):
+        return b'upload:' + upload_id.encode('ascii') + b':' + str(start).encode('ascii')
+
+    def part(self, upload_id, start):
+        # Chunks of unfinished uploads: encrypted like attachments, names keyed the same way.
+        name = hmac.digest(self.name_key, self.part_purpose(upload_id, start), 'sha256').hex()
+        return self.root / 'uploads' / (name + '.enc')
+
     def read(self, path, purpose, limit):
         if path.is_symlink() or path.stat().st_size > limit + OVERHEAD:
             raise Problem('storage', 500)
@@ -164,12 +197,43 @@ class Vault:
             finally:
                 tmp.unlink(missing_ok=True)
 
-    def prune(self, references):
-        # Remove only unreachable attachments of an authenticated, committed index.
+    def prune(self, references, parts=()):
+        # Remove only unreachable attachments and upload chunks of an authenticated, committed index.
         keep = {self.blob(sha) for sha in references}
         for path in (self.root / 'research').glob('*.enc'):
             if path not in keep:
                 path.unlink()
+        keep = {self.part(upload_id, start) for upload_id, start in parts}
+        for path in (self.root / 'uploads').glob('*.enc'):
+            if path not in keep:
+                path.unlink()
+
+
+class VaultObjects:
+    """The encrypted account volume behind the same object interface as omni_research.LocalObjects.
+
+    Keys are SHA-256 digests. Objects are AES-256-GCM encrypted under the account key with the
+    digest in the associated data, and stored under an HMAC of the digest. Deleting is deferred to
+    Vault.prune, which runs only after the new index has been committed.
+    """
+    def __init__(self, vault):
+        self.vault = vault
+
+    def put(self, uid, key, source):
+        data = source if isinstance(source, (bytes, bytearray)) else Path(source).read_bytes()
+        self.vault.write(self.vault.blob(key), b'file:' + key.encode(), bytes(data))
+
+    def get(self, uid, key):
+        return io.BytesIO(self.vault.read(self.vault.blob(key), b'file:' + key.encode(), FILE_LIMIT))
+
+    def delete(self, uid, key):
+        pass  # Unreferenced objects are removed by Vault.prune after the next commit.
+
+    def exists(self, uid, key):
+        return self.vault.blob(key).is_file()
+
+    def size(self, uid, key):
+        return self.vault.blob(key).stat().st_size - OVERHEAD
 
 
 class AccountDB:
@@ -194,15 +258,21 @@ class AccountDB:
 
     def commit_snapshot(self, budget):
         files = self.conn.execute('SELECT sha256, size FROM research_files').fetchall()
+        parts = self.conn.execute('SELECT upload_id, start, length FROM research_upload_parts').fetchall()
         image = self.conn.serialize()
-        allocated = len(image) + OVERHEAD + sum(max(r['size'] + OVERHEAD, 4096) for r in files)
+        allocated = (len(image) + OVERHEAD + sum(max(r['size'] + OVERHEAD, 4096) for r in files)
+                     + sum(max(r['length'] + OVERHEAD, 4096) for r in parts))
         if allocated > budget or len(image) > DB_LIMIT:
             raise Problem('quota', 507)
         self.vault.write(self.vault.index, b'index', image)
-        self.vault.prune(row['sha256'] for row in files)
+        self.vault.prune((row['sha256'] for row in files), [(r['upload_id'], r['start']) for r in parts])
 
 
 class PrivateResearch(Research):
+    def __init__(self, database):
+        super().__init__(database)
+        self.objects = VaultObjects(database.vault)
+
     def save(self, uid, item_id, data):
         if data.get('version') == 0:
             count = self.db.conn.execute('SELECT count(*) FROM research_items').fetchone()[0]
@@ -211,7 +281,7 @@ class PrivateResearch(Research):
         return super().save(uid, item_id, data)
 
     def store(self, uid, stream, size, mime):
-        if not 0 < size <= BODY_LIMIT:
+        if not 0 < size <= FILE_LIMIT:
             raise Problem('size_limit', 413)
         data = stream.read(size)
         if len(data) != size:
@@ -230,14 +300,57 @@ class PrivateResearch(Research):
             try:
                 self.open_file(uid, sha)[0].close()
             except (Problem, FileNotFoundError):
-                vault.write(vault.blob(sha), b'file:' + sha.encode(), data, repair=True)
+                vault.write(vault.blob(sha), b'file:' + sha.encode(), data, repair=True)  # Not via put: no rollback
         else:
             count, used = db.execute('SELECT count(*), coalesce(sum(max(size,4096)),0) FROM research_files').fetchone()
             if count >= MAX_FILES or used + max(4096, size) > FILES_LIMIT:
                 raise Problem('quota', 507)
-            vault.write(vault.blob(sha), b'file:' + sha.encode(), data)
+            self.objects.put(uid, sha, data)
             db.execute('INSERT INTO research_files VALUES (?,?,?,?,?)', (uid, sha, size, mime, now()))
         return {'sha256': sha, 'size': size, 'mime': mime}
+
+    def usage(self, uid):
+        # The same accounting as store(): each object occupies at least one 4 KiB block.
+        count, used = self.db.conn.execute(
+            'SELECT count(*), coalesce(sum(max(size,4096)),0) FROM research_files WHERE user_id=?', (uid,)).fetchone()
+        pending = self.db.conn.execute('SELECT coalesce(sum(size),0) FROM research_uploads WHERE user_id=?',
+                                       (uid,)).fetchone()[0]
+        return {'file_limit': FILE_LIMIT, 'files_used': used, 'files_limit': FILES_LIMIT, 'files': count,
+                'files_count_limit': MAX_FILES, 'uploads_pending': pending, 'chunk': CHUNK_LIMIT}
+
+    # Resumable uploads: the protocol is Research's; chunks live in the encrypted volume.
+    def upload_limits(self, db, uid, sha, size):
+        if not 0 < size <= FILE_LIMIT:
+            raise Problem('size_limit', 413)
+        # Unfinished uploads count as if they were stored, so parallel uploads cannot overrun the quota.
+        count, used = db.execute('SELECT count(*), coalesce(sum(max(size,4096)),0) FROM research_files').fetchone()
+        waiting, reserved = db.execute(
+            'SELECT count(*), coalesce(sum(max(size,4096)),0) FROM research_uploads').fetchone()
+        if count + waiting + 1 > MAX_FILES or used + reserved + max(4096, size) > FILES_LIMIT:
+            raise Problem('quota', 507)
+
+    def _object_ok(self, uid, sha):
+        return self.objects.exists(uid, sha)
+
+    def _stage_append(self, uid, upload_id, start, data):
+        vault = self.db.vault
+        vault.part(upload_id, start).parent.mkdir(mode=0o700, exist_ok=True)
+        vault.write(vault.part(upload_id, start), vault.part_purpose(upload_id, start), data)
+        return True
+
+    def _stage_open(self, uid, upload_id):
+        vault, data, expected = self.db.vault, bytearray(), 0
+        for row in self.db.conn.execute('SELECT start, length FROM research_upload_parts WHERE user_id=? AND upload_id=?'
+                                        ' ORDER BY start', (uid, upload_id)):
+            chunk = vault.read(vault.part(upload_id, row['start']), vault.part_purpose(upload_id, row['start']), CHUNK_LIMIT)
+            if row['start'] != expected or len(chunk) != row['length']:
+                raise Problem('storage', 500)
+            data += chunk
+            expected += len(chunk)
+        return io.BytesIO(bytes(data))
+
+    def _stage_drop(self, uid, upload_id):
+        pass  # The chunk rows go with the upload row; Vault.prune removes their files after commit.
 
     def open_file(self, uid, sha):
         if not SHA.fullmatch(sha):
@@ -247,7 +360,7 @@ class PrivateResearch(Research):
         if not row:
             raise Problem('not_found', 404)
         vault = self.db.vault
-        data = vault.read(vault.blob(sha), b'file:' + sha.encode(), BODY_LIMIT)
+        data = self.objects.get(uid, sha).getvalue()
         if len(data) != row['size'] or sha256(data).hexdigest() != sha:
             raise Problem('storage', 500)
         return io.BytesIO(data), row['size'], row['mime']
@@ -318,14 +431,15 @@ def check_archive(data, backup=False):
             for e in entries:
                 if e.compress_type not in (zipfile.ZIP_STORED, zipfile.ZIP_DEFLATED) or e.flag_bits & 1:
                     raise Problem('invalid_backup', 422)
-                if e.file_size > (20 * MIB if backup and e.filename == 'manifest.json' else BODY_LIMIT):
+                if e.file_size > (20 * MIB if backup and e.filename == 'manifest.json' else FILE_LIMIT):
                     raise Problem('size_limit', 413)
             if backup:
                 manifest = json.loads(archive.read('manifest.json').decode())
                 files = manifest.get('files', {})
                 items = manifest.get('items')
                 if (manifest.get('format') != EXPORT_FORMAT or manifest.get('version') != 1
-                        or manifest.get('schema') != SCHEMA_VERSION or not isinstance(items, list)
+                        or type(manifest.get('schema')) is not int or not 1 <= manifest['schema'] <= SCHEMA_VERSION
+                        or not isinstance(items, list)
                         or not isinstance(files, dict) or not isinstance(manifest.get('positions', {}), dict)
                         or any(not SHA.fullmatch(key) or not isinstance(mime, str) or not MIME.fullmatch(mime)
                                for key, mime in files.items())
@@ -405,6 +519,30 @@ def dispatch(store, uid, method, path, params, headers, body):
     if path == 'search' and method == 'GET':
         kinds = set(params['kinds'].split(',')) if params.get('kinds') else None
         return answer(store.search(uid, params.get('q', ''), kinds))
+    if path == 'usage' and method == 'GET':
+        return answer(store.usage(uid))
+    if path == 'files' and method == 'GET':
+        return answer(store.file_list(uid))
+    if path == 'uploads' and method == 'POST':
+        return answer(store.upload_begin(uid, payload(65536)))
+    if parts[0] == 'uploads' and len(parts) == 3 and parts[2] == 'complete' and method == 'POST':
+        try:
+            return answer(store.upload_complete(uid, parts[1]))
+        except Problem as exc:
+            # The discarded upload must be committed, so answer instead of rolling back.
+            if exc.code in ('checksum_mismatch', 'not_a_pdf'):
+                return answer({'error': exc.code}, exc.status)
+            raise
+    if parts[0] == 'uploads' and len(parts) == 2:
+        if method == 'GET':
+            return answer(store.upload_status(uid, parts[1]))
+        if method == 'PUT':
+            offset = params.get('offset', '')
+            if not offset.isdigit():
+                raise Problem('invalid_offset', 422)
+            return answer(store.upload_append(uid, parts[1], int(offset), io.BytesIO(body), len(body)))
+        if method == 'DELETE':
+            return answer(store.upload_cancel(uid, parts[1]))
     if path == 'files' and method == 'POST':
         return answer(store.store(uid, io.BytesIO(body), len(body), mime))
     if parts[0] == 'files' and len(parts) == 2 and method == 'GET':
@@ -461,7 +599,7 @@ def serve(directory, info, source):
         if not match:
             raise Problem('unsupported_source', 422)
         # Do not hold the storage lock during an outbound request.
-        body = public_bytes('arxiv.org', '/pdf/' + match[1], 'application/pdf', BODY_LIMIT, 'download_failed')
+        body = public_bytes('arxiv.org', '/pdf/' + match[1], 'application/pdf', FILE_LIMIT, 'download_failed')
         path, headers = 'files', {'content-type': 'application/pdf'}
 
     # Only the dedicated production volume or an isolated temporary test directory.
@@ -509,17 +647,29 @@ def serve(directory, info, source):
                 # A timeout can leave unpublished ciphertext. At this point the
                 # previous index is authenticated and no other writer is active.
                 if write:
-                    for folder in (account, account / 'research'):
+                    for folder in (account, account / 'research', account / 'uploads'):
                         for abandoned in folder.glob('.stage-*'):
                             abandoned.unlink()
                 with conn:
-                    result = dispatch(PrivateResearch(database), uid, 'GET' if method == 'HEAD' else method,
+                    store = PrivateResearch(database)
+                    if write:
+                        store.upload_expire(uid)
+                    result = dispatch(store, uid, 'GET' if method == 'HEAD' else method,
                                       path, params, headers, body)
                     del body
                     if len(result[2]) > BACKUP_LIMIT:
                         raise Problem('size_limit', 413)
                 if write:
                     database.commit_snapshot(budget)
+                elif store.upgraded_from:
+                    # A read upgraded an existing library (for example rebuilt its search index).
+                    # Keep the result so the migration runs once; if it cannot be saved now it is
+                    # simply repeated, unchanged, on the next request.
+                    try:
+                        budget = SITE_LIMIT - sum(usage(p) for p in root.iterdir() if p != account and p.is_dir())
+                        database.commit_snapshot(budget)
+                    except Problem:
+                        pass
                 return result
             finally:
                 if not vault.published:
@@ -537,7 +687,7 @@ def main(directory, source, output):
         head = info.get('method') == 'HEAD'
         status, headers, body = serve(directory, info, source)
     except Problem as exc:
-        status, headers, body = answer({'error': exc.code}, exc.status)
+        status, headers, body = answer({'error': exc.code, **getattr(exc, 'detail', {})}, exc.status)
     except MemoryError:
         status, headers, body = answer({'error': 'size_limit'}, 413)
     except sqlite3.Error as exc:

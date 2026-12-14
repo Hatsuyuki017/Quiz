@@ -79,6 +79,8 @@ function fill(text, paper) {
   }[key] ?? all));
 }
 
+export const paperNotes = R.paperNotes;
+
 export async function createNote(paperId, { ask = false } = {}) {
   const paper = R.item(paperId);
   const templates = R.items('template');
@@ -168,6 +170,9 @@ export async function mountEditor(host, id, { compact = false, paperId = null, k
   catch (error) { host.innerHTML = `<p class="fb fb--bad">${errorText(error)}</p>`; return null; }
   const draft = R.readDraft(id);
   const restored = draft && draft.base === item.version && draft.body?.text !== undefined && draft.body.text !== item.body.text;
+  // A draft made on an older version (a conflict left open, then the window closed) is
+  // never applied silently: the user can keep it as a copy or discard it.
+  const stale = !restored && draft && draft.base < item.version && draft.body?.text !== undefined && draft.body.text !== item.body.text ? draft : null;
   const saver = R.autosaver(item, { onStatus: status => { saveState(node.querySelector('[data-save]'), status); conflictBanner(status); } });
   let mode = localStorage.getItem('omni.research.mode.' + (compact ? 'pane' : 'page')) || (compact ? 'source' : 'split');
   const linkedPapers = () => (saver.current.body.links || []).map(R.item).filter(x => x?.kind === 'paper');
@@ -203,6 +208,9 @@ export async function mountEditor(host, id, { compact = false, paperId = null, k
       <button class="btn btn--sm" data-act="copy">${t('另存为副本', 'Save mine as a copy')}</button>
       <button class="btn btn--sm" data-act="theirs">${t('载入新版本', 'Load the newer version')}</button>
       <button class="btn btn--sm btn--danger" data-act="mine">${t('用本页内容覆盖', 'Overwrite with mine')}</button></div>
+    ${stale ? `<div class="fb fb--ask rs-stale-draft"><p>${t('发现一份基于旧版本的未保存修改（' + new Date(stale.at).toLocaleString() + '），其他窗口或设备随后保存了新版本。当前显示的是新版本。', 'Found unsaved changes from ' + new Date(stale.at).toLocaleString() + ' made on an older version; a newer version was saved elsewhere. The newer version is shown.')}</p>
+      <button class="btn btn--sm" data-act="stale-copy">${t('把旧修改另存为副本', 'Save those changes as a copy')}</button>
+      <button class="btn btn--sm" data-act="stale-drop">${t('放弃旧修改', 'Discard them')}</button></div>` : ''}
     ${restored ? `<div class="fb fb--ask rs-restored"><p>${t('已恢复上次未保存的草稿（' + new Date(draft.at).toLocaleString() + '）。', 'Restored an unsaved draft from ' + new Date(draft.at).toLocaleString() + '.')}</p>
       <button class="btn btn--sm" data-act="drop-draft">${t('放弃草稿', 'Discard draft')}</button></div>` : ''}
     ${!compact ? `<div class="rs-links-row"><span class="eyebrow">${t('关联', 'Linked')}</span><span data-linked></span>
@@ -371,7 +379,20 @@ export async function mountEditor(host, id, { compact = false, paperId = null, k
     }
     if (act === 'toc') toc.hidden = !toc.hidden;
     if (act === 'full') fullscreen(node);
-    if (act === 'drop-draft') { R.clearDraft(id); const fresh = await saver.reload(); area.value = fresh.body.text || ''; refresh(); node.querySelector('.rs-restored')?.remove(); saveState(node.querySelector('[data-save]'), 'saved'); }
+    if (act === 'drop-draft') {
+      const fresh = await saver.reload();
+      area.value = fresh.body.text || '';
+      node.querySelector('.rs-title-input').value = fresh.title;
+      refresh(); node.querySelector('.rs-restored')?.remove();
+    }
+    if (act === 'stale-drop') { R.clearDraft(id); node.querySelector('.rs-stale-draft')?.remove(); }
+    if (act === 'stale-copy') {
+      const copy = await R.create(item.kind, { title: (stale.title || item.title) + t('（未保存的修改）', ' (unsaved changes)'), parent: item.parent,
+        body: { ...item.body, ...stale.body } });
+      R.clearDraft(id);
+      node.querySelector('.rs-stale-draft')?.remove();
+      toast(t('已另存为副本：', 'Saved as a copy: ') + copy.title);
+    }
     if (act === 'history') showHistory();
     if (act === 'export') exportDoc();
     if (act === 'link-paper') { const p = await pickItem(['paper'], t('关联文献', 'Link a paper')); if (p) addLinks([p.id]); }
@@ -380,18 +401,23 @@ export async function mountEditor(host, id, { compact = false, paperId = null, k
     }
     if (act === 'theirs') {
       if (!await confirmAction(t('载入新版本会丢弃本页未保存的修改。确定？', 'Loading the newer version discards your unsaved changes here. Continue?'), t('载入', 'Load'))) return;
-      R.clearDraft(id);
+      clearTimeout(timer);
       const fresh = await saver.reload();
+      pendingBody = null;
       area.value = fresh.body.text || '';
       node.querySelector('.rs-title-input').value = fresh.title;
       refresh();
       conflictBanner('saved');
     }
-    if (act === 'mine') { const fresh = await R.get(id); await saver.rebase(fresh); }
+    if (act === 'mine') {
+      if (!await confirmAction(t('用本页内容覆盖其他窗口保存的新版本？被覆盖的版本仍可在「历史」中找回。', 'Overwrite the newer version with this page? The overwritten version stays in History.'), t('覆盖', 'Overwrite'), true)) return;
+      await saver.overwrite();
+    }
     if (act === 'copy') {
       const copy = await R.create(item.kind, { title: saver.current.title + t('（副本）', ' (copy)'), parent: item.parent,
         body: { ...saver.current.body, text: area.value } });
-      R.clearDraft(id);
+      // The copy now holds these edits; the original keeps the newer version untouched.
+      await saver.discard();
       toast(t('已另存为副本', 'Saved as a copy'));
       location.hash = hrefFor(copy);
     }
@@ -506,7 +532,7 @@ const titleOf = (text, name) => (/^#\s+(.+)$/m.exec(text)?.[1] || name.replace(/
 
 export async function notesList(root, { kind = 'note', paper = null } = {}) {
   const isDoc = kind === 'doc';
-  let rows = isDoc ? R.items('doc') : paper ? [...R.children(paper.id, 'note'), ...R.backlinks(paper.id).map(R.item).filter(x => x?.kind === 'doc')] : R.items('note');
+  let rows = isDoc ? R.items('doc') : paper ? paperNotes(paper.id) : R.items('note');
   rows = rows.sort((a, b) => b.updated - a.updated);
   const pane = el(`<div class="rs-pad stack"><section class="panel">
     <header class="panel__head"><h4 class="panel__title">${isDoc ? t('Markdown 文档', 'Markdown documents') : paper ? t('这篇文献的笔记', 'Notes for this paper') : t('全部阅读笔记', 'All reading notes')}</h4>
@@ -525,12 +551,13 @@ export async function notesList(root, { kind = 'note', paper = null } = {}) {
   </section></div>`);
   root.append(pane);
   let timer;
+  const initial = pane.querySelector('[data-rows]').innerHTML;
   pane.querySelector('[data-q]').addEventListener('input', e => {
     clearTimeout(timer);
     timer = setTimeout(async () => {
       const q = e.target.value.trim();
       const box = pane.querySelector('[data-rows]');
-      if (!q) return location.reload();
+      if (!q) { box.innerHTML = initial; return; }
       const hits = await R.search(q, isDoc ? ['doc'] : ['note', 'doc']).catch(() => []);
       const allowed = new Set(rows.map(r => r.id));
       box.innerHTML = hits.filter(h => allowed.has(h.id)).map(h => `<a class="read-row" href="${hrefFor(R.item(h.id))}">

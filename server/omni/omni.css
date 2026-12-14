@@ -407,3 +407,39 @@ body.rs-focus .shell { grid-template-columns: minmax(0, 1fr); }
   .rs-subnav { overflow-x: auto; flex-wrap: nowrap; }
   .rs-global-search { display: none; }
 }
+
+/* ---- Notebook run and output save states (notebook.js drawSave) ---- */
+.rs-nb-head [data-save][data-state=failed] { color: var(--bad-ink); }
+.rs-nb-head [data-save][data-state=outputs-dirty], .rs-nb-head [data-save][data-state=outputs-saving],
+.rs-nb-head [data-save][data-state=running-dirty], .rs-nb-head [data-save][data-state=interrupted] { color: var(--accent); }
+.rs-nb-head [data-save][data-state=running-saved] { color: var(--ok-ink); }
+.rs-out--note { color: var(--ink-70); font-family: inherit; font-style: italic; }
+/* ---- end notebook save states ---- */
+
+/* ---- library imports: duplicate review and import report (P0-3, P1-4) ---- */
+.rs-dups { display: flex; flex-direction: column; gap: 12px; max-height: min(60vh, 560px); overflow: auto; margin-top: 10px; }
+.rs-dup { border: 1px solid var(--rule); border-radius: var(--radius); padding: 8px 12px 10px; margin: 0; min-width: 0; }
+.rs-dup[data-level=certain] { box-shadow: inset 3px 0 var(--accent); }
+.rs-dup legend { font-weight: 600; padding: 0 4px; overflow-wrap: anywhere; }
+.rs-dup__diff { table-layout: fixed; margin: 6px 0; }
+.rs-dup__diff th:first-child { width: 7em; }
+.rs-dup__diff tr.is-diff td { background: var(--surface-2); font-weight: 600; }
+.rs-dup__acts, .rs-dup-batch { display: flex; flex-wrap: wrap; gap: 6px 14px; align-items: center; }
+.rs-dup-batch { margin: 6px 0; font-size: .86rem; color: var(--ink-70); }
+.rs-import-report { list-style: none; margin: 8px 0; padding: 0; display: flex; flex-direction: column; gap: 6px; max-height: 50vh; overflow: auto; }
+.rs-import-report li { display: flex; flex-wrap: wrap; gap: 4px 8px; align-items: baseline; overflow-wrap: anywhere; }
+.rs-import-report small { flex-basis: 100%; color: var(--ink-70); }
+.rs-import-report li[data-status=failed] .tag { color: var(--accent); }
+.rs-import-progress { position: fixed; left: 50%; bottom: 20px; transform: translateX(-50%); z-index: 50; display: flex; gap: 10px; align-items: center;
+  max-width: calc(100vw - 32px); padding: 8px 12px; background: var(--surface); border: 1px solid var(--rule-firm); border-radius: var(--radius); }
+/* ---- end library imports ---- */
+
+/* ---- research storage: upload progress and storage panel (P2-1) ---- */
+.rs-import-progress progress { width: 120px; }
+.rs-import-progress b { font: .78rem var(--mono); min-width: 3.5em; text-align: right; }
+.rs-storage__facts { display: flex; flex-wrap: wrap; gap: 8px 28px; margin: 4px 0 8px; }
+.rs-storage__facts dt { font: .64rem var(--mono); color: var(--ink-52); text-transform: uppercase; letter-spacing: .08em; }
+.rs-storage__facts dd { margin: 2px 0 0; font-weight: 600; }
+.rs-storage__bar { width: 100%; height: 8px; }
+.rs-storage__files td { vertical-align: top; }
+/* ---- end research storage ---- */

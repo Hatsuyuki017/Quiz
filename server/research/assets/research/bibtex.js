@@ -164,25 +164,107 @@ function similarity(a, b) {
   return (2 * common) / (x.size + y.size || 1);
 }
 
-// Find existing papers that look like the same work. DOI and arXiv IDs are decisive;
-// otherwise a near-identical title with a compatible year counts as a likely duplicate.
-export function findDuplicates(candidate, papers) {
-  const doi = normalizeDoi(candidate.doi), arxiv = normalizeArxiv(candidate.arxiv);
-  const title = normalTitle(candidate.title);
+// Identifiers of a record. An arXiv DOI (10.48550/arXiv.NNNN) names the preprint,
+// so it counts as its arXiv ID, not as the DOI of a published version.
+export function identifiers(record = {}) {
+  let doi = normalizeDoi(record.doi), arxiv = normalizeArxiv(record.arxiv);
+  const preprint = /^10\.48550\/arxiv\.(.+)$/.exec(doi);
+  if (preprint) { arxiv = arxiv || normalizeArxiv(preprint[1]); doi = ''; }
+  return { doi, arxiv };
+}
+
+const surnames = authors => new Set((authors || []).map(a => normalTitle(lastName(a))).filter(Boolean));
+
+// Fields that both records fill in but with different values; shown to the user.
+export function differences(a, b) {
+  const out = [];
+  const both = (x, y) => x !== undefined && x !== null && x !== '' && y !== undefined && y !== null && y !== '';
+  if (both(a.title, b.title) && normalTitle(a.title) !== normalTitle(b.title)) out.push('title');
+  const x = surnames(a.authors), y = surnames(b.authors);
+  if (x.size && y.size && ![...x].some(n => y.has(n))) out.push('authors');
+  if (both(a.year, b.year) && +a.year !== +b.year) out.push('year');
+  if (both(a.venue, b.venue) && normalTitle(a.venue) !== normalTitle(b.venue)) out.push('venue');
+  const ia = identifiers(a), ib = identifiers(b);
+  if (ia.doi && ib.doi && ia.doi !== ib.doi) out.push('doi');
+  if (ia.arxiv && ib.arxiv && ia.arxiv !== ib.arxiv) out.push('arxiv');
+  return out;
+}
+
+// Compare two records ({title, authors, year, doi, arxiv, venue}). Returns null when they are
+// different works, otherwise {level, reason}: 'certain' for a shared DOI or arXiv ID, 'possible'
+// when only the title, authors and year agree (or a preprint meets its published version).
+// Conflicting identifiers always mean different works, so they are never merged automatically.
+export function compareRecords(a, b) {
+  const ia = identifiers(a), ib = identifiers(b);
+  if (ia.doi && ib.doi) {
+    if (ia.doi === ib.doi) return { level: 'certain', reason: 'doi' };
+    return null;
+  }
+  if (ia.arxiv && ib.arxiv) {
+    if (ia.arxiv === ib.arxiv) return { level: 'certain', reason: 'arxiv' };
+    return null;
+  }
+  const title = normalTitle(a.title);
+  if (title.length <= 12) return null;
+  const score = similarity(title, normalTitle(b.title));
+  const preprint = (ia.arxiv && !ia.doi && ib.doi) || (ib.arxiv && !ib.doi && ia.doi);
+  const gap = preprint ? 2 : 1;
+  const years = !a.year || !b.year || Math.abs(a.year - b.year) <= gap;
+  if (score > 0.92 && years) return { level: 'possible', reason: preprint ? 'preprint' : 'title', score };
+  return null;
+}
+
+export const isSameWork = (a, b) => compareRecords(a, b)?.level === 'certain';
+
+const recordOf = p => ({ ...(p.body || {}), title: p.title });
+
+// Every paper that may be the same work as the candidate, certain matches first.
+export function matchDuplicates(candidate, papers) {
   const hits = [];
   for (const p of papers) {
-    const b = p.body || {};
-    let reason = '';
-    if (doi && normalizeDoi(b.doi) === doi) reason = 'doi';
-    else if (arxiv && normalizeArxiv(b.arxiv) === arxiv) reason = 'arxiv';
-    else if (title.length > 12) {
-      const score = similarity(title, normalTitle(p.title));
-      const years = !candidate.year || !b.year || Math.abs(candidate.year - b.year) <= 1;
-      if (score > 0.92 && years) reason = 'title';
-    }
-    if (reason) hits.push({ id: p.id, reason });
+    const found = compareRecords(candidate, recordOf(p));
+    if (found) hits.push({ id: p.id, level: found.level, reason: found.reason,
+      differences: differences(candidate, recordOf(p)), score: found.score ?? 1 });
   }
-  return hits;
+  return hits.sort((x, y) => (x.level === 'certain' ? 0 : 1) - (y.level === 'certain' ? 0 : 1) || y.score - x.score)
+    .map(({ score, ...hit }) => hit);
+}
+
+// Kept for callers that only need the IDs and the reason.
+export function findDuplicates(candidate, papers) {
+  return matchDuplicates(candidate, papers).map(({ id, reason }) => ({ id, reason }));
+}
+
+// Classify every entry of a BibTeX file against the library and against earlier entries of
+// the same file (targets 'new:<index>'). Nothing is merged here; the caller asks the user.
+export function planImport(entries, papers) {
+  const plan = [], pending = [];
+  entries.forEach((entry, index) => {
+    const { title, body } = entryToPaper(entry);
+    if (!title) { plan.push({ index, title, body, matches: [], empty: true }); return; }
+    const candidate = { ...body, title };
+    const matches = [...matchDuplicates(candidate, papers), ...matchDuplicates(candidate, pending)];
+    matches.sort((x, y) => (x.level === 'certain' ? 0 : 1) - (y.level === 'certain' ? 0 : 1));
+    plan.push({ index, title, body, matches });
+    // An entry that is certainly a copy of something else is not offered as a target itself.
+    if (!matches.some(m => m.level === 'certain')) pending.push({ id: 'new:' + index, title, body });
+  });
+  return plan;
+}
+
+const blank = v => v === undefined || v === null || v === '' || (Array.isArray(v) && !v.length);
+
+// Fill the existing paper's empty fields from an incoming record. Values the user already
+// has are never replaced, and tags, projects and links are combined.
+export function mergeMetadata(existing, incoming) {
+  const merged = { ...existing };
+  for (const [key, value] of Object.entries(incoming || {})) {
+    if (value === undefined) continue;
+    if (['tags', 'projects', 'links'].includes(key) && Array.isArray(value)) {
+      merged[key] = [...new Set([...(existing[key] || []), ...value])];
+    } else if (blank(merged[key]) && !blank(value)) merged[key] = value;
+  }
+  return merged;
 }
 
 function lastName(author) {

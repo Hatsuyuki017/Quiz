@@ -21,7 +21,7 @@ from pathlib import Path
 
 from omni_db import Problem
 
-SCHEMA_VERSION = 1
+SCHEMA_VERSION = 3
 KINDS = {
     # kind: (maximum JSON body bytes, keep revision history)
     "paper": (512 * 1024, True),
@@ -38,6 +38,10 @@ KINDS = {
 INLINE = {"paper", "project", "attachment", "annotation", "template"}
 HISTORY_LIMIT = 40
 MAX_FILE = 512 * 1024 * 1024
+# Resumable uploads: each PUT carries at most one chunk; unfinished uploads expire after a day.
+CHUNK_LIMIT = 4 * 1024 * 1024
+UPLOAD_TTL = 24 * 3600
+UPLOAD_ID = re.compile(r"[A-Za-z0-9_-]{16,64}")
 ITEM_ID = re.compile(r"[A-Za-z0-9_-]{8,64}")
 SHA = re.compile(r"[0-9a-f]{64}")
 MIME = re.compile(r"[a-z0-9.+-]{1,40}/[a-z0-9.+-]{1,80}")
@@ -81,9 +85,97 @@ CREATE VIRTUAL TABLE IF NOT EXISTS research_fts USING fts5(
 );
 """
 
-# Ordered migrations. Each runs once inside a transaction and bumps research_meta.schema.
+
+
+def rebuild_search_index(db):
+    """Re-extract the search text of every item of every account. Safe to run any number of times."""
+    rows = db.execute("SELECT user_id, id, kind, title, body FROM research_items").fetchall()
+    db.execute("DELETE FROM research_fts")
+    for row in rows:
+        try:
+            body = json.loads(row["body"])
+        except ValueError:
+            body = {}
+        db.execute("INSERT INTO research_fts(user_id,id,kind,title,content) VALUES(?,?,?,?,?)",
+                   (row["user_id"], row["id"], row["kind"], row["title"],
+                    text_of(row["kind"], row["title"], body if isinstance(body, dict) else {})))
+
+
+UPLOADS = """
+CREATE TABLE IF NOT EXISTS research_uploads (
+  user_id TEXT NOT NULL REFERENCES accounts(id) ON DELETE CASCADE,
+  id TEXT NOT NULL, sha256 TEXT NOT NULL, size INTEGER NOT NULL, mime TEXT NOT NULL,
+  received INTEGER NOT NULL DEFAULT 0, created_at INTEGER NOT NULL, updated_at INTEGER NOT NULL,
+  PRIMARY KEY (user_id, id)
+);
+CREATE INDEX IF NOT EXISTS research_uploads_sha ON research_uploads(user_id, sha256, size);
+CREATE TABLE IF NOT EXISTS research_upload_parts (
+  user_id TEXT NOT NULL, upload_id TEXT NOT NULL, start INTEGER NOT NULL, length INTEGER NOT NULL,
+  PRIMARY KEY (user_id, upload_id, start),
+  FOREIGN KEY (user_id, upload_id) REFERENCES research_uploads(user_id, id) ON DELETE CASCADE
+)
+"""
+
+
+class UploadOffset(Problem):
+    """A chunk did not start where the server's copy ends. The reply carries the current offset."""
+    def __init__(self, offset):
+        super().__init__("offset_mismatch", 409)
+        self.detail = {"offset": offset}
+
+
+class LocalObjects:
+    """Default object store: one file per object, root/<account>/<key[:2]>/<key>, mode 0600.
+
+    The interface (put, get, delete, exists, size) is what the research store needs from a
+    backend; keys are SHA-256 hex digests of the content, so objects are immutable and an
+    object store such as S3 or R2 could implement the same five calls.
+    """
+    def __init__(self, root):
+        self.root = root
+
+    def path(self, uid, key):
+        return self.root / uid / key[:2] / key
+
+    def put(self, uid, key, source):
+        """Store bytes, or move a finished, fsynced temporary file into place. Atomic; an existing
+        object is kept (same key, same content)."""
+        target = self.path(uid, key)
+        target.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
+        if isinstance(source, (bytes, bytearray)):
+            with tempfile.NamedTemporaryFile(dir=target.parent, delete=False, prefix=".object-") as tmp:
+                tmp.write(source)
+                tmp.flush()
+                os.fsync(tmp.fileno())
+            source = tmp.name
+        try:
+            if not target.exists():
+                os.replace(source, target)
+                target.chmod(0o600)
+        finally:
+            Path(source).unlink(missing_ok=True)
+
+    def get(self, uid, key):
+        return self.path(uid, key).open("rb")
+
+    def delete(self, uid, key):
+        self.path(uid, key).unlink(missing_ok=True)
+
+    def exists(self, uid, key):
+        return self.path(uid, key).is_file()
+
+    def size(self, uid, key):
+        return self.path(uid, key).stat().st_size
+
+
+# Ordered migrations. Each runs once inside the opening transaction and bumps research_meta.schema.
+# A string is a list of SQL statements; a callable receives the connection.
 MIGRATIONS = {
     1: SCHEMA,
+    # 2: notebook cells, arXiv-prefixed IDs and the other new search text reach existing libraries.
+    2: rebuild_search_index,
+    # 3: resumable uploads (sessions and, for stores that keep chunks separately, their parts).
+    3: UPLOADS,
 }
 
 
@@ -99,19 +191,28 @@ def text_of(kind, title, body):
     """Plain text for the search index. Never executed or rendered."""
     parts = [title]
     if kind == "paper":
-        for key in ("authors", "abstract", "doi", "arxiv", "venue", "year", "tags", "keywords", "fulltext"):
+        for key in ("authors", "abstract", "doi", "arxiv", "venue", "year", "tags", "keywords", "citekey", "fulltext"):
             value = body.get(key)
             if isinstance(value, list):
                 parts.extend(str(v) for v in value)
             elif value is not None:
                 parts.append(str(value))
+        # "arXiv:1706.03762" is how people quote preprints; index that form too (without vN).
+        arxiv = re.fullmatch(r"(?:arxiv:)?(\d{4}\.\d{4,5}|[a-z.-]+/\d{7})(?:v\d+)?", str(body.get("arxiv") or "").strip(), re.I)
+        if arxiv:
+            parts.append("arXiv:" + arxiv.group(1))
     elif kind in ("note", "doc", "template"):
         parts.append(str(body.get("text", "")))
     elif kind == "notebook":
-        for cell in body.get("cells", []) if isinstance(body.get("cells"), list) else []:
+        # Notebooks keep the .ipynb document under body.notebook (older drafts: body.cells).
+        # Only cell sources (code, Markdown, raw) are indexed; outputs are left out on purpose,
+        # since they can be large, binary or noisy and are regenerated by running the cells.
+        nb = body.get("notebook") if isinstance(body.get("notebook"), dict) else body
+        cells = nb.get("cells") if isinstance(nb.get("cells"), list) else []
+        for cell in cells:
             if isinstance(cell, dict):
                 source = cell.get("source", "")
-                parts.append("".join(source) if isinstance(source, list) else str(source))
+                parts.append("".join(str(x) for x in source) if isinstance(source, list) else str(source))
     elif kind == "annotation":
         parts.extend(str(body.get(k, "")) for k in ("quote", "comment"))
     elif kind == "attachment":
@@ -131,18 +232,25 @@ class Research:
         self.db = database
         self.files_root = database.root / "research"
         self.files_root.mkdir(mode=0o700, exist_ok=True)
+        self.objects = LocalObjects(self.files_root)
         with database.connect(write=True) as db:
             db.execute("CREATE TABLE IF NOT EXISTS research_meta (key TEXT PRIMARY KEY, value TEXT NOT NULL)")
             row = db.execute("SELECT value FROM research_meta WHERE key='schema'").fetchone()
             current = int(row["value"]) if row else 0
-            for version in sorted(MIGRATIONS):
-                if version > current:
-                    for statement in MIGRATIONS[version].split(";\n"):
-                        if statement.strip():
-                            db.execute(statement)
-                    db.execute("INSERT OR REPLACE INTO research_meta VALUES('schema', ?)", (str(version),))
             if current > SCHEMA_VERSION:
                 raise RuntimeError("Omni research schema is newer than this program")
+            for version in sorted(MIGRATIONS):
+                if version > current:
+                    step = MIGRATIONS[version]
+                    if callable(step):
+                        step(db)
+                    else:
+                        for statement in step.split(";\n"):
+                            if statement.strip():
+                                db.execute(statement)
+                    db.execute("INSERT OR REPLACE INTO research_meta VALUES('schema', ?)", (str(version),))
+            # The schema an existing library had before this program upgraded it (0: new library).
+            self.upgraded_from = current if current < SCHEMA_VERSION else None
 
     # ---------- items ----------
 
@@ -303,27 +411,54 @@ class Research:
             return {"version": row["version"], "title": row["title"], "body": json.loads(row["body"]),
                     "saved": row["saved_at"]}
 
+    @staticmethod
+    def search_terms(query):
+        """Split a query into terms: whitespace separates, "double quotes" keep a phrase together."""
+        terms = []
+        for phrase, word in re.findall(r'"([^"]*)"|(\S+)', (query or "")[:200]):
+            term = " ".join((phrase or word.replace('"', "")).split())
+            if term and term not in terms:
+                terms.append(term)
+        return terms[:12]
+
     def search(self, uid, query, kinds=None):
-        query = (query or "").strip()[:200]
-        if not query:
+        """Every term must match (AND). Terms of three or more characters use the trigram index
+        as an exact phrase; shorter ones (α, 机器) use LIKE with %, _ and \\ escaped."""
+        terms = self.search_terms(query)
+        if not terms:
             return []
+        long = [t for t in terms if len(t) >= 3]
+        where, args = ["f.user_id=?", "i.deleted_at IS NULL"], [uid]
+        if long:
+            where.append("research_fts MATCH ?")
+            args.append("{title content}: " + " AND ".join('"' + t.replace('"', '""') + '"' for t in long))
+        for term in terms:
+            if len(term) < 3:
+                like = "%" + term.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_") + "%"
+                where.append("(f.title LIKE ? ESCAPE '\\' OR f.content LIKE ? ESCAPE '\\')")
+                args.extend((like, like))
+        if kinds:
+            kinds = sorted(k for k in kinds if k in KINDS)
+            if not kinds:
+                return []
+            where.append("f.kind IN (%s)" % ",".join("?" * len(kinds)))
+            args.extend(kinds)
+        snippet = "snippet(research_fts, 4, '[', ']', '…', 16)" if long else "substr(f.content, 1, 120)"
         with self.db.connect() as db:
-            if len(query) >= 3:
-                phrase = '"' + query.replace('"', '""') + '"'
-                rows = db.execute("""SELECT f.id, f.kind, f.title,
-                           snippet(research_fts, 4, '[', ']', '…', 16) AS snip
-                           FROM research_fts f JOIN research_items i ON i.user_id=f.user_id AND i.id=f.id
-                           WHERE research_fts MATCH ? AND f.user_id=? AND i.deleted_at IS NULL
-                           ORDER BY rank LIMIT 100""", ("{title content}: " + phrase, uid)).fetchall()
-            else:
-                like = "%" + query.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_") + "%"
-                rows = db.execute("""SELECT f.id, f.kind, f.title, substr(f.content, 1, 120) AS snip
-                           FROM research_fts f JOIN research_items i ON i.user_id=f.user_id AND i.id=f.id
-                           WHERE f.user_id=? AND i.deleted_at IS NULL AND
-                           (f.title LIKE ? ESCAPE '\\' OR f.content LIKE ? ESCAPE '\\') LIMIT 100""",
-                                  (uid, like, like)).fetchall()
-        return [{"id": r["id"], "kind": r["kind"], "title": r["title"], "snippet": r["snip"]}
-                for r in rows if not kinds or r["kind"] in kinds]
+            rows = db.execute(f"""SELECT f.id, f.kind, f.title, {snippet} AS snip
+                       FROM research_fts f JOIN research_items i ON i.user_id=f.user_id AND i.id=f.id
+                       WHERE {" AND ".join(where)} {"ORDER BY rank" if long else ""} LIMIT 100""", args).fetchall()
+        return [{"id": r["id"], "kind": r["kind"], "title": r["title"], "snippet": r["snip"]} for r in rows]
+
+    def usage(self, uid):
+        """Stored attachment bytes and the limits that apply to this account (None: no limit)."""
+        with self.db.connect() as db:
+            count, used = db.execute("SELECT count(*), coalesce(sum(size), 0) FROM research_files WHERE user_id=?",
+                                     (uid,)).fetchone()
+            pending = db.execute("SELECT coalesce(sum(size), 0) FROM research_uploads WHERE user_id=?",
+                                 (uid,)).fetchone()[0]
+        return {"file_limit": MAX_FILE, "files_used": used, "files_limit": None, "files": count,
+                "files_count_limit": None, "uploads_pending": pending, "chunk": CHUNK_LIMIT}
 
     # ---------- reading positions ----------
 
@@ -353,7 +488,7 @@ class Research:
     # ---------- files ----------
 
     def file_path(self, uid, sha):
-        return self.files_root / uid / sha[:2] / sha
+        return self.objects.path(uid, sha)
 
     def store(self, uid, stream, size, mime):
         """Stream an upload to disk while hashing it. Identical bytes are stored once per account."""
@@ -383,11 +518,7 @@ class Research:
             if mime == "application/pdf" and not head.startswith(b"%PDF-"):
                 raise Problem("not_a_pdf", 422)
             sha = digest.hexdigest()
-            target = self.file_path(uid, sha)
-            target.parent.mkdir(mode=0o700, exist_ok=True)
-            if not target.exists():
-                os.replace(tmp.name, target)
-                target.chmod(0o600)
+            self.objects.put(uid, sha, tmp.name)
             with self.db.connect(write=True) as db:
                 db.execute("INSERT OR IGNORE INTO research_files VALUES(?,?,?,?,?)", (uid, sha, size, mime, now()))
             return {"sha256": sha, "size": size, "mime": mime}
@@ -399,10 +530,163 @@ class Research:
             raise Problem("not_found", 404)
         with self.db.connect() as db:
             row = db.execute("SELECT size, mime FROM research_files WHERE user_id=? AND sha256=?", (uid, sha)).fetchone()
-        path = self.file_path(uid, sha)
-        if not row or not path.is_file():
+        if not row or not self.objects.exists(uid, sha):
             raise Problem("not_found", 404)
-        return path, row["size"], row["mime"]
+        return self.objects.path(uid, sha), row["size"], row["mime"]
+
+    def file_list(self, uid):
+        """Every stored file with its size and the items that refer to it (for the storage panel)."""
+        with self.db.connect() as db:
+            files = db.execute("SELECT sha256, size, mime, created_at FROM research_files WHERE user_id=?"
+                               " ORDER BY size DESC", (uid,)).fetchall()
+            result = []
+            for f in files:
+                refs = db.execute("SELECT id, kind, title, parent_id, deleted_at FROM research_items"
+                                  " WHERE user_id=? AND instr(body, ?) > 0 ORDER BY deleted_at IS NOT NULL, updated_at DESC"
+                                  " LIMIT 20", (uid, f["sha256"])).fetchall()
+                result.append({"sha256": f["sha256"], "size": f["size"], "mime": f["mime"], "created": f["created_at"],
+                               "refs": [{"id": r["id"], "kind": r["kind"], "title": r["title"], "parent": r["parent_id"],
+                                         **({"deleted": r["deleted_at"]} if r["deleted_at"] else {})} for r in refs]})
+        return result
+
+    # ---------- resumable uploads ----------
+    # POST uploads {sha256,size,mime} -> {id, offset, size, chunk} or {complete: true, sha256, size, mime}
+    # PUT uploads/<id>?offset=N (one chunk) -> {id, offset, size}; a wrong offset -> 409 {offset}
+    # GET uploads/<id> -> progress; POST uploads/<id>/complete -> stored file; DELETE uploads/<id>
+
+    def upload_limits(self, db, uid, sha, size):
+        """Refuse an upload that could never be stored. Local libraries only limit single files."""
+        if not 0 < size <= MAX_FILE:
+            raise Problem("size_limit", 413)
+
+    def _stage_dir(self, uid):
+        return self.files_root / uid / ".uploads"
+
+    def _stage_append(self, uid, upload_id, start, data):
+        folder = self._stage_dir(uid)
+        folder.mkdir(mode=0o700, parents=True, exist_ok=True)
+        path = folder / (upload_id + ".part")
+        with open(path, "ab") as out:
+            if out.tell() != start:  # A crash left a different length: trust neither, start over.
+                out.truncate(0)
+                return False
+            out.write(data)
+            out.flush()
+            os.fsync(out.fileno())
+        return True
+
+    def _stage_open(self, uid, upload_id):
+        return (self._stage_dir(uid) / (upload_id + ".part")).open("rb")
+
+    def _stage_drop(self, uid, upload_id):
+        (self._stage_dir(uid) / (upload_id + ".part")).unlink(missing_ok=True)
+
+    @staticmethod
+    def _session(row):
+        return {"id": row["id"], "offset": row["received"], "size": row["size"], "sha256": row["sha256"],
+                "mime": row["mime"], "chunk": CHUNK_LIMIT, "complete": False}
+
+    def upload_expire(self, uid, ttl=UPLOAD_TTL):
+        with self.db.connect(write=True) as db:
+            old = [r["id"] for r in db.execute("SELECT id FROM research_uploads WHERE user_id=? AND updated_at<?",
+                                                (uid, now() - ttl))]
+            db.executemany("DELETE FROM research_uploads WHERE user_id=? AND id=?", [(uid, x) for x in old])
+        for upload_id in old:
+            self._stage_drop(uid, upload_id)
+        return old
+
+    def upload_begin(self, uid, data):
+        sha, size, mime = data.get("sha256"), data.get("size"), data.get("mime") or "application/octet-stream"
+        if not isinstance(sha, str) or not SHA.fullmatch(sha) or type(size) is not int or not isinstance(mime, str):
+            raise Problem("invalid_upload", 422)
+        if not MIME.fullmatch(mime):
+            mime = "application/octet-stream"
+        self.upload_expire(uid)
+        with self.db.connect(write=True) as db:
+            known = db.execute("SELECT size, mime FROM research_files WHERE user_id=? AND sha256=?", (uid, sha)).fetchone()
+            if known and known["size"] == size and self._object_ok(uid, sha):
+                # The account already holds these bytes: nothing needs to be sent.
+                return {"complete": True, "sha256": sha, "size": size, "mime": known["mime"]}
+            row = db.execute("SELECT * FROM research_uploads WHERE user_id=? AND sha256=? AND size=? AND mime=?",
+                             (uid, sha, size, mime)).fetchone()
+            if row:  # Resume the unfinished upload of the same file.
+                return self._session(row)
+            self.upload_limits(db, uid, sha, size)
+            upload_id = secrets.token_urlsafe(18)
+            db.execute("INSERT INTO research_uploads VALUES(?,?,?,?,?,0,?,?)", (uid, upload_id, sha, size, mime, now(), now()))
+            return self._session(db.execute("SELECT * FROM research_uploads WHERE user_id=? AND id=?",
+                                            (uid, upload_id)).fetchone())
+
+    def _object_ok(self, uid, sha):
+        return self.objects.exists(uid, sha)
+
+    def _upload_row(self, db, uid, upload_id):
+        row = db.execute("SELECT * FROM research_uploads WHERE user_id=? AND id=?",
+                         (uid, upload_id if isinstance(upload_id, str) and UPLOAD_ID.fullmatch(upload_id) else "")).fetchone()
+        if not row or row["updated_at"] < now() - UPLOAD_TTL:
+            raise Problem("upload_not_found", 404)
+        return row
+
+    def upload_status(self, uid, upload_id):
+        with self.db.connect() as db:
+            return self._session(self._upload_row(db, uid, upload_id))
+
+    def upload_append(self, uid, upload_id, offset, stream, length):
+        if not 0 < length <= CHUNK_LIMIT:
+            raise Problem("size_limit", 413)
+        # Read the chunk first, so an early refusal never leaves request bytes on the connection.
+        data = stream.read(length)
+        if len(data) != length:
+            raise Problem("incomplete", 400)
+        with self.db.connect(write=True) as db:
+            row = self._upload_row(db, uid, upload_id)
+            if offset != row["received"]:
+                raise UploadOffset(row["received"])
+            if offset + length > row["size"]:
+                raise Problem("size_limit", 413)
+            intact = self._stage_append(uid, upload_id, offset, data)
+            if not intact:
+                db.execute("DELETE FROM research_upload_parts WHERE user_id=? AND upload_id=?", (uid, upload_id))
+                db.execute("UPDATE research_uploads SET received=0 WHERE user_id=? AND id=?", (uid, upload_id))
+        if not intact:
+            raise UploadOffset(0)
+        with self.db.connect(write=True) as db:
+            db.execute("INSERT INTO research_upload_parts VALUES(?,?,?,?)", (uid, upload_id, offset, length))
+            db.execute("UPDATE research_uploads SET received=?, updated_at=? WHERE user_id=? AND id=?",
+                       (offset + length, now(), uid, upload_id))
+            return {"id": upload_id, "offset": offset + length, "size": row["size"]}
+
+    def upload_complete(self, uid, upload_id):
+        """Check the received bytes against the declared size and SHA-256, then store them like any upload."""
+        with self.db.connect() as db:
+            row = self._upload_row(db, uid, upload_id)
+        if row["received"] != row["size"]:
+            raise UploadOffset(row["received"])
+        digest = hashlib.sha256()
+        try:
+            with self._stage_open(uid, upload_id) as staged:
+                for chunk in iter(lambda: staged.read(1 << 20), b""):
+                    digest.update(chunk)
+                if staged.tell() != row["size"] or digest.hexdigest() != row["sha256"]:
+                    raise Problem("checksum_mismatch", 422)
+                staged.seek(0)
+                stored = self.store(uid, staged, row["size"], row["mime"])
+        except Problem as problem:
+            # Bytes that do not match what was declared, or are not what they claim to be, are
+            # discarded. A full account keeps the upload so it can be completed after cleaning up.
+            if problem.code != "quota":
+                self.upload_cancel(uid, upload_id)
+            raise
+        self.upload_cancel(uid, upload_id)
+        return stored
+
+    def upload_cancel(self, uid, upload_id):
+        if not isinstance(upload_id, str) or not UPLOAD_ID.fullmatch(upload_id):
+            raise Problem("upload_not_found", 404)
+        with self.db.connect(write=True) as db:
+            db.execute("DELETE FROM research_uploads WHERE user_id=? AND id=?", (uid, upload_id))
+        self._stage_drop(uid, upload_id)
+        return {"id": upload_id}
 
     def collect(self, uid):
         """Remove files that no attachment, note, doc or notebook in this account references."""
@@ -417,7 +701,8 @@ class Research:
                     db.execute("DELETE FROM research_files WHERE user_id=? AND sha256=?", (uid, sha))
                     removed.append(sha)
         for sha in removed:
-            self.file_path(uid, sha).unlink(missing_ok=True)
+            self.objects.delete(uid, sha)
+        self.upload_expire(uid)
         return removed
 
     # ---------- backup and restore ----------
