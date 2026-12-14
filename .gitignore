@@ -29,6 +29,12 @@ __pycache__/
 *.db-*
 node_modules/
 runtime/
+# Checked-in Notebook sandbox source only. The image fetches the pinned runtime.
+!/server/research/assets/runtime/
+/server/research/assets/runtime/*
+!/server/research/assets/runtime/kernel.html
+!/server/research/assets/runtime/kernel-frame.js
+!/server/research/assets/runtime/kernel-worker.js
 *.key
 *.pem
 _site/
