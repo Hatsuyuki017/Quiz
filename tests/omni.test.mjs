@@ -473,3 +473,65 @@ test('Graph resets expired state once and rejects unsafe cursors, partial rounds
   await assert.rejects(inboxFetch(()=>Response.json({value:[],'@odata.nextLink':inboxPath+'?$skiptoken='+ ++pages})),{status:502});
   assert.equal(pages,64);
 });
+
+test('experiment tokens scope reports to one device and keep summaries, billing and viewer access private',async t=>{
+  const {api,fetch,restart,file}=setup(t);
+  const a=await api('activate',null,{...fields,username:'DeviceOwner',activation});
+  const b=await api('register',null,{...fields,username:'DeviceUser'});
+  const call=(body,status=200,who=a)=>api('omni/experiments',who,body,status);
+  await call(null,401,null);
+  await call(null,403,{cookie:a.cookie});
+  const {token:key,device}=await call({action:'create',name:'Lab-private',kind:'ssh'});
+  const {token:view,device:reader}=await call({action:'create',name:'Mac',kind:'viewer'});
+  assert.equal((await call()).devices[0].token,undefined);
+  assert.deepEqual((await call(null,200,b)).devices,[]);
+  await call({action:'revoke',device},404,b);
+  const now=Date.now(),run={id:'hello-world',name:'baseline',project:'private',command:'python train.py',
+    started:now-1000,updated:now,status:'running',log:'private stdout',metrics:{acc:.5},history:[{step:1,metrics:{acc:.5}}]};
+  const sample={sampledAt:now,gpu:[{name:'A100',util:50,total:80000,used:70000}],run};
+  const report=async(body,status=200,token=key,site=origin)=>{
+    const res=await fetch('/api/omni/agent',{method:'POST',headers:{'Content-Type':'application/json',
+      origin:site,Authorization:'Bearer '+token},body:JSON.stringify(body)});
+    const result=await res.json();
+    assert.equal(res.status,status,result.error);
+    return result;
+  };
+  await report(sample,401,'bad');
+  await report(sample,403,key,'https://other.example');
+  await report(sample,403,view);
+  await report({action:'read'},400);
+  await report({...sample,run:{...run,links:['not-owned']}},400);
+  await report({...sample,run:{...run,metrics:{loss:'oops'}}},400);
+  await report({...sample,run:{...run,log:'x'.repeat(16001)}},400);
+  await report({...sample,x:'x'.repeat(131072)},413);
+  assert.equal((await report(sample)).device,device);
+  const ref={device,id:run.id};
+  await call({...ref,action:'detail'},404,b);
+  await call({...ref,action:'link',links:['paper-one']});
+  await call({action:'billing',device,rate:3,budget:10,billingStart:now,billingEnd:0,expires:0});
+  await report({...sample,run:{...run,updated:now+1,status:'completed'}});
+  await report({...sample,sampledAt:now-5000,run:{...run,updated:now+2}});
+  restart();
+  const snapshot=await report({action:'read'},200,view);
+  assert.equal(snapshot.devices.length,1);
+  assert.equal(snapshot.devices[0].lastSeen,now);
+  assert.equal(snapshot.devices[0].rate,3);
+  assert.equal(snapshot.runs[0].status,'completed');
+  assert.equal(snapshot.runs[0].log,undefined);
+  assert.deepEqual(snapshot.runs[0].links,[]);
+  assert.deepEqual((await call()).runs[0].links,['paper-one']);
+  const detail=await call({...ref,action:'detail'});
+  assert.equal(detail.run.log,run.log);
+  const db=new DatabaseSync(file,{readOnly:true});
+  t.after(()=>db.close());
+  const stored=JSON.stringify(db.prepare('SELECT * FROM omni_devices').all())+JSON.stringify(db.prepare('SELECT * FROM omni_runs').all());
+  assert.ok(!stored.includes(key) && !stored.includes(view) && !stored.includes('private'));
+  await call({...ref,action:'delete'});
+  await report(sample);
+  assert.equal((await call()).runs.length,0);
+  await call({action:'revoke',device});
+  await report(sample,401);
+  await call({action:'revoke',device:reader});
+  await report({action:'read'},401,view);
+  assert.equal((await call()).runs.length,0);
+});
