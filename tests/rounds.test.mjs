@@ -86,3 +86,33 @@ test('difficulty filter has an explicit "unrated" choice that keeps the original
   assert.equal(quiz.pool({courses: ['mao', 'ao-2026s2'], difficulty: null}).length, 395);
   assert.ok(quiz.pool({courses: ['mao']}).every(q => !q.difficulty), 'unrated stays unrated');
 });
+
+test('topic review needs enough evidence, and counts a repeated submit once', async () => {
+  const QL = await browser();
+  const {quiz, catalog, store} = QL;
+  const qs = catalog.banks['statx303-2026s2'].questions.filter(q => q.type === 'single_choice' || q.type === 'true_false');
+  const bad = q => q.type === 'true_false' ? !q.answer : q.options.find(o => o.label !== q.answer).label;
+  const counts = {};
+  qs.forEach(q => { counts[q.topic] = (counts[q.topic] || 0) + 1; });
+  const topic = Object.keys(counts).find(k => counts[k] >= 4);
+  const same = qs.filter(q => q.topic === topic);
+  // One wrong answer is not a weakness.
+  quiz.start({courses: ['statx303-2026s2'], keys: [same[0].key], order: 'seq', limit: 0});
+  const wrongPick = bad(same[0]);
+  quiz.answer(wrongPick);
+  assert.equal(quiz.answer(wrongPick), null, 'a second submit of the same question in a round is ignored');
+  let tp = quiz.insights(['statx303-2026s2']).find(x => x.name === topic);
+  assert.equal(tp.attempts, 1);
+  assert.equal(tp.status, 'few');
+  // Two more recent mistakes in the same topic make it weak, and unseen questions are suggested first.
+  for (const q of same.slice(1, 3)) {
+    quiz.start({courses: ['statx303-2026s2'], keys: [q.key], order: 'seq', limit: 0});
+    quiz.answer(bad(q));
+  }
+  tp = quiz.insights(['statx303-2026s2']).find(x => x.name === topic);
+  assert.equal(tp.status, 'weak', JSON.stringify({n: same.length, a: tp.attempts, c: tp.correct, r: tp.recentWrong}));
+  assert.equal(tp.recentWrong, 3);
+  assert.ok(tp.suggest.length > 0 && tp.suggest.every(k => !store.stat(k)), 'unseen questions of the weak topic come first');
+  // The old 30 % wrong list is unchanged.
+  assert.ok(same.slice(0, 3).every(q => store.isWrong(store.stat(q.key))));
+});

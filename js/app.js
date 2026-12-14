@@ -505,6 +505,10 @@
       saveSetup(); render(true);
     },
     'start': function () { startRound(QL.setupOpts()); },
+    'start-topic': function (id) {
+      var tp = QL.quiz.insights([id.slice(0, id.indexOf('|'))]).filter(function (x) { return x.id === id; })[0];
+      if (tp && tp.suggest.length) startRound({ courses: [tp.bank], keys: tp.suggest, scope: 'all', order: 'seq', limit: 0 });
+    },
     'start-wrong': function () {
       var ids = QL.wrongRows(ui.wcourse).map(function (r) { return r.q.bank; }).filter(function (x, i, a) { return a.indexOf(x) === i; });
       startRound({ courses: ids, scope: 'wrong', order: 'shuffle', limit: 0 });

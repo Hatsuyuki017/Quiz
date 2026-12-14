@@ -196,8 +196,55 @@
     });
   }
 
+  /* Task 25: review by topic. Only this learner's own records are read; nothing
+   * leaves the page. A topic is "weak" only with enough evidence: at least
+   * MIN_ATTEMPTS graded answers, an error rate above WRONG_RATE and at least two
+   * errors in the last RECENT_DAYS. Fill-in results may be self-assessed and are
+   * reported separately. The 30 % wrong-answer list stays as it was. */
+  var MIN_ATTEMPTS = 3, RECENT_DAYS = 30, REST_DAYS = 3;
+  function insights(courseIds, now) {
+    now = now || Date.now();
+    var topics = {}, order = [];
+    var history = QL.store.history(), lastSeen = {}, recentWrong = {};
+    history.forEach(function (e) {
+      if (!(e.k in lastSeen)) lastSeen[e.k] = e.t;
+      if (!e.ok && now - e.t <= RECENT_DAYS * 86400e3) recentWrong[e.k] = (recentWrong[e.k] || 0) + 1;
+    });
+    courseIds.forEach(function (cid) {
+      var bank = QL.catalog.banks[cid];
+      if (!bank) return;
+      bank.questions.forEach(function (q) {
+        var unit = bank.unitMap && bank.unitMap[q.unit];
+        var name = q.topic || (unit && unit.title) || q.unit;
+        var id = cid + '|' + name;
+        var tp = topics[id];
+        if (!tp) { tp = topics[id] = { id: id, bank: cid, name: name, byTopic: !!q.topic, size: 0, attempts: 0, correct: 0, recentWrong: 0, selfAssessed: 0, last: 0, unseen: [], due: [] }; order.push(id); }
+        tp.size++;
+        var s = QL.store.stat(q.key);
+        if (!s || !s.a) { tp.unseen.push(q.key); return; }
+        tp.attempts += s.a; tp.correct += s.c;
+        if (q.type === 'fill_blank') tp.selfAssessed += s.a;
+        tp.recentWrong += recentWrong[q.key] || 0;
+        var seen = lastSeen[q.key] || 0;
+        tp.last = Math.max(tp.last, seen);
+        if (s.c < s.a && now - seen >= REST_DAYS * 86400e3) tp.due.push(q.key);
+      });
+    });
+    return order.map(function (id) {
+      var tp = topics[id];
+      tp.status = tp.attempts < MIN_ATTEMPTS ? 'few' : ((tp.attempts - tp.correct) / tp.attempts > QL.store.WRONG_RATE && tp.recentWrong >= 2) ? 'weak' : 'ok';
+      // Suggest unseen questions of a weak topic first, then mistakes left to rest for a few days.
+      tp.suggest = tp.status === 'weak' ? tp.unseen.slice(0, 5).concat(tp.due.slice(0, 5)) : tp.due.slice(0, 5);
+      return tp;
+    }).sort(function (a, b) {
+      var rank = { weak: 0, ok: 1, few: 2 };
+      return rank[a.status] - rank[b.status] || b.recentWrong - a.recentWrong || a.name.localeCompare(b.name);
+    });
+  }
+
   var quiz = {
     round: null,
+    insights: insights,
     summary: null,
     grade: grade,
     answerText: answerText,

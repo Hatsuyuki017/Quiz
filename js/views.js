@@ -363,11 +363,26 @@
   }
   QL.wrongRows = wrongRows;
 
+  function topicPanel(ids) {
+    var list = QL.quiz.insights(ids).filter(function (tp) { return tp.attempts || tp.status === 'weak'; }).slice(0, 12);
+    var body = '<section class="panel"><div class="panel__head"><h3 class="panel__title">' + t('topic.title') + '</h3><span class="panel__note">' + t('topic.note') + '</span></div>';
+    if (!list.length) return body + empty(t('topic.empty')) + '</section>';
+    body += '<table class="qtable"><thead><tr><th>' + t('topic.name') + '</th><th>' + t('topic.attempts') + '</th><th>' + t('topic.recent') + '</th><th>' + t('topic.last') + '</th><th>' + t('topic.state') + '</th><th></th></tr></thead><tbody>';
+    list.forEach(function (tp) {
+      var reason = tp.status === 'weak' ? t('topic.weak', { a: tp.attempts, w: tp.attempts - tp.correct, r: tp.recentWrong }) : tp.status === 'few' ? t('topic.few') : t('topic.ok');
+      if (tp.selfAssessed) reason += ' ' + t('topic.self', { n: tp.selfAssessed });
+      body += '<tr><td>' + h(tp.name) + (tp.byTopic ? '' : ' <span class="muted">' + t('topic.unit') + '</span>') + '</td><td class="num">' + tp.correct + ' / ' + tp.attempts + '</td><td class="num">' + tp.recentWrong +
+        '</td><td class="num">' + (tp.last ? fmtTime(tp.last) : '—') + '</td><td>' + reason + '</td><td>' +
+        (tp.suggest.length ? '<button type="button" class="btn btn--sm" data-act="start-topic" data-arg="' + h(tp.id) + '">' + t('topic.review', { n: tp.suggest.length }) + '</button>' : '') + '</td></tr>';
+    });
+    return body + '</tbody></table></section>';
+  }
+
   function wrong() {
     var rows = wrongRows(ui.wcourse);
     var body = '<div class="pad stack"><div class="row">' + courseSeg('wcourse', ui.wcourse) + '<span class="spacer"></span>' +
       (rows.length ? '<button type="button" class="btn btn--solid" data-act="start-wrong">' + t('wrong.start', { n: rows.length }) + '</button>' : '') + '</div>' +
-      '<section class="panel">' + (rows.length ? qTable(rows, true) : empty(t('wrong.empty'))) + '</section></div>';
+      '<section class="panel">' + (rows.length ? qTable(rows, true) : empty(t('wrong.empty'))) + '</section>' + topicPanel(scopeIds(ui.wcourse)) + '</div>';
     return { title: t('nav.wrong'), sub: t('wrong.sub'), right: '', body: body };
   }
 
