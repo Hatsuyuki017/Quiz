@@ -22,7 +22,7 @@ const samples = {
   'reset': '/api/reset/request', 'auth': '/api/login', 'omni.callback': '/api/omni/outlook/callback', 'omni.certificate': '/api/omni/outlook/certificate.cer',
   'auth.logout': '/api/logout', 'account.me': '/api/me', 'directory.request': '/api/directory/request', 'account.avatar': '/api/account/avatar',
   'account.email': '/api/email/request', 'account.password': '/api/account/password', 'account.sessions': '/api/account/sessions',
-  'account.sessions.revoke': '/api/account/sessions/revoke', 'account.export': '/api/account/export', 'account.delete': '/api/account/delete',
+  'account.sessions.revoke': '/api/account/sessions/revoke', 'account.export': '/api/account/export', 'account.storage': '/api/account/storage', 'account.delete': '/api/account/delete',
   'owner.mfa': '/api/owner/mfa/begin', 'practice': '/api/practice', 'practice.write': '/api/practice', 'practice.ops': '/api/practice/ops',
   'rankings.settings': '/api/rankings/settings', 'rankings.settings.write': '/api/rankings/settings', 'rankings.read': '/api/rankings/volume',
   'rankings.rounds': '/api/rankings/rounds', 'rankings.finish': '/api/rankings/rounds/rr-' + zero + '/finish', 'rankings.answers': '/api/rankings/answers',
