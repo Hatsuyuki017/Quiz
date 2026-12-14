@@ -32,6 +32,7 @@ export const routes = [
   {name: 'account.password', method: 'POST', pattern: /^\/api\/account\/password$/, access: 'session', hosts: 'account', origin: true, body: 8 * KB, cache: 'no-store', limit: 'reauth'},
   {name: 'account.sessions', method: 'GET', pattern: /^\/api\/account\/sessions$/, access: 'session', hosts: 'account', origin: true, body: 0, cache: 'no-store', limit: ''},
   {name: 'account.sessions.revoke', method: 'POST', pattern: /^\/api\/account\/sessions\/revoke$/, access: 'session', hosts: 'account', origin: true, body: 4 * KB, cache: 'no-store', limit: ''},
+  {name: 'account.storage', method: 'GET', pattern: /^\/api\/account\/storage$/, access: 'session', hosts: 'account', origin: true, body: 0, cache: 'no-store', limit: ''},
   {name: 'account.export', method: 'GET', pattern: /^\/api\/account\/export$/, access: 'session', hosts: 'account', origin: true, body: 0, cache: 'no-store', limit: 'export'},
   {name: 'account.delete', method: 'POST', pattern: /^\/api\/account\/delete$/, access: 'session', hosts: 'account', origin: true, body: 8 * KB, cache: 'no-store', limit: 'reauth'},
   {name: 'owner.mfa', method: 'POST', pattern: /^\/api\/owner\/mfa\/(?:begin|enable|disable)$/, access: 'owner', hosts: 'account', origin: true, body: 8 * KB, cache: 'no-store', limit: 'mfa'},

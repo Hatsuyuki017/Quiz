@@ -85,7 +85,7 @@ function applyOp(data, op, reject) {
   reject(400,'未知的练习操作');
 }
 
-export function practiceService({sql,box,transaction,reject,config={}}) {
+export function practiceService({sql,box,transaction,reject,config={},storage}) {
   const now=()=>config.clock?.() ?? Date.now();
   function read(uid) {
     const row=sql('SELECT * FROM practice WHERE uid=?').get(uid);
@@ -102,6 +102,7 @@ export function practiceService({sql,box,transaction,reject,config={}}) {
     transaction(()=>{
       const prior=sql('SELECT revision FROM practice WHERE uid=?').get(uid)?.revision || 0;
       if (revision!==prior) reject(409,'其他设备已更新，请选择保留的记录');
+      storage?.require(uid,'practice',payload.length,sql('SELECT length(CAST(payload AS BLOB)) AS n FROM practice WHERE uid=?').get(uid)?.n || 0);
       sql('INSERT OR REPLACE INTO practice VALUES(?,?,?,?)').run(uid,next,payload,updated);
     });
     return {revision:next,updated};
@@ -138,7 +139,9 @@ export function practiceService({sql,box,transaction,reject,config={}}) {
       if (!valid(current)) reject(400,'练习备份格式无效，请检查备份');
       const next=prior+1;
       const {stats,history,notes,daily,round}=current;
-      sql('INSERT OR REPLACE INTO practice VALUES(?,?,?,?)').run(uid,next,box.seal('practice:'+uid+':'+next,{stats,history,notes,daily,round}),at);
+      const sealed=box.seal('practice:'+uid+':'+next,{stats,history,notes,daily,round});
+      storage?.require(uid,'practice',sealed.length,sql('SELECT length(CAST(payload AS BLOB)) AS n FROM practice WHERE uid=?').get(uid)?.n || 0);
+      sql('INSERT OR REPLACE INTO practice VALUES(?,?,?,?)').run(uid,next,sealed,at);
       return {revision:next,updated:at,results,merged:body.revision!==prior};
     });
   }

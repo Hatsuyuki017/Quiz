@@ -1,7 +1,8 @@
 import { randomUUID } from 'node:crypto';
 import validation from '../js/validation.js';
 
-export function versionsService({sql,box,missing,reject,transaction,readProfile,classify},describe,original) {
+export function versionsService(context,describe,original) {
+  const {sql,box,missing,reject,transaction,readProfile,classify}=context;
   function record(row,number,note) {
     sql('INSERT INTO bank_versions VALUES(?,?,?,?,?)').run(row.id,number,row.payload,
       box.seal('change:'+row.id+':'+number,note),row.created);
@@ -61,12 +62,14 @@ export function versionsService({sql,box,missing,reject,transaction,readProfile,
       for (const q of bank.questions) {
         if (types.has(q.id) && types.get(q.id)!==q.type) reject(400,'更改题型时请使用新的题号');
       }
+      const scope=uid+':'+id;
+      const payload=box.seal('bank:'+scope,bank);
+      // Item 06: the new version adds its own payload (and the first archived copy once).
+      context.storage?.require(uid,'bank',Buffer.byteLength(payload)*2+(version===1?Buffer.byteLength(row.payload):0),Buffer.byteLength(row.payload));
       if (version===1) record(row,1,'');
-      const context=uid+':'+id;
-      const payload=box.seal('bank:'+context,bank);
       record({id,payload,created:Date.now()},version+1,note.trim());
       sql("UPDATE banks SET summary=?,payload=?,status='private',feedback=NULL,submitted=NULL WHERE id=?")
-        .run(box.seal('summary:'+context,describe(clean)),payload,id);
+        .run(box.seal('summary:'+scope,describe(clean)),payload,id);
       return {version:version+1};
     });
   }

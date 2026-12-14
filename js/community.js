@@ -86,6 +86,7 @@
   }
   async function personal() {
     if (!user) return;
+    usage=null;
     [mine,queue,inbox] = await Promise.all([request('banks'),user.owner ? request('owner/queue') : [],request('tickets')]);
     addEntries(privateTerm,mine,'private');
     problem = '';
@@ -388,6 +389,14 @@
       <label class="account-field"><span>${tr('说明问题并附上依据，请勿填写个人信息','Describe the issue and evidence without personal information')}</span>
       <textarea name="message" required maxlength="1000"></textarea></label>`,tr('提交给站长','Submit to owner'));
   }
+  let usage=null;
+  function storageLine() {
+    if (!usage) { request('account/storage').then(u=>{usage=u; QL.render(true);}).catch(()=>{}); return ''; }
+    const mb=n=>(n/1048576).toFixed(1);
+    const full=usage.total>=usage.quota*0.9;
+    return '<p class="account-note'+(full?' account-error':'')+'">'+tr('已用存储 ','Storage used ')+mb(usage.total)+' / '+mb(usage.quota)+' MiB'+
+      (full?tr('。空间将满：请先导出备份，再删除旧版本或不用的私有题库；练习进度另有预留空间。','. Almost full: export a backup, then delete old versions or unused banks. Progress has its own reserve.'):'')+'</p>';
+  }
   function ticketsPanel() {
     function row(ticket,review) {
       const title=ticket.category==='directory'?tr('目录补充','Directory'):ticket.category==='correction'?tr('纠错','Correction'):ticket.category==='appeal'?tr('下架申诉','Appeal'):tr('举报','Report');
@@ -600,7 +609,7 @@
       '<dl class="account-profile">'+entries.map(([k,v])=>`<div><dt>${k}</dt><dd>${h(v)}</dd></div>`).join('')+'</dl>',uid) +
       (user.owner ? panel(tr('投稿审核','Review queue')+' · '+queue.length,bankRows(queue,true)) : '') +
       panel(tr('我的私有题库','My private banks')+' · '+mine.length,bankRows(mine,false),btn('refresh-banks',tr('刷新','Refresh'),'','btn--sm')) +
-      uploadPanel() + (QL.rankings ? QL.rankings.accountPanel() : '') + panel(tr('练习同步','Practice sync'),'<div class="row"><span id="practiceStatus">'+h(sync.status())+'</span>'+btn('sync-now',tr('同步 / 获取更新','Sync / fetch latest'))+'</div>') + ticketsPanel() + accountTools() + '<p class="account-note">'+backupNote()+'</p>';
+      uploadPanel() + (QL.rankings ? QL.rankings.accountPanel() : '') + panel(tr('练习同步','Practice sync'),'<div class="row"><span id="practiceStatus" role="status">'+h(sync.status())+'</span>'+btn('sync-now',tr('同步 / 获取更新','Sync / fetch latest'))+'</div>'+storageLine()) + ticketsPanel() + accountTools() + '<p class="account-note">'+backupNote()+'</p>';
   }
   function account() {
     const activate = location.hash === '#activate' && !user;

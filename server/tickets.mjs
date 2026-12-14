@@ -66,6 +66,7 @@ export function ticketService(context) {
       Object.assign(content,{bank,question,title:current.course.title,stem:item.question,answer:item.answer});
     } else reject(400,'无效类别');
     const id=randomUUID();
+    if (uid) context.storage?.require(uid,'ticket',Buffer.byteLength(JSON.stringify(content))*2);
     sql('INSERT INTO tickets(id,uid,category,content,created,dedupe) VALUES(?,?,?,?,?,?)')
       .run(id,uid,category,box.seal('ticket:'+id,content),now(),dedupe);
     if (category==='appeal') audit(uid,'appeal.create',data.bank);

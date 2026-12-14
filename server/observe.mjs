@@ -58,6 +58,10 @@ export function observer({file, log = null, alert = null, now = Date.now, thresh
     try { const s = statfsSync(dirname(file)); free = s.bavail * s.bsize; } catch {}
     return {database: size(file), wal: size(file + '-wal'), free};
   }
+  function space() {
+    const {free} = storage();
+    return {free, state: free === null ? 'ok' : free < limits.criticalBytes ? 'critical' : free < limits.freeBytes ? 'low' : 'ok'};
+  }
   function readiness(db) {
     let database = 'ok';
     try { db.prepare('SELECT 1').get(); } catch { database = 'fail'; }
@@ -88,5 +92,5 @@ export function observer({file, log = null, alert = null, now = Date.now, thresh
       ...extra
     };
   }
-  return {record, readiness, snapshot, notify, close() { loop?.disable(); }};
+  return {record, readiness, snapshot, notify, space, close() { loop?.disable(); }};
 }

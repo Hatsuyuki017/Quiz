@@ -7,6 +7,7 @@ import { studyDirectory } from './directory.mjs';
 import { mailService } from './mail.mjs';
 import { ticketService } from './tickets.mjs';
 import { practiceService } from './practice.mjs';
+import { storageService } from './storage.mjs';
 import { omniService, omniAsset } from './omni/service.mjs';
 import { ownerMfa } from './mfa.mjs';
 import { versionsService } from './versions.mjs';
@@ -158,6 +159,8 @@ export function createApp(file, config) {
   const context={schools,config,db,sql,box,readProfile,updateProfile,requireNewPassword,throttle,reject,transaction,reauth,missing,classify};
   const mfa=ownerMfa(context);
   context.mfa=mfa;
+  const storage=storageService({sql,reject,config,space:config.space || (()=>watch.space())});
+  context.storage=storage;
   const practice=practiceService(context);
   const omni=omniService(context);
   const mail=mailService(context);
@@ -377,6 +380,7 @@ export function createApp(file, config) {
       });
       return json({ok:true});
     }
+    if (get && path==='/api/account/storage') return json(storage.usage(uid));
     if (get && path==='/api/account/export') {
       throttle('export:'+uid,10);
       const profile=readProfile(user);
@@ -431,8 +435,9 @@ export function createApp(file, config) {
       try { clean = validation.publishable(raw,info.school); } catch (err) { reject(400,err.message); }
       if (sql('SELECT count(*) AS n FROM banks WHERE uid=?').get(uid).n >= 50) reject(409,'私有题库已达 50 份上限');
       const id = 'private-' + randomUUID(), ctx = uid+':'+id;
-      sql('INSERT INTO banks(id,uid,summary,payload,created) VALUES(?,?,?,?,?)').run(
-        id,uid,box.seal('summary:'+ctx,describe(clean)),box.seal('bank:'+ctx,raw),Date.now());
+      const sealedSummary=box.seal('summary:'+ctx,describe(clean)), sealed=box.seal('bank:'+ctx,raw);
+      storage.require(uid,'bank',Buffer.byteLength(sealed)+Buffer.byteLength(sealedSummary));
+      sql('INSERT INTO banks(id,uid,summary,payload,created) VALUES(?,?,?,?,?)').run(id,uid,sealedSummary,sealed,Date.now());
       return json({id,status:'private'},201);
     }
     const revision=path.match(/^\/api\/banks\/(private-[a-f0-9-]{36})\/versions(?:\/(\d+))?$/);
@@ -507,7 +512,7 @@ export function createApp(file, config) {
         audit(uid,restore?'public.restore':'public.takedown',takedown[1],restore?'':body.reason.trim());
         return json({ok:true,status:restore?'restored':'taken_down'});
       }
-      if (get && path==='/api/owner/metrics') return json(watch.snapshot(db,{limits:budgets.stats(),migrations:sql('SELECT version,name,applied FROM schema_migrations ORDER BY version').all()}));
+      if (get && path==='/api/owner/metrics') return json(watch.snapshot(db,{limits:budgets.stats(),storage:storage.site(),migrations:sql('SELECT version,name,applied FROM schema_migrations ORDER BY version').all()}));
       if (get && path==='/api/owner/rankings/verify') return json(rankings.verify());
       if (!get && path==='/api/owner/rankings/rebuild') { await input(1024); return json({rows:rankings.rebuild(),...rankings.verify()}); }
       const originalMatch = path.match(/^\/api\/owner\/original\/(private-[a-f0-9-]{36})$/);
