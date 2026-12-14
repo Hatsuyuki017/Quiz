@@ -52,7 +52,7 @@ try {
   const env = createContext({Date: FixedDate, location: {protocol: 'file:'}, QL_BUNDLE: bundle, setTimeout, clearTimeout,
     document: {getElementById: () => null}, addEventListener() {}, console});
   env.window = env;
-  for (const path of ['js/store.js', 'js/bank.js', 'js/quiz.js', 'js/sync.js']) runInContext(read(path), env, {filename: path});
+  for (const path of ['js/store.js', 'js/types.js', 'js/validation.js', 'js/bank.js', 'js/quiz.js', 'js/sync.js']) runInContext(read(path), env, {filename: path});
   const {catalog: banks, quiz, store, cloudPractice} = env.QL;
   await banks.init();
   const ids = courses.map(c => c.id);
