@@ -304,7 +304,10 @@
 
     var main = '<div class="qhead">' + qTags(q) + '<span class="qhead__count num">' + (r.index - range[0] + 1) + ' / ' + (range[1] - range[0]) + '</span></div>';
     var changed = QL.quiz.change(q.key);
-    if (changed) main += '<p class="banner banner--note" role="note">' + t(st ? 'quiz.changedAfter' : changed === 'answer' ? 'quiz.changedAnswer' : 'quiz.changedText') + '</p>';
+    // A draft written before the answer key changed is kept ungraded when handed in unchanged
+    // (js/quiz.js keepStale); the banner says so instead of promising grading by the new version.
+    var oldDraft = !st && changed === 'answer' && QL.quiz.staleDrafts().indexOf(q.key) >= 0;
+    if (changed) main += '<p class="banner banner--note" role="note">' + t(st ? 'quiz.changedAfter' : oldDraft ? 'quiz.changedDraft' : changed === 'answer' ? 'quiz.changedAnswer' : 'quiz.changedText') + '</p>';
     if (r.dropped && r.index === 0) main += '<p class="banner banner--note" role="note">' + t('quiz.dropped', { n: r.dropped }) + '</p>';
     main += '<div class="qtext rich">' + rich(q.question) + '</div>' + figureHTML(q);
     main += QL.responseHTML(q, st, ui.pick, null, optionsHTML);

@@ -10,6 +10,11 @@
   var QL = root.QL = root.QL || {};
   var types = typeof module !== 'undefined' && module.exports ? require('./types.js') : QL.types;
   var TYPES = types.ids;
+  function roundId() {
+    var bytes = new Uint8Array(12), c = root.crypto || (typeof globalThis !== 'undefined' && globalThis.crypto);
+    if (c && c.getRandomValues) c.getRandomValues(bytes); else for (var i = 0; i < bytes.length; i++) bytes[i] = Math.random() * 256;
+    return Array.prototype.map.call(bytes, function (b) { return ('0' + b.toString(16)).slice(-2); }).join('');
+  }
 
   function shuffle(a) {
     var b = a.slice();
@@ -264,7 +269,9 @@
         });
       }
       if (opts.limit > 0) list = list.slice(0, opts.limit);
-      var round = { v: 1, started: Date.now(), scope: opts.scope || 'all', order: opts.order || 'seq', courses: opts.courses.slice(), answers: {}, drafts: {} };
+      // rid: this practice round's own identity. Two devices can start rounds in the same
+      // millisecond, so the start time alone cannot tell rounds apart (third acceptance round).
+      var round = { v: 1, started: Date.now(), rid: roundId(), scope: opts.scope || 'all', order: opts.order || 'seq', courses: opts.courses.slice(), answers: {}, drafts: {} };
       layout(round, list);
       // Pin what each question looked like when the round began (task 16).
       round.marks = {};

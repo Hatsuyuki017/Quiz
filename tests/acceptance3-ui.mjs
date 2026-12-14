@@ -46,6 +46,41 @@ const toggle = async site => { goto(site, '#account'); await until(() => site.do
   await until(async () => (await board(cookie)).attempts === 2, 'a new round counts');
 }
 
+// Group 3 (R14), found by the pack's two-rounds case under load: two devices each start their
+// own round in the same millisecond. They stay two ranking rounds; the page sends the round's
+// own identity with its start time.
+{
+  const cookie = await register('同毫秒两轮');
+  const {cookie: other} = await api('login', '', {username: '同毫秒两轮', password});
+  const a = await ready(await page('#home', cookie)), b = await ready(await page('#home', other));
+  // Pin each page's clock (its own Date in its own context) to the same instant while starting.
+  const pin = (site, t) => site.QL.quiz.start.constructor('t', 'var real = Date.now; Date.now = function () { return t; }; return function () { Date.now = real; };')(t);
+  const t0 = Date.now(), undoA = pin(a, t0), undoB = pin(b, t0);
+  const ra = start(a, 1), rb = start(b, 1);
+  undoA(); undoB();
+  assert.equal(ra.started, rb.started, 'same start time');
+  goto(a, '#quiz'); goto(b, '#quiz');
+  await until(() => ra.rk?.id && rb.rk?.id, 'both registered');
+  assert.notEqual(ra.rk.id, rb.rk.id, 'two practice rounds are two ranking rounds');
+  assert.equal(typeof ra.rid, 'string');
+  assert.equal(ra.rk.r, ra.rid);
+}
+
+// Group 4 (16): the quiz page no longer promises grading by the new version for a draft written
+// before the answer changed, since handing it in unchanged keeps it ungraded (pack: single.log).
+{
+  const site = await page('#home');
+  const r = start(site, 1), k = r.items[0], q = site.QL.catalog.question(k), was = q.answer;
+  site.QL.quiz.setDraft(k, [was]);
+  q.answer = q.options.map(o => o.label ?? o).find(l => l !== was);
+  site.QL.quiz.restore(); goto(site, '#quiz');
+  assert.match(site.text(), /草稿写于此题改答案之前/, 'banner for the old draft');
+  assert.doesNotMatch(site.text(), /将按新版判分；不想做/);
+  site.QL.quiz.setDraft(k, [q.answer]);                     // chosen again on the new version
+  goto(site, '#quiz');
+  assert.match(site.text(), /将按新版判分/);
+}
+
 // Group 2 (R11): an imported round keeps its "imported" mark through leaving and joining again.
 {
   const cookie = await register('导入后切换');
@@ -151,5 +186,5 @@ const toggle = async site => { goto(site, '#account'); await until(() => site.do
   await until(() => s.text().includes('当前：参与排行榜'), 'account switch follows too');
 }
 
-console.log('Acceptance 3 DOM flows passed: toggle keeps the round, import mark survives, two rounds after reconnects, first-read failure, registration Retry-After and remote opt-out.');
+console.log('Acceptance 3 DOM flows passed: toggle keeps the round, same-millisecond rounds stay apart, old-draft banner, import mark survives, two rounds after reconnects, first-read failure, registration Retry-After and remote opt-out.');
 app.close();

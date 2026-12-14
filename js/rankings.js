@@ -147,16 +147,18 @@
     var rk = round.rk;
     // A round that was out of the rankings at any point stays out: answers from while
     // participation was off are never added later, and rejoining does not make it a new round.
-    if (!st.enabled) { if (!rk) round.rk = { off: true, s: round.started, res: {} }; else rk.off = true; return; }
+    if (!st.enabled) { if (!rk) round.rk = { off: true, s: round.started, r: round.rid, res: {} }; else rk.off = true; return; }
     if (rk && rk.off) return;
     // Taking part is the default: scoring does not wait for "Got it". The notice and the
     // opt-out button are shown on the quiz page before the first answer instead.
     var fresh = !rk;
     // pv: the participation version this page saw when the round began. Answers are only
     // counted under that version; one that changed meanwhile (on any device) ends counting.
-    // s: when the learner started this practice round; the server keeps one ranking round per s.
-    if (fresh) rk = round.rk = { n: nonce(), id: null, pv: st.version, s: round.started, res: {}, q: {} };
+    // s, r: when the learner started this practice round and its own identity; the server keeps
+    // one ranking round per practice round (s alone for rounds begun on older pages).
+    if (fresh) rk = round.rk = { n: nonce(), id: null, pv: st.version, s: round.started, r: round.rid, res: {}, q: {} };
     if (rk.s === undefined && Number.isSafeInteger(round.started)) rk.s = round.started;
+    if (rk.r === undefined && typeof round.rid === 'string') rk.r = round.rid;
     delete rk.registering;          // written by older pages; meaningless after a reload or on another device
     if (rk.id || rk.closed || registering.has(rk.n)) { if (rk.id) flush(); return; }
     // Only unanswered questions can still earn a result in a newly registered round.
@@ -196,7 +198,10 @@
   function register(rk, items) {
     var body = { nonce: rk.n, items: items };
     if (Number.isSafeInteger(rk.pv)) body.prefVersion = rk.pv;
-    if (Number.isSafeInteger(rk.s) && rk.s > 0) body.started = rk.s;
+    if (Number.isSafeInteger(rk.s) && rk.s > 0) {
+      body.started = rk.s;
+      if (typeof rk.r === 'string') body.practice = rk.r;
+    }
     return service().request('rankings/rounds', body).then(function (r) {
       delete rk.err;
       if (r.round) rk.id = r.round;
@@ -238,7 +243,7 @@
   var outbox = [], retryAt = 0, retryTimer = null, backoff = 0, outboxOwner = '', retryHard = false;
   function account() { var s = service(), u = s && s.user(); return u ? u.uid : ''; }
   function outboxKey() { return 'quiz-ledger.rank-outbox.' + outboxOwner; }
-  function serial(o) { return { n: o.rk.n, id: o.rk.id || null, pv: o.rk.pv, s: o.rk.s, closed: !!o.rk.closed, q: o.rk.q, fp: o.rk.fp || {}, res: o.rk.res }; }
+  function serial(o) { return { n: o.rk.n, id: o.rk.id || null, pv: o.rk.pv, s: o.rk.s, r: o.rk.r, closed: !!o.rk.closed, q: o.rk.q, fp: o.rk.fp || {}, res: o.rk.res }; }
   function pendingList() {
     return outboxOwner && outboxOwner === account() ? outbox.filter(function (o) { return pendingKeys(o.rk).length; }).map(serial) : [];
   }
@@ -260,7 +265,7 @@
   function merge(list) {
     (Array.isArray(list) ? list : []).forEach(function (x) {
       if (!x || typeof x.n !== 'string' || outbox.some(function (o) { return o.rk.n === x.n; })) return;
-      outbox.push({ rk: { n: x.n, id: x.id || null, pv: x.pv, s: x.s, closed: !!x.closed, q: x.q || {}, fp: x.fp || {}, res: x.res || {} } });
+      outbox.push({ rk: { n: x.n, id: x.id || null, pv: x.pv, s: x.s, r: x.r, closed: !!x.closed, q: x.q || {}, fp: x.fp || {}, res: x.res || {} } });
     });
   }
   function loadOutbox() {

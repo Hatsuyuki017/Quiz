@@ -53,6 +53,27 @@ test('a practice round keeps one ranking round whatever nonce a page sends', asy
   assert.equal((await api('rankings/accuracy?bankId=mao')).me.attempts, 2);
 });
 
+// Found by the pack's two-rounds case under load: two devices started their own rounds in the
+// same millisecond and the second was folded into the first. The round's own identity keeps
+// them apart; the same identity from another page still joins the same ranking round.
+test('two rounds begun in the same millisecond on two devices stay two ranking rounds', async t => {
+  const api = setup(t)();
+  await api('register', {username: '同毫秒甲', password});
+  await api('rankings/settings', {ack: true});
+  const q = singles[3], key = 'mao:' + q.id, started = Date.now() - 5000;
+  const a = await api('rankings/rounds', {nonce: nonce(), items: [key], started, practice: 'pa' + token().slice(0, 14)});
+  const pb = 'pb' + token().slice(0, 14);
+  const b = await api('rankings/rounds', {nonce: nonce(), items: [key], started, practice: pb});
+  assert.notEqual(b.round, a.round, 'a different practice round started at the same time');
+  assert.equal((await api('rankings/answers', {round: a.round, key, response: q.answer})).status, 'counted');
+  assert.equal((await api('rankings/answers', {round: b.round, key, response: q.answer})).status, 'counted');
+  const resumed = await api('rankings/rounds', {nonce: nonce(), items: [key], started, practice: pb});
+  assert.equal(resumed.round, b.round, 'the same practice round from another page');
+  assert.equal((await api('rankings/answers', {round: resumed.round, key, response: q.answer})).status, 'duplicate');
+  assert.equal((await api('rankings/accuracy?bankId=mao')).me.attempts, 2);
+  await api('rankings/rounds', {nonce: nonce(), items: [key], practice: pb}, 400);   // an identity needs its start time
+});
+
 test('after leaving and rejoining, the same practice round never counts again', async t => {
   const api = setup(t)();
   await api('register', {username: '同轮乙', password});

@@ -175,6 +175,10 @@ export function rankingsService({sql, box, transaction, reject, missing, config}
     // older pages; when given, it is the round's identity across devices, reloads and backups.
     const started = body.started;
     if (started !== undefined && !(Number.isSafeInteger(started) && started > 0)) reject(400, '轮次开始时间无效');
+    // practice: the practice round's own identity, so two rounds begun in the same millisecond on
+    // two devices stay apart. Rounds from pages without one share '' and are told apart by time.
+    const practice = body.practice === undefined ? '' : body.practice;
+    if (practice !== '' && (started === undefined || typeof practice !== 'string' || !noncePattern.test(practice))) reject(400, '轮次标识无效');
     if (body.prefVersion !== undefined && !(Number.isSafeInteger(body.prefVersion) && body.prefVersion >= 0)) reject(400, '参榜版本无效');
     if (!Array.isArray(items) || !items.length || items.length > MAX_ITEMS || new Set(items).size !== items.length ||
         !items.every(k => typeof k === 'string' && keyPattern.test(k))) reject(400, '题目列表无效');
@@ -194,7 +198,7 @@ export function rankingsService({sql, box, transaction, reject, missing, config}
       // nonce, a toggle, an import, another device): it keeps that ranking round, so a question
       // it already answered never counts twice. Only a round the learner starts gets a new one.
       if (started !== undefined) {
-        const linked = sql('SELECT r.* FROM ranking_practice p JOIN ranking_rounds r ON r.id=p.round_id WHERE p.uid=? AND p.started=?').get(uid, started);
+        const linked = sql('SELECT r.* FROM ranking_practice p JOIN ranking_rounds r ON r.id=p.round_id WHERE p.uid=? AND p.started=? AND p.practice=?').get(uid, started, practice);
         if (linked) {
           const rows = sql('SELECT * FROM ranking_round_items WHERE round_id=?').all(linked.id);
           return {...describeRound(linked, rows), stale: linked.pref_version !== pref.version || !!linked.finished || linked.expires <= now(),
@@ -209,7 +213,7 @@ export function rankingsService({sql, box, transaction, reject, missing, config}
       if (Math.random() < 0.05) purge();
       const id = 'rr-' + randomUUID(), created = now(), expires = created + ROUND_DAYS * 86400000;
       sql('INSERT INTO ranking_rounds VALUES(?,?,?,?,?,?,NULL)').run(id, uid, nonce, pref.version, created, expires);
-      if (started !== undefined) sql('INSERT INTO ranking_practice VALUES(?,?,?) ON CONFLICT DO NOTHING').run(uid, started, id);
+      if (started !== undefined) sql('INSERT INTO ranking_practice VALUES(?,?,?,?) ON CONFLICT DO NOTHING').run(uid, started, practice, id);
       const insert = sql('INSERT INTO ranking_round_items VALUES(?,?,?,?,?,?,?)');
       const rows = items.map(key => {
         const [, bankId, questionId] = key.match(keyPattern);

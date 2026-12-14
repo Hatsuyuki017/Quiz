@@ -233,7 +233,8 @@
       const rp = data.rankPending;
       if (!Array.isArray(rp) || rp.length > 20 || JSON.stringify(rp).length > 64 * 1024 || !rp.every(x => record(x) &&
           typeof x.n === 'string' && /^[A-Za-z0-9_-]{8,64}$/.test(x.n) && (x.id === null || x.id === undefined || /^rr-[a-f0-9-]{36}$/.test(x.id)) &&
-          (x.pv === undefined || x.pv === null || count(x.pv)) && (x.s === undefined || x.s === null || count(x.s)) && record(x.q) && Object.keys(x.q).every(key) &&
+          (x.pv === undefined || x.pv === null || count(x.pv)) && (x.s === undefined || x.s === null || count(x.s)) &&
+          (x.r === undefined || x.r === null || (typeof x.r === 'string' && /^[A-Za-z0-9_-]{8,64}$/.test(x.r))) && record(x.q) && Object.keys(x.q).every(key) &&
           (x.fp === undefined || (record(x.fp) && Object.values(x.fp).every(v => typeof v === 'string'))) &&
           (x.res === undefined || record(x.res)))) return 'rankPending';
     }
@@ -243,6 +244,7 @@
     if (r === null) return '';
     if (!record(r) || !strings(r.items) || !record(r.answers)) return 'round';
     if (r.reviewing !== undefined && typeof r.reviewing !== 'boolean') return 'round';
+    if (r.rid !== undefined && !(typeof r.rid === 'string' && /^[A-Za-z0-9_-]{8,64}$/.test(r.rid))) return 'round';
     if (r.drafts !== undefined) {
       const items = new Set(r.items);
       if (!record(r.drafts) || !Object.entries(r.drafts).every(([k, values]) =>
