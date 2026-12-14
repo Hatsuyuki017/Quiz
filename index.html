@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="zh-CN" data-palette="warm">
+<html lang="zh-CN" data-palette="markov-blackboard" data-paper="dark" data-tex="grid">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -10,6 +10,10 @@
 <link rel="stylesheet" href="css/themes.css">
 <link rel="stylesheet" href="css/app.css">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='5' fill='%238b1a1a'/><path d='M9 16.5l4.5 4.5L23 11' fill='none' stroke='%23f5f0eb' stroke-width='3'/></svg>">
+<!-- Resolve saved colours before painting the page, including on slow connections. -->
+<script src="js/palettes.js"></script>
+<script src="js/store.js"></script>
+<script src="js/theme.js"></script>
 </head>
 <body>
 
@@ -84,10 +88,8 @@
 <script src="js/config.js"></script>
 <script src="js/validation.js"></script>
 <script src="js/i18n.js"></script>
-<script src="js/palettes.js"></script>
 <script src="js/tex.js"></script>
 <script src="js/md.js"></script>
-<script src="js/store.js"></script>
 <script src="js/fonts.js"></script>
 <script src="banks/bundle.js"></script>
 <script src="js/bank.js"></script>

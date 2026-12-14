@@ -93,7 +93,8 @@
     // Keep authenticated practice data and notes out of this origin's shared localStorage.
     privateSession: function (data,changed) {
       var prefs = read('prefs');
-      cache = {prefs:{lang:prefs.lang || 'zh', palette:prefs.palette || 'warm', fonts:prefs.fonts || {}}};
+      cache = {prefs:{lang:prefs.lang || 'zh', fonts:prefs.fonts || {}}};
+      if (prefs.palette) cache.prefs.palette = prefs.palette;
       if (data) ['stats','daily','notes','history','round'].forEach(function (key) { cache[key]=data[key]; });
       function update(key) { if (changed && key!=='prefs.v1') changed(); return true; }
       store.backend = {get:function () { return null; }, set:update, remove:update};

@@ -494,11 +494,6 @@
   var HUE_DOT = { neutral: '#8A8A8A', brown: '#7A5230', red: '#C0392B', orange: '#E07B2A', yellow: '#E3B92E', green: '#3F8F55', cyan: '#2FA5A5', blue: '#2F62B8', purple: '#7A4FB0', pink: '#D4588F' };
   var STYLES = ['mono', 'muted', 'soft', 'vivid'];
 
-  QL.palette = function (id) {
-    var all = QL.PALETTES;
-    for (var i = 0; i < all.length; i++) if (all[i].id === id) return all[i];
-    return all[0];
-  };
   var iconSeq = 0;
   var paletteArt = {
     'guns-n-roses': 'gnr', 'aladdin-sane': 'aladdin-sane', 'unknown-pleasures': 'unknown-pleasures',
@@ -554,7 +549,7 @@
   /* The filtered cards, grouped by collection unless one collection is chosen.
      Kept apart from the view so typing in the search box redraws only this. */
   QL.paletteList = function () {
-    var cur = QL.store.pref('palette', 'warm'), hit = QL.PALETTES.filter(palMatch), html = '';
+    var cur = QL.currentPalette().id, hit = QL.PALETTES.filter(palMatch), html = '';
     // Deluxe overlaps the original collections. Pin each match once.
     var deluxe = hit.filter(QL.isDeluxe).sort(function (a, b) {
       return QL.DELUXE_IDS.indexOf(a.id) - QL.DELUXE_IDS.indexOf(b.id);
@@ -584,7 +579,7 @@
   };
 
   function palette() {
-    var p = QL.palette(QL.store.pref('palette', 'warm')), f = ui.pal, list = QL.paletteList();
+    var p = QL.currentPalette(), f = ui.pal, list = QL.paletteList();
     function chips(key, values, label, dot) {
       return ['all'].concat(values).map(function (v) {
         var n = key === 'g' && v !== 'all' ? QL.PALETTES.filter(function (x) { return inCollection(x, v); }).length : 0;

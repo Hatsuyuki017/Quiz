@@ -21,8 +21,6 @@
 
   /* ---------- palette ---------- */
 
-  /* A palette is seven colours, a margin texture and a motif. The colours go
-     onto <html> as custom properties; themes.css reads the three attributes. */
   var applied = null;
   // Prefer a vivid accent with sufficient contrast against this palette's paper.
   function requiredColor(p) {
@@ -48,12 +46,7 @@
     var top = list && list.getBoundingClientRect().top;
     applied = p.id;
     el.style.setProperty('--required-color', requiredColor(p));
-    ['--p-bg', '--p-ink', '--p-a', '--p-b', '--p-c', '--p-d', '--p-e'].forEach(function (k, i) {
-      el.style.setProperty(k, i === 0 ? p.bg : i === 1 ? p.ink : p.cats[i - 2]);
-    });
-    el.setAttribute('data-palette', p.id);
-    el.setAttribute('data-tex', p.tex);
-    if (p.dark) el.setAttribute('data-paper', 'dark'); else el.removeAttribute('data-paper');
+    QL.paintPalette(p);
     // Give each drawing its own SVG mask IDs, including the title ornament.
     $('spineIcon').innerHTML = QL.icon(p);
     $('spineMotif').innerHTML = QL.icon(p);
@@ -96,7 +89,7 @@
 
   function pickPalette(id, card, e) {
     hidePeek();
-    if (id === QL.store.pref('palette', 'warm')) return;
+    if (id === QL.currentPalette().id) return;
     var keyed = !e || (!e.detail && !e.pointerType), box = card.getBoundingClientRect();
     var x = keyed ? box.left + box.width / 2 : e.clientX;
     var y = keyed ? box.top + box.height / 2 : e.clientY;
@@ -111,7 +104,7 @@
     if (stopWipe) stopWipe();
     if (p.id === applied) return;
     function commit() {
-      if (p.id === QL.store.pref('palette', 'warm')) applyPalette(p.id);
+      if (p.id === QL.currentPalette().id) applyPalette(p.id);
     }
     var still = root.matchMedia && root.matchMedia('(prefers-reduced-motion: reduce)').matches;
     if (still || (!doc.startViewTransition && !doc.documentElement.animate)) { commit(); return; }
@@ -722,7 +715,7 @@
     QL.lang = QL.store.pref('lang', 'zh');       // 默认中文；英文界面可在备份与设置里切换
     if (!QL.langs[QL.lang]) QL.lang = 'zh';
     QL.fonts.applyFor(QL.lang);
-    applyPalette(QL.store.pref('palette', 'warm'));
+    applyPalette(QL.currentPalette().id);
     shell();
     wire();
     $('viewTitle').textContent = t('nav.home');
