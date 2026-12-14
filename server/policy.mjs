@@ -4,6 +4,7 @@
 //          optional – works for guests and signed-in users
 //          session – a valid account session (401 otherwise)
 //          owner   – the site owner only (403 otherwise)
+//          device  – scoped Omni bearer token, never a browser session
 //          oauth   – provider callback, bound to the initiating session inside the handler
 // hosts:   account – only the account origins; both – also the read-only public API host
 // origin:  same-origin requirement for state-changing or credentialed calls
@@ -27,6 +28,7 @@ export const routes = [
   {name: 'public.versions', method: 'GET', pattern: new RegExp('^/api/public/public-' + id + '/versions(?:/\\d+)?$'), access: 'public', hosts: 'both', origin: false, body: 0, cache: 'public-short', limit: 'public'},
   {name: 'reset', method: 'POST', pattern: /^\/api\/reset\/(?:request|confirm)$/, access: 'public', hosts: 'account', origin: true, body: 4 * KB, cache: 'no-store', limit: 'reset,forgot'},
   {name: 'auth', method: 'POST', pattern: /^\/api\/(?:register|login|activate)$/, access: 'public', hosts: 'account', origin: true, body: 8 * KB, cache: 'no-store', limit: 'address,signup,login'},
+  {name: 'omni.agent', method: 'POST', pattern: /^\/api\/omni\/agent$/, access: 'device', hosts: 'account', origin: true, body: 128 * KB, cache: 'no-store', limit: 'agent-address'},
   {name: 'omni.callback', method: 'GET', pattern: /^\/api\/omni\/outlook\/callback$/, access: 'oauth', hosts: 'account', origin: false, body: 0, cache: 'no-store', limit: ''},
   {name: 'omni.certificate', method: 'GET', pattern: /^\/api\/omni\/outlook\/certificate\.cer$/, access: 'public', hosts: 'account', origin: false, body: 0, cache: 'no-store', limit: ''},
   // The web client posts an empty JSON object when signing out.

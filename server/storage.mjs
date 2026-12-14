@@ -15,7 +15,18 @@ export const PRACTICE_RESERVE = 16 * MiB;
 export function storageService({sql, reject, config = {}, space = () => ({state: 'ok', free: null})}) {
   const quota = (config.userQuotaBytes ?? 64 * MiB);
   const one = (query, ...args) => sql(query).get(...args)?.n || 0;
-  const hasOmni = () => !!sql("SELECT 1 FROM sqlite_schema WHERE type='table' AND name='omni_documents'").get();
+  function omniBytes(uid) {
+    // The shared host can also start with an older Omni bundle during rollback.
+    const tables = ['omni_documents', 'omni_devices', 'omni_runs'];
+    const exists = sql("SELECT 1 FROM sqlite_schema WHERE type='table' AND name=?");
+    let bytes = 0;
+    for (const table of tables) {
+      if (!exists.get(table)) continue;
+      const sum = 'SELECT coalesce(sum(octet_length(payload)),0) AS n FROM ' + table;
+      bytes += uid === undefined ? one(sum) : one(sum + ' WHERE uid=?', uid);
+    }
+    return bytes;
+  }
   function usage(uid) {
     const parts = {
       banks: one('SELECT coalesce(sum(length(CAST(payload AS BLOB))+length(CAST(summary AS BLOB))),0) AS n FROM banks WHERE uid=?', uid),
@@ -23,7 +34,7 @@ export function storageService({sql, reject, config = {}, space = () => ({state:
       practice: one('SELECT coalesce(sum(length(CAST(payload AS BLOB))),0) AS n FROM practice WHERE uid=?', uid),
       templates: one('SELECT coalesce(sum(length(CAST(payload AS BLOB))),0) AS n FROM question_templates WHERE uid=?', uid),
       tickets: one('SELECT coalesce(sum(length(CAST(content AS BLOB))),0) AS n FROM tickets WHERE uid=?', uid),
-      omni: hasOmni() ? one('SELECT coalesce(sum(length(CAST(payload AS BLOB))),0) AS n FROM omni_documents WHERE uid=?', uid) : 0
+      omni: omniBytes(uid)
     };
     const files = parts.banks + parts.versions + parts.templates + parts.tickets + parts.omni;
     return {...parts, total: files + parts.practice, files, quota, practiceReserve: PRACTICE_RESERVE};
@@ -35,10 +46,10 @@ export function storageService({sql, reject, config = {}, space = () => ({state:
       // Public copies stay after their author leaves, so they count for the site, not a person.
       public: one('SELECT coalesce(sum(length(CAST(payload AS BLOB))),0) AS n FROM published') + one('SELECT coalesce(sum(length(CAST(payload AS BLOB))),0) AS n FROM public_versions'),
       practice: one('SELECT coalesce(sum(length(CAST(payload AS BLOB))),0) AS n FROM practice'),
-      omni: hasOmni() ? one('SELECT coalesce(sum(length(CAST(payload AS BLOB))),0) AS n FROM omni_documents') : 0
+      omni: omniBytes()
     };
   }
-  /** kind: 'bank' (uploads, versions), 'ticket', or 'practice'. previous: bytes this write replaces. */
+  /** kind: 'bank' (uploads, versions), 'ticket', 'experiment', or 'practice'. previous: bytes this write replaces. */
   function require(uid, kind, incoming, previous = 0) {
     const disk = space();
     if (disk.state === 'critical' && !(kind === 'practice' && incoming <= MiB)) {
