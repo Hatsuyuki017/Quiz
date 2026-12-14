@@ -1,0 +1,806 @@
+{
+ "about": "Cut from built-in question text by tools/make_search_eval.py; accept = every question containing the cut. Not yet reviewed by a person.",
+ "review": "pending",
+ "cases": [
+  {
+   "q": "毛概 judge-mao-16",
+   "kind": "id",
+   "accept": [
+    "mao:judge-mao-16"
+   ]
+  },
+  {
+   "q": "毛概 multiple-mao-80",
+   "kind": "id",
+   "accept": [
+    "mao:multiple-mao-80"
+   ]
+  },
+  {
+   "q": "毛概 judge-mao-56",
+   "kind": "id",
+   "accept": [
+    "mao:judge-mao-56"
+   ]
+  },
+  {
+   "q": "毛概 multiple-mao-83",
+   "kind": "id",
+   "accept": [
+    "mao:multiple-mao-83"
+   ]
+  },
+  {
+   "q": "毛概 multiple-mao-12",
+   "kind": "id",
+   "accept": [
+    "mao:multiple-mao-12"
+   ]
+  },
+  {
+   "q": "毛概 multiple-mao-18",
+   "kind": "id",
+   "accept": [
+    "mao:multiple-mao-18"
+   ]
+  },
+  {
+   "q": "毛概 single-mao-20",
+   "kind": "id",
+   "accept": [
+    "mao:single-mao-20"
+   ]
+  },
+  {
+   "q": "毛概 multiple-mao-29",
+   "kind": "id",
+   "accept": [
+    "mao:multiple-mao-29"
+   ]
+  },
+  {
+   "q": "思想是邓小平理论",
+   "kind": "stem",
+   "accept": [
+    "mao:judge-mao-17"
+   ]
+  },
+  {
+   "q": "中华民族伟大复兴",
+   "kind": "stem",
+   "accept": [
+    "mao:judge-mao-44",
+    "mao:judge-mao-79",
+    "mao:judge-mao-9"
+   ]
+  },
+  {
+   "q": "殖民地和半封建的",
+   "kind": "stem",
+   "accept": [
+    "mao:multiple-mao-63"
+   ]
+  },
+  {
+   "q": "殖民地某半封建的",
+   "kind": "typo",
+   "accept": [
+    "mao:multiple-mao-63"
+   ]
+  },
+  {
+   "q": "党的建设新的伟大",
+   "kind": "stem",
+   "accept": [
+    "mao:judge-mao-46",
+    "mao:single-mao-75"
+   ]
+  },
+  {
+   "q": "学发展观写入党章",
+   "kind": "stem",
+   "accept": [
+    "mao:judge-mao-25"
+   ]
+  },
+  {
+   "q": "把马克思主义基本",
+   "kind": "stem",
+   "accept": [
+    "mao:multiple-mao-54",
+    "xi:single-41"
+   ]
+  },
+  {
+   "q": "把马克某主义基本",
+   "kind": "typo",
+   "accept": [
+    "mao:multiple-mao-54",
+    "xi:single-41"
+   ]
+  },
+  {
+   "q": "主义的本质是",
+   "kind": "stem",
+   "accept": [
+    "mao:multiple-mao-27"
+   ]
+  },
+  {
+   "q": "思想推动了中国特",
+   "kind": "stem",
+   "accept": [
+    "mao:judge-mao-23",
+    "mao:judge-mao-77"
+   ]
+  },
+  {
+   "q": "东在党的六届六中",
+   "kind": "stem",
+   "accept": [
+    "mao:single-mao-57"
+   ]
+  },
+  {
+   "q": "东在党某六届六中",
+   "kind": "typo",
+   "accept": [
+    "mao:single-mao-57"
+   ]
+  },
+  {
+   "q": "发展观是中国特色",
+   "kind": "stem",
+   "accept": [
+    "mao:judge-mao-6"
+   ]
+  },
+  {
+   "q": "习概 multiple-55",
+   "kind": "id",
+   "accept": [
+    "xi:multiple-55"
+   ]
+  },
+  {
+   "q": "习概 single-32",
+   "kind": "id",
+   "accept": [
+    "xi:single-32"
+   ]
+  },
+  {
+   "q": "习概 single-17",
+   "kind": "id",
+   "accept": [
+    "xi:single-17"
+   ]
+  },
+  {
+   "q": "习概 single-47",
+   "kind": "id",
+   "accept": [
+    "xi:single-47"
+   ]
+  },
+  {
+   "q": "习概 multiple-35",
+   "kind": "id",
+   "accept": [
+    "xi:multiple-35"
+   ]
+  },
+  {
+   "q": "习概 multiple-57",
+   "kind": "id",
+   "accept": [
+    "xi:multiple-57"
+   ]
+  },
+  {
+   "q": "习概 multiple-14",
+   "kind": "id",
+   "accept": [
+    "xi:multiple-14"
+   ]
+  },
+  {
+   "q": "习概 multiple-43",
+   "kind": "id",
+   "accept": [
+    "xi:multiple-43"
+   ]
+  },
+  {
+   "q": "建设社会主义现代",
+   "kind": "stem",
+   "accept": [
+    "xi:multiple-30",
+    "xi:single-63"
+   ]
+  },
+  {
+   "q": "切国家生存和发展",
+   "kind": "stem",
+   "accept": [
+    "xi:multiple-56"
+   ]
+  },
+  {
+   "q": "届四中全会公报指",
+   "kind": "stem",
+   "accept": [
+    "xi:multiple-16",
+    "xi:single-13",
+    "xi:single-14"
+   ]
+  },
+  {
+   "q": "届四中某会公报指",
+   "kind": "typo",
+   "accept": [
+    "xi:multiple-16",
+    "xi:single-13",
+    "xi:single-14"
+   ]
+  },
+  {
+   "q": "和改善民生要坚持",
+   "kind": "stem",
+   "accept": [
+    "xi:multiple-21"
+   ]
+  },
+  {
+   "q": "参与全球治理体系",
+   "kind": "stem",
+   "accept": [
+    "xi:single-50"
+   ]
+  },
+  {
+   "q": "国家制度和制度执",
+   "kind": "stem",
+   "accept": [
+    "xi:multiple-3"
+   ]
+  },
+  {
+   "q": "国家制某和制度执",
+   "kind": "typo",
+   "accept": [
+    "xi:multiple-3"
+   ]
+  },
+  {
+   "q": "化医药卫生体制改",
+   "kind": "stem",
+   "accept": [
+    "xi:multiple-54"
+   ]
+  },
+  {
+   "q": "加强党的领导",
+   "kind": "stem",
+   "accept": [
+    "xi:multiple-28"
+   ]
+  },
+  {
+   "q": "党对人民军队绝对",
+   "kind": "stem",
+   "accept": [
+    "xi:single-32"
+   ]
+  },
+  {
+   "q": "党对人某军队绝对",
+   "kind": "typo",
+   "accept": [
+    "xi:single-32"
+   ]
+  },
+  {
+   "q": "协同育人机制的作",
+   "kind": "stem",
+   "accept": [
+    "xi:single-35"
+   ]
+  },
+  {
+   "q": "STATX 303 MC46",
+   "kind": "id",
+   "accept": [
+    "statx303-2026s2:MC46"
+   ]
+  },
+  {
+   "q": "STATX 303 MC29",
+   "kind": "id",
+   "accept": [
+    "statx303-2026s2:MC29"
+   ]
+  },
+  {
+   "q": "STATX 303 MC45",
+   "kind": "id",
+   "accept": [
+    "statx303-2026s2:MC45"
+   ]
+  },
+  {
+   "q": "STATX 303 TF60",
+   "kind": "id",
+   "accept": [
+    "statx303-2026s2:TF60"
+   ]
+  },
+  {
+   "q": "STATX 303 TF75",
+   "kind": "id",
+   "accept": [
+    "statx303-2026s2:TF75"
+   ]
+  },
+  {
+   "q": "STATX 303 FB03",
+   "kind": "id",
+   "accept": [
+    "statx303-2026s2:FB03"
+   ]
+  },
+  {
+   "q": "STATX 303 FB30",
+   "kind": "id",
+   "accept": [
+    "statx303-2026s2:FB30"
+   ]
+  },
+  {
+   "q": "STATX 303 TF44",
+   "kind": "id",
+   "accept": [
+    "statx303-2026s2:TF44"
+   ]
+  },
+  {
+   "q": "If the chain",
+   "kind": "stem",
+   "accept": [
+    "statx303-2026s2:TF99"
+   ]
+  },
+  {
+   "q": "negative and the",
+   "kind": "stem",
+   "accept": [
+    "statx303-2026s2:TF38"
+   ]
+  },
+  {
+   "q": "the stationary probability",
+   "kind": "stem",
+   "accept": [
+    "statx303-2026s2:MC16",
+    "statx303-2026s2:MC22",
+    "statx303-2026s2:MC26",
+    "statx303-2026s2:MC50",
+    "statx303-2026s2:TF77"
+   ]
+  },
+  {
+   "q": "A system has",
+   "kind": "stem",
+   "accept": [
+    "statx303-2026s2:MC37"
+   ]
+  },
+  {
+   "q": "The PASTA property",
+   "kind": "stem",
+   "accept": [
+    "statx303-2026s2:MC49"
+   ]
+  },
+  {
+   "q": "positive recurrent chain",
+   "kind": "stem",
+   "accept": [
+    "statx303-2026s2:FB17",
+    "statx303-2026s2:TF19",
+    "statx303-2026s2:TF74"
+   ]
+  },
+  {
+   "q": "Which condition guarantees",
+   "kind": "stem",
+   "accept": [
+    "statx303-2026s2:MC25"
+   ]
+  },
+  {
+   "q": "run proportion of",
+   "kind": "stem",
+   "accept": [
+    "statx303-2026s2:MC20",
+    "statx303-2026s2:TF107",
+    "statx303-2026s2:TF74",
+    "statx303-2026s2:TF97"
+   ]
+  },
+  {
+   "q": "the expected time",
+   "kind": "stem",
+   "accept": [
+    "statx303-2026s2:FB36",
+    "statx303-2026s2:MC32",
+    "statx303-2026s2:MC37",
+    "statx303-2026s2:MC39",
+    "statx303-2026s2:TF104"
+   ]
+  },
+  {
+   "q": "For any continuous",
+   "kind": "stem",
+   "accept": [
+    "statx303-2026s2:FB41",
+    "statx303-2026s2:TF84"
+   ]
+  },
+  {
+   "q": "$, whatever the value of $",
+   "kind": "formula",
+   "accept": [
+    "statx303-2026s2:TF02"
+   ]
+  },
+  {
+   "q": "$p^{(m+n)}_{ij}=\\sum_k$",
+   "kind": "formula",
+   "accept": [
+    "statx303-2026s2:FB02"
+   ]
+  },
+  {
+   "q": "AO TF50",
+   "kind": "id",
+   "accept": [
+    "ao-2026s2:TF50"
+   ]
+  },
+  {
+   "q": "AO TF16",
+   "kind": "id",
+   "accept": [
+    "ao-2026s2:TF16"
+   ]
+  },
+  {
+   "q": "AO FB13",
+   "kind": "id",
+   "accept": [
+    "ao-2026s2:FB13"
+   ]
+  },
+  {
+   "q": "AO TF41",
+   "kind": "id",
+   "accept": [
+    "ao-2026s2:TF41"
+   ]
+  },
+  {
+   "q": "AO MC39",
+   "kind": "id",
+   "accept": [
+    "ao-2026s2:MC39"
+   ]
+  },
+  {
+   "q": "AO MC50",
+   "kind": "id",
+   "accept": [
+    "ao-2026s2:MC50"
+   ]
+  },
+  {
+   "q": "AO FB24",
+   "kind": "id",
+   "accept": [
+    "ao-2026s2:FB24"
+   ]
+  },
+  {
+   "q": "AO TF24",
+   "kind": "id",
+   "accept": [
+    "ao-2026s2:TF24"
+   ]
+  },
+  {
+   "q": "For which values",
+   "kind": "stem",
+   "accept": [
+    "ao-2026s2:MC15"
+   ]
+  },
+  {
+   "q": "The largest feasible",
+   "kind": "stem",
+   "accept": [
+    "ao-2026s2:FB42",
+    "ao-2026s2:MC45"
+   ]
+  },
+  {
+   "q": "The gradient of",
+   "kind": "stem",
+   "accept": [
+    "ao-2026s2:MC17",
+    "stat3006-2026s2:TF-032"
+   ]
+  },
+  {
+   "q": "One iteration of",
+   "kind": "stem",
+   "accept": [
+    "ao-2026s2:MC09",
+    "ao-2026s2:MC23",
+    "ao-2026s2:MC29"
+   ]
+  },
+  {
+   "q": "each iteration of",
+   "kind": "stem",
+   "accept": [
+    "ao-2026s2:FB18",
+    "ao-2026s2:MC11",
+    "ao-2026s2:TF06",
+    "ao-2026s2:TF07"
+   ]
+  },
+  {
+   "q": "its limit is",
+   "kind": "stem",
+   "accept": [
+    "ao-2026s2:TF09"
+   ]
+  },
+  {
+   "q": "The set of",
+   "kind": "stem",
+   "accept": [
+    "ao-2026s2:FB32",
+    "ao-2026s2:MC34"
+   ]
+  },
+  {
+   "q": "the search direction",
+   "kind": "stem",
+   "accept": [
+    "ao-2026s2:FB42",
+    "ao-2026s2:MC45",
+    "ao-2026s2:TF43"
+   ]
+  },
+  {
+   "q": "A problem with",
+   "kind": "stem",
+   "accept": [
+    "ao-2026s2:FB04",
+    "ao-2026s2:FB45",
+    "ao-2026s2:TF02"
+   ]
+  },
+  {
+   "q": "At a stationary",
+   "kind": "stem",
+   "accept": [
+    "ao-2026s2:MC03"
+   ]
+  },
+  {
+   "q": "$\\lambda_i\\,\\times$",
+   "kind": "formula",
+   "accept": [
+    "ao-2026s2:FB36"
+   ]
+  },
+  {
+   "q": "$\\Delta f$",
+   "kind": "formula",
+   "accept": [
+    "ao-2026s2:FB46"
+   ]
+  },
+  {
+   "q": "STAT 3006 TF-019",
+   "kind": "id",
+   "accept": [
+    "stat3006-2026s2:TF-019"
+   ]
+  },
+  {
+   "q": "STAT 3006 MC-008",
+   "kind": "id",
+   "accept": [
+    "stat3006-2026s2:MC-008"
+   ]
+  },
+  {
+   "q": "STAT 3006 MC-047",
+   "kind": "id",
+   "accept": [
+    "stat3006-2026s2:MC-047"
+   ]
+  },
+  {
+   "q": "STAT 3006 FB-016",
+   "kind": "id",
+   "accept": [
+    "stat3006-2026s2:FB-016"
+   ]
+  },
+  {
+   "q": "STAT 3006 MC-027",
+   "kind": "id",
+   "accept": [
+    "stat3006-2026s2:MC-027"
+   ]
+  },
+  {
+   "q": "STAT 3006 FB-012",
+   "kind": "id",
+   "accept": [
+    "stat3006-2026s2:FB-012"
+   ]
+  },
+  {
+   "q": "STAT 3006 TF-007",
+   "kind": "id",
+   "accept": [
+    "stat3006-2026s2:TF-007"
+   ]
+  },
+  {
+   "q": "STAT 3006 FB-009",
+   "kind": "id",
+   "accept": [
+    "stat3006-2026s2:FB-009"
+   ]
+  },
+  {
+   "q": "A Poisson model",
+   "kind": "stem",
+   "accept": [
+    "stat3006-2026s2:MC-037"
+   ]
+  },
+  {
+   "q": "The posterior predictive",
+   "kind": "stem",
+   "accept": [
+    "stat3006-2026s2:FB-035",
+    "stat3006-2026s2:FB-039",
+    "stat3006-2026s2:MC-038",
+    "stat3006-2026s2:MC-039",
+    "stat3006-2026s2:TF-006"
+   ]
+  },
+  {
+   "q": "Suppose a normal",
+   "kind": "stem",
+   "accept": [
+    "stat3006-2026s2:TF-037"
+   ]
+  },
+  {
+   "q": "the vertical gap",
+   "kind": "stem",
+   "accept": [
+    "stat3006-2026s2:TF-047"
+   ]
+  },
+  {
+   "q": "walk Metropolis trace",
+   "kind": "stem",
+   "accept": [
+    "stat3006-2026s2:MC-026"
+   ]
+  },
+  {
+   "q": "bootstrap standard error",
+   "kind": "stem",
+   "accept": [
+    "stat3006-2026s2:FB-016"
+   ]
+  },
+  {
+   "q": "For a single",
+   "kind": "stem",
+   "accept": [
+    "ao-2026s2:MC43",
+    "stat3006-2026s2:FB-005",
+    "stat3006-2026s2:FB-037",
+    "stat3006-2026s2:MC-005"
+   ]
+  },
+  {
+   "q": "Because the observed",
+   "kind": "stem",
+   "accept": [
+    "stat3006-2026s2:FB-038"
+   ]
+  },
+  {
+   "q": "A variational approximation",
+   "kind": "stem",
+   "accept": [
+    "stat3006-2026s2:FB-049"
+   ]
+  },
+  {
+   "q": "Using a sufficient",
+   "kind": "stem",
+   "accept": [
+    "stat3006-2026s2:TF-043"
+   ]
+  },
+  {
+   "q": "$f(\\theta)\\le c\\,g(\\theta)$",
+   "kind": "formula",
+   "accept": [
+    "stat3006-2026s2:FB-008",
+    "stat3006-2026s2:TF-009"
+   ]
+  },
+  {
+   "q": "$\\theta^*$",
+   "kind": "formula",
+   "accept": [
+    "stat3006-2026s2:MC-024",
+    "stat3006-2026s2:TF-024"
+   ]
+  },
+  {
+   "q": "transition matrix",
+   "kind": "phrase",
+   "accept": [
+    "statx303-2026s2:FB22",
+    "statx303-2026s2:FB29",
+    "statx303-2026s2:MC03",
+    "statx303-2026s2:MC20",
+    "statx303-2026s2:TF01",
+    "statx303-2026s2:TF02",
+    "statx303-2026s2:TF113",
+    "statx303-2026s2:TF23",
+    "statx303-2026s2:TF24",
+    "statx303-2026s2:TF64"
+   ]
+  },
+  {
+   "q": "转移矩阵",
+   "kind": "alias",
+   "accept": [
+    "statx303-2026s2:FB22",
+    "statx303-2026s2:FB29",
+    "statx303-2026s2:MC03",
+    "statx303-2026s2:MC20",
+    "statx303-2026s2:TF01",
+    "statx303-2026s2:TF02",
+    "statx303-2026s2:TF113",
+    "statx303-2026s2:TF23",
+    "statx303-2026s2:TF24",
+    "statx303-2026s2:TF64"
+   ]
+  },
+  {
+   "q": "TF01",
+   "kind": "id",
+   "accept": [
+    "statx303-2026s2:TF01",
+    "ao-2026s2:TF01"
+   ]
+  }
+ ]
+}

@@ -20,6 +20,12 @@
   }
 
   function fetchJSON(url) {
+    // The deployed bundle already contains the catalog, banks and compiled diagrams.
+    // Keep HTTP development servers reading edited JSON without a rebuild.
+    if (root.location && root.location.protocol === 'https:') {
+      var ready = bundled(url);
+      if (ready !== undefined) return Promise.resolve(ready);
+    }
     var fallback = function (e) {
       var v = bundled(url);
       if (v === undefined) throw e;
@@ -96,6 +102,29 @@
     return bank;
   }
 
+  // A private or approved copy gets a new bank id. Reuse only local compiled
+  // assets for the same offering and the exact same question and figure.
+  async function attachBundledFigures(bank) {
+    var course = bank.course;
+    if (!bank.questions.some(function (q) { return q.figure; })) return;
+    var source = Object.values(catalog.courses).find(function (c) {
+      return !c.remote && c.bank && c.school === course.institution && c.term === course.term &&
+        c.code === course.code && c.title === course.title;
+    });
+    if (!source) return;
+    var reference = await catalog.load(source.id);
+    if (!reference) return;
+    await catalog.loadFigures(source.id);
+    bank.questions.forEach(function (q) {
+      if (!q.figure) return;
+      var original = reference.byId[q.id], key = q.figure.key;
+      if (original && original.figure && original.figure.key === key &&
+          original.figure.latex === q.figure.latex && reference.figures[key]) {
+        bank.figures[key] = reference.figures[key];
+      }
+    });
+  }
+
   var catalog = {
     TYPES: TYPES,
     semesters: [],
@@ -106,6 +135,7 @@
 
     init: function () {
       return fetchJSON(BASE + 'catalog.json').then(function (data) {
+        catalog.schoolLabels = data.school_labels || {};
         catalog.semesters = (data.semesters || []).filter(function (s) { return s && s.id && Array.isArray(s.courses); });
         catalog.semesters.forEach(function (s) {
           s.courses = s.courses.filter(function (c) { return c && c.id && c.bank; });
@@ -118,7 +148,16 @@
         if (!catalog.semesters.length) throw new Error('catalog.json lists no semesters');
         var ids = catalog.semesters.map(function (s) { return s.id; });
         catalog.defaultSemester = ids.indexOf(data.default_semester) >= 0 ? data.default_semester : ids[ids.length - 1];
-        return catalog;
+        // Task 17: question counts for course cards before any bank is downloaded.
+        // Offline pages hold every bank already and skip this.
+        if (root.QL_BUNDLE) return catalog;
+        return fetchJSON(BASE + 'summary.json').then(function (summary) {
+          Object.keys((summary && summary.courses) || {}).forEach(function (id) {
+            var c = catalog.courses[id], s = summary.courses[id];
+            if (c && !c.remote && typeof s.count === 'number') { c.count = s.count; c.figs = s.figures || 0; c.lazy = true; }
+          });
+          return catalog;
+        }, function () { return catalog; });
       });
     },
 
@@ -132,11 +171,27 @@
       if (catalog.pending[id]) return catalog.pending[id];
       var entry = catalog.courses[id];
       if (!entry) return Promise.resolve(null);
+      if (entry.remote) {
+        catalog.pending[id] = QL.community.load(entry).then(async function (raw) {
+          if (catalog.courses[id] !== entry) return null;
+          var bank = normalise(raw, entry);
+          await attachBundledFigures(bank);
+          if (catalog.courses[id] !== entry) return null;
+          catalog.banks[id] = bank;
+          return bank;
+        }).catch(function (e) { entry.error = e.message; return null; })
+          .finally(function () { delete catalog.pending[id]; });
+        return catalog.pending[id];
+      }
       var url = BASE + entry.bank;
-      var figures = fetchJSON(url.replace(/\.json$/, '.figures.json')).catch(function () { return {}; });
-      catalog.pending[id] = Promise.all([fetchJSON(url), figures]).then(function (res) {
-        var bank = normalise(res[0], entry);
-        bank.figures = res[1] || {};
+      // Task 17: figures are fetched only when a question that shows one is opened.
+      catalog.pending[id] = fetchJSON(url).then(function (raw) {
+        var bank = normalise(raw, entry);
+        bank.figuresUrl = url.replace(/\.json$/, '.figures.json');
+        bank.figuresState = bank.questions.some(function (q) { return q.figure; }) ? 'idle' : 'none';
+        // Offline pages already hold every figure in banks/bundle.js: attach them at once.
+        var local = bank.figuresState === 'idle' ? bundled(bank.figuresUrl) : undefined;
+        if (local) { bank.figures = local; bank.figuresState = 'ready'; }
         catalog.banks[id] = bank;
         delete catalog.pending[id];
         return bank;
@@ -150,6 +205,20 @@
     },
 
     loadMany: function (ids) { return Promise.all(ids.map(catalog.load)); },
+
+    /** Fetch a built-in bank's compiled figures once. Resolves true when they are available. */
+    loadFigures: function (id) {
+      var bank = catalog.banks[id];
+      if (!bank || !bank.figuresUrl || bank.figuresState === 'ready' || bank.figuresState === 'none') return Promise.resolve(!!bank && bank.figuresState !== 'failed');
+      if (bank.figuresPending) return bank.figuresPending;
+      bank.figuresState = 'loading';
+      bank.figuresPending = fetchJSON(bank.figuresUrl).then(function (figs) {
+        Object.keys(figs || {}).forEach(function (k) { bank.figures[k] = figs[k]; });
+        bank.figuresState = 'ready';
+        return true;
+      }, function () { bank.figuresState = 'failed'; return false; }).finally(function () { delete bank.figuresPending; });
+      return bank.figuresPending;
+    },
 
     question: function (key) {
       var i = String(key).indexOf(':');

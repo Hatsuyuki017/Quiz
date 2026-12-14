@@ -1,53 +1,145 @@
-# 26-Xi-quizbank
+<p align="center">
+  <strong>简体中文</strong> · <a href="./README.en.md">English</a>
+</p>
 
-思政复习题库：毛泽东思想和中国特色社会主义理论体系概论（毛概）+ 习近平新时代中国特色社会主义思想概论（习概）在线刷题。
+<h1 align="center">
+  <img src="./docs/assets/quiz-ledger.svg" width="100%" alt="Quiz Ledger">
+</h1>
 
-界面与功能沿用 [Quizzz](https://github.com/Hatsuyuki017/Quizzz)（Quiz Ledger）的全部设计：账簿式侧栏、课程卡片、本轮设置、题型选项卡、答题卡、Markdown/LaTeX 笔记、错题集、逐题统计、作答记录、正确率趋势图、241 套配色和中英文界面。
+<p align="center">
+  <strong>按学校、课程和学期查找大学题库，在线练习、记笔记、重做错题。</strong>
+</p>
 
-![首页：课程卡片与本轮设置](docs/images/home-zh.png)
+<p align="center">
+  <a href="https://github.com/Hatsuyuki017/Quiz/actions/workflows/pages.yml"><img src="https://github.com/Hatsuyuki017/Quiz/actions/workflows/pages.yml/badge.svg?branch=hatsuyuki-backend&amp;event=push" alt="Quiz CI and release"></a>
+  <a href="#本地运行"><img src="https://img.shields.io/badge/Node.js-24-21615a?logo=nodedotjs&amp;logoColor=white" alt="Node.js 24"></a>
+  <a href="./LICENSE"><img src="https://img.shields.io/badge/License-MIT-9f522f" alt="MIT License"></a>
+</p>
 
-| 课程 | 题库文件 | 题量 |
-|---|---|---|
-| 毛概 | `banks/sizheng/mao.json` | 判断 83、单选 78、多选 84，按九个章节组织 |
-| 习概 | `banks/sizheng/xi.json` | 单选 72、多选 70 |
+<p align="center">
+  <a href="https://study.hatsuyuki.app/"><strong>直接练习 ↗</strong></a>  ·
+  <a href="https://account.hatsuyuki.app/#account">登录与同步</a>  ·
+  <a href="#内置课程">课程目录</a>  ·
+  <a href="#分享题库">题库投稿</a>  ·
+  <a href="#本地运行">本地运行</a>
+</p>
 
-## 使用
+## 先试一道题
 
-- **直接双击 `index.html`** 即可使用。题库已打包进 `banks/bundle.js`，不需要本地服务器。
-- 也可以起一个服务器：`python3 -m http.server 8000`，打开 <http://localhost:8000>；或者在 GitHub 的 Settings → Pages 里发布。
+**STATX 303 · 随机过程**　单选题，改编自 [MC01](https://github.com/Hatsuyuki017/Quiz/blob/7583feb6997f2f48abe6521f054919ecd9560e93/banks/2026-s2/statx303.json#L1743)。
 
-一轮作答可以同时选两门课；范围可选完整题库、错题集、未做过；可按题型、章节筛选；按章节顺序或乱序；题量可限定为 10、20、50 题。键盘：`1`–`9` 选选项，`T` / `F` 判断，`Enter` 提交或下一题，`←` `→` 翻题。
+看封面上的马尔可夫链。从 1 出发，留在 1 和走到 2 的概率各为 50%。从 2 走到 1 的概率为 20%。
 
-作答数据保存在浏览器本地，可在「备份与设置」里导出、导入。**旧版 `习思想刷题.html` 导出的 `思政题库备份.json` 也能直接导入**，作答统计、作答记录、每日正确率和笔记都会转到新版。注意：双击打开和用服务器打开属于浏览器眼中的两个不同网站，数据不互通，换打开方式前先导出备份。
+**从状态 1 出发，走完两步时处在状态 1 的概率是多少？**
 
-## 目录结构
+**A**　0.35　　 **B**　0.25　　 **C**　0.50　　 **D**　0.65
 
+<details>
+<summary>展开答案与解析</summary>
+
+**A · 0.35**。两步后位于状态 1 的路径有两条。
+
+| 路径 | 概率 |
+| :--- | ---: |
+| 1 → 1 → 1 | 0.5 × 0.5 = 0.25 |
+| 1 → 2 → 1 | 0.5 × 0.2 = 0.10 |
+
+两条路径互斥，概率相加得到 **0.35**。如果你选了 B，可能只算了连续两步留在原地的情况，漏掉了先离开再回来的那条路。
+
+</details>
+
+## 开始练习
+
+1. 打开[公共题库](https://study.hatsuyuki.app/)，选择「阿德莱德大学」。出现「开设学期」后选 **26S2**，在「课程名称」中选择 **Stochastic Processes**，再勾选对应的课程卡片。
+2. 在「本轮设置」中选择「未做过」，把题量设为 **10**，点击「开始作答」。也可以按章节、题型和已有的难度标注筛选。
+3. 提交后查看解析，用 Markdown 和 LaTeX 记下解法。下次可以继续未完成的练习，或只练「错题集」中错误率高于 30% 的题。
+
+**访客进度保存在当前浏览器。** 换设备或清理数据前，请在「备份与设置」中导出备份。如果要在多台设备上同步作答、笔记和进度，请在练习前[登录账号站](https://account.hatsuyuki.app/#account)。公共站和账号站的本地练习记录相互独立。
+
+[Omni](https://account.hatsuyuki.app/omni/) 提供学习日历、随笔和会议笔记。它与 Quiz Ledger 共用账号、会话和数据库。同一域名下登录一次即可使用两边。若账号域名暂时无法打开，可使用 [Render 备用入口](https://hatsuyuki-backend.onrender.com/)，换域名后需要重新登录。
+
+**头像与收藏随账号同步。** 在「我的账户」选择「更换头像」，从林间手记、墨线肖像、星野漫游中挑选主体，再搭配背景、边框和点缀色。「收藏搭配」会把当前组合加入收藏册，点击「保存头像与收藏」后，两边都会更新。
+
+## 内置课程
+
+[仓库目录](./banks/catalog.json)收录了 **2 所高校、5 门课程、919 道题**。点击课程名可查看对应的 JSON 源文件。
+
+| 学校 | 学期 | 课程 | 题数 |
+| :--- | :--- | :--- | ---: |
+| 阿德莱德大学 | 26S2 | [STATX 303 · Stochastic Processes](./banks/2026-s2/statx303.json) | 232 |
+| 阿德莱德大学 | 26S2 | [AO · Advanced Optimisation](./banks/2026-s2/advanced-optimisation.json) | 150 |
+| 阿德莱德大学 | 26S2 | [STAT 3006 · Computational Statistics](./banks/2026-s2/stat3006.json) | 150 |
+| 中国海洋大学 | 2026 春季 | [毛泽东思想和中国特色社会主义理论体系概论](./banks/sizheng/mao.json) | 245 |
+| 中国海洋大学 | 2026 春季 | [习近平新时代中国特色社会主义思想概论](./banks/sizheng/xi.json) | 142 |
+
+阿德莱德大学的三门课来自 [Quizzz](https://github.com/Hatsuyuki017/Quizzz)。在「备份与设置 → 界面语言」中可以切换中英文。题干和解析保留原文。
+
+## 分享题库
+
+[题库模板](./templates/bank.template.json)为判断、单选、多选和填空各提供了一道示例题。你也可以直接使用 Quizzz 的题库。在[题库投稿](https://study.hatsuyuki.app/#contribute)页面选择 `.json` 文件即可在浏览器中校验。`.figures.json` 只存配图，请选择对应的题库主文件。
+
+- **自己练习**　登录后，在「个人主页」核对学校、课程名称和开设学期，选择「保存到私有题库」。只有你自己可以查看；站长仅在你投稿待审时看到公开字段预览，需要原件时须由你在个人主页限时授权。
+- **公开分享**　在私有题库中单独确认投稿，可以署名或匿名。站长审核通过后，公开副本才会出现在公共题库。
+- **加入内置课程**　按[贡献指南](./docs/CONTRIBUTING.md)登记课程、校验题库并更新离线包，向 `hatsuyuki-backend` 提交 Pull Request。
+
+请只分享你有权发布的内容。发现题目有误时，登录后点击「纠错 / 举报」，说明你的判断依据。
+
+## 本地运行
+
+安装 **Node.js 24** 即可启动完整服务，无需安装运行时 npm 依赖。
+
+```sh
+git clone --branch hatsuyuki-backend https://github.com/Hatsuyuki017/Quiz.git
+cd Quiz
+node server/local.mjs
 ```
-index.html
-css/  js/  vendor/           Quizzz 的界面代码（见 Quizzz 的 README）
-banks/
-  catalog.json               课程目录
-  sizheng/mao.json, xi.json  题库（由 tools/convert_sizheng.py 生成）
-  bundle.js                  打包好的题库，供双击打开时使用（由 tools/bundle.py 生成）
-tools/
-  convert_sizheng.py         把 questions.json 转成上面两份题库，并重新打包
-  bundle.py                  把 catalog.json 和各题库打包成 banks/bundle.js
-  build.py                   校验题库（python3 tools/build.py --check）
-questions.json               解析后的原始题库（387 题）
-mao_questions.json           毛概解析结果
-parse_questions.py           习概 PDF 解析脚本
-parse_mao.py                 毛概 Markdown 解析脚本
-题库提取.txt / 毛泽东思想题库.md / *.pdf   题目原始资料
+
+打开 [Quiz](http://127.0.0.1:8787/) 或 [Omni](http://127.0.0.1:8787/omni/)。macOS 用户也可以在下载项目后双击 [start-local.command](./start-local.command) 启动。按 `Ctrl+C` 停止服务。
+
+本地测试数据库保存在 `~/.quiz-ledger-local/db/ledger.sqlite`，与生产数据库隔离。请使用虚构资料。测试站长功能时，在[本地激活页](http://127.0.0.1:8787/#activate)输入终端显示的本地激活码。邮件验证码也只在终端预览。
+
+<details>
+<summary><strong>校验题库与运行完整测试</strong></summary>
+
+使用 Python 3.12 在项目根目录运行校验。仅校验题库时无需安装 TeX。
+
+```sh
+python3 tools/build.py --check
 ```
 
-## 修改题目
+完整测试还需要 Node.js 24 和 npm。以下命令将界面测试依赖安装到临时目录，检查题库、数据库隔离、账号、界面和离线预览。
 
-1. 改 `questions.json`（或重新跑解析脚本生成它）。
-2. 运行 `python3 tools/convert_sizheng.py`，重新生成 `banks/sizheng/*.json` 和 `banks/bundle.js`。
-3. 运行 `python3 tools/build.py --check` 校验。
+```sh
+tmp_dir=$(mktemp -d)
+npm install --prefix "$tmp_dir" --ignore-scripts --no-audit --no-fund linkedom@0.18.15
+QL_TEST_DOM="$tmp_dir/node_modules/linkedom/worker.js" python3 tools/ci.py
+```
 
-题号保持不变，已有的作答数据和笔记就会继续对应原来的题目。直接编辑 `banks/` 下的题库也可以，改完运行 `python3 tools/bundle.py`。题库格式见 [docs/CONTRIBUTING.md](docs/CONTRIBUTING.md)。
+</details>
 
-## 许可与来源
+<details>
+<summary><strong>开发分支、Omni 同步与自动发布</strong></summary>
 
-界面代码来自 Quizzz，以 MIT License 发布，见 [LICENSE](LICENSE)；其中的配色、图标与 KaTeX 的来源见 Quizzz 的 README。
+默认开发分支是 `hatsuyuki-backend`，`main` 和 `gh-pages` 保留历史版本。开始开发前先运行 `git pull --ff-only`，获取自动同步的提交。
+
+Pull Request 会触发自动测试。默认分支收到推送后，[GitHub Actions](https://github.com/Hatsuyuki017/Quiz/actions/workflows/pages.yml) 会先运行测试，再部署到 Render，核对线上提交及站点健康状态，最后发布 GitHub Pages 静态站。
+
+工作流每 15 分钟检查一次 [Omni 的 main 分支](https://github.com/Hatsuyuki017/Omni)。发现新版本时，它会重新构建云端模块，通过集成测试后更新共享后端。
+
+请勿向仓库提交数据库、密钥、私人题库、个人资料、邮件或运维记录。
+
+</details>
+
+## 开发文档
+
+[题库格式](./schema/bank.schema.json) · [接口文档](./docs/API.md) · [院校目录](./docs/DIRECTORY.md) · [Omni 同步范围](./docs/OMNI.md) · [部署、备份与恢复](./docs/DEPLOYMENT.md)
+
+项目代码采用 [MIT 许可证](./LICENSE)。
+
+## 排行榜与隐私
+
+登录账号站后可在「排行榜」查看两个榜：每套题的正确率榜，以及全站刷题量榜（总正确率不低于 70% 才上榜）。默认参与排行榜，其他登录用户可以看到你的账号用户名和榜单成绩，可随时在个人主页或榜单页关闭。关闭后你会从所有榜单移除，仍可看榜和练习，关闭期间的作答不会补记。成绩由服务器按题库版本判分，个人记录里的填空自评不影响榜单。游客、Pages 静态站和公共 API 都不提供榜单数据。注销账号会删除参榜设置、轮次和成绩。
+
+Rankings (signed-in account site only): a per-bank accuracy board and a site-wide volume board (overall accuracy of at least 70 %). You take part by default; other signed-in users see your username and board results. Turn it off any time in My account or on the Rankings page. Results are graded by the server; self-assessed fill-ins never change the boards. Guests, the static site and the public API receive no ranking data. Deleting your account deletes your ranking settings, rounds and results.
+
+账号数据：个人主页可查看并撤销设备会话、修改密码、查看已用存储、导出全部个人数据（附校验值）。练习只上传变化的部分；在本页搜题时不上传任何内容。

@@ -6,6 +6,10 @@
   "required": ["schema", "semesters"],
   "properties": {
     "schema": { "const": "quiz-ledger/catalog@1" },
+    "school_labels": {
+      "type": "object", "description": "Localized display names keyed by canonical directory name.",
+      "additionalProperties": { "type": "object", "properties": { "zh": { "type": "string" }, "en": { "type": "string" } } }
+    },
     "default_semester": { "type": "string", "description": "id of the semester opened first; the last one when omitted." },
     "semesters": {
       "type": "array", "minItems": 1,
@@ -17,10 +21,12 @@
           "courses": {
             "type": "array",
             "items": {
-              "type": "object", "required": ["id", "bank"],
+              "type": "object", "required": ["id", "bank", "title", "school", "term"],
               "properties": {
                 "id": { "type": "string", "pattern": "^[a-z0-9][a-z0-9-]*$", "description": "Must equal the id inside the bank file." },
                 "code": { "type": "string" }, "title": { "type": "string" },
+                "school": { "type": "string", "minLength": 1 },
+                "term": { "type": "string", "pattern": "^[1-9][0-9]{3}-(spring|summer|autumn|winter|s1|s2|s3)$" },
                 "bank": { "type": "string", "description": "Path of the bank file relative to banks/." },
                 "color": { "enum": [1, 2, 3, 4, 5], "description": "Optional palette slot for the course stripe." }
               }

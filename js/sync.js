@@ -1,0 +1,194 @@
+/* Account-scoped, encrypted on the server. Only one outstanding request per page.
+ *
+ * Practice changes travel as small operations (answer, note, round position,
+ * clear history) with an id each; the server applies an id once, so a resend
+ * after a dropped connection never counts twice. Importing a backup or
+ * clearing everything still sends one full snapshot, guarded by the revision.
+ *
+ * Status shown to the learner: 已同步 / 同步中… / 待同步 (will retry by itself)
+ * / 保存失败 (needs the learner: export, shrink, or choose which copy to keep).
+ */
+(function (QL) {
+  'use strict';
+  var MAX_BATCH = 200, ROUND_DELAY = 1500, MAX_TRIES = 8;
+  QL.cloudPractice = function (request, uid, toast, tr) {
+    var rev, queue = [], full = false, sending = null, blocked = false, failure = '', waiting = '';
+    var ready = false, stopped = false, tries = 0, timer = null, roundTimer = null, known = {}, stale = false, counter = 0;
+    var seed = Math.random().toString(36).slice(2, 10);
+    function pending() { return full || queue.length > 0; }
+    function status() {
+      if (!ready) return tr('尚未读取云端进度，请刷新重试', 'Cloud data unavailable. Reload to retry.');
+      if (blocked) return tr('保存失败：', 'Not saved: ') + failure;
+      if (waiting) return tr('待同步 · ', 'Waiting to sync · ') + waiting;
+      return pending() || sending ? tr('同步中…', 'Syncing…') : tr('已同步', 'Synced');
+    }
+    function paint() {
+      var el = typeof document !== 'undefined' && document.getElementById('practiceStatus');
+      if (el) el.textContent = status();
+    }
+    function snapshot() {
+      var d = QL.store.exportAll().data;
+      return { stats: d.stats, history: d.history, notes: d.notes, daily: d.daily, round: d.round };
+    }
+    function nextId() { counter += 1; return seed + '-' + Date.now().toString(36) + '-' + counter.toString(36); }
+
+    function journal(op) {
+      if (stopped || !ready) return;
+      if (op.type === 'replace') { full = true; queue = []; schedule(0); return; }
+      op.id = nextId();
+      op.t = Date.now();
+      if (op.type === 'note') {
+        // Coalesce typing into one op per note; prev is the text the server last confirmed.
+        for (var i = queue.length - 1; i >= 0; i--) {
+          if (queue[i].type === 'note' && queue[i].k === op.k && !queue[i].sent) { queue[i].text = op.text; queue[i].t = op.t; return schedule(0); }
+        }
+        op.prev = known[op.k] || '';
+      }
+      if (op.type === 'round') {
+        queue = queue.filter(function (o) { return o.type !== 'round' || o.sent; });
+        queue.push(op);
+        // Position changes are frequent and cheap to lose; send them less often.
+        if (!roundTimer) roundTimer = setTimeout(function () { roundTimer = null; schedule(0); }, ROUND_DELAY);
+        paint();
+        return;
+      }
+      queue.push(op);
+      schedule(0);
+    }
+    function schedule(ms) {
+      paint();
+      if (!ready || blocked || stopped) return;
+      if (timer) clearTimeout(timer);
+      timer = setTimeout(function () { timer = null; start(); }, ms);
+    }
+    function start() {
+      if (!sending && pending() && !blocked && !stopped) {
+        sending = Promise.resolve().then(drain).finally(function () { sending = null; paint(); });
+      }
+      return sending;
+    }
+    function body(op) {
+      var copy = {};
+      Object.keys(op).forEach(function (k) { if (k !== 'sent') copy[k] = op[k]; });
+      return copy;
+    }
+    async function drain() {
+      while (pending() && !blocked && !stopped) {
+        try {
+          if (full) {
+            var data = snapshot(), had = queue.length;
+            var saved = await request('practice', { uid: uid, revision: rev, data: data });
+            rev = saved.revision;
+            full = false;
+            queue.splice(0, had);
+            known = Object.assign({}, data.notes);
+          } else {
+            var batch = queue.slice(0, MAX_BATCH);
+            batch.forEach(function (op) { op.sent = true; });
+            var reply = await request('practice/ops', { uid: uid, revision: rev, ops: batch.map(body) });
+            rev = reply.revision;
+            queue.splice(0, batch.length);
+            batch.forEach(function (op) {
+              var r = reply.results && reply.results[op.id];
+              if (op.type === 'note') known[op.k] = op.text;
+              if (r === 'merged' || r === 'expired') stale = true;
+            });
+            if (reply.merged) stale = true;
+          }
+          tries = 0; failure = ''; waiting = '';
+        } catch (e) {
+          if (stopped) return;
+          queue.forEach(function (op) { op.sent = false; });
+          handle(e);
+          return;
+        }
+      }
+      if (stale && !pending() && !stopped) await adopt();
+    }
+    // Take the server copy after another device changed it, so this page shows the merged result.
+    async function adopt() {
+      stale = false;
+      try {
+        var latest = await request('practice');
+        if (pending() || stopped) { stale = true; return; }
+        rev = latest.revision;
+        known = Object.assign({}, (latest.data && latest.data.notes) || {});
+        QL.store.privateSession(latest.data, changed);
+        if (QL.app && QL.app.refresh) QL.app.refresh();
+        toast(tr('已合并其他设备的更新', 'Merged updates from another device'));
+      } catch (e) { stale = true; }
+    }
+    function handle(e) {
+      var code = e.status || 0;
+      if (!code || code >= 500) {
+        // Offline, timeout or a temporary server problem: bounded exponential backoff.
+        tries += 1;
+        if (tries > MAX_TRIES) { block(e.message || tr('网络不可用', 'Network unavailable')); return; }
+        var delay = Math.min(60000, 1000 * Math.pow(2, tries - 1));
+        waiting = tr(Math.round(delay / 1000) + ' 秒后自动重试', 'retrying in ' + Math.round(delay / 1000) + ' s');
+        schedule(delay);
+        return;
+      }
+      if (code === 429) {
+        var wait = Math.max(1, Number(e.retryAfter) || 30);
+        waiting = tr('请求过多，' + wait + ' 秒后自动重试', 'Too many requests, retrying in ' + wait + ' s');
+        schedule(wait * 1000);
+        return;
+      }
+      if (code === 413) { block(tr('记录过大，请导出备份或清理历史后再同步', 'Too large. Export a backup or clear history, then sync')); return; }
+      if (code === 409) { block(tr('其他设备已更新。可先导出本页备份，再选择保留哪一份', 'Another device saved first. Export this page, then choose which copy to keep')); return; }
+      block(e.message);
+    }
+    function block(message) {
+      blocked = true; waiting = ''; failure = message;
+      toast(failure + tr(' · 请到个人主页处理', ' · Open My account'), true);
+      paint();
+    }
+    async function flush() {
+      if (!ready || blocked) return false;
+      if (timer) { clearTimeout(timer); timer = null; }
+      if (roundTimer) { clearTimeout(roundTimer); roundTimer = null; }
+      await start();
+      return !blocked && !pending();
+    }
+    function changed() {
+      if (stopped) return;
+      if (!ready) toast(status(), true);
+      paint();
+    }
+    async function begin() {
+      QL.store.journal = null;
+      QL.store.privateSession(null, changed);
+      var latest = await request('practice');
+      rev = latest.revision;
+      known = Object.assign({}, (latest.data && latest.data.notes) || {});
+      QL.store.privateSession(latest.data, changed);
+      QL.store.journal = journal;
+      ready = true;
+    }
+    function unsaved() { return !!(pending() || sending); }
+    async function retry(ask) {
+      if (!ready) { location.reload(); return; }
+      await sending;
+      var latest = await request('practice');
+      if (latest.revision !== rev) {
+        if (!unsaved()) { blocked = false; failure = ''; stale = true; await adopt(); paint(); return; }
+        if (full && !await ask(tr('云端有新进度。确定用本页全部记录覆盖云端？取消后可先导出备份，刷新读取云端。', 'Overwrite newer cloud progress with this page? Cancel to export first, then reload.'))) return;
+        if (full) rev = latest.revision;
+      }
+      blocked = false; failure = ''; tries = 0;
+      if (await flush()) toast(tr('已同步', 'Synced'));
+    }
+    if (typeof window !== 'undefined' && window.addEventListener) {
+      window.addEventListener('online', function () { if (ready && !stopped) { if (blocked && tries) blocked = false; tries = 0; schedule(0); } });
+      window.addEventListener('beforeunload', function (event) {
+        if (!stopped && unsaved()) { event.preventDefault(); event.returnValue = ''; }
+      });
+    }
+    return {
+      start: begin, flush: flush, retry: retry, unsaved: unsaved, status: status,
+      ready: function () { return ready; },
+      stop: function () { stopped = true; if (QL.store.journal === journal) QL.store.journal = null; if (timer) clearTimeout(timer); if (roundTimer) clearTimeout(roundTimer); }
+    };
+  };
+})(window.QL);

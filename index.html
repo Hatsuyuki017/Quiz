@@ -1,18 +1,20 @@
 <!DOCTYPE html>
-<html lang="zh-CN" data-palette="warm">
+<html lang="zh-CN" data-palette="markov-blackboard" data-paper="dark" data-tex="grid">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Quiz Ledger</title>
 <meta name="description" content="A question-bank practice site for university courses: pick courses, practise with LaTeX-rendered questions, review mistakes.">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<!-- The default 宋体 plan; js/fonts.js rewrites this link when another plan is chosen. -->
-<link id="fontPlan" rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+SC:wght@400;600;700&family=Spectral:ital,wght@0,300;0,400;0,500;0,600;1,400&family=Fraunces:ital,opsz,wght@0,9..144,400;0,9..144,600;0,9..144,700;1,9..144,400&family=IBM+Plex+Mono:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="css/fonts.css">
 <link rel="stylesheet" href="vendor/katex/katex.min.css">
 <link rel="stylesheet" href="css/themes.css">
 <link rel="stylesheet" href="css/app.css">
+<link rel="stylesheet" href="css/folio.css">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='5' fill='%238b1a1a'/><path d='M9 16.5l4.5 4.5L23 11' fill='none' stroke='%23f5f0eb' stroke-width='3'/></svg>">
+<!-- Resolve saved colours before painting the page, including on slow connections. -->
+<script src="js/palettes.js"></script>
+<script src="js/store.js"></script>
+<script src="js/theme.js"></script>
 </head>
 <body>
 
@@ -22,6 +24,13 @@
   <aside class="spine">
     <div class="spine__mark">
       <span class="spine__no" id="spineIcon" aria-hidden="true"></span>
+      <a class="profile-link" id="profileLink" href="#account" aria-label="个人主页">
+        <span class="profile-identity">
+          <span id="profileLabel" dir="auto">个人主页</span>
+          <small id="profileUid" hidden></small>
+        </span>
+        <span class="portrait" id="profileAvatar" aria-hidden="true"></span>
+      </a>
       <h1 class="spine__title">Quiz Ledger</h1>
       <p class="spine__sub" id="tagline">题目，逐一过手</p>
     </div>
@@ -29,11 +38,10 @@
     <div class="spine__motif" id="spineMotif" aria-hidden="true"></div>
     <div class="spine__meter" id="meter" aria-live="polite"></div>
     <footer class="spine__foot">
-      <button class="linkbtn" id="btnFonts" type="button" data-act="open-fonts">字体</button>
-      <span class="spine__dot">·</span>
       <button class="linkbtn" id="btnSettings" type="button" data-act="open-settings">备份与设置</button>
       <span class="spine__dot">·</span>
       <button class="linkbtn" id="btnHelp" type="button" data-act="open-help">帮助</button>
+      <button class="linkbtn menu-reveal" id="showNav" type="button" aria-controls="nav">菜单</button>
     </footer>
   </aside>
 
@@ -44,6 +52,7 @@
         <p class="topbar__sub" id="viewSub"></p>
       </div>
       <div class="topbar__right" id="viewRight"></div>
+      <div class="palette-rule" id="paletteRule" aria-hidden="true"></div>
     </header>
     <div class="view" id="view"></div>
   </main>
@@ -73,27 +82,27 @@
 <input type="file" id="importFile" accept=".json,application/json" hidden>
 <div class="peek pal-scope" id="peek" aria-hidden="true"></div>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
+<div id="copyFeedback" role="status" aria-live="polite" aria-atomic="true"></div>
 
-<!-- KaTeX from the CDN; the copy in vendor/ takes over when the CDN cannot be reached. -->
-<script src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.11/katex.min.js" crossorigin="anonymous"></script>
-<script>
-if (!window.katex) {
-  var local = document.createElement('script');
-  local.src = 'vendor/katex/katex.min.js';
-  local.onload = function () { if (window.QL && QL.rerender) QL.rerender(); };
-  document.head.appendChild(local);
-}
-</script>
+<!-- Use the local build on every host, including the account service. -->
+<script src="vendor/katex/katex.min.js"></script>
+<script src="js/config.js"></script>
+<script src="js/validation.js"></script>
 <script src="js/i18n.js"></script>
-<script src="js/palettes.js"></script>
 <script src="js/tex.js"></script>
 <script src="js/md.js"></script>
-<script src="js/store.js"></script>
 <script src="js/fonts.js"></script>
-<script src="banks/bundle.js"></script>
+<script src="js/offline.js"></script>
 <script src="js/bank.js"></script>
 <script src="js/quiz.js"></script>
 <script src="js/views.js"></script>
+<script src="js/ornaments.js"></script>
+<script src="js/sync.js"></script>
+<script src="js/avatars.js"></script>
+<script src="js/folio.js"></script>
+<script src="js/community.js"></script>
+<script src="js/rankings.js"></script>
+<script src="js/search.js"></script>
 <script src="js/app.js"></script>
 </body>
 </html>

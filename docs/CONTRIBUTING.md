@@ -1,6 +1,33 @@
 # 接入题库
 
-这份说明面向想给 Quiz Ledger 添加课程题库的人。接入一门课要做三件事：写一份题库 JSON，在目录里登记，运行校验脚本。
+如果只想自己使用或想投稿，在个人主页选择 JSON 文件即可。上传时核对开课学校、课程名称、开设学期，详见[上传 API 说明](API.md)。网页上传后先进入私有题库，站长审核通过才会公开。上传文件不用登记目录、编译图形或提交 PR。
+
+现有模板沿用 [Quizzz 的四题型模板](https://github.com/Hatsuyuki017/Quizzz/blob/43f84e438bfd36b0c473e1c98569b4aa89a6f1a2/templates/bank.template.json)。导入阿德莱德大学 26S2 的三门课时，选择 `statx303.json`、`advanced-optimisation.json` 或 `stat3006.json` 主文件。系统会按内置目录补全缺少的学期，保存前可以修改。请勿把 `.figures.json` 当成题库上传。
+
+私有练习和审核后的公开副本可以复用内置配图。开课信息、题号、图形标识和 LaTeX 源码必须对应。网页不会执行上传的 TeX，也不直接载入用户提供的 SVG。新增或改动的图形需要按下文编译并随内置题库发布，在此之前页面会显示图形源码。
+
+下文是将公开题库加入默认离线包的 GitHub 贡献流程。切勿提交私有题库、凭据或真实学生资料。
+
+## 同步 Quizzz 的 26S2 课程
+
+只同步 [Quizzz](https://github.com/Hatsuyuki017/Quizzz) 的 STATX 303、AO 和 STAT 3006。先在项目根目录预览改动。第一行会显示本次读取的提交 SHA，后续文件均来自同一提交。
+
+```bash
+python3 tools/sync_quizzz.py
+```
+
+确认课程、题量和变动题号后，将下方的 `SHA` 换成第一步输出的 40 位提交号。已有本地副本时也可使用 `--source /path/to/Quizzz` 代替 `--commit SHA`。省略 `--apply` 时只预览。同步前请先保存本地对三门课的改动，源数据会替换对应文件。
+
+```bash
+python3 tools/sync_quizzz.py --commit SHA --apply
+python3 tools/build.py --check
+python3 -m unittest discover -s tests -p test_sync_quizzz.py
+node --test tests/*.test.mjs
+```
+
+同步程序保留本地学校和学期标签，检查题号、题型、答案结构、图形引用及源码摘要。旧题号消失、题型变化、学校或开课学期不符、缺图时整个更新都会停止。检查通过后更新题库、配图与 `banks/bundle.js`。请核对改动过的题干和答案，避免把新题套用到旧题号上。此命令不修改账号、练习数据库或线上分支。
+
+发布时将审核过的改动提交至 `hatsuyuki-backend`，由 [自动发布流程](https://github.com/Hatsuyuki017/Quiz/actions/workflows/pages.yml) 验证后更新 Render 和 GitHub Pages。用新标签页筛选「阿德莱德大学」和「26S2」，检查三门课的题量和配图。若要更新单文件预览，运行 `node tools/preview.mjs`。
 
 ## 1. 题库文件
 
@@ -12,11 +39,13 @@
 |---|---|---|
 | `schema` | 是 | 固定写 `"quiz-ledger/bank@1"`。 |
 | `id` | 是 | 题库的唯一标识，只用小写字母、数字和连字符，建议带上学期，例如 `math2100-2027s1`。作答数据以它为键，发布之后不要改。 |
-| `course` | 是 | `code` 和 `title` 必填，显示在课程卡片上；`institution`、`language` 可选。 |
+| `course` | 是 | 填写 `code`、`institution`（开课学校全称）、`title`（课程全名）、`term`（开设学期）。`language` 可选。 |
 | `meta` | 否 | `version`、`updated`、`authors`、`source`、`note`，用于记录题库的版本和出处。 |
 | `figure_preamble` | 否 | 编译图形用的 LaTeX 导言区，写到 `\begin{document}` 之前为止。省略时默认载入 TikZ、pgfplots、amsmath、amssymb 和 arrows.meta。 |
 | `units` | 是 | 章节列表，每项有 `id` 和 `title`，`group` 可选（用来标注模块）。数组的顺序就是按章节顺序作答时的顺序。 |
 | `questions` | 是 | 题目数组。 |
+
+例如中国海洋大学的毛概课程填写 `"institution":"中国海洋大学"`、`"title":"毛泽东思想和中国特色社会主义理论体系概论"` 和 `"term":"2026-spring"`。学期由四位年份和学期代码组成，春夏秋冬用 `spring`、`summer`、`autumn`、`winter`，按序号开课可用 `s1`、`s2`、`s3`。学校、课程名称或学期不同，应使用独立的题库 ID。
 
 ### 题目字段
 
@@ -72,10 +101,10 @@
 
 ## 4. 登记到目录
 
-在 `banks/catalog.json` 对应学期的 `courses` 数组里加一条：
+在 `banks/catalog.json` 的 `courses` 数组里添加条目。`school` 对应文件内的 `course.institution`，`title` 和 `term` 也须与题库一致。
 
 ```json
-{ "id": "math2100-2027s1", "code": "MATH 2100", "title": "Real Analysis", "bank": "2027-s1/math2100.json" }
+{ "id": "math2100-2027s1", "code": "MATH 2100", "title": "Real Analysis", "school": "Adelaide University", "term": "2027-s1", "bank": "2027-s1/math2100.json" }
 ```
 
 `id` 要和题库文件里的 `id` 相同，`bank` 是相对于 `banks/` 的路径。可选的 `color`（1 到 5）指定课程在界面上用哪个配色位。
@@ -109,4 +138,4 @@ python3 tools/build.py --force  # 重新编译全部图形
 1. `python3 tools/build.py` 输出 `0 error(s)`。
 2. 运行 `python3 -m http.server`，在页面上把新题库的每种题型各做几道，确认公式、图形和解析都正常。
 3. 题目的 `id` 和题库的 `id` 以后不再改动。要修改题目内容，直接改文字并保留原 `id`；要删除题目，直接删掉，对应的统计数据会被忽略。
-4. 提交题库文件、`*.figures.json` 和 `catalog.json` 的改动。
+4. 运行 `python3 tools/bundle.py` 更新离线包。提交 `banks/bundle.js`、题库文件、`*.figures.json` 和 `catalog.json` 的改动。

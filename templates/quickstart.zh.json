@@ -1,0 +1,16 @@
+{
+  "schema": "quiz-ledger/bank@1",
+  "id": "logic-intro",
+  "course": { "code": "逻辑", "title": "逻辑学入门", "institution": "北京大学", "term": "2026-spring" },
+  "units": [{ "id": "u1", "title": "命题" }],
+  "questions": [
+    {
+      "id": "q1",
+      "type": "true_false",
+      "unit": "u1",
+      "question": "在经典命题逻辑中，若命题 P 为真，则 P 的否定为假。",
+      "answer": true,
+      "explanation": "否定运算将原命题的真值反转。"
+    }
+  ]
+}

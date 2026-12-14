@@ -1,0 +1,67 @@
+/* Bundled, on-demand faces shared by the website and the offline preview.
+   Font sources and OFL notices are in vendor/typography/. */
+@font-face {
+  font-family: 'Noto Serif SC';
+  src: url(../vendor/typography/noto-serif-sc.woff2) format('woff2');
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Noto Sans SC';
+  src: url(../vendor/typography/noto-sans-sc.woff2) format('woff2');
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Ma Shan Zheng';
+  src: url(../vendor/typography/ma-shan-zheng.woff2) format('woff2');
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Fraunces';
+  src: url(../vendor/typography/fraunces.woff2) format('woff2');
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Spectral';
+  src: url(../vendor/typography/spectral.woff2) format('woff2');
+  font-display: swap;
+}
+@font-face {
+  font-family: 'EB Garamond';
+  src: url(../vendor/typography/eb-garamond.woff2) format('woff2');
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Work Sans';
+  src: url(../vendor/typography/work-sans.woff2) format('woff2');
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Playfair Display';
+  src: url(../vendor/typography/playfair-display.woff2) format('woff2');
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Lora';
+  src: url(../vendor/typography/lora.woff2) format('woff2');
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Bricolage Grotesque';
+  src: url(../vendor/typography/bricolage-grotesque.woff2) format('woff2');
+  font-display: swap;
+}
+@font-face {
+  font-family: 'IBM Plex Mono';
+  src: url(../vendor/typography/ibm-plex-mono.woff2) format('woff2');
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Cutive Mono';
+  src: url(../vendor/typography/cutive-mono.woff2) format('woff2');
+  font-display: swap;
+}
+@font-face {
+  font-family: 'LXGW WenKai';
+  src: url(../vendor/typography/lxgw-wenkai.woff2) format('woff2');
+  font-display: swap;
+}

@@ -1,0 +1,160 @@
+name: Quiz CI and release
+on:
+  push:
+    branches: [hatsuyuki-backend]
+  pull_request:
+    branches: [hatsuyuki-backend]
+  workflow_dispatch:
+  schedule:
+    - cron: '7,22,37,52 * * * *'
+permissions:
+  contents: read
+concurrency:
+  group: quiz-release-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  test:
+    if: github.event_name == 'pull_request' || github.ref == 'refs/heads/hatsuyuki-backend'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    outputs:
+      release: ${{ steps.plan.outputs.release }}
+      update: ${{ steps.plan.outputs.update }}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - name: Resolve Omni and skip idle schedules
+        id: plan
+        env:
+          EVENT: ${{ github.event_name }}
+        shell: bash
+        run: |
+          upstream=$(git ls-remote --exit-code https://github.com/Hatsuyuki017/Omni.git refs/heads/main | cut -f1)
+          [[ "$upstream" =~ ^[a-f0-9]{40}$ ]]
+          echo "sha=$upstream" >> "$GITHUB_OUTPUT"
+          if [[ "$(cat server/omni/source.txt)" != "$upstream" ]]; then
+            echo "update=yes" >> "$GITHUB_OUTPUT"
+          elif [[ "$EVENT" == schedule ]]; then
+            exit 0
+          fi
+          echo "run=yes" >> "$GITHUB_OUTPUT"
+          if [[ "$EVENT" != pull_request ]]; then echo "release=yes" >> "$GITHUB_OUTPUT"; fi
+      - uses: actions/checkout@v6
+        if: steps.plan.outputs.update == 'yes'
+        with:
+          repository: Hatsuyuki017/Omni
+          ref: ${{ steps.plan.outputs.sha }}
+          path: upstream-omni
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        if: steps.plan.outputs.run == 'yes'
+        with:
+          node-version: '24'
+      - uses: actions/setup-python@v6
+        if: steps.plan.outputs.run == 'yes'
+        with:
+          python-version: '3.12'
+      - name: Verify banks, database isolation, sessions, UI and offline preview
+        if: steps.plan.outputs.run == 'yes'
+        shell: bash
+        run: |
+          npm install --prefix "$RUNNER_TEMP/dom" --ignore-scripts --no-audit --no-fund linkedom@0.18.15
+          export QL_TEST_DOM="$RUNNER_TEMP/dom/node_modules/linkedom/worker.js"
+          args=()
+          if [[ -d upstream-omni ]]; then args+=(--omni upstream-omni); fi
+          python3 tools/ci.py --site _site "${args[@]}"
+      - uses: actions/upload-artifact@v4
+        if: steps.plan.outputs.update == 'yes' && steps.plan.outputs.release == 'yes'
+        with:
+          name: tested-omni
+          retention-days: 1
+          if-no-files-found: error
+          path: |
+            server/omni/omni.js
+            server/omni/omni.css
+            server/omni/calendar.html.gz
+            server/omni/service.mjs
+            server/omni/source.txt
+            tests/omni.test.mjs
+      - uses: actions/upload-pages-artifact@v4
+        if: steps.plan.outputs.release == 'yes' && github.event_name != 'schedule'
+        with:
+          path: _site
+
+  sync:
+    needs: test
+    if: needs.test.outputs.release == 'yes' && github.event_name != 'pull_request' && github.ref == 'refs/heads/hatsuyuki-backend'
+    permissions:
+      contents: write
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      revision: ${{ steps.publish.outputs.revision }}
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/download-artifact@v5
+        if: needs.test.outputs.update == 'yes'
+        with:
+          name: tested-omni
+          path: incoming
+      - id: publish
+        name: Commit only tested artifacts on a current branch
+        shell: bash
+        run: |
+          head=$(git ls-remote --exit-code origin refs/heads/hatsuyuki-backend | cut -f1)
+          [[ "$head" == "$GITHUB_SHA" ]] || { echo "Newer Quiz push, skipping"; exit 0; }
+          if [[ -d incoming ]]; then
+            for f in server/omni/{omni.js,omni.css,calendar.html.gz,service.mjs,source.txt} tests/omni.test.mjs; do
+              test -f "incoming/$f" && test ! -L "incoming/$f" || exit 1
+              cp "incoming/$f" "$f"
+              git add -- "$f"
+            done
+            sha=$(cat server/omni/source.txt)
+            [[ "$sha" =~ ^[a-f0-9]{40}$ ]]
+            git config user.name 'github-actions[bot]'
+            git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+            if ! git diff --cached --quiet; then
+              git commit -m "Sync verified Omni workspace from $sha"
+              git push origin HEAD:refs/heads/hatsuyuki-backend
+            fi
+          fi
+          echo "revision=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+
+  render:
+    needs: sync
+    if: needs.sync.outputs.revision != ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    env:
+      RELEASE_SHA: ${{ needs.sync.outputs.revision }}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          ref: ${{ needs.sync.outputs.revision }}
+          persist-credentials: false
+      - name: Trigger only the verified revision
+        env:
+          HOOK: ${{ secrets.RENDER_DEPLOY_HOOK }}
+        shell: bash
+        run: |
+          [[ "$RELEASE_SHA" =~ ^[a-f0-9]{40}$ && -n "$HOOK" ]]
+          curl --silent --fail --max-time 40 --request POST --output /dev/null "$HOOK&ref=$RELEASE_SHA"
+      - name: Verify the live commit, Quiz and Omni
+        run: python3 tools/verify_release.py "$RELEASE_SHA"
+
+  pages:
+    needs: [sync, render]
+    if: needs.sync.outputs.revision != '' && github.event_name != 'schedule'
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.publish.outputs.page_url }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Publish the tested static site
+        id: publish
+        uses: actions/deploy-pages@v4

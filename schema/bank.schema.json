@@ -9,11 +9,12 @@
     "id": { "type": "string", "pattern": "^[a-z0-9][a-z0-9-]*$", "description": "Globally unique slug, e.g. statx303-2026s2. Attempt data is keyed on it." },
     "course": {
       "type": "object",
-      "required": ["code", "title"],
+      "required": ["code", "title", "institution", "term"],
       "properties": {
         "code": { "type": "string", "minLength": 1 },
         "title": { "type": "string", "minLength": 1 },
-        "institution": { "type": "string" },
+        "institution": { "type": "string", "minLength": 1 },
+        "term": { "type": "string", "pattern": "^[1-9][0-9]{3}-(spring|summer|autumn|winter|s1|s2|s3)$" },
         "language": { "type": "object", "properties": { "question": { "type": "string" }, "explanation": { "type": "string" } } }
       }
     },

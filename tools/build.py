@@ -88,6 +88,9 @@ def validate_bank(path, bank, rep, expect_id=None):
     course = bank.get("course")
     if not isinstance(course, dict) or not is_text(course.get("code")) or not is_text(course.get("title")):
         rep.err(name, "`course.code` and `course.title` are required")
+    elif not is_text(course.get("institution")) or not re.fullmatch(
+            r"[1-9][0-9]{3}-(?:spring|summer|autumn|winter|s[123])", str(course.get("term", ""))):
+        rep.err(name, "set course.institution and course.term (for example 2026-spring)")
     units = bank.get("units")
     unit_ids = set()
     if not isinstance(units, list) or not units:
@@ -267,18 +270,24 @@ def main():
                 if cid in seen_ids:
                     rep.err("banks/catalog.json", f"course id {cid!r} appears twice")
                 seen_ids.add(cid)
-                entries.append((cid, BANKS / c["bank"]))
+                entries.append((c, BANKS / c["bank"]))
         if not entries:
             rep.err("banks/catalog.json", "no courses listed")
     tex_ok = shutil.which("pdflatex") and shutil.which("pdftocairo")
     if not args.check and not tex_ok:
         rep.warn("figures", "pdflatex or pdftocairo not found; figures were not compiled")
-    for cid, path in entries:
+    for entry, path in entries:
+        cid = entry["id"]
         bank = load_json(path, rep)
         if bank is None:
             continue
         before = len(rep.errors)
         validate_bank(path, bank, rep, expect_id=cid)
+        course = bank.get("course")
+        if isinstance(course, dict):
+            for key, field in (("school", "institution"), ("title", "title"), ("term", "term")):
+                if entry.get(key) != course.get(field):
+                    rep.err("banks/catalog.json", f"{cid}.{key} must match course.{field}")
         n = len(bank.get("questions") or [])
         line = f"  {path.relative_to(ROOT)}: {n} questions"
         if len(rep.errors) == before and not args.check and tex_ok:

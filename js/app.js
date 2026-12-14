@@ -2,16 +2,17 @@
 (function (root) {
   'use strict';
   var QL = root.QL, ui = QL.ui, t = QL.t, h = QL.esc, doc = root.document;
-  var NAV = ['home', 'quiz', 'wrong', 'stats', 'history', 'palette', 'contribute'];
-  var ROMAN = ['i', 'ii', 'iii', 'iv', 'v', 'vi', 'vii'];
+  var NAV = QL.omni?.navigation || ['home', 'search', 'quiz', 'wrong', 'stats', 'history', 'rankings', 'palette', 'fonts', 'contribute', 'account'];
+  var ROMAN = ['i', 'ii', 'iii', 'iv', 'v', 'vi', 'vii', 'viii', 'ix', 'x', 'xi', 'xii', 'xiii'];
   var ready = false, noteTimer = null, toastTimer = null;
 
   function $(id) { return doc.getElementById(id); }
 
   function route() {
     var r = root.location.hash.replace(/^#/, '');
+    if (QL.omni) r = QL.omni.route(r);
     if (r === 'detail' && !ui.detail) return 'home';
-    return QL.views[r] ? r : 'home';
+    return Object.hasOwn(QL.views, r) ? r : 'home';
   }
   function go(name) {
     if (route() === name && root.location.hash === '#' + name) render();
@@ -20,70 +21,129 @@
 
   /* ---------- palette ---------- */
 
-  /* A palette is seven colours, a margin texture and a motif. The colours go
-     onto <html> as custom properties; themes.css reads the three attributes. */
   var applied = null;
-  function applyPalette(id) {
-    var p = QL.palette(id), el = doc.documentElement, svg;
-    if (applied === p.id) return;
-    applied = p.id;
-    ['--p-bg', '--p-ink', '--p-a', '--p-b', '--p-c', '--p-d', '--p-e'].forEach(function (k, i) {
-      el.style.setProperty(k, i === 0 ? p.bg : i === 1 ? p.ink : p.cats[i - 2]);
+  // Prefer a vivid accent with sufficient contrast against this palette's paper.
+  function requiredColor(p) {
+    function rgb(hex) { return hex.slice(1).match(/../g).map(function (s) { return parseInt(s,16)/255; }); }
+    function light(values) {
+      return values.reduce(function (sum,v,i) {
+        return sum + [0.2126,0.7152,0.0722][i] * (v<=0.04045 ? v/12.92 : Math.pow((v+0.055)/1.055,2.4));
+      },0.05);
+    }
+    var bg=light(rgb(p.bg)), best=-1, chosen=p.cats[0];
+    p.cats.forEach(function (color) {
+      var values=rgb(color), lum=light(values), ratio=Math.max(lum/bg,bg/lum);
+      var score=Math.min(ratio,4.5) + (ratio>=4.5 ? Math.max(...values)-Math.min(...values) : 0);
+      if (score>best) { chosen=color; best=score; }
     });
-    el.setAttribute('data-palette', p.id);
-    el.setAttribute('data-tex', p.tex);
-    if (p.dark) el.setAttribute('data-paper', 'dark'); else el.removeAttribute('data-paper');
-    svg = QL.icon(p);
-    $('spineIcon').innerHTML = svg;
-    $('spineMotif').innerHTML = svg;
+    return chosen;
+  }
+  function applyPalette(id) {
+    var p = QL.palette(id), el = doc.documentElement;
+    if (applied === p.id) return;
+    // Include changes to the height of the theme's divider in the scroll correction.
+    var panel = $('palNow'), list = $('palList');
+    var top = list && list.getBoundingClientRect().top;
+    applied = p.id;
+    el.style.setProperty('--required-color', requiredColor(p));
+    QL.paintPalette(p);
+    // Give each drawing its own SVG mask IDs, including the title ornament.
+    $('spineIcon').innerHTML = QL.icon(p);
+    $('spineMotif').innerHTML = QL.icon(p);
+    $('paletteRule').innerHTML = QL.paletteRule(p);
+    // Keep the focused card, filters and scroll position while changing themes.
+    if (!panel || !list) return;
+    panel.innerHTML = QL.paletteSummary(p);
+    list.querySelectorAll('.pcard.is-on, .pcard[data-preview="' + p.id + '"]').forEach(function (card) {
+      var selected = card.dataset.preview === p.id;
+      card.classList.toggle('is-on', selected);
+      card.setAttribute('aria-pressed', String(selected));
+    });
+    var shift = list.getBoundingClientRect().top - top, view = $('view');
+    if (Math.abs(shift) >= 1 && (view.scrollTop || root.scrollY)) {
+      if (view.scrollHeight > view.clientHeight) view.scrollTop += shift;
+      else root.scrollTo(0, root.scrollY + shift);
+    }
   }
 
   function showPeek(card) {
-    var p = QL.palette(card.getAttribute('data-preview')), peek = $('peek'), box = card.getBoundingClientRect();
+    var p = QL.palette(card.dataset.preview), peek = $('peek'), box = card.getBoundingClientRect();
+    if (p.id === applied) { hidePeek(); return; }
     var w = 304, hgt = 190, gap = 12, right = box.right + gap + w <= root.innerWidth;
-    if (root.innerWidth < 720 || p.id === applied) { hidePeek(); return; }
+    var left = right ? box.right + gap : box.left - gap - w;
+    var top = box.top + (box.height - hgt) / 2;
+    if (left < 8) {
+      left = box.left + (box.width - w) / 2;
+      top = box.top > hgt + gap ? box.top - gap - hgt : box.bottom + gap;
+    }
     peek.setAttribute('style', QL.paletteVars(p));
     peek.setAttribute('data-palette', p.id);
     if (p.dark) peek.setAttribute('data-paper', 'dark'); else peek.removeAttribute('data-paper');
     peek.innerHTML = QL.palettePeek(p);
-    peek.style.left = Math.round(right ? box.right + gap : Math.max(8, box.left - gap - w)) + 'px';
-    peek.style.top = Math.round(Math.min(Math.max(8, box.top + box.height / 2 - hgt / 2), root.innerHeight - hgt - 8)) + 'px';
+    peek.style.left = Math.round(Math.min(Math.max(8, left), root.innerWidth - w - 8)) + 'px';
+    peek.style.top = Math.round(Math.min(Math.max(8, top), root.innerHeight - hgt - 8)) + 'px';
     peek.style.setProperty('--peek-origin', right ? 'left center' : 'right center');
     peek.classList.add('is-on');
   }
   function hidePeek() { $('peek').classList.remove('is-on'); }
 
-  /* Keep the choice and repaint. Where the browser can, the new palette opens
-     as a circle from (x, y); elsewhere a disc of the new paper colour does the
-     same job; with reduced motion the change is immediate. */
-  var wiping = false;
-  function switchPalette(id, x, y) {
-    var p = QL.palette(id), el = doc.documentElement;
-    var commit = function () { QL.store.setPref('palette', p.id); applyPalette(p.id); render(true); };
-    var still = root.matchMedia && root.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    var r = Math.ceil(Math.sqrt(Math.pow(Math.max(x, root.innerWidth - x), 2) + Math.pow(Math.max(y, root.innerHeight - y), 2)));
-    var from = 'circle(0px at ' + x + 'px ' + y + 'px)', to = 'circle(' + r + 'px at ' + x + 'px ' + y + 'px)';
+  function pickPalette(id, card, e) {
     hidePeek();
-    if (still || wiping || p.id === applied || !el.animate) { commit(); return; }
-    wiping = true;
+    if (id === QL.currentPalette().id) return;
+    var keyed = !e || (!e.detail && !e.pointerType), box = card.getBoundingClientRect();
+    var x = keyed ? box.left + box.width / 2 : e.clientX;
+    var y = keyed ? box.top + box.height / 2 : e.clientY;
+    QL.store.setPref('palette', id);
+    switchPalette(QL.palette(id), x, y);
+    toast(t('pal.saved'));
+  }
+
+  // A new click supersedes even a transition whose snapshot is still pending.
+  var stopWipe = null;
+  function switchPalette(p, x, y) {
+    if (stopWipe) stopWipe();
+    if (p.id === applied) return;
+    function commit() {
+      if (p.id === QL.currentPalette().id) applyPalette(p.id);
+    }
+    var still = root.matchMedia && root.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (still || (!doc.startViewTransition && !doc.documentElement.animate)) { commit(); return; }
+
+    var r = Math.ceil(Math.hypot(Math.max(x, root.innerWidth - x), Math.max(y, root.innerHeight - y)));
+    var at = 'px at ' + x + 'px ' + y + 'px)';
+    var from = 'circle(0' + at, to = 'circle(' + r + at;
     if (doc.startViewTransition) {
+      var el = doc.documentElement;
+      el.style.setProperty('--wipe-from', from);
+      el.style.setProperty('--wipe-to', to);
       el.classList.add('is-wiping');
-      var vt = doc.startViewTransition(commit), done = function () { el.classList.remove('is-wiping'); wiping = false; };
-      vt.ready.then(function () {
-        el.animate({ clipPath: [from, to] }, { duration: 760, easing: 'cubic-bezier(.3, .7, .2, 1)', pseudoElement: '::view-transition-new(root)' });
-      }).catch(function () {});
-      vt.finished.then(done, done);
+      var vt = doc.startViewTransition(commit);
+      function finish() {
+        if (stopWipe !== stop) return;
+        el.classList.remove('is-wiping');
+        el.style.removeProperty('--wipe-from');
+        el.style.removeProperty('--wipe-to');
+        stopWipe = null;
+      }
+      function stop() { vt.skipTransition(); finish(); }
+      stopWipe = stop;
+      vt.ready.catch(finish); // Superseded snapshots reject ready before the reveal starts.
+      vt.finished.then(finish, finish);
       return;
     }
+
+    // Older browsers expand a disc of the new paper colour before repainting.
     var disc = doc.createElement('div');
     disc.className = 'wipe';
     disc.style.background = p.bg;
     doc.body.appendChild(disc);
     var grow = disc.animate({ clipPath: [from, to] }, { duration: 520, easing: 'cubic-bezier(.3, .7, .2, 1)', fill: 'forwards' });
+    stopWipe = function () { grow.cancel(); disc.remove(); stopWipe = null; };
     grow.onfinish = function () {
+      if (!disc.isConnected) return;
       commit();
       disc.style.opacity = '0';
-      root.setTimeout(function () { disc.remove(); wiping = false; }, 280);
+      root.setTimeout(function () { if (disc.isConnected) stopWipe(); }, 280);
     };
   }
 
@@ -92,9 +152,9 @@
   function shell() {
     doc.documentElement.lang = QL.lang === 'zh' ? 'zh-CN' : 'en';
     $('tagline').textContent = t('app.tagline');
-    $('btnFonts').textContent = t('ui.fonts');
     $('btnSettings').textContent = t('ui.settings');
     $('btnHelp').textContent = t('ui.help');
+    $('showNav').textContent = t('ui.menu');
     $('skip').textContent = t('ui.skip');
     $('nav').innerHTML = NAV.map(function (name, i) {
       return '<a class="nav__item" href="#' + name + '" data-view="' + name + '"><span class="nav__idx">' + ROMAN[i] + '</span><span class="nav__label">' + t('nav.' + name) +
@@ -102,12 +162,48 @@
     }).join('');
   }
 
+  // Stats are keyed by bank:question and survive history clearing and retries.
+  // A remote bank may be in the catalog before its questions are downloaded.
+  function meterProgress(courses) {
+    var stats = QL.store.stats(), byBank = new Map();
+    var a = { attempted: 0, solved: 0, total: 0, wrong: 0 };
+    courses.forEach(function (c) {
+      var bank = QL.catalog.banks[c.id];
+      var size = bank ? bank.questions.length : c.count;
+      if (size > 0) byBank.set(c.id, { bank: bank, size: size, done: 0, solved: 0 });
+    });
+    Object.keys(stats).forEach(function (key) {
+      var s = stats[key], split = key.indexOf(':');
+      if (!s || !(s.a > 0) || split < 1) return;
+      var entry = byBank.get(key.slice(0, split));
+      if (!entry) return;
+      if (entry.bank) {
+        if (!Object.hasOwn(entry.bank.byId, key.slice(split + 1))) return;
+        if (QL.store.isWrong(s)) a.wrong++;
+      }
+      entry.done++;
+      if (s.c > 0) entry.solved++;
+    });
+    byBank.forEach(function (entry) {
+      if (!entry.done) return;
+      a.total += entry.size;
+      // A remote revision may have removed questions since the last practice.
+      a.attempted += Math.min(entry.done, entry.size);
+      a.solved += Math.min(entry.solved, entry.size);
+    });
+    return a;
+  }
+
   function meter() {
     var sem = QL.catalog.semester(ui.semester);
     if (!sem) return;
-    var a = QL.agg(sem.courses.map(function (c) { return c.id; }));
-    $('meter').innerHTML = '<div class="meter__row"><span class="meter__k">' + t('meter.done') + '</span><span class="meter__v num">' + a.attempted + ' / ' + a.total + '</span></div>' +
-      '<div class="meter__row"><span class="meter__k">' + t('meter.acc') + '</span><span class="meter__v num">' + (a.attempts ? Math.round(a.correct / a.attempts * 100) + '%' : '—') + '</span></div>' +
+    var a = meterProgress(sem.courses);
+    var rate = a.total ? Math.round(a.solved * 1000 / a.total) / 10 + '%' : '—';
+    if (a.solved && rate === '0%') rate = '<0.1%';
+    if (a.solved < a.total && rate === '100%') rate = '>99.9%';
+    var hint = t('meter.formula', { solved: a.solved, total: a.total });
+    $('meter').innerHTML = '<div class="meter__row" title="' + h(t('meter.scope')) + '"><span class="meter__k">' + t('meter.done') + '</span><span class="meter__v num">' + a.attempted + ' / ' + a.total + '</span></div>' +
+      '<div class="meter__row" title="' + h(hint) + '"><span class="meter__k">' + t('meter.acc') + '</span><span class="meter__v num">' + h(rate) + '</span></div>' +
       '<div class="meter__bar"><i style="width:' + (a.total ? a.attempted / a.total * 100 : 0).toFixed(1) + '%"></i></div><div class="meter__note">' + t('meter.note', { n: a.wrong }) + '</div>';
     $('badge-wrong').textContent = a.wrong || '';
     $('badge-quiz').textContent = QL.quiz.round ? QL.quiz.answeredCount() + '/' + QL.quiz.round.items.length : '';
@@ -115,6 +211,7 @@
 
   function render(keep) {
     if (!QL.catalog.semesters.length) return;
+    hidePeek();
     var name = route(), view = $('view');
     var top = keep ? view.scrollTop : 0, winTop = keep ? root.scrollY : 0;
     var v = QL.views[name]();
@@ -132,10 +229,12 @@
       if (is) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');
     });
     meter();
+    QL.community.mounted(name);
+    if (QL.omni && ready) QL.omni.mounted(name);
     if (name === 'contribute' && ui.template == null) {
       ui.template = '';
       root.fetch('templates/bank.template.json').then(function (r) { return r.ok ? r.text() : ''; }).catch(function () { return ''; })
-        .then(function (txt) { ui.template = txt || 'templates/bank.template.json'; if (route() === 'contribute') render(true); });
+        .then(function (txt) { ui.template = txt || 'templates/bank.template.json'; if (route() === 'contribute' && $('tplCode')) $('tplCode').textContent = ui.template; });
     }
   }
   QL.render = render;
@@ -145,6 +244,7 @@
 
   function toast(msg, bad) {
     var el = $('toast');
+    if (!el) return;
     el.textContent = msg;
     el.classList.toggle('is-bad', !!bad);
     el.classList.add('is-on');
@@ -175,31 +275,14 @@
   }
 
   function settingsSheet() {
-    var langs = Object.keys(QL.langs).map(function (k) {
-      return '<button type="button" data-act="lang" data-arg="' + k + '" aria-pressed="' + (QL.lang === k) + '">' + QL.langs[k].name + '</button>';
-    }).join('');
     openSheet(t('ui.settings'),
-      '<div class="sheet__section"><h4>' + t('set.lang') + '</h4><div class="segmented">' + langs + '</div></div>' +
-      '<div class="sheet__section"><h4>' + t('set.backup') + '</h4><p>' + t('set.backupNote') + '</p><div class="row" style="margin-top:12px">' +
+      '<div class="sheet__section"><h4>' + t('set.lang') + '</h4>' + QL.languageButtons() + '</div>' +
+      '<div class="sheet__section"><h4>' + t('ui.fonts') + '</h4><p class="fplans__hint">' + t('font.hint') + '</p>' + QL.fontCards() + '</div>' +
+      '<div class="sheet__section"><h4>' + t('set.backup') + '</h4><p>' + QL.community.backupNote() + '</p><div class="row" style="margin-top:12px">' +
       '<button type="button" class="btn btn--solid" data-act="export">' + t('set.export') + '</button><button type="button" class="btn" data-act="copy-backup">' + t('set.copyBackup') +
       '</button><button type="button" class="btn" data-act="import-file">' + t('set.import') + '</button></div>' +
       '<textarea id="backupText" placeholder="' + t('set.pastePh') + '"></textarea><div class="row" style="margin-top:8px"><button type="button" class="btn" data-act="import-paste">' + t('set.importPaste') + '</button></div></div>' +
       '<div class="sheet__section"><h4>' + t('set.danger') + '</h4><button type="button" class="btn btn--danger" data-act="clear-all">' + t('set.clear') + '</button></div>');
-  }
-
-  /* Typography: the four plans of the interface language, each a card with a
-     specimen in its display face, its name in its body face and a note.
-     Each language remembers its own choice (js/fonts.js). */
-  function fontsSheet() {
-    var cur = QL.fonts.current(QL.lang), spec = QL.fonts.specimen(QL.lang);
-    QL.fonts.preloadAll(QL.lang);
-    openSheet(t('ui.fonts'), '<p class="fplans__hint">' + t('font.hint') + '</p><div class="fplans">' + QL.fonts.plansFor(QL.lang).map(function (p) {
-      var on = p.id === cur.id;
-      return '<button type="button" class="fplan' + (on ? ' is-on' : '') + '" data-act="font" data-arg="' + h(p.id) + '" aria-pressed="' + on + '">' +
-        '<span class="fplan__spec" style="font-family:' + h(p.display) + '">' + h(spec) + '</span>' +
-        '<span class="fplan__name" style="font-family:' + h(p.body) + '">' + h(p.name) + '</span>' +
-        '<span class="fplan__note">' + h(p.note) + '</span></button>';
-    }).join('') + '</div>');
   }
 
   function helpSheet() {
@@ -212,20 +295,39 @@
 
   /* ---------- files and clipboard ---------- */
 
-  function copyText(text) {
-    var fallback = function () {
+  var feedbackTimer = null;
+  function clearCopyFeedback() {
+    root.clearTimeout(feedbackTimer);
+    $('copyFeedback').replaceChildren();
+  }
+  function showPromptCopied() {
+    // A copy retry can succeed before the previous failure toast expires.
+    $('toast').classList.remove('is-on');
+    $('copyFeedback').innerHTML = '<div class="copy-success">' +
+      '<svg aria-hidden="true" viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">' +
+      '<circle cx="32" cy="32" r="27" opacity=".15"/>' +
+      '<circle class="copy-ring" cx="32" cy="32" r="27" pathLength="1" transform="rotate(-90 32 32)"/>' +
+      '<path class="copy-check" d="M19 32.5 28 41 45 23" pathLength="1"/></svg>' +
+      '<strong>' + t('contribute.copied') + '</strong></div>';
+    feedbackTimer = root.setTimeout(clearCopyFeedback, 1800);
+  }
+  async function copyText(text, isPrompt) {
+    var ok = false;
+    try {
+      await root.navigator.clipboard.writeText(text);
+      ok = true;
+    } catch {
+      var previous = doc.activeElement;
       var ta = doc.createElement('textarea');
       ta.value = text; ta.style.position = 'fixed'; ta.style.opacity = '0';
+      ta.readOnly = true;
       (doc.querySelector('dialog[open]') || doc.body).appendChild(ta);
-      ta.select();
-      var ok = false;
-      try { ok = doc.execCommand('copy'); } catch (e) { ok = false; }
-      ta.remove();
-      return ok;
-    };
-    var p = root.navigator.clipboard && root.navigator.clipboard.writeText
-      ? root.navigator.clipboard.writeText(text).then(function () { return true; }, fallback) : Promise.resolve(fallback());
-    return p.then(function (ok) { toast(t(ok ? 'ui.copied' : 'ui.copyFail'), !ok); });
+      try { ta.select(); ok = doc.execCommand('copy'); } catch { ok = false; }
+      finally { ta.remove(); previous?.focus({preventScroll:true}); }
+    }
+    if (isPrompt) clearCopyFeedback();
+    if (ok && isPrompt) showPromptCopied();
+    else toast(t(ok ? 'ui.copied' : 'ui.copyFail'), !ok);
   }
 
   /** Offer a file to the viewer: through the host's download capability when the page runs as a Claude artifact, otherwise a plain download. */
@@ -249,12 +351,32 @@
   function importBackup(text) {
     var obj = null;
     try { obj = JSON.parse(text); } catch (e) { obj = null; }
-    var legacy = obj && !obj.app && obj.stats && Array.isArray(obj.history);   // 旧版 习思想刷题.html 的备份
-    if (!obj || (obj.app !== 'quiz-ledger' && !legacy)) { toast(t('set.badFile'), true); return; }
-    ask(t('set.importConfirm')).then(function (yes) {
+    // Task 13: check structure, size and version, and show what would change before anything is replaced.
+    var pf = QL.store.preflight(obj, text);
+    if (pf.errors.length) { toast(t('import.err.' + pf.errors[0], { n: pf.badEntries || 0 }), true); return; }
+    var cloud = QL.community.signedIn();
+    var lines = [t(cloud ? 'import.targetAccount' : 'import.targetGuest', { name: QL.community.username ? QL.community.username() : '' })];
+    lines.push(t('import.history', { cur: pf.history.current, inc: pf.history.incoming, kept: pf.history.kept }));
+    if (pf.history.dropped) lines.push(t('import.truncated', { n: pf.history.dropped }));
+    lines.push(t('import.questions', { add: pf.questions.added, rm: pf.questions.removed, keep: pf.questions.kept }));
+    lines.push(t('import.notes', { inc: pf.notes.incoming, conflicts: pf.notes.conflicts, lost: pf.notes.lost }));
+    lines.push(t('import.safety'));
+    ask(lines.join('\n')).then(function (yes) {
       if (!yes) return;
-      if (!QL.store.importAll(obj)) { toast(t('set.badFile'), true); return; }
-      root.location.reload();
+      // Keep a copy of what is about to be replaced.
+      var stamp = new Date().toISOString().slice(0, 10);
+      return saveFile('quiz-ledger-before-import-' + stamp + '.json', JSON.stringify(QL.store.exportAll(), null, 1)).then(function (saved) {
+        if (!saved) return ask(t('import.noSafety'));
+        return true;
+      }).then(function (go2) {
+        if (!go2) return;
+        if (!QL.store.importAll(pf.normalized)) { toast(t('set.badFile'), true); return; }
+        if (cloud) {
+          $('sheet').close();
+          QL.quiz.round = QL.quiz.summary = ui.detail = null;
+          restorePractice().then(function () { QL.quiz.restore(); go('home'); });
+        } else root.location.reload();
+      });
     });
   }
 
@@ -329,9 +451,29 @@
   var actions = {
     'skip': function () { $('main').focus(); },
     'toggle-course': function (id) {
+      if (!QL.catalog.banks[id] && (QL.catalog.courses[id].remote || QL.catalog.courses[id].lazy)) {
+        var current = ui.semester;
+        if (QL.catalog.pending[id]) return;
+        QL.catalog.load(id).then(function (bank) {
+          if (bank && current === ui.semester && route() === 'home') actions['toggle-course'](id);
+          else render(true);
+        });
+        render(true);
+        return;
+      }
+      // A hidden first-run suggestion must not silently join a different course.
+      // Deliberate multi-course selections still survive changes of filter.
+      if (ui.defaultChoice && ui.selected.length === 1 && QL.community.matchesSearch(QL.catalog.courses[id])
+          && !QL.community.matchesSearch(QL.catalog.courses[ui.selected[0]])) ui.selected = [];
+      ui.defaultChoice = false;
       toggleIn(ui.selected, id);
       var order = Object.keys(QL.catalog.courses);
       ui.selected.sort(function (a, b) { return order.indexOf(a) - order.indexOf(b); });
+      saveSetup(); render(true);
+    },
+    'clear-hidden': function () {
+      ui.selected = ui.selected.filter(function (id) { return QL.community.matchesSearch(QL.catalog.courses[id]); });
+      ui.defaultChoice = false;
       saveSetup(); render(true);
     },
     'set-scope': function (v) { ui.setup.scope = v; saveSetup(); render(true); },
@@ -352,8 +494,8 @@
     'units-all': function (cid) { delete ui.setup.units[cid]; saveSetup(); render(true); },
     'units-none': function (cid) { ui.setup.units[cid] = []; saveSetup(); render(true); },
     'set-diff': function (d) {
-      var list = toggleIn((ui.setup.difficulty || [1, 2, 3]).slice(), Number(d));
-      ui.setup.difficulty = list.length === 3 ? null : list;
+      var list = toggleIn((ui.setup.difficulty || [0, 1, 2, 3]).slice(), Number(d));
+      ui.setup.difficulty = list.length === 4 ? null : list;
       saveSetup(); render(true);
     },
     'set-tag': function (tg) {
@@ -363,6 +505,10 @@
       saveSetup(); render(true);
     },
     'start': function () { startRound(QL.setupOpts()); },
+    'start-topic': function (id) {
+      var tp = QL.quiz.insights([id.slice(0, id.indexOf('|'))]).filter(function (x) { return x.id === id; })[0];
+      if (tp && tp.suggest.length) startRound({ courses: [tp.bank], keys: tp.suggest, scope: 'all', order: 'seq', limit: 0 });
+    },
     'start-wrong': function () {
       var ids = QL.wrongRows(ui.wcourse).map(function (r) { return r.q.bank; }).filter(function (x, i, a) { return a.indexOf(x) === i; });
       startRound({ courses: ids, scope: 'wrong', order: 'shuffle', limit: 0 });
@@ -388,18 +534,26 @@
     'spage': function (v) { ui.spage = Math.max(0, Number(v)); render(true); },
     'hpage': function (v) { ui.hpage = Math.max(0, Number(v)); render(true); },
     'clear-history': function () {
-      ask(t('history.clearConfirm')).then(function (yes) { if (yes) { QL.store.clearHistory(); render(); } });
+      ask(t(QL.community.signedIn() ? 'history.cloudClearConfirm' : 'history.clearConfirm')).then(function (yes) { if (yes) { QL.store.clearHistory(); render(); } });
     },
-    'palette': function (id, el, e) {
-      var box = el.getBoundingClientRect(), keyed = !e || (!e.clientX && !e.clientY);
-      switchPalette(id, keyed ? box.left + box.width / 2 : e.clientX, keyed ? box.top + box.height / 2 : e.clientY);
-    },
+    'palette': pickPalette,
     'pal-filter': function (v, el) { ui.pal[el.getAttribute('data-key')] = v; render(true); },
     'pal-reset': function () { ui.pal = { g: 'all', h: 'all', s: 'all', d: 'all', q: '' }; render(true); },
-    'copy': function (id) { copyText($(id).textContent); },
-    'lang': function (k) { QL.lang = k; QL.store.setPref('lang', k); QL.fonts.applyFor(k); shell(); render(true); settingsSheet(); },
-    'open-fonts': fontsSheet,
-    'font': function (id) { QL.fonts.choose(QL.lang, id); fontsSheet(); var on = doc.querySelector('.fplan.is-on'); if (on) on.focus(); },
+    'copy': function (id) { return copyText($(id).textContent, id === 'bankPrompt'); },
+    'lang': function (k) {
+      QL.lang = k; QL.store.setPref('lang', k); QL.fonts.applyFor(k);
+      shell(); render(true);
+      if ($('sheet').open) settingsSheet();
+    },
+    'font': function (id) {
+      var picked = QL.fonts.choose(QL.lang, id);
+      doc.querySelectorAll('.fplan').forEach(function (card) {
+        var on = card.dataset.arg === picked.id;
+        card.classList.toggle('is-on', on);
+        card.setAttribute('aria-pressed', String(on));
+      });
+      doc.querySelectorAll('[data-font-name]').forEach(function (el) { el.textContent = picked.name; });
+    },
     'open-settings': settingsSheet,
     'open-help': helpSheet,
     'close-sheet': function () { $('sheet').close(); },
@@ -411,7 +565,7 @@
     'import-file': function () { $('importFile').click(); },
     'import-paste': function () { importBackup($('backupText').value); },
     'clear-all': function () {
-      ask(t('set.clearConfirm')).then(function (yes) {
+      ask(t(QL.community.signedIn() ? 'set.cloudClearConfirm' : 'set.clearConfirm')).then(function (yes) {
         if (!yes) return;
         QL.store.clearAll();
         QL.quiz.round = null; QL.quiz.summary = null;
@@ -422,10 +576,49 @@
     }
   };
   QL.actions = actions;
+  if (QL.search && QL.search.enabled()) QL.search.wire(actions);
+  else NAV = NAV.filter(function (n) { return n !== 'search'; });
+  if (QL.rankings) {
+    QL.rankings.wire(actions);
+    actions['rank-open'] = function (id) { QL.rankings.open(id); };
+  }
+  QL.community.wire({actions:actions, go:go, ask:ask, toast:toast, route:route, meter:meter, saveFile:saveFile});
 
   /* ---------- events ---------- */
 
+  function wireMobileMenu() {
+    if (!root.matchMedia) return;
+    var narrow = root.matchMedia('(max-width: 860px)'), nav = $('nav'), timer;
+    function reveal() {
+      if (!narrow.matches) return;
+      root.clearTimeout(timer);
+      nav.classList.remove('is-idle');
+      timer = root.setTimeout(function () { nav.classList.add('is-idle'); }, 3000);
+    }
+    function resize() {
+      root.clearTimeout(timer);
+      nav.classList.remove('is-idle');
+      reveal();
+    }
+    // Touch movement also works on a short page and at either scroll limit.
+    for (const event of ['scroll','touchmove','hashchange','pageshow']) {
+      root.addEventListener(event, reveal, {passive:true});
+    }
+    for (const event of ['scroll','focusin','pointerdown','pointerup','pointercancel']) {
+      nav.addEventListener(event, reveal, {passive:true});
+    }
+    $('showNav').addEventListener('click', function () {
+      reveal();
+      var current = nav.querySelector('[aria-current]') || nav.querySelector('a');
+      current?.focus({preventScroll:true});
+      current?.scrollIntoView?.({block:'nearest',inline:'nearest'});
+    });
+    narrow.addEventListener?.('change', resize);
+    reveal();
+  }
+
   function wire() {
+    wireMobileMenu();
     doc.addEventListener('click', function (e) {
       var el = e.target.closest ? e.target.closest('[data-act]') : null;
       if (!el || el.disabled) return;
@@ -439,6 +632,7 @@
         ui.pick = ui.pick || [];
         ui.pick[Number(el.getAttribute('data-blank'))] = el.value;
       } else if (el.id === 'palSearch') {
+        hidePeek();
         ui.pal.q = el.value;
         var list = QL.paletteList();
         $('palList').innerHTML = list.html;
@@ -454,37 +648,45 @@
     doc.addEventListener('change', function (e) {
       var el = e.target;
       if (el.id === 'semSelect') {
+        QL.community.selectSemester(el.value);
         ui.semester = el.value;
         QL.store.setPref('semester', ui.semester);
         render();
-        QL.catalog.loadMany(QL.catalog.semester(ui.semester).courses.map(function (c) { return c.id; })).then(function () { render(true); });
+        QL.catalog.loadMany(QL.catalog.semester(ui.semester).courses.filter(function (c) { return !c.remote && !c.lazy; }).map(function (c) { return c.id; })).then(function () { render(true); });
       } else if (el.id === 'importFile' && el.files && el.files[0]) {
         var reader = new root.FileReader();
         reader.onload = function () { importBackup(String(reader.result)); };
         reader.readAsText(el.files[0]);
         el.value = '';
       } else if (el.hasAttribute && el.hasAttribute('data-note')) {
+        root.clearTimeout(noteTimer);
         QL.store.setNote(el.getAttribute('data-note'), el.value);
       }
     });
 
-    // a small sample of the palette beside the card under the pointer or the focus
+    // Touch browsers can report a synthetic mouse crossing after a tap or scroll.
+    var hover = root.matchMedia && root.matchMedia('(any-hover: hover)');
     var over = function (e) {
       var el = e.target.closest ? e.target.closest('[data-preview]') : null;
-      if (el) showPeek(el);
+      if (!el || (e.relatedTarget && el.contains(e.relatedTarget))) return;
+      if (e.type === 'pointerover' && (e.pointerType === 'touch' || (hover && !hover.matches))) return;
+      if (e.type === 'focusin' && !el.matches(':focus-visible')) return;
+      showPeek(el);
     };
     var out = function (e) {
       var el = e.target.closest ? e.target.closest('[data-preview]') : null;
       if (el && !(e.relatedTarget && el.contains(e.relatedTarget))) hidePeek();
     };
-    doc.addEventListener('mouseover', over);
+    doc.addEventListener('pointerover', over);
     doc.addEventListener('focusin', over);
-    doc.addEventListener('mouseout', out);
+    doc.addEventListener('pointerout', out);
     doc.addEventListener('focusout', out);
     $('view').addEventListener('scroll', hidePeek, { passive: true });
     root.addEventListener('scroll', hidePeek, { passive: true });
+    root.addEventListener('pagehide', hidePeek);
 
     doc.addEventListener('keydown', function (e) {
+      if (e.key === 'Escape') hidePeek();
       var tag = e.target.tagName;
       if (e.key === 'Enter' && tag === 'TR' && e.target.hasAttribute('data-act')) { e.target.click(); return; }
       if (route() !== 'quiz' || !QL.quiz.round || doc.querySelector('dialog[open]') || e.ctrlKey || e.metaKey || e.altKey) return;
@@ -516,35 +718,48 @@
     $('view').innerHTML = '<div class="pad"><div class="banner"><p>' + h(t('err.catalogHint')) + '</p></div></div>';
   }
 
+  function restorePractice() {
+    var sem = QL.store.pref('semester', '');
+    ui.semester = QL.catalog.semester(sem) ? sem : QL.catalog.defaultSemester;
+    var saved = QL.store.pref('setup', null);
+    if (saved) Object.keys(ui.setup).forEach(function (k) { if (k in saved) ui.setup[k] = saved[k]; });
+    if (!ui.setup.units || typeof ui.setup.units !== 'object') ui.setup.units = {};
+    // Task 20: difficulty 0 now stands for "unrated". Lists saved before it always
+    // included unrated questions, so keep that meaning for them.
+    if (Array.isArray(ui.setup.difficulty) && !(saved && saved.diff0)) ui.setup.difficulty.push(0);
+    ui.setup.diff0 = true;
+    var first = QL.catalog.semester(ui.semester).courses[0];
+    var previous = QL.store.pref('selected', null);
+    ui.defaultChoice = !previous && !!first;
+    ui.selected = (previous || (first ? [first.id] : [])).filter(function (id) { return QL.catalog.courses[id]; });
+    render();
+    var round = QL.store.round();
+    // Online, only the selected courses and an unfinished round are downloaded; the rest wait until picked.
+    var ids = QL.catalog.semester(ui.semester).courses.filter(function (c) { return !c.remote && !c.lazy; }).map(function (c) { return c.id; }).concat(ui.selected, round && Array.isArray(round.courses) ? round.courses : []);
+    ids = ids.filter(function (id, i) { return ids.indexOf(id) === i && QL.catalog.courses[id]; });
+    return QL.catalog.loadMany(ids);
+  }
+
   function init() {
+    var wordmark = doc.querySelector('.spine__title');
+    if (wordmark && wordmark.textContent === 'Quiz Ledger') wordmark.innerHTML = 'Quiz <span>Ledger</span>';
+    QL.store.onPersistFail = function () { toast(t('store.unsaved'), true); };
     QL.lang = QL.store.pref('lang', 'zh');       // 默认中文；英文界面可在备份与设置里切换
     if (!QL.langs[QL.lang]) QL.lang = 'zh';
     QL.fonts.applyFor(QL.lang);
-    applyPalette(QL.store.pref('palette', 'warm'));
+    applyPalette(QL.currentPalette().id);
     shell();
     wire();
     $('viewTitle').textContent = t('nav.home');
     $('viewSub').textContent = t('ui.loading');
-    QL.catalog.init().then(function () {
-      var sem = QL.store.pref('semester', '');
-      ui.semester = QL.catalog.semester(sem) ? sem : QL.catalog.defaultSemester;
-      var saved = QL.store.pref('setup', null);
-      if (saved) Object.keys(ui.setup).forEach(function (k) { if (k in saved) ui.setup[k] = saved[k]; });
-      if (!ui.setup.units || typeof ui.setup.units !== 'object') ui.setup.units = {};
-      var first = QL.catalog.semester(ui.semester).courses[0];
-      ui.selected = (QL.store.pref('selected', null) || (first ? [first.id] : [])).filter(function (id) { return QL.catalog.courses[id]; });
-      render();
-      var round = QL.store.round();
-      var ids = QL.catalog.semester(ui.semester).courses.map(function (c) { return c.id; }).concat(ui.selected, round && Array.isArray(round.courses) ? round.courses : []);
-      ids = ids.filter(function (id, i) { return ids.indexOf(id) === i && QL.catalog.courses[id]; });
-      return QL.catalog.loadMany(ids);
-    }).then(function () {
+    QL.catalog.init().then(QL.community.init).then(restorePractice).then(function () {
       QL.quiz.restore();
+      if (QL.rankings) QL.rankings.start();
       ready = true;
       render();
     }).catch(fail);
   }
 
-  QL.app = { init: init, applyPalette: applyPalette, isReady: function () { return ready; } };
+  QL.app = { init: init, applyPalette: applyPalette, isReady: function () { return ready; }, refresh: function () { if (ready) render(); } };
   if (doc.readyState === 'loading') doc.addEventListener('DOMContentLoaded', init); else init();
 })(window);

@@ -1,0 +1,78 @@
+/* Inherit Quiz Ledger's panels, controls and .notes__view typesetting. */
+.blog .blog-item {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 10px;
+  padding: 11px 8px;
+  border-bottom: 1px solid var(--rule-soft);
+  overflow-wrap: anywhere;
+}
+.blog .blog-item:hover { background: var(--surface-2); }
+.blog time { white-space: nowrap; }
+.blog .panel__title { overflow-wrap: anywhere; }
+.blog textarea { margin: 12px 0; }
+.blog [data-preview-area] { margin-top: 20px; }
+.blog article .notes__view {
+  max-width: 76ch;
+  padding: 0;
+  border: 0;
+  font-size: 1rem;
+  line-height: 1.8;
+}
+
+/* All typography, buttons, panels and palettes come from the Quiz Ledger shell. */
+.om-week { display:grid; grid-template-columns:repeat(7,minmax(0,1fr)); border:1px solid var(--rule); border-radius:var(--radius); overflow:hidden; }
+.om-day { position:relative; display:flex; gap:10px; align-items:baseline; justify-content:center; cursor:pointer; background:var(--surface); border:0; border-inline-start:1px solid var(--rule); padding:11px 0 14px; }
+.om-day:first-child { border:none; }
+.om-day span,.om-line .num,.om-line time { font:.72rem var(--mono); color:var(--ink-70); }
+.om-day b { font:600 1.3rem var(--display); }
+.om-day i { position:absolute; bottom:6px; width:4px; height:4px; border-radius:50%; }
+.om-day i.marked { background:var(--accent); }
+.om-day[aria-pressed=true] { box-shadow:inset 0 -2px 0 var(--accent); background:var(--surface-2); }
+.om-day[aria-current=date] b { color:var(--accent); }
+.om-day:hover,.om-line:hover,#omniContent .tile:hover { background:var(--surface-2); }
+.om-day:focus-visible { outline-offset:-3px; }
+.om-agenda { padding-top:13px; }
+.om-mail-entry { display:grid; grid-template-columns:minmax(9rem,22%) minmax(0,1fr); gap:16px; align-items:baseline; padding:12px 0; border-top:1px solid var(--rule-soft); overflow-wrap:anywhere; }
+.om-mail-entry:first-of-type { margin-top:10px; }
+.om-mail-entry time { display:block; font:.7rem var(--mono); color:var(--ink-52); }
+.om-mail-entry h4 { font-size:1rem; margin-bottom:3px; }
+.om-mail-entry a:hover { text-decoration:underline; text-underline-offset:3px; }
+.om-mail-entry p { white-space:pre-line; }
+.om-mail-body summary { cursor:pointer; font-size:.88rem; color:var(--ink-70); }
+.om-mail-status > .account-note { flex:1 1 26rem; }
+.om-mail-status + .account-note, .om-mail-setup, .om-mail-setup form { margin-top:10px; }
+.om-mail-setup form { gap:12px; }
+#omniMail > .account-error:not(:empty) { margin-top:8px; }
+.om-panels { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:16px; }
+.om-panels .panel { display:flex; flex-direction:column; min-width:0; }
+.om-panels .panel > .row { margin-top:auto; padding-top:18px; }
+.om-line { display:flex; gap:12px; align-items:baseline; padding:10px 0; border-bottom:1px solid var(--rule-soft); overflow-wrap:anywhere; }
+.om-line span:not(.num) { flex:1; }
+.om-line small { color:var(--ink-52); max-width:45%; }
+.om-links { justify-content:flex-start; gap:16px; }
+.om-links .account-note { margin-left:auto; }
+#viewRight [data-homepage-link][target="_blank"]::after { content:"↗"; }
+#homepage { max-width:620px; gap:12px; }
+.om-tabs { align-self:flex-start; }
+#omniEditor .pad { padding:0; }
+#omniWarning { margin:10px 24px; flex-wrap:wrap; }
+.om-calendar { display:flex; flex-direction:column; height:100%; min-height:460px; }
+.om-calendar .banner { margin:10px 18px; }
+.om-calendar iframe { width:100%; border:0; flex:1; min-height:0; }
+@media (min-width:861px) {
+  .nav__item { padding-block:9px; }
+  .nav__item[data-view=home],.nav__item[data-view=palette] { border-top:1px solid var(--rule-firm); }
+  .nav__idx { width:24px; }
+}
+@media (max-width:860px) {
+  .om-calendar { height:75dvh; }
+  .om-mail-entry { grid-template-columns:minmax(0,1fr); gap:4px; }
+  .om-mail-entry > .account-note { display:flex; justify-content:space-between; align-items:baseline; gap:8px; flex-wrap:wrap; }
+  .om-day { flex-direction:column; align-items:center; gap:3px; }
+  .om-panels { grid-template-columns:minmax(0,1fr); }
+  #omniContent .tiles { grid-template-columns:repeat(2,minmax(0,1fr)); }
+  .om-links .account-note { margin-left:0; flex-basis:100%; }
+  #omniContent .panel__head { flex-wrap:wrap; gap:10px; }
+}
