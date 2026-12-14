@@ -31,7 +31,8 @@
   async function request(path, data, raw = false) {
     const open = path.startsWith('public');
     if (!enabled || (!open && !hosted)) throw Error(tr('账号服务尚未连接','Account service not connected'));
-    const options = {credentials:open ? 'omit' : 'same-origin', cache:'no-store', redirect:'error'};
+    // Public reads revalidate with the server's ETag; private data is never cached.
+    const options = {credentials:open ? 'omit' : 'same-origin', cache:open ? 'no-cache' : 'no-store', redirect:'error'};
     if (data !== undefined) Object.assign(options, {
       method:'POST',headers:{'Content-Type':'application/json'},body:raw ? data : JSON.stringify(data)
     });
@@ -41,11 +42,16 @@
     try {
       const endpoint = open && !hosted && cfg.publicOrigin ? cfg.publicOrigin : origin;
       const response = await fetch(endpoint + '/api/' + path, {...options,signal:controller.signal});
-      const value = await response.json();
+      const value = await response.json().catch(()=>({}));
       if (response.status === 401 && user) reset();
       if (!response.ok) {
-        const error = Error(value.error || 'HTTP ' + response.status);
-        error.status=response.status;
+        // Keep what the sync layer and forms need to choose a recovery path.
+        const wait = Number(value.retryAfter || response.headers.get('retry-after')) || 0;
+        const error = Error(value.error || (response.status === 429 && wait ? tr('请求过多，请 '+wait+' 秒后重试','Too many requests. Retry in '+wait+' s') : 'HTTP ' + response.status));
+        error.status = response.status;
+        error.retryAfter = wait;
+        error.requestId = response.headers.get('x-request-id') || '';
+        error.details = value;
         if (path==='login' && response.status===403 && value.mfaRequired===true) error.mfaRequired=true;
         throw error;
       }
@@ -75,12 +81,24 @@
   async function publicList() {
     if (!enabled) return;
     try {
-      addEntries(catalog.semester(catalog.defaultSemester), await request('public'), 'public');
+      // Item 18: read the list page by page (bounded) and merge, so a long list never drops courses.
+      const all = [];
+      let cursor = '';
+      for (let page = 0; page < 50; page++) {
+        const data = await request('public?limit=100' + (cursor ? '&cursor=' + encodeURIComponent(cursor) : ''));
+        // A server from before paging answers with the whole array.
+        if (Array.isArray(data)) { all.push(...data); break; }
+        all.push(...data.items);
+        if (!data.next) break;
+        cursor = data.next;
+      }
+      addEntries(catalog.semester(catalog.defaultSemester), all, 'public');
       offline = false;
     } catch { offline = true; }
   }
   async function personal() {
     if (!user) return;
+    usage=null;
     [mine,queue,inbox] = await Promise.all([request('banks'),user.owner ? request('owner/queue') : [],request('tickets')]);
     addEntries(privateTerm,mine,'private');
     problem = '';
@@ -348,12 +366,12 @@
       <select id="${name}Choice" name="${name}" required disabled><option value="">${tr('读取目录中…','Loading…')}</option></select></div></div>`;
   }
   const otpField = () => field('otp',tr('站长动态码或备用码','Owner authenticator or recovery code'),'text','required autocomplete="one-time-code" autocapitalize="none" spellcheck="false" maxlength="24"');
-  const passwordHint = () => tr('8–20 个字符，至少包含一个英文字母和一个数字。','Use 8–20 characters, including a letter (A–Z or a–z) and a digit (0–9).');
+  const passwordHint = () => tr('15–128 个字符，可使用空格、短语和密码管理器生成的密码；不能是常见或重复的组合。','Use 15–128 characters. Spaces, passphrases and password-manager passwords are welcome; common or repetitive choices are refused.');
   function newPasswordField(label) {
     const hint=passwordHint();
     // Let the pattern check the whole pasted value rather than silently clipping it.
     return '<div class="password-entry">'+field('password',label,'password',
-      'required minlength="8" autocomplete="new-password" pattern="'+QL.validation.passwordPattern+
+      'required minlength="15" maxlength="128" autocomplete="new-password" pattern="'+QL.validation.passwordPattern+
       '" aria-describedby="passwordHint" title="'+h(hint)+'"')+
       '<p class="account-note" id="passwordHint">'+hint+'</p></div>';
   }
@@ -390,10 +408,18 @@
       <label class="account-field"><span>${tr('说明问题并附上依据，请勿填写个人信息','Describe the issue and evidence without personal information')}</span>
       <textarea name="message" required maxlength="1000"></textarea></label>`,tr('提交给站长','Submit to owner'));
   }
+  let usage=null;
+  function storageLine() {
+    if (!usage) { request('account/storage').then(u=>{usage=u; QL.render(true);}).catch(()=>{}); return ''; }
+    const mb=n=>(n/1048576).toFixed(1);
+    const full=usage.total>=usage.quota*0.9;
+    return '<p class="account-note'+(full?' account-error':'')+'">'+tr('已用存储 ','Storage used ')+mb(usage.total)+' / '+mb(usage.quota)+' MiB'+
+      (full?tr('。空间将满：请先导出备份，再删除旧版本或不用的私有题库；练习进度另有预留空间。','. Almost full: export a backup, then delete old versions or unused banks. Progress has its own reserve.'):'')+'</p>';
+  }
   function ticketsPanel() {
     function row(ticket,review) {
-      const title=ticket.category==='directory'?tr('目录补充','Directory'):ticket.category==='correction'?tr('纠错','Correction'):tr('举报','Report');
-      const state={pending:tr('待处理','Open'),resolved:tr('已处理','Resolved'),dismissed:tr('未采纳','Declined')}[ticket.state];
+      const title=ticket.category==='directory'?tr('目录补充','Directory'):ticket.category==='correction'?tr('纠错','Correction'):ticket.category==='appeal'?tr('下架申诉','Appeal'):tr('举报','Report');
+      const state={pending:tr('待处理','Open'),resolved:tr('已处理','Resolved'),dismissed:tr('未采纳','Declined'),expired:tr('已过期，可重新申请','Expired, you may ask again')}[ticket.state];
       return `<article class="account-bank"><div class="row"><span class="tag">${title}</span>
         <strong>${h(ticket.title)} · ${h(ticket.question)}</strong><span class="account-note">${state}</span>
         ${review?btn('review-ticket',tr('查看与处理','Review'),ticket.id):''}</div>
@@ -593,11 +619,13 @@
           btn('complete-offering',tr('补全课程信息','Complete course details'),b.id,'btn--solid');
         if (b.status==='private' && ready) actions += btn('preview',tr('投稿到公共题库','Submit for review'),b.id);
         if (b.status === 'pending') actions += btn('withdraw',tr('撤回投稿','Withdraw'),b.id);
+        if (b.takedown !== undefined) actions += btn('appeal',tr('对下架提出申诉','Appeal takedown'),b.publicId);
         actions += btn('remove-bank',tr('删除私有副本','Delete private copy'),b.id,'btn--ghost btn--danger');
       }
       return `<article class="account-bank">${offeringLine(b)}<div class="row"><span class="tag">${h(b.code)}</span><strong>${h(b.title)}</strong>
         <span class="account-note">${b.count} ${tr('题','questions')} · v${b.version} · ${status(b.status)}</span></div>
         ${b.feedback ? '<p class="account-note">'+tr('审核意见 · ','Feedback · ')+h(b.feedback)+'</p>' : ''}
+        ${b.takedown !== undefined ? '<p class="account-note" role="note">'+tr('公开版本已下架，不再出现在公共列表、详情、历史和排行榜中。已被他人下载的副本无法收回。','The public copy was taken down and no longer appears in lists, details, history or rankings. Copies others already downloaded cannot be recalled.')+(b.takedown ? ' '+tr('原因 · ','Reason · ')+h(b.takedown) : '')+'</p>' : ''}
         <div class="row">${actions}</div></article>`;
     }).join('');
   }
@@ -611,7 +639,7 @@
       '<dl class="account-profile">'+entries.map(([k,v])=>`<div><dt>${k}</dt><dd>${h(v)}</dd></div>`).join('')+'</dl>',uid) +
       (user.owner ? panel(tr('投稿审核','Review queue')+' · '+queue.length,bankRows(queue,true)) : '') +
       panel(tr('我的私有题库','My private banks')+' · '+mine.length,bankRows(mine,false),btn('refresh-banks',tr('刷新','Refresh'),'','btn--sm')) +
-      uploadPanel() + panel(tr('练习同步','Practice sync'),'<div class="row"><span id="practiceStatus">'+h(sync.status())+'</span>'+btn('sync-now',tr('同步 / 获取更新','Sync / fetch latest'))+'</div>') + ticketsPanel() + accountTools() + '<p class="account-note">'+backupNote()+'</p>';
+      uploadPanel() + (QL.rankings ? QL.rankings.accountPanel() : '') + panel(tr('练习同步','Practice sync'),'<div class="row"><span id="practiceStatus" role="status">'+h(sync.status())+'</span>'+btn('sync-now',tr('同步 / 获取更新','Sync / fetch latest'))+'</div>'+storageLine()) + ticketsPanel() + accountTools() + '<p class="account-note">'+backupNote()+'</p>';
   }
   function account() {
     const activate = location.hash === '#activate' && !user;
@@ -858,10 +886,20 @@
         field('department',tr('学院全称（仅新增学校时可留空）','Department (optional for a new school)'),'text','maxlength="100"')+
         field('message',tr('学校官网资料链接','Official source URL'),'url','required maxlength="1000"'),tr('提交申请','Submit request')));
     });
+    on('appeal',id=>{
+      sheet(tr('下架申诉','Appeal a takedown'),form('appeal','<input type="hidden" name="bank" value="'+h(id)+'"><p class="account-note">'+
+        tr('站长会重新审阅并在个人主页回复。申诉不会自动恢复公开。','The owner reviews it and replies on My account. An appeal does not restore the bank by itself.')+'</p>'+
+        '<label class="account-field"><span>'+tr('说明理由和依据，请勿填写个人信息','Reasons and evidence, without personal information')+'</span><textarea name="message" required maxlength="1000"></textarea></label>',tr('提交申诉','Submit appeal')));
+    });
+    tasks.appeal=async data=>{
+      await request('tickets',{category:'appeal',bank:data.bank,message:data.message});
+      $('sheet').close(); await personal(); QL.render(true); toast(tr('申诉已提交','Appeal submitted'));
+    };
     tasks['missing-school']=async data=>{
-      await request('directory/request',data);
+      const sent=await request('directory/request',data);
       if (user) {await personal(); QL.render(true);}
-      $('sheet').close(); toast(tr('申请已提交，审核后生效','Request sent for review'));
+      $('sheet').close();
+      toast(sent.duplicate ? tr('同一学校的申请已在处理中，无需重复提交','A request for this school is already being reviewed') : tr('申请已提交，审核后生效','Request sent for review'));
     };
     on('review-ticket',id=>{
       const ticket=inbox.open.find(t=>t.id===id);
@@ -1086,7 +1124,8 @@
     for (const action of ['approve','reject']) {
       on(action,async id=>{
         const decision = action === 'approve' ? 'approved' : 'rejected';
-        await request('owner/review/'+id,{decision,feedback:$('feedback').value,submitted:queue.find(t=>t.id===id)?.submitted});
+        const item=queue.find(t=>t.id===id);
+        await request('owner/review/'+id,{decision,feedback:$('feedback').value,submitted:item?.submitted,version:item?.version});
         $('sheet').close();
         await refresh();
       });
@@ -1169,5 +1208,7 @@
   }
   QL.views.account = account;
   QL.views.activate = account;
-  QL.community = {searchBar,matchesSearch,offeringLine,courseLabel,reportLink,unavailable, signedIn:()=>!!user, init, wire, mounted, tabs, homeNotice, loadHint, load, selectSemester, uploadPanel, templateLink, backupNote};
+  // The rankings module reuses this request layer: same-origin, credentials only on the account site.
+  const rankingApi=()=>({request,user:()=>user,hosted,enabled,origin,ask:(...a)=>api.ask(...a),toast:(...a)=>api.toast(...a)});
+  QL.community = {rankingApi,username:()=>user ? user.username : '',syncStatus:()=>sync ? sync.status() : '',searchBar,matchesSearch,offeringLine,courseLabel,reportLink,unavailable, signedIn:()=>!!user, init, wire, mounted, tabs, homeNotice, loadHint, load, selectSemester, uploadPanel, templateLink, backupNote};
 })(window);

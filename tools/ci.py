@@ -27,6 +27,9 @@ def integrate(source):
         raise ValueError('Expected the full Omni revision')
     if subprocess.check_output(['git', 'status', '--porcelain'], cwd=source):
         raise ValueError('Use a clean Omni checkout for the release build')
+    run(sys.executable, 'tools/summary.py', '--check')
+    run(sys.executable, 'tools/coverage.py')
+    run(sys.executable, 'tools/check_workflows.py')
     run(sys.executable, '-B', '-m', 'unittest', 'discover', '-s', 'tests', '-p', 'test_*.py', cwd=source)
     with tempfile.TemporaryDirectory() as tmp:
         stage = Path(tmp)
@@ -64,6 +67,7 @@ def main():
     run(sys.executable, '-B', '-m', 'unittest', 'discover', '-s', 'tests', '-p', 'test_*.py')
     run('node', '--test', *sorted(str(p) for p in (ROOT/'tests').glob('*.test.mjs')))
     run('node', 'tests/ui.mjs')
+    run('node', 'tests/rankings-ui.mjs')
     run('node', 'tools/preview.mjs')
     run('node', 'tests/preview.mjs')
     if args.site:

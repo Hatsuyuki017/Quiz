@@ -1,4 +1,17 @@
-import { randomBytes } from 'node:crypto';
+import { randomBytes, createHash } from 'node:crypto';
+
+// Task 05: one budget for every verification and reset mail. Counters live in
+// the database so a restart does not reset them. Limits can be tuned with
+// QL_MAIL (JSON) and sending can be paused with MAIL_PAUSED=1 or the
+// metadata flag mail_paused='1'; practice and sign-in keep working either way.
+export const MAIL_DEFAULTS = {cooldownMs: 60000, perRecipient: 5, perAccount: 10, perAddress: 20, daily: 300};
+export function mailLimits(raw) {
+  const out = {...MAIL_DEFAULTS};
+  if (!raw) return out;
+  const value = JSON.parse(raw);
+  for (const [k, v] of Object.entries(value)) if (k in out && Number.isSafeInteger(v) && v >= 0) out[k] = v;
+  return out;
+}
 import { digest, verifier } from './secrets.mjs';
 
 export function mailer(env, secure, deliver = fetch) {
@@ -26,8 +39,31 @@ export function mailer(env, secure, deliver = fetch) {
 }
 
 export function mailService({config,sql,box,readProfile,updateProfile,requireNewPassword,throttle,reject,transaction,reauth,mfa}) {
-  function send(row, purpose, email) {
-    if (!config.sendMail || !email) return;
+  const limits = {...MAIL_DEFAULTS, ...(config.mailLimits || {})};
+  const now = () => config.clock?.() ?? Date.now();
+  const recipient = email => 'to:' + createHash('sha256').update('quiz-ledger/mail/v1\0' + email.trim().toLowerCase()).digest('hex').slice(0, 32);
+  function paused() {
+    return !!config.mailPaused || sql("SELECT value FROM metadata WHERE key='mail_paused'").get()?.value === '1';
+  }
+  // Returns '' when a mail may go out, otherwise the reason it may not.
+  function budget(uid, email, address) {
+    if (paused()) return 'paused';
+    const at = now(), day = new Date(at).toISOString().slice(0, 10);
+    const row = key => sql('SELECT count,last FROM mail_budget WHERE day=? AND key=?').get(day, key) || {count: 0, last: 0};
+    const keys = [[recipient(email), limits.perRecipient], ['uid:' + uid, limits.perAccount], ['all', limits.daily]];
+    if (address) keys.push(['ip:' + createHash('sha256').update(String(address)).digest('hex').slice(0, 24), limits.perAddress]);
+    const to = row(keys[0][0]);
+    if (at - to.last < limits.cooldownMs) return 'cooldown';
+    for (const [key, max] of keys) if (row(key).count >= max) return key === 'all' ? 'daily' : 'limit';
+    const bump = sql('INSERT INTO mail_budget VALUES(?,?,1,?) ON CONFLICT(day,key) DO UPDATE SET count=count+1,last=excluded.last');
+    for (const [key] of keys) bump.run(day, key, at);
+    sql('DELETE FROM mail_budget WHERE day<?').run(new Date(at - 3 * 86400e3).toISOString().slice(0, 10));
+    return '';
+  }
+  function send(row, purpose, email, address = '') {
+    if (!config.sendMail || !email) return 'unconfigured';
+    const blocked = budget(row.uid, email, address);
+    if (blocked) return blocked;
     const code = randomBytes(18).toString('base64url');
     const hash = digest(code), expires = Date.now() + 15*60000;
     sql('DELETE FROM challenges WHERE expires<=?').run(Date.now());
@@ -40,6 +76,7 @@ export function mailService({config,sql,box,readProfile,updateProfile,requireNew
       try {sql('DELETE FROM challenges WHERE digest=?').run(hash);} catch {}
       console.error('Mail delivery failed');
     });
+    return '';
   }
   function consume(code,purpose,uid) {
     const hash = digest(typeof code === 'string' ? code.trim() : '');
@@ -56,8 +93,9 @@ export function mailService({config,sql,box,readProfile,updateProfile,requireNew
       throttle('forgot:'+login,4);
       const row=sql('SELECT * FROM users WHERE login=?').get(login);
       const user=row && readProfile(row);
+      // Same reply whether or not the account, the address or the budget matched.
       if (user?.emailVerified && user.email.toLowerCase()===String(body.email || '').trim().toLowerCase()) {
-        send(row,'reset',user.email);
+        send(row,'reset',user.email,address);
       }
       return {ok:true};
     }
@@ -84,7 +122,10 @@ export function mailService({config,sql,box,readProfile,updateProfile,requireNew
       await reauth(user,body,session);
       if(user.uid===1) mfa.verify(body.otp);
       throttle('verify:'+user.uid,4);
-      send(user,'verify',email);
+      const blocked=send(user,'verify',email);
+      if (blocked==='paused') reject(503,'验证邮件暂停发送，练习和登录不受影响，请稍后再试');
+      if (blocked==='cooldown') reject(429,'验证码刚刚发出，请查收邮件，1 分钟后可再次发送',{'Retry-After':'60'},{retryAfter:60});
+      if (blocked) reject(429,'今日验证邮件已达上限，请明天再试');
       return {ok:true};
     }
     return transaction(()=>{
@@ -94,5 +135,5 @@ export function mailService({config,sql,box,readProfile,updateProfile,requireNew
       return {email,emailVerified:true};
     });
   }
-  return {send,verify,reset};
+  return {send,verify,reset,paused};
 }

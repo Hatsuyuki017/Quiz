@@ -12,6 +12,9 @@ const activation = token(), origin = 'https://tests.invalid';
 const config = readConfig({DATA_KEY:token(),OWNER_SETUP_HASH:digest(activation),APP_ORIGIN:origin});
 const outbox=[];
 config.sendMail=async message=>outbox.push(message);
+// Item 05's 60-second per-recipient cooldown is covered in tests/budgets.test.mjs;
+// this smoke flow requests codes back to back, so the cooldown is off here.
+config.mailLimits={cooldownMs:0};
 const mailboxItem={id:'test',subject:'Test <b>subject</b>',from:{emailAddress:{name:'Test'}},
   bodyPreview:'请在明天前确认会议时间。',importance:'high',isRead:false,
   receivedDateTime:new Date().toISOString(),webLink:'https://outlook.live.com/owa/?ItemID=test'};
@@ -96,6 +99,8 @@ async function page(hash, cookie='', mode='host', unavailable=new Set(), values=
     dia.showModal=()=>{dia.open=true;};
     dia.close=()=>{dia.open=false;dia.dispatchEvent(event('close'));};
   }
+  // js/offline.js writes the banks/bundle.js tag on file:// pages; run it in place like a parser would.
+  document.write=html=>{const m=/src="([^"]+)"/.exec(html); if(m) runInContext(readFileSync(m[1],'utf8'),ctx,{filename:m[1]});};
   for(const script of document.querySelectorAll('script[src]')) {
     const src=script.getAttribute('src');
     const source=mode==='host'||mode==='omni' ? await (await window.fetch(src)).text() : readFileSync(src,'utf8');
@@ -664,13 +669,16 @@ assert.match(form.querySelector('.registration-look').textContent,/深空回声.
 assert.equal(form.elements.namedItem('username').value,'练习者');
 assert(!signup.calls.includes('/api/account/avatar'));
 const rule=new RegExp('^'+form.elements.namedItem('password').getAttribute('pattern')+'$','u');
-assert(rule.test('abc12345') && rule.test('A1'+'?'.repeat(18)));
-assert(!rule.test('12345678') && !rule.test('ABCDEFGH') && !rule.test('Ab12345') && !rule.test('a1'+'x'.repeat(19)));
+// Item 09 changed the rule from 8–20 characters with a letter and a digit to NIST-style
+// length-only passphrases of 15–128 characters; spaces are allowed, short ones are refused.
+assert(rule.test('correct horse battery') && rule.test('一二三四五六七八九十甲乙丙丁戊') && rule.test('x'.repeat(128)));
+assert(!rule.test('abc12345') && !rule.test('Ab12345') && !rule.test('a'.repeat(14)) && !rule.test('x'.repeat(129)));
+assert(!signup.QL.validation.validNewPassword('aaaaaaaaaaaaaaaaaa') && !signup.QL.validation.validNewPassword('123456789012345'));
 form.elements.namedItem('password').value='badpass';
 togglePassword(form);
 assert.equal(form.elements.namedItem('password').getAttribute('pattern'),signup.QL.validation.passwordPattern);
 form.dispatchEvent(event('submit'));
-assert.match(signup.$('authError').textContent,/8–20/);
+assert.match(signup.$('authError').textContent,/15–128/);
 assert(!signup.calls.includes('/api/register'));
 const password='Q7'+token().slice(0,16);
 form.elements.namedItem('password').value=password;
@@ -869,15 +877,36 @@ checkMeter(reloaded,'1 / 4','25%');
 const unavailable=await page('#account',signup.cookie,'host',new Set(['/api/banks']));
 assert.equal(unavailable.QL.store.round().courses[0],id);
 assert.equal(unavailable.calls.filter(path=>path==='/api/practice').length,1);
-p.unavailable.add('/api/practice');
+// Contract change (item 14/15): practice now syncs as small operations on
+// /api/practice/ops. A network failure is retried automatically and shows
+// "待同步" instead of an immediate error toast; the change is never shown as
+// synced until the server confirms it.
+const saved=async ()=>(await page('#account',signup.cookie)).QL.store.note(id+':TF01');
+const before=await saved();
+p.unavailable.add('/api/practice/ops');
 QL.store.setNote(id+':TF01','断线时的笔记');
-await until(()=>$('toast').textContent.includes('测试断网'));
+await until(()=>p.calls.includes('/api/practice/ops'));
+await until(()=>/待同步/.test(QL.community.syncStatus()));
+assert.equal(await saved(),before,'not saved while offline');
 p.unavailable.clear();
 await QL.actions['sync-now']();
-const saved=async ()=>(await page('#account',signup.cookie)).QL.store.note(id+':TF01');
 assert.equal(await saved(),'断线时的笔记');
-// Another device has an older revision. Cancel the first overwrite, then explicitly accept.
+assert.equal(QL.community.syncStatus(),'已同步');
+// Another device edits the same note from an older copy. Old contract: 409 and
+// an overwrite prompt. New contract: both texts are kept and that page adopts
+// the merged copy, so neither edit is silently lost.
 resumed.QL.store.setNote(id+':TF01','另一个设备的笔记');
+await until(()=>resumed.$('toast').textContent.includes('已合并其他设备的更新'));
+const merged='断线时的笔记\n\n— 另一设备的笔记 / Note from another device —\n另一个设备的笔记';
+assert.equal(await saved(),merged);
+assert.equal(resumed.QL.store.note(id+':TF01'),merged);
+// A whole-backup import is still a full write guarded by the revision: a newer
+// cloud copy asks before overwriting. Cancel first, then explicitly accept.
+QL.store.setNote(id+':TF02','这一页的新笔记');
+await until(()=>QL.community.syncStatus()==='已同步');
+const backup=resumed.QL.store.exportAll();
+backup.data.notes={[id+':TF01']:'导入的笔记'};
+resumed.QL.store.importAll(backup);
 await until(()=>resumed.$('toast').textContent.includes('其他设备已更新'));
 for(const choice of ['confirmNo','confirmYes']) {
   const retry=resumed.QL.actions['sync-now']();
@@ -885,7 +914,7 @@ for(const choice of ['confirmNo','confirmYes']) {
   assert.match(resumed.$('confirmText').textContent,/覆盖云端/);
   resumed.$(choice).onclick();
   await retry;
-  assert.equal(await saved(),choice==='confirmNo'?'断线时的笔记':'另一个设备的笔记');
+  assert.equal(await saved(),choice==='confirmNo'?merged:'导入的笔记');
 }
 await QL.actions['report-question']('mao:single-mao-15');
 await submitFeature(p,'report',{category:'correction',message:'请核对答案'});

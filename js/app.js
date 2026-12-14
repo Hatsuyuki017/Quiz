@@ -2,7 +2,7 @@
 (function (root) {
   'use strict';
   var QL = root.QL, ui = QL.ui, t = QL.t, h = QL.esc, doc = root.document;
-  var NAV = QL.omni?.navigation || ['home', 'quiz', 'wrong', 'stats', 'history', 'palette', 'fonts', 'contribute', 'account'];
+  var NAV = QL.omni?.navigation || ['home', 'search', 'quiz', 'wrong', 'stats', 'history', 'rankings', 'palette', 'fonts', 'contribute', 'account'];
   var ROMAN = ['i', 'ii', 'iii', 'iv', 'v', 'vi', 'vii', 'viii', 'ix', 'x', 'xi', 'xii', 'xiii'];
   var ready = false, noteTimer = null, toastTimer = null;
 
@@ -351,16 +351,32 @@
   function importBackup(text) {
     var obj = null;
     try { obj = JSON.parse(text); } catch (e) { obj = null; }
-    var legacy = obj && !obj.app && obj.stats && Array.isArray(obj.history);   // 旧版 习思想刷题.html 的备份
-    if (!obj || (obj.app !== 'quiz-ledger' && !legacy)) { toast(t('set.badFile'), true); return; }
-    ask(t(QL.community.signedIn() ? 'set.cloudImportConfirm' : 'set.importConfirm')).then(function (yes) {
+    // Task 13: check structure, size and version, and show what would change before anything is replaced.
+    var pf = QL.store.preflight(obj, text);
+    if (pf.errors.length) { toast(t('import.err.' + pf.errors[0], { n: pf.badEntries || 0 }), true); return; }
+    var cloud = QL.community.signedIn();
+    var lines = [t(cloud ? 'import.targetAccount' : 'import.targetGuest', { name: QL.community.username ? QL.community.username() : '' })];
+    lines.push(t('import.history', { cur: pf.history.current, inc: pf.history.incoming, kept: pf.history.kept }));
+    if (pf.history.dropped) lines.push(t('import.truncated', { n: pf.history.dropped }));
+    lines.push(t('import.questions', { add: pf.questions.added, rm: pf.questions.removed, keep: pf.questions.kept }));
+    lines.push(t('import.notes', { inc: pf.notes.incoming, conflicts: pf.notes.conflicts, lost: pf.notes.lost }));
+    lines.push(t('import.safety'));
+    ask(lines.join('\n')).then(function (yes) {
       if (!yes) return;
-      if (!QL.store.importAll(obj)) { toast(t('set.badFile'), true); return; }
-      if (QL.community.signedIn()) {
-        $('sheet').close();
-        QL.quiz.round = QL.quiz.summary = ui.detail = null;
-        restorePractice().then(function () { QL.quiz.restore(); go('home'); });
-      } else root.location.reload();
+      // Keep a copy of what is about to be replaced.
+      var stamp = new Date().toISOString().slice(0, 10);
+      return saveFile('quiz-ledger-before-import-' + stamp + '.json', JSON.stringify(QL.store.exportAll(), null, 1)).then(function (saved) {
+        if (!saved) return ask(t('import.noSafety'));
+        return true;
+      }).then(function (go2) {
+        if (!go2) return;
+        if (!QL.store.importAll(pf.normalized)) { toast(t('set.badFile'), true); return; }
+        if (cloud) {
+          $('sheet').close();
+          QL.quiz.round = QL.quiz.summary = ui.detail = null;
+          restorePractice().then(function () { QL.quiz.restore(); go('home'); });
+        } else root.location.reload();
+      });
     });
   }
 
@@ -435,7 +451,7 @@
   var actions = {
     'skip': function () { $('main').focus(); },
     'toggle-course': function (id) {
-      if (!QL.catalog.banks[id] && QL.catalog.courses[id].remote) {
+      if (!QL.catalog.banks[id] && (QL.catalog.courses[id].remote || QL.catalog.courses[id].lazy)) {
         var current = ui.semester;
         if (QL.catalog.pending[id]) return;
         QL.catalog.load(id).then(function (bank) {
@@ -478,8 +494,8 @@
     'units-all': function (cid) { delete ui.setup.units[cid]; saveSetup(); render(true); },
     'units-none': function (cid) { ui.setup.units[cid] = []; saveSetup(); render(true); },
     'set-diff': function (d) {
-      var list = toggleIn((ui.setup.difficulty || [1, 2, 3]).slice(), Number(d));
-      ui.setup.difficulty = list.length === 3 ? null : list;
+      var list = toggleIn((ui.setup.difficulty || [0, 1, 2, 3]).slice(), Number(d));
+      ui.setup.difficulty = list.length === 4 ? null : list;
       saveSetup(); render(true);
     },
     'set-tag': function (tg) {
@@ -489,6 +505,10 @@
       saveSetup(); render(true);
     },
     'start': function () { startRound(QL.setupOpts()); },
+    'start-topic': function (id) {
+      var tp = QL.quiz.insights([id.slice(0, id.indexOf('|'))]).filter(function (x) { return x.id === id; })[0];
+      if (tp && tp.suggest.length) startRound({ courses: [tp.bank], keys: tp.suggest, scope: 'all', order: 'seq', limit: 0 });
+    },
     'start-wrong': function () {
       var ids = QL.wrongRows(ui.wcourse).map(function (r) { return r.q.bank; }).filter(function (x, i, a) { return a.indexOf(x) === i; });
       startRound({ courses: ids, scope: 'wrong', order: 'shuffle', limit: 0 });
@@ -556,6 +576,12 @@
     }
   };
   QL.actions = actions;
+  if (QL.search && QL.search.enabled()) QL.search.wire(actions);
+  else NAV = NAV.filter(function (n) { return n !== 'search'; });
+  if (QL.rankings) {
+    QL.rankings.wire(actions);
+    actions['rank-open'] = function (id) { QL.rankings.open(id); };
+  }
   QL.community.wire({actions:actions, go:go, ask:ask, toast:toast, route:route, meter:meter, saveFile:saveFile});
 
   /* ---------- events ---------- */
@@ -626,7 +652,7 @@
         ui.semester = el.value;
         QL.store.setPref('semester', ui.semester);
         render();
-        QL.catalog.loadMany(QL.catalog.semester(ui.semester).courses.filter(function (c) { return !c.remote; }).map(function (c) { return c.id; })).then(function () { render(true); });
+        QL.catalog.loadMany(QL.catalog.semester(ui.semester).courses.filter(function (c) { return !c.remote && !c.lazy; }).map(function (c) { return c.id; })).then(function () { render(true); });
       } else if (el.id === 'importFile' && el.files && el.files[0]) {
         var reader = new root.FileReader();
         reader.onload = function () { importBackup(String(reader.result)); };
@@ -698,13 +724,18 @@
     var saved = QL.store.pref('setup', null);
     if (saved) Object.keys(ui.setup).forEach(function (k) { if (k in saved) ui.setup[k] = saved[k]; });
     if (!ui.setup.units || typeof ui.setup.units !== 'object') ui.setup.units = {};
+    // Task 20: difficulty 0 now stands for "unrated". Lists saved before it always
+    // included unrated questions, so keep that meaning for them.
+    if (Array.isArray(ui.setup.difficulty) && !(saved && saved.diff0)) ui.setup.difficulty.push(0);
+    ui.setup.diff0 = true;
     var first = QL.catalog.semester(ui.semester).courses[0];
     var previous = QL.store.pref('selected', null);
     ui.defaultChoice = !previous && !!first;
     ui.selected = (previous || (first ? [first.id] : [])).filter(function (id) { return QL.catalog.courses[id]; });
     render();
     var round = QL.store.round();
-    var ids = QL.catalog.semester(ui.semester).courses.filter(function (c) { return !c.remote; }).map(function (c) { return c.id; }).concat(ui.selected, round && Array.isArray(round.courses) ? round.courses : []);
+    // Online, only the selected courses and an unfinished round are downloaded; the rest wait until picked.
+    var ids = QL.catalog.semester(ui.semester).courses.filter(function (c) { return !c.remote && !c.lazy; }).map(function (c) { return c.id; }).concat(ui.selected, round && Array.isArray(round.courses) ? round.courses : []);
     ids = ids.filter(function (id, i) { return ids.indexOf(id) === i && QL.catalog.courses[id]; });
     return QL.catalog.loadMany(ids);
   }
@@ -712,6 +743,7 @@
   function init() {
     var wordmark = doc.querySelector('.spine__title');
     if (wordmark && wordmark.textContent === 'Quiz Ledger') wordmark.innerHTML = 'Quiz <span>Ledger</span>';
+    QL.store.onPersistFail = function () { toast(t('store.unsaved'), true); };
     QL.lang = QL.store.pref('lang', 'zh');       // 默认中文；英文界面可在备份与设置里切换
     if (!QL.langs[QL.lang]) QL.lang = 'zh';
     QL.fonts.applyFor(QL.lang);
@@ -722,11 +754,12 @@
     $('viewSub').textContent = t('ui.loading');
     QL.catalog.init().then(QL.community.init).then(restorePractice).then(function () {
       QL.quiz.restore();
+      if (QL.rankings) QL.rankings.start();
       ready = true;
       render();
     }).catch(fail);
   }
 
-  QL.app = { init: init, applyPalette: applyPalette, isReady: function () { return ready; } };
+  QL.app = { init: init, applyPalette: applyPalette, isReady: function () { return ready; }, refresh: function () { if (ready) render(); } };
   if (doc.readyState === 'loading') doc.addEventListener('DOMContentLoaded', init); else init();
 })(window);

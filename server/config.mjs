@@ -1,4 +1,4 @@
-import { mailer } from './mail.mjs';
+import { mailer, mailLimits } from './mail.mjs';
 import { createHash } from 'node:crypto';
 import { digest } from './secrets.mjs';
 
@@ -35,6 +35,8 @@ export function readConfig(env) {
   return {
     revision: env.RENDER && /^[a-f0-9]{40}$/.test(env.RENDER_GIT_COMMIT || '') ? env.RENDER_GIT_COMMIT : null,
     origin: url.origin, renderOrigin, secure, sendMail:mailer(env,secure),
+    mailPaused: env.MAIL_PAUSED === '1', mailLimits: mailLimits(env.QL_MAIL),
+    directoryQueueCap: Number(env.DIRECTORY_QUEUE_CAP) || 200,
     key, ownerHash: env.OWNER_ACTIVATION_CODE ? digest(env.OWNER_ACTIVATION_CODE) : env.OWNER_SETUP_HASH,
     publicOrigin,
     pages: 'https://study.hatsuyuki.app/'

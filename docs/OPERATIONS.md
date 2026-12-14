@@ -1,0 +1,77 @@
+# 运维手册：核对、备份、监控、预算与回滚
+
+本文件对应任务书 01–06、22、23。所有生产设置都标为“待核实”，除非有人在生产环境实际查看并签名。不要按默认值打勾。
+
+## 01 生产入口与权限核对表
+
+| 项目 | 期望 | 结果 | 负责人 | 日期 |
+|---|---|---|---|---|
+| Pages `study.hatsuyuki.app` | HTTPS，发布版本与 `pages.yml` 最近一次成功运行一致，只含 `tools/pages.py` 筛选的文件 | 待核实 | | |
+| 账号站 `account.hatsuyuki.app` | HTTPS，`/api/health` 的 `X-Quiz-Revision` 等于发布提交，`/api/ready` 为 200 | 待核实 | | |
+| 公共 API `api.hatsuyuki.app` | 只读、去凭据：`/api/me`、`/api/rankings/*` 返回 404，`/api/public` 为 200 | 待核实 | | |
+| 备用入口 `hatsuyuki-backend.onrender.com` | 与主域执行相同权限政策 | 待核实 | | |
+| 持久盘 | `DATA_DIR=/data`，实际容量与已用空间写入此表 | 待核实 | | |
+| 代理与来源地址 | 仅当代理覆盖传入地址且服务不能被直连时设 `TRUST_PROXY=1`（见 DEPLOYMENT.md） | 待核实 | | |
+| 站长账号 | 已激活；激活配置已从环境移除；TOTP 已启用；备用码离线保管 | 待核实 | | |
+| 代码托管与部署账号 | 双重验证、最少权限；`RENDER_DEPLOY_HOOK`、`DATA_KEY`/`RENDER_DATA_SECRET`、`BACKUP_KEY` 分开保管 | 待核实 | | |
+| 校园共享出口 | 同一出口 300 次/10 分钟的来源预算、按账号 12 次登录预算，可用 `QL_LIMITS` 调整 | 待核实（需实际高峰数据） | | |
+
+自检命令（只读，不带 Cookie）：`python3 tools/verify_release.py <提交SHA> --entries`。
+
+## 02 备份与恢复
+
+目标：最大可丢数据 24 小时，恢复时长 4 小时（起步值，按需调整）。建议每日一次、重大迁移前一次、保留 30 天、每月演练一次。
+
+```sh
+# 生成与 DATA_KEY 不同的备份密钥，单独保管（不要放进仓库或部署日志）
+node -e "console.log(require('crypto').randomBytes(32).toString('base64url'))"
+# 在线一致性备份（SQLite backup API）→ AES-256-GCM 加密文件，写入 metadata.last_backup
+BACKUP_KEY=… node tools/backup.mjs backup --data /data --out /backups --keep-days 30
+# 在隔离目录恢复：完整性与外键检查、执行迁移、清空会话与验证码、重放备份之后的退出与注销请求，排行榜保持关闭
+BACKUP_KEY=… node tools/backup.mjs restore --in /backups/<file>.qlbak --to /restore --journal /data/privacy-journal.jsonl
+# 核对 DATA_KEY、样本解密、排行榜汇总与事实一致、无孤儿记录；通过后才重开排行榜
+DATA_KEY=… node tools/backup.mjs verify --data /restore
+```
+
+恢复前先关闭发信（`MAIL_PAUSED=1`）、Omni 的 Outlook 后台同步和其他外联。恢复后核对：登录、私有库、练习、Omni 文档、已消费的备用码、已撤销的第三方授权。异地加密存放与定时任务需在托管平台配置，待环境核验。`/api/owner/metrics` 中的 `backupAgeHours` 超过 26 小时会触发告警。演练记录（`tests/backup.test.mjs` 自动执行一次）包含用时与还原点。
+
+## 03 监控与告警
+
+- `/api/health`：存活检查，不访问数据库。`/api/ready`：数据库可读、磁盘未告急才返回 200，否则 503，只给出 `ok/low/critical/fail`。
+- `ACCESS_LOG=1`：每个请求一行 JSON（请求 ID、方法、路由模板、状态、耗时、字节）。不记录 Cookie、密码、验证码、OAuth 参数、邮箱、笔记、查询串或正文。按平台日志策略设置访问权限与保留期。
+- `/api/owner/metrics`（站长）：按公开读取、登录、同步、投稿、排行榜、Omni 等分组的 p50/p95、401/403/409/413/429/5xx 计数、事件循环延迟、内存、主库与 WAL 大小、剩余空间、备份年龄、限流命中与存储总量。
+- 告警：5xx 一分钟内达到阈值、磁盘偏低或告急、备份超期，同类 15 分钟内只发一次。写到 stderr；设置 `ALERT_WEBHOOK`（https）后同时 POST `{kind,detail,at}`。送达负责人的配置待环境核验。
+
+## 04 限流与并发
+
+预算以“名称:主体”计数，10 分钟窗口，返回 429、`Retry-After` 和 `retryAfter`。`QL_LIMITS='{"address":900,"login":20}'` 可按名称调整。计数在内存中，重启会清零；单实例时可接受，多实例需改为共享存储。先观察 `/api/owner/metrics` 的 `limits` 分布，再分阶段收紧。
+
+## 05 发信预算
+
+默认：同一收件地址冷却 60 秒、每日 5 封；每账号每日 10 封；每来源每日 20 封；全站每日 300 封。`QL_MAIL='{"daily":100}'` 调整，`MAIL_PAUSED=1` 或 `UPDATE metadata SET value='1' WHERE key='mail_paused'` 暂停。计数保存在数据库，重启不清零。目录补录：同校同院系待审合并，队列上限 `DIRECTORY_QUEUE_CAP`（默认 200），60 天未处理自动过期。人机验证需要外部服务，未接入（待集成）。
+
+## 06 存储
+
+个人配额默认 64 MiB（`config.userQuotaBytes`），按实际存储的密文字节计算，覆盖私有题库、版本、练习、工单与 Omni 文档；练习另有 16 MiB 预留。磁盘偏低时暂停上传、保留进度保存；告急时只接受 1 MiB 以内的进度写入。超额账号始终可以读取、导出和删除。用量由查询即时计算，永远等于重算结果。
+
+## 22 迁移与回滚
+
+`server/migrations.mjs` 记录版本、名称、校验和与时间（表 `schema_migrations`）。每步在 `BEGIN IMMEDIATE` 中执行，失败整体回滚，下次启动重试；已执行的步骤被修改会拒绝启动。
+
+1. 迁移前：执行一次 02 的备份；在副本上运行新代码，比较 `inspect()` 的记录数、外键和样本解密。
+2. 上线：新代码启动时自动迁移到最新版本。
+3. 回滚条件：就绪检查持续失败、5xx 告警、登录或同步异常。所有迁移只新增表、列和索引，旧代码可以直接运行在新库上（`tests/migrations.test.mjs` 用基线提交实测），回滚代码不会覆盖新进度。
+4. 无法安全降级时：先 `RANKINGS_PAUSED=1`、`MAIL_PAUSED=1` 停写外联，保留新数据，再按 02 恢复。
+
+## 停用开关
+
+| 开关 | 效果 |
+|---|---|
+| `RANKINGS_PAUSED=1` | 榜单与计分返回 503，练习照常，退出选择与已有成绩保留 |
+| `MAIL_PAUSED=1` | 不发验证与重置邮件，登录与练习照常 |
+| `QL_CONFIG.search=false`（`js/config.js`） | 隐藏“搜题”，选课与练习不受影响 |
+| `QL_LIMITS` / `QL_MAIL` / `DIRECTORY_QUEUE_CAP` | 调整限流、发信与补录队列 |
+
+## 23 发布检查
+
+`python3 tools/check_workflows.py` 列出未固定到提交 SHA 的 Actions（当前 10 处，需维护者核对 SHA 后固定，本次未修改工作流）。发布后运行 `tools/verify_release.py <SHA>`（备用入口，门禁）和 `--entries`（主域、公共只读域、静态站分别报告）。定时任务不发布 Pages 的情况以工作流 `pages` 作业条件为准。

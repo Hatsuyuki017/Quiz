@@ -1,0 +1,54 @@
+{
+ "schema": "quiz-ledger/summary@1",
+ "courses": {
+  "mao": {
+   "count": 245,
+   "types": {
+    "true_false": 83,
+    "single_choice": 78,
+    "multiple_choice": 84
+   },
+   "figures": 0,
+   "hash": "fedd26710fa2"
+  },
+  "xi": {
+   "count": 142,
+   "types": {
+    "single_choice": 72,
+    "multiple_choice": 70
+   },
+   "figures": 0,
+   "hash": "fab3ef4e8a9d"
+  },
+  "statx303-2026s2": {
+   "count": 232,
+   "types": {
+    "true_false": 132,
+    "single_choice": 50,
+    "fill_blank": 50
+   },
+   "figures": 20,
+   "hash": "724d93c6bf3c"
+  },
+  "ao-2026s2": {
+   "count": 150,
+   "types": {
+    "true_false": 50,
+    "single_choice": 50,
+    "fill_blank": 50
+   },
+   "figures": 11,
+   "hash": "b4e6c05978fe"
+  },
+  "stat3006-2026s2": {
+   "count": 150,
+   "types": {
+    "true_false": 50,
+    "single_choice": 50,
+    "fill_blank": 50
+   },
+   "figures": 18,
+   "hash": "632b1f87268a"
+  }
+ }
+}

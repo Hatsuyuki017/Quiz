@@ -10,7 +10,7 @@
 
   var ui = QL.ui = {
     semester: '', selected: [], pick: null, summaryShown: false,
-    setup: { scope: 'all', types: null, units: {}, difficulty: null, tags: null, order: 'seq', limit: 0 },
+    setup: { scope: 'all', types: null, units: {}, difficulty: null, diff0: true, tags: null, order: 'seq', limit: 0 },
     wcourse: 'all', scourse: 'all', stype: 'all', sdone: false, spage: 0, hcourse: 'all', hpage: 0,
     detail: null, template: null,
     pal: { g: 'all', h: 'all', s: 'all', d: 'all', q: '' }
@@ -65,7 +65,7 @@
     var a = { total: 0, attempted: 0, attempts: 0, correct: 0, wrong: 0 };
     ids.forEach(function (id) {
       var entry = course(id);
-      if (entry && entry.remote && !QL.catalog.banks[id]) a.total += entry.count;
+      if (entry && (entry.remote || entry.lazy) && !QL.catalog.banks[id]) a.total += entry.count;
     });
     loaded(ids).forEach(function (id) {
       QL.catalog.banks[id].questions.forEach(function (q) {
@@ -82,6 +82,10 @@
     if (!q.figure) return '';
     var bank = QL.catalog.banks[q.bank], f = bank && bank.figures[q.figure.key];
     var cap = q.figure.caption ? '<figcaption class="rich">' + rich(q.figure.caption) + '</figcaption>' : '';
+    if ((!f || !f.svg) && bank && (bank.figuresState === 'idle' || bank.figuresState === 'loading')) {
+      QL.catalog.loadFigures(q.bank).then(function () { if (QL.app && QL.app.refresh) QL.app.refresh(); });
+      return '<figure class="figure" aria-busy="true"><p class="figure__cap" role="status">' + t('quiz.figLoading') + '</p></figure>';
+    }
     if (!f || !f.svg) {
       return '<figure class="figure"><p class="figure__cap">' + t('quiz.figMissing') + '</p><pre>' + h(q.figure.latex) + '</pre></figure>';
     }
@@ -197,6 +201,7 @@
     var sem = QL.catalog.semester(ui.semester), entries = sem.courses, ids = entries.map(function (c) { return c.id; });
     var a = agg(ids), r = QL.quiz.round;
     var body = '<div class="pad stack">' + QL.community.homeNotice();
+    if (!QL.store.persisted) body += '<div class="banner" role="alert"><p>' + t('store.unsaved') + '</p><button type="button" class="btn btn--solid" data-act="export">' + t('set.export') + '</button></div>';
     if (r) {
       body += '<div class="banner"><p>' + t('home.resume', { a: QL.quiz.answeredCount(), n: r.items.length }) + '</p>' +
         '<a class="btn btn--solid" href="#quiz">' + t('home.resumeBtn') + '</a><button type="button" class="btn btn--ghost" data-act="end">' + t('home.endBtn') + '</button></div>';
@@ -216,14 +221,15 @@
         bar = ca.total ? ca.attempted / ca.total * 100 : 0;
         stats = '<span class="course__stats"><span><b>' + ca.attempted + '</b>/ ' + ca.total + ' ' + t('home.done') + '</span><span><b>' + pct(ca.correct, ca.attempts) + '</b>' + t('home.accuracy') +
           '</span><span><b>' + ca.wrong + '</b>' + t('home.wrong') + '</span></span>';
-      } else if (c.remote && !c.error && !QL.catalog.pending[c.id]) meta = QL.community.loadHint(c);
+      } else if ((c.remote || c.lazy) && !c.error && !QL.catalog.pending[c.id]) meta = QL.community.loadHint(c);
       else meta = c.error ? t('home.loadFail', { e: h(c.error) }) : t('ui.loading');
       if (c.remote === 'public') body += '<div class="published-course">';
-      body += '<button type="button" class="course" data-act="toggle-course" data-arg="' + h(c.id) + '" aria-pressed="' + on + '" style="--c:var(--cat-' + c.slot + ')"' + (bank || (c.remote && !QL.catalog.pending[c.id]) ? '' : ' disabled') + '>' +
+      body += '<button type="button" class="course" data-act="toggle-course" data-arg="' + h(c.id) + '" aria-pressed="' + on + '" style="--c:var(--cat-' + c.slot + ')"' + (bank || ((c.remote || c.lazy) && !QL.catalog.pending[c.id]) ? '' : ' disabled') + '>' +
         '<span class="course__top"><span class="course__code">' + h(c.code || c.id) + '</span><span class="course__check">✓</span></span>' +
         '<span class="course__title">' + h(c.title || c.id) + '</span>' + QL.community.offeringLine(c) + '<span class="course__meta">' + meta + '</span>' +
         '<span class="course__bar"><i style="width:' + bar.toFixed(1) + '%"></i></span>' + stats + '</button>';
-      if (c.remote === 'public') body += '<div class="row"><button type="button" class="linkbtn" data-act="versions" data-arg="'+h(c.id)+'">v'+(Number(c.version)||1)+' · '+(QL.lang==='zh'?'历史版本':'Versions')+'</button><span class="account-note">'+h(c.author || (QL.lang==='zh'?'匿名投稿':'Anonymous'))+'</span></div></div>';
+      if (c.remote !== 'public' && QL.rankings && QL.community.signedIn() && c.remote !== 'private') body += '<div class="course-rank">' + QL.rankings.boardLink(c.id) + '</div>';
+      if (c.remote === 'public') body += '<div class="row">' + (QL.rankings ? QL.rankings.boardLink(c.id) : '') + '<button type="button" class="linkbtn" data-act="versions" data-arg="'+h(c.id)+'">v'+(Number(c.version)||1)+' · '+(QL.lang==='zh'?'历史版本':'Versions')+'</button><span class="account-note">'+h(c.author || (QL.lang==='zh'?'匿名投稿':'Anonymous'))+'</span></div></div>';
     });
     body += '</div></section>';
 
@@ -258,8 +264,8 @@
         }).join('') + '</div>';
       }
       if (hasDiff) {
-        body += '<div class="setup__k">' + t('setup.diff') + '</div><div class="chips">' + [1, 2, 3].map(function (d) {
-          return chip('set-diff', d, t('quiz.diff', { n: d }), null, !s.difficulty || s.difficulty.indexOf(d) >= 0);
+        body += '<div class="setup__k">' + t('setup.diff') + '</div><div class="chips">' + [1, 2, 3, 0].map(function (d) {
+          return chip('set-diff', d, d ? t('quiz.diff', { n: d }) : t('setup.unrated'), null, !s.difficulty || s.difficulty.indexOf(d) >= 0);
         }).join('') + '</div>';
       }
       body += '<div class="setup__k">' + t('setup.order') + '</div><div>' + seg('set-order', [['seq', t('setup.order.seq')], ['shuffle', t('setup.order.shuffle')]], s.order) + '</div>';
@@ -290,7 +296,7 @@
     var rows = s.wrong.map(function (k) { var q = QL.catalog.question(k); return q ? { q: q, s: QL.store.stat(k) } : null; }).filter(Boolean);
     body += '<section class="panel"><div class="panel__head"><h3 class="panel__title">' + t('sum.wrongList') + '</h3></div>' +
       (rows.length ? qTable(rows, true) : '<p class="muted">' + t(s.answered ? 'sum.allRight' : 'sum.none') + '</p>') + '</section>';
-    body += '<div class="row"><a class="btn btn--solid" href="#home">' + t('sum.again') + '</a><a class="btn" href="#wrong">' + t('nav.wrong') + '</a><a class="btn" href="#stats">' + t('nav.stats') + '</a></div></div>';
+    body += '<div class="row"><a class="btn btn--solid" href="#home">' + t('sum.again') + '</a>' + (QL.rankings && QL.community.signedIn() ? '<a class="btn" href="#rankings" data-act="rank-open" data-arg="' + h(s.courses[0] || '') + '">' + t('nav.rankings') + '</a>' : '') + '<a class="btn" href="#wrong">' + t('nav.wrong') + '</a><a class="btn" href="#stats">' + t('nav.stats') + '</a></div></div>';
     return { title: t('sum.title'), sub: fmtTime(s.ended), right: '', body: body };
   }
 
@@ -304,15 +310,19 @@
     var answered = QL.quiz.answeredCount(), total = r.items.length, range = r.ranges[q.type], last = r.index === total - 1;
 
     var main = '<div class="qhead">' + qTags(q) + '<span class="qhead__count num">' + (r.index - range[0] + 1) + ' / ' + (range[1] - range[0]) + '</span></div>';
+    var changed = QL.quiz.change(q.key);
+    if (changed) main += '<p class="banner banner--note" role="note">' + t(st ? 'quiz.changedAfter' : changed === 'answer' ? 'quiz.changedAnswer' : 'quiz.changedText') + '</p>';
+    if (r.dropped && r.index === 0) main += '<p class="banner banner--note" role="note">' + t('quiz.dropped', { n: r.dropped }) + '</p>';
     main += '<div class="qtext rich">' + rich(q.question) + '</div>' + figureHTML(q);
     main += q.type === 'fill_blank' ? fillsHTML(q, st, ui.pick) : optionsHTML(q, st, ui.pick);
     if (done) {
       main += st.ok ? '<div class="fb fb--ok">✓ ' + t('quiz.correct') + '</div>'
-        : '<div class="fb fb--bad">✗ ' + (q.type === 'fill_blank' ? t('quiz.judgeBad') : t('quiz.wrong') + '<strong>' + h(QL.quiz.answerText(q)) + '</strong>') + '</div>';
+        : '<div class="fb fb--bad">✗ ' + (q.type === 'fill_blank' ? t('quiz.judgeBad') : t('quiz.wrong') + '<strong>' + h(changed === 'answer' && st.ca ? st.ca : QL.quiz.answerText(q)) + '</strong>') + '</div>';
     } else if (pending) {
       main += '<div class="fb fb--ask"><p>' + t('quiz.judge') + '</p><button type="button" class="btn" data-act="judge" data-arg="1">✓ ' + t('quiz.judgeOk') +
         '</button><button type="button" class="btn" data-act="judge" data-arg="0" id="judgeBad">✗ ' + t('quiz.judgeBad') + '</button></div>';
     }
+    if (st && QL.rankings) main += QL.rankings.badge(q.key);
     if (st) main += explainHTML(q);
     main += '<div class="qnav"><button type="button" class="btn" data-act="prev"' + (r.index === 0 ? ' disabled' : '') + '>' + t('quiz.prev') + '</button>';
     if (!st) main += '<button type="button" class="btn btn--solid" data-act="submit">' + t('quiz.submit') + '</button>';
@@ -338,7 +348,7 @@
     });
     card += '</div></section>';
 
-    var body = '<div class="pad"><div class="progress"><i style="width:' + (answered / total * 100).toFixed(1) + '%"></i></div>' + tabs +
+    var body = '<div class="pad">' + (QL.rankings ? QL.rankings.quizBanner() : '') + '<div class="progress"><i style="width:' + (answered / total * 100).toFixed(1) + '%"></i></div>' + tabs +
       '<div class="quiz"><section class="panel">' + main + '</section><aside class="side">' + notesPanel(q.key, !!st) + card + '</aside></div></div>';
     return { title: t('nav.quiz'), sub: t('quiz.answered', { a: answered, n: total }) + ' · ' + r.courses.map(function (id) { return h(course(id) ? shortCourse(course(id)) : id); }).join(' + '), right: '', body: body };
   }
@@ -357,11 +367,26 @@
   }
   QL.wrongRows = wrongRows;
 
+  function topicPanel(ids) {
+    var list = QL.quiz.insights(ids).filter(function (tp) { return tp.attempts || tp.status === 'weak'; }).slice(0, 12);
+    var body = '<section class="panel"><div class="panel__head"><h3 class="panel__title">' + t('topic.title') + '</h3><span class="panel__note">' + t('topic.note') + '</span></div>';
+    if (!list.length) return body + empty(t('topic.empty')) + '</section>';
+    body += '<table class="qtable"><thead><tr><th>' + t('topic.name') + '</th><th>' + t('topic.attempts') + '</th><th>' + t('topic.recent') + '</th><th>' + t('topic.last') + '</th><th>' + t('topic.state') + '</th><th></th></tr></thead><tbody>';
+    list.forEach(function (tp) {
+      var reason = tp.status === 'weak' ? t('topic.weak', { a: tp.attempts, w: tp.attempts - tp.correct, r: tp.recentWrong }) : tp.status === 'few' ? t('topic.few') : t('topic.ok');
+      if (tp.selfAssessed) reason += ' ' + t('topic.self', { n: tp.selfAssessed });
+      body += '<tr><td>' + h(tp.name) + (tp.byTopic ? '' : ' <span class="muted">' + t('topic.unit') + '</span>') + '</td><td class="num">' + tp.correct + ' / ' + tp.attempts + '</td><td class="num">' + tp.recentWrong +
+        '</td><td class="num">' + (tp.last ? fmtTime(tp.last) : '—') + '</td><td>' + reason + '</td><td>' +
+        (tp.suggest.length ? '<button type="button" class="btn btn--sm" data-act="start-topic" data-arg="' + h(tp.id) + '">' + t('topic.review', { n: tp.suggest.length }) + '</button>' : '') + '</td></tr>';
+    });
+    return body + '</tbody></table></section>';
+  }
+
   function wrong() {
     var rows = wrongRows(ui.wcourse);
     var body = '<div class="pad stack"><div class="row">' + courseSeg('wcourse', ui.wcourse) + '<span class="spacer"></span>' +
       (rows.length ? '<button type="button" class="btn btn--solid" data-act="start-wrong">' + t('wrong.start', { n: rows.length }) + '</button>' : '') + '</div>' +
-      '<section class="panel">' + (rows.length ? qTable(rows, true) : empty(t('wrong.empty'))) + '</section></div>';
+      '<section class="panel">' + (rows.length ? qTable(rows, true) : empty(t('wrong.empty'))) + '</section>' + topicPanel(scopeIds(ui.wcourse)) + '</div>';
     return { title: t('nav.wrong'), sub: t('wrong.sub'), right: '', body: body };
   }
 

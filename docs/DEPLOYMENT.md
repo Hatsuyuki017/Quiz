@@ -100,3 +100,7 @@ QL_TEST_DOM="$tmp_dir/node_modules/linkedom/worker.js" node tests/preview.mjs
 测试覆盖离线题库、注册目录与补充、账号隔离、验证码、双重验证、注销、练习同步与冲突、纠错举报、版本与署名、组合搜索及 HTTP 解析。邮件测试使用模拟发件接口。正式发布前还应在桌面及手机真实浏览器验证字体、布局、跨站跳转和 HTTPS Cookie。
 
 参考 [GitHub Pages 自定义工作流](https://docs.github.com/en/pages/getting-started-with-github-pages/using-custom-workflows-with-github-pages)、[OWASP 密码存储指南](https://cheatsheetseries.owasp.org/cheatsheets/Password_Storage_Cheat_Sheet.html) 和 [会话管理指南](https://cheatsheetseries.owasp.org/cheatsheets/Session_Management_Cheat_Sheet.html)。
+
+## 运维手册
+
+生产核对表、加密备份与隔离恢复、监控告警、限流与发信预算、存储配额、迁移与回滚、停用开关和发布检查见 [OPERATIONS.md](OPERATIONS.md)。

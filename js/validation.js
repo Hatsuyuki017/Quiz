@@ -34,6 +34,25 @@
     return out;
   }
 
+  // Task 12: budgets for formulas in uploaded text. KaTeX already runs with
+  // trust off; these limits keep a single field from stalling a phone and
+  // refuse macros that only make sense in a trusted TeX build.
+  const BUDGET = {segments: 200, segment: 4000, depth: 40, macros: 2000};
+  const FORBIDDEN = /\\(?:href|url|includegraphics|html[A-Z][A-Za-z]*|input|include|write\d*|def|gdef|edef|xdef|let|newcommand|renewcommand|providecommand|csname|catcode|immediate|openout|special)(?![A-Za-z])/;
+  function complexity(value) {
+    if (typeof value !== 'string') return '';
+    const forbidden = value.match(FORBIDDEN);
+    if (forbidden) return '不支持的公式命令 ' + forbidden[0];
+    const segments = value.match(/\$\$[\s\S]*?\$\$|\$[^$]*\$|\\\([\s\S]*?\\\)|\\\[[\s\S]*?\\\]/g) || [];
+    if (segments.length > BUDGET.segments) return '公式过多（最多 ' + BUDGET.segments + ' 段）';
+    if (segments.some(x => x.length > BUDGET.segment)) return '单段公式过长（最多 ' + BUDGET.segment + ' 字符）';
+    let depth = 0, deepest = 0;
+    for (const ch of value) { if (ch === '{') deepest = Math.max(deepest, ++depth); else if (ch === '}') depth--; }
+    if (deepest > BUDGET.depth) return '公式嵌套过深';
+    if ((value.match(/\\[A-Za-z]+/g) || []).length > BUDGET.macros) return '公式命令过多';
+    return '';
+  }
+
   // Construct a safe public projection even when an uploaded file contains hidden metadata.
   function publishable(raw, confirmedSchool = '') {
     if (!object(raw) || raw.schema !== 'quiz-ledger/bank@1') throw Error('请使用 quiz-ledger/bank@1 题库模板');
@@ -93,15 +112,35 @@
         if (q.type === 'single_choice' ? !labels.has(a) : !list(a, 50) || !unique(a) || !a.every(x => labels.has(x))) fail('答案必须对应选项标签');
       } else fail('题型不受支持');
       out.answer = a;
+      // Report the first over-budget field with its question number and name.
+      const texts = [['question', q.question], ['explanation', q.explanation], ['figure.latex', q.figure && q.figure.latex],
+        ...(Array.isArray(q.options) ? q.options.map((o, i) => ['options[' + i + '].text', o && o.text]) : [])];
+      for (const [name, value] of texts) {
+        const problem = complexity(value);
+        if (problem) fail(name + ' · ' + problem);
+      }
       return out;
     });
     return clean;
   }
   // Shared with the native input pattern. Count Unicode code points, and
   // only apply this rule when setting a password, never when verifying one.
-  const passwordPattern = '(?=.*[A-Za-z])(?=.*[0-9]).{8,20}';
+  // NIST SP 800-63B: at least 15 characters for a single-factor password,
+  // spaces and any characters allowed, no composition rules, common choices refused.
+  // Existing shorter passwords still sign in; the account page offers an upgrade.
+  const passwordPattern = '.{15,128}';
   const newPassword = new RegExp('^' + passwordPattern + '$', 'u');
-  const validNewPassword = value => typeof value === 'string' && newPassword.test(value);
+  const common = new Set(['123456789012345','1234567890123456','qwertyuiopasdfg','qwertyuiop123456','passwordpassword',
+    'password1234567','iloveyou1234567','abcdefghijklmno','abc123abc123abc','111111111111111','aaaaaaaaaaaaaaa',
+    'woaini1314woaini','qazwsxedcrfvtgb','1qaz2wsx3edc4rfv','zxcvbnmasdfghjk','asdfghjklqwerty','00000000000000000']);
+  const weak = value => {
+    const lower = value.toLowerCase(), chars = Array.from(value);
+    if (common.has(lower) || new Set(chars).size < 4) return true;
+    // Pure ascending or descending digit or letter runs such as 0123456789… or abcdef….
+    const codes = chars.map(c => c.codePointAt(0));
+    return codes.every((c, i) => !i || c - codes[i - 1] === 1) || codes.every((c, i) => !i || c - codes[i - 1] === -1);
+  };
+  const validNewPassword = value => typeof value === 'string' && newPassword.test(value) && !weak(value);
   const defaultAvatar = Object.freeze({id:0,bg:12,rim:4,tone:0});
   const avatarFavoriteLimit = 512;
   const avatarSizes = {id:90,bg:18,rim:12,tone:12};
@@ -121,7 +160,7 @@
     }
     return true;
   }
-  const validation = {limit, publishable, offering, validTerm, withCatalogTerm,
+  const validation = {limit, publishable, complexity, BUDGET, offering, validTerm, withCatalogTerm,
     defaultAvatar, validAvatar, avatarFavoriteLimit, validAvatarFavorites, passwordPattern, validNewPassword};
   if (typeof module !== 'undefined' && module.exports) module.exports = validation;
   else (root.QL = root.QL || {}).validation = validation;

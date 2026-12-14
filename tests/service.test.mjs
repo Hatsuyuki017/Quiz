@@ -25,7 +25,13 @@ function setup(t) {
     const response = await app.fetch(new Request(origin + '/api/' + path,opts));
     const value = await response.json();
     assert.equal(response.status,expected,path + ' ' + JSON.stringify(value).slice(0,150));
-    assert.equal(response.headers.get('cache-control'),'no-store');
+    // Item 18 changed one part of this contract: the credential-free public list,
+    // public details, public versions and the school directory (GET, 200) are
+    // shared-cacheable for 60 seconds with an ETag. Everything else, including
+    // every error and every account route, stays no-store.
+    const sharedRead = (body === undefined && expected === 200 && /^(public(\/|$|\?)|directory$)/.test(path));
+    assert.equal(response.headers.get('cache-control'),sharedRead ? 'public, max-age=60, stale-while-revalidate=300' : 'no-store',path);
+    if (sharedRead) assert.ok(response.headers.get('etag'),path);
     return {value,headers:response.headers,cookie:response.headers.get('set-cookie')?.split(';')[0]};
   }
   return {request,file,fetch:path=>app.fetch(new Request(origin+path)),restart(){ app.close(); app = createApp(file,config); }};
@@ -155,7 +161,10 @@ test('owner reservation, concurrent registration, encrypted storage, cookies and
   const owner=await request('activate','',{...fields,username:'站长',activation});
   assert.equal(owner.value.user.uid,'000000001');
   await request('activate','',{...fields,username:'假站长',activation},403);
-  assert.equal((await request('owner/users/000000002',owner.cookie)).value.user.email,form.email);
+  // Item 08: the owner lookup no longer returns contact or study details (previously it returned the email).
+  const looked=(await request('owner/users/000000002',owner.cookie)).value.user;
+  assert.deepEqual(Object.keys(looked).sort(),['avatar','uid','username']);
+  assert.equal(looked.email,undefined);
   await request('owner/users/000000002',more[0].cookie,undefined,403);
   await request('me',alice.cookie,undefined,403,'https://evil.example');
   const {value:{id}}=await request('banks',alice.cookie,template,201);
@@ -198,26 +207,45 @@ test('private, withdrawn, rejected and approved states enforce access and single
   await request(path+'/submit',b,{},404);
   await request(path+'/remove',b,{},404);
   assert.equal((await request('banks',b)).value.length,0);
-  assert.deepEqual((await request(path,admin)).value,raw);
+  // Item 08: the owner no longer reads private originals by default (previously 200 with the raw file).
+  await request(path,admin,undefined,404);
+  await request(path+'/preview',admin,undefined,404);
   assert.deepEqual((await request('owner/queue',admin)).value,[]);
-  await request(path+'/submit',a,{school:raw.course.institution});
-  await request(path+'/submit',a,{school:raw.course.institution},409);
+  await request(path+'/submit',a,{school:raw.course.institution},400);
+  await request(path+'/submit',a,{school:raw.course.institution,version:1});
+  await request(path+'/submit',a,{school:raw.course.institution,version:1},409);
+  // A pending submission is visible only as the allow-listed preview, never as the original.
+  await request(path,admin,undefined,404);
+  assert(!JSON.stringify((await request(path+'/preview',admin)).value).includes('secret-example'));
+  // The author can grant a time-limited, audited look at the original.
+  await request('owner/original/'+id,admin,undefined,403);
+  await request(path+'/grant',a,{days:3});
+  assert.deepEqual((await request('owner/original/'+id,admin)).value,raw);
+  await request('owner/original/'+id,b,undefined,403);
+  assert.ok((await request('owner/audit',admin)).value.some(e=>e.action==='original.read' && e.target===id));
   assert.equal((await request('owner/queue',admin)).value.length,1);
   await request('owner/queue',b,undefined,403);
   const review='owner/review/'+id;
-  const yes={decision:'approved'};
+  const queued=(await request('owner/queue',admin)).value[0];
+  const yes={decision:'approved',submitted:queued.submitted,version:1};
   await request(review,a,yes,403);
   await request(path+'/withdraw',a,{});
+  // Withdrawing removes the preview grant as well.
+  await request('owner/original/'+id,admin,undefined,403);
   await request(review,admin,yes,409);
-  await request(path+'/submit',a,{school:raw.course.institution});
-  await request(review,admin,{decision:'rejected',feedback:'来源缺失'});
+  await request(path+'/submit',a,{school:raw.course.institution,version:1});
+  await request(review,admin,{...yes,decision:'rejected',feedback:'来源缺失'},409);
+  const again=(await request('owner/queue',admin)).value[0];
+  await request(review,admin,{decision:'rejected',feedback:'来源缺失',submitted:again.submitted,version:1});
   assert.equal((await request('banks',a)).value[0].feedback,'来源缺失');
   assert.deepEqual((await request('public')).value,[]);
   const second=(await request('banks',a,raw,201)).value.id;
-  await request('banks/'+second+'/submit',a,{school:raw.course.institution});
+  await request('banks/'+second+'/submit',a,{school:raw.course.institution,version:1});
   const preview=(await request('banks/'+second+'/preview',admin)).value;
-  await request('owner/review/'+second,admin,yes);
-  await request('owner/review/'+second,admin,yes,409);
+  const token2=(await request('owner/queue',admin)).value[0];
+  const approve={decision:'approved',submitted:token2.submitted,version:1};
+  await request('owner/review/'+second,admin,approve);
+  await request('owner/review/'+second,admin,approve,409);
   const list=await request('public','',undefined,200,'https://hatsuyuki017.github.io');
   assert.equal(list.headers.get('access-control-allow-origin'),'*');
   assert.equal(list.value.length,1);

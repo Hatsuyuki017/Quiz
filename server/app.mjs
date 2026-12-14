@@ -1,5 +1,5 @@
 import { DatabaseSync } from 'node:sqlite';
-import { randomBytes, randomUUID } from 'node:crypto';
+import { randomBytes, randomUUID, createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { extname } from 'node:path';
 import { token, digest, equal, verifier, vault } from './secrets.mjs';
@@ -7,15 +7,21 @@ import { studyDirectory } from './directory.mjs';
 import { mailService } from './mail.mjs';
 import { ticketService } from './tickets.mjs';
 import { practiceService } from './practice.mjs';
+import { storageService } from './storage.mjs';
 import { omniService, omniAsset } from './omni/service.mjs';
 import { ownerMfa } from './mfa.mjs';
 import { versionsService } from './versions.mjs';
+import { rankingsService } from './rankings.mjs';
+import { migrate } from './migrations.mjs';
+import { limiter, parseOverrides } from './limits.mjs';
+import { observer } from './observe.mjs';
+import { policyFor } from './policy.mjs';
 import validation from '../js/validation.js';
 
 const lifetime = 12 * 3600;
 const root = new URL('../', import.meta.url);
 const safePath = /^\/(?:index\.html|(?:js|css)\/[\w.-]+\.(?:js|css)|css\/icons\/(?:gnr|aladdin-sane|unknown-pleasures|cyberpunk-edgerunners|kanagawa|attack-on-titan|ghost-of-tsushima|slam-dunk)\.png|vendor\/typography\/(?:[\w-]+\.woff2|LICENSE-[\w-]+\.txt)|vendor\/katex\/(?:fonts\/[\w.-]+\.(?:woff2?|ttf)|katex\.min\.(?:js|css))|banks\/(?:bundle\.js|(?:[\w-]+\/)*[\w.-]+\.json)|templates\/(?:bank\.template|quickstart\.zh)\.json)$/;
-const publicFiles = new Set(['/banks/catalog.json','/banks/bundle.js']);
+const publicFiles = new Set(['/banks/catalog.json','/banks/bundle.js','/banks/summary.json']);
 const builtins = JSON.parse(readFileSync(new URL('banks/catalog.json',root))).semesters.flatMap(s=>s.courses);
 for (const {bank} of builtins) {
   publicFiles.add('/banks/'+bank);
@@ -32,7 +38,7 @@ function respond(body, code = 200, extra = {}) {
   return new Response(body, {status:code, headers:{...headers,'Content-Type':'application/json; charset=utf-8',...extra}});
 }
 const json = (value, code, extra) => respond(JSON.stringify(value),code,extra);
-function reject(code, message) { throw json({error:message},code); }
+function reject(code, message, extra = {}, more = {}) { throw json({error:message,...more},code,extra); }
 const missing = () => reject(404,'未找到该资源');
 function asset(path, config, accountOrigin) {
   if (path === '/') path = '/index.html';
@@ -64,7 +70,7 @@ async function readBody(req, max) {
   reject(400,'需要有效的 UTF-8 JSON 对象');
 }
 function requireNewPassword(value) {
-  if (!validation.validNewPassword(value)) reject(400,'密码须为 8–20 个字符，同时包含英文字母和数字');
+  if (!validation.validNewPassword(value)) reject(400,'新密码须为 15–128 个字符，可用空格和任意字符，不能是常见或过于简单的组合');
 }
 const avatarBodyLimit = 32 * 1024; // Enough for the full collection and registration fields.
 const initialAvatars = () => ({avatar:validation.defaultAvatar,avatarFavorites:[],avatarRevision:0});
@@ -75,8 +81,12 @@ function checkedAvatars({avatar,avatarFavorites,avatarColor}) {
   return {avatar,avatarFavorites};
 }
 function profileFields(body, username, validStudy) {
-  const {school,department,major,grade,email = ''} = body;
-  if (!validStudy(body)) reject(400,'请从目录中选择学校、学院、专业和年级');
+  const {email = ''} = body;
+  // Item 10: a self-study account may register with a username and password only.
+  // Study details are optional, but when any is given all four must come from the directory.
+  const minimal = ['school','department','major','grade'].every(k => body[k] === undefined || body[k] === '');
+  if (!minimal && !validStudy(body)) reject(400,'请从目录中选择学校、学院、专业和年级');
+  const [school,department,major,grade] = minimal ? ['','','',''] : [body.school,body.department,body.major,body.grade];
   if (typeof email !== 'string' || /[,;<>]/.test(email) || email.length > 254 || (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))) reject(400,'邮箱格式错误');
   const avatars=checkedAvatars({...initialAvatars(),...body});
   return {username,school,department,major,grade,email,...avatars,avatarRevision:0};
@@ -86,11 +96,18 @@ function describe(bank) {
   return {title,code,count:bank.questions.length,...(term?{term}:{}),...(institution?{school:institution}:{})};
 }
 const uidText = n => String(n).padStart(9,'0');
+// A coarse, non-identifying device label for the session list. The raw user agent is not stored.
+function deviceLabel(agent = '') {
+  agent = String(agent || '');
+  const browser = /Edg\//.test(agent) ? 'Edge' : /Firefox\//.test(agent) ? 'Firefox' : /Chrome\//.test(agent) ? 'Chrome' : /Safari\//.test(agent) ? 'Safari' : '';
+  const system = /iPhone|iPad/.test(agent) ? 'iOS' : /Android/.test(agent) ? 'Android' : /Windows/.test(agent) ? 'Windows' : /Mac OS X/.test(agent) ? 'macOS' : /Linux/.test(agent) ? 'Linux' : '';
+  return [browser, system].filter(Boolean).join(' · ');
+}
 
 export function createApp(file, config) {
   const box = vault(config.key);
   const db = new DatabaseSync(file);
-  db.exec(readFileSync(new URL('./schema.sql',import.meta.url),'utf8'));
+  migrate(db);
   const sql = statement => db.prepare(statement);
   sql("INSERT OR IGNORE INTO metadata VALUES('key',?)").run(box.fingerprint);
   if (sql("SELECT value FROM metadata WHERE key='key'").get().value !== box.fingerprint) {
@@ -98,6 +115,7 @@ export function createApp(file, config) {
     throw Error('DATA_KEY does not match the database');
   }
   const cookie = config.secure ? '__Host-ql' : 'ql-dev';
+  const idleLimit = config.idleMs || 4 * 3600 * 1000;
   const setCookie = (value, seconds) => ({'Set-Cookie':cookie + '=' + value + '; Path=/; HttpOnly; SameSite=Lax; Max-Age=' + seconds + (config.secure ? '; Secure' : '')});
   const readProfile = row => ({...box.open('user:'+row.login,row.profile),
     uid:uidText(row.uid),owner:row.uid === 1,mfa:row.uid===1 && mfa.active()});
@@ -113,16 +131,12 @@ export function createApp(file, config) {
     sql('UPDATE users SET profile=? WHERE uid=?').run(box.seal(key,profile),uid);
     return profile;
   }
-  const limits = new Map();
+  const budgets = limiter({now:config.clock || Date.now, overrides:config.limits || parseOverrides(process.env.QL_LIMITS)});
   function throttle(key, max) {
-    const now = Date.now();
-    if (limits.size > 10000) {
-      for (const [k,v] of limits) if (v.until <= now) limits.delete(k);
-      if (limits.size > 10000) reject(429,'请求过多，请稍后重试');
-    }
-    if (!limits.has(key) || limits.get(key).until <= now) limits.set(key,{until: now + 600000, count:0});
-    if (++limits.get(key).count > max) reject(429,'请求过多，请十分钟后再试');
+    const wait = budgets.hit(key, max);
+    if (wait) throw json({error:'请求过多，请 '+(wait>=120?Math.ceil(wait/60)+' 分钟':wait+' 秒')+'后重试',retryAfter:wait},429,{'Retry-After':String(wait)});
   }
+  const watch = observer({file, log:config.accessLog || null, alert:config.alert || null, thresholds:config.thresholds});
   function transaction(fn) {
     db.exec('BEGIN IMMEDIATE');
     try { const result=fn(); db.exec('COMMIT'); return result; }
@@ -173,14 +187,19 @@ export function createApp(file, config) {
   const context={schools,config,db,sql,box,readProfile,updateProfile,requireNewPassword,throttle,reject,transaction,reauth,missing,classify};
   const mfa=ownerMfa(context);
   context.mfa=mfa;
+  const storage=storageService({sql,reject,config,space:config.space || (()=>watch.space())});
+  context.storage=storage;
   const practice=practiceService(context);
   const omni=omniService(context);
   const mail=mailService(context);
   const tickets=ticketService(context);
-  async function authenticate(action, body, address, oldDigest) {
+  const rankings=rankingsService(context,builtins);
+  context.rankings=rankings;
+  async function authenticate(action, body, address, oldDigest, label = '') {
     const loginOnly = action === 'login', activate = action === 'activate';
-    throttle('address:'+address, 60);
-    if (!loginOnly) throttle('signup:'+address, 15);
+    // A classroom behind one campus address must not exhaust the site; each account keeps its own small budget.
+    throttle('address:'+address, 300);
+    if (!loginOnly) throttle('signup:'+address, 30);
     const username = typeof body.username === 'string' ? body.username.normalize('NFKC').trim() : '';
     if (!/^[\p{L}\p{N}_-]{2,32}$/u.test(username)) reject(400,'用户名限 2–32 个字，可用文字、数字、下划线和连字符');
     const login = box.login(username);
@@ -223,16 +242,23 @@ export function createApp(file, config) {
     const session = token(), expires = Date.now()+lifetime*1000;
     sql('DELETE FROM sessions WHERE expires<=? OR digest=?').run(Date.now(),oldDigest);
     sql('INSERT INTO sessions VALUES(?,?,?)').run(digest(session), row.uid, expires);
+    sql('INSERT INTO session_meta VALUES(?,?,?,?,?)').run(digest(session), randomUUID(), Date.now(), Date.now(), label);
     return json({user:readProfile(row),expires},200,setCookie(session,lifetime));
   }
 
   const versions=versionsService(context,describe,original);
   function detail(row) {
     const context = row.uid + ':' + row.id;
+    const link=sql('SELECT l.public_id AS id,t.reason FROM publication_links l LEFT JOIN takedowns t ON t.public_id=l.public_id WHERE l.bank=?').get(row.id);
     return {id:row.id,author:versions.byline(row),school:versions.tag(row),...versions.current(row.id),...box.open('summary:'+context,row.summary),status:row.status,created:row.created,
+      ...(link ? {publicId:link.id,...(link.reason!==null ? {takedown:link.reason} : {})} : {}),
       feedback:row.feedback ? box.open('feedback:'+context,row.feedback) : ''};
   }
   function original(row) { return box.open('bank:'+row.uid+':'+row.id,row.payload); }
+  function audit(actor, action, target, detail = '') {
+    sql('INSERT INTO audit_log(actor,action,target,detail,created) VALUES(?,?,?,?,?)').run(actor,action,target,detail,Date.now());
+  }
+  context.audit = audit;
   function review(id,body) {
     const {decision,feedback = ''} = body;
     if (!['approved','rejected'].includes(decision) || typeof feedback !== 'string' || feedback.length > 300) reject(400,'审核结果或评语无效');
@@ -240,24 +266,42 @@ export function createApp(file, config) {
     try {
       const row = sql("SELECT * FROM banks WHERE id=? AND status='pending'").get(id);
       if (!row) reject(409,'该投稿已处理或已撤回');
-      if (body.submitted!==undefined && body.submitted!==row.submitted) reject(409,'稿件已变化，请重新查看');
+      // Item 11: the reviewer's preview is bound to one submission and one version.
+      if (!Number.isSafeInteger(body.submitted) || !Number.isSafeInteger(body.version)) reject(400,'请重新打开预览后再审核');
+      if (body.submitted!==row.submitted || body.version!==versions.current(id).version) reject(409,'稿件已变化，请重新查看');
       if (decision === 'approved') versions.publish(row);
       sql('UPDATE banks SET status=?,feedback=? WHERE id=?').run(decision,box.seal('feedback:'+row.uid+':'+id,feedback),id);
+      audit(1,'review.'+decision,id);
       db.exec('COMMIT');
       return json({status:decision});
     } catch (err) { db.exec('ROLLBACK'); throw err; }
   }
 
-  async function route(req,address) {
+  async function route(req,address,policy) {
     const {pathname:path, origin:accountOrigin} = new URL(req.url);
     if (accountOrigin !== config.origin && accountOrigin !== config.renderOrigin) missing();
     const get = req.method === 'GET';
     if (!get && req.method !== 'POST') reject(405,'不支持的请求方式');
+    // Default deny: an undeclared route is unreachable, whatever the handlers below contain.
+    if (!policy) missing();
+    if (+req.headers.get('content-length') > policy.body && !get) reject(413,'文件或请求过大');
+    if (get && path === '/api/ready') {
+      const state=watch.readiness(db);
+      return json(state,state.ready?200:503);
+    }
     if (get && (path==='/omni' || path.startsWith('/omni/')))
       return omniAsset(path,respond,item=>asset(item,config,accountOrigin),missing);
     const entry=get && accountOrigin===config.renderOrigin && (path==='/open/omni' || path==='/open/quiz');
     if (get && !entry && !path.startsWith('/api/')) return asset(path,config,accountOrigin);
-    if (get && path === '/api/directory') return respond(schools.get());
+    // Item 18: public, credential-free responses carry an ETag and a short shared
+    // cache. A publish, takedown or credit removal changes the body and so the tag.
+    const shared = (body, extra = {}) => {
+      const tag = 'W/"' + createHash('sha256').update(body).digest('base64url').slice(0, 22) + '"';
+      const head = {...extra, ETag: tag, 'Cache-Control': 'public, max-age=60, stale-while-revalidate=300', Vary: 'Accept-Encoding'};
+      if ((req.headers.get('if-none-match') || '').split(/\s*,\s*/).includes(tag)) return new Response(null, {status: 304, headers: {...headers, ...head}});
+      return respond(body, 200, head);
+    };
+    if (get && path === '/api/directory') return shared(schools.get());
     if (get && path === '/api/health') {
       const meta=config.revision ? {'X-Quiz-Revision':config.revision} : {};
       // Only the public health response can be read by the account launcher.
@@ -266,17 +310,32 @@ export function createApp(file, config) {
       return json({ok:true},200,meta);
     }
     const archive=path.match(/^\/api\/public\/(public-[a-f0-9-]{36})\/versions(?:\/(\d+))?$/);
-    if (get && archive) return json(versions.publicHistory(archive[1],Number(archive[2])),200,{'Access-Control-Allow-Origin':'*'});
+    if (get && archive && sql('SELECT 1 FROM takedowns WHERE public_id=?').get(archive[1])) missing();
+    if (get && archive) return shared(JSON.stringify(versions.publicHistory(archive[1],Number(archive[2]))),{'Access-Control-Allow-Origin':'*'});
     const publicMatch = path.match(/^\/api\/public(?:\/(public-[a-f0-9-]{36}))?$/);
     if (get && publicMatch) {
       const cors = {'Access-Control-Allow-Origin':'*'};
+      const row = r => ({id:r.id,author:r.name || null,...JSON.parse(r.summary)});
       if (!publicMatch[1]) {
-        const list = sql('SELECT p.id,p.summary,c.name FROM published p LEFT JOIN credits c ON p.id=c.public_id ORDER BY p.created DESC').all();
-        return json(list.map(r => ({id:r.id,author:r.name || null,...JSON.parse(r.summary)})),200,cors);
+        const query = new URL(req.url).searchParams;
+        if (!query.has('limit')) {
+          // Old clients: the whole list as an array.
+          const list = sql('SELECT p.id,p.summary,c.name FROM published p LEFT JOIN credits c ON p.id=c.public_id WHERE p.id NOT IN (SELECT public_id FROM takedowns) ORDER BY p.created DESC, p.id').all();
+          return shared(JSON.stringify(list.map(row)),cors);
+        }
+        // Pages ordered by (created DESC, id); the cursor is the last row's "created.id".
+        const limit = Math.min(100, Math.max(1, Number.parseInt(query.get('limit'),10) || 50));
+        const cursor = (query.get('cursor') || '').match(/^(\d{1,16})\.(public-[a-f0-9-]{36})$/);
+        if (query.get('cursor') && !cursor) reject(400,'分页参数无效');
+        const rows = sql(`SELECT p.id,p.summary,p.created,c.name FROM published p LEFT JOIN credits c ON p.id=c.public_id
+          WHERE p.id NOT IN (SELECT public_id FROM takedowns) AND (? IS NULL OR p.created<? OR (p.created=? AND p.id>?))
+          ORDER BY p.created DESC, p.id LIMIT ?`).all(cursor ? 1 : null, cursor ? Number(cursor[1]) : 0, cursor ? Number(cursor[1]) : 0, cursor ? cursor[2] : '', limit + 1);
+        const more = rows.length > limit, page = rows.slice(0, limit), last = page.at(-1);
+        return shared(JSON.stringify({items:page.map(row),next:more ? last.created + '.' + last.id : null}),cors);
       }
-      const item = sql('SELECT payload FROM published WHERE id=?').get(publicMatch[1]);
+      const item = sql('SELECT payload FROM published WHERE id=? AND id NOT IN (SELECT public_id FROM takedowns)').get(publicMatch[1]);
       if (!item) missing();
-      return respond(item.payload,200,cors);
+      return shared(item.payload,cors);
     }
     if (path.startsWith('/api/public/')) missing();
     const origin = req.headers.get('origin');
@@ -286,8 +345,16 @@ export function createApp(file, config) {
     const passwordReset=path.match(/^\/api\/reset\/(request|confirm)$/);
     if (!get && passwordReset) return json(await mail.reset(passwordReset[1],await readBody(req,4096),address));
     const auth = path.match(/^\/api\/(register|login|activate)$/);
-    if (!get && auth) return authenticate(auth[1],await readBody(req,auth[1]==='login' ? 8192 : avatarBodyLimit),address,sessionDigest);
-    const user = sql('SELECT users.*,sessions.expires FROM sessions JOIN users USING(uid) WHERE digest=? AND expires>?').get(sessionDigest, Date.now());
+    if (!get && auth) return authenticate(auth[1],await readBody(req,auth[1]==='login' ? 8192 : avatarBodyLimit),address,sessionDigest,deviceLabel(req.headers.get('user-agent')));
+    let user = sql(`SELECT users.*,sessions.expires,m.seen,m.handle FROM sessions JOIN users USING(uid)
+      LEFT JOIN session_meta m USING(digest) WHERE digest=? AND expires>?`).get(sessionDigest, Date.now());
+    if (user?.seen) {
+      // Server-side idle timeout in addition to the absolute lifetime. Sessions from before
+      // migration 3 have no metadata and keep only the absolute limit.
+      const now=Date.now();
+      if (now-user.seen > idleLimit) { sql('DELETE FROM sessions WHERE digest=?').run(sessionDigest); user=undefined; }
+      else if (now-user.seen > 60000) sql('UPDATE session_meta SET seen=? WHERE digest=?').run(now,sessionDigest);
+    }
     if (entry) {
       const omni=path==='/open/omni';
       const issue=new URL(req.url).searchParams.get('issue');
@@ -320,6 +387,8 @@ export function createApp(file, config) {
     }
     const expected=req.headers.get('x-quiz-uid');
     if (expected && (!user || uidText(user.uid)!==expected)) reject(401,'账号已切换');
+    if ((policy.access==='session' || policy.access==='owner') && !user) reject(401,'请先登录');
+    if (policy.access==='owner' && user.uid!==1) reject(403,'无审核权限');
     if (!get && path === '/api/logout') {
       sql('DELETE FROM sessions WHERE digest=?').run(sessionDigest);
       return json({ok:true},200,setCookie('',0));
@@ -353,6 +422,53 @@ export function createApp(file, config) {
     if (!get && verify) return json(await mail.verify(verify[1],await input(),user,sessionDigest));
     const security=path.match(/^\/api\/owner\/mfa\/(begin|enable|disable)$/);
     if (!get && security) return json(await mfa.manage(security[1],user,await input(),sessionDigest));
+    if (get && path==='/api/account/sessions') {
+      return json(sql(`SELECT m.handle,m.created,m.seen,m.label,s.expires,s.digest=? AS current FROM sessions s
+        JOIN session_meta m USING(digest) WHERE s.uid=? AND s.expires>? ORDER BY m.seen DESC`).all(sessionDigest,uid,Date.now())
+        .map(r=>({...r,current:r.current===1})));
+    }
+    if (!get && path==='/api/account/sessions/revoke') {
+      const body=await input(1024);
+      if (body.scope==='others') sql('DELETE FROM sessions WHERE uid=? AND digest<>?').run(uid,sessionDigest);
+      else if (body.scope==='all') { sql('DELETE FROM sessions WHERE uid=?').run(uid); return json({ok:true},200,setCookie('',0)); }
+      else if (typeof body.handle==='string') {
+        const row=sql('SELECT digest FROM session_meta m JOIN sessions s USING(digest) WHERE m.handle=? AND s.uid=?').get(body.handle,uid);
+        if (!row) missing();
+        sql('DELETE FROM sessions WHERE digest=?').run(row.digest);
+        if (row.digest===sessionDigest) return json({ok:true},200,setCookie('',0));
+      } else reject(400,'请选择要退出的设备');
+      return json({ok:true});
+    }
+    if (!get && path==='/api/account/password') {
+      const body=await input();
+      requireNewPassword(body.next);
+      await reauth(user,body,sessionDigest);
+      if (uid===1) mfa.verify(body.otp);
+      const salt=randomBytes(16), hash=await verifier(body.next,salt);
+      if (!hash) reject(429,'服务繁忙，请稍后重试');
+      transaction(()=>{
+        checkSession(uid,sessionDigest);
+        sql('UPDATE users SET salt=?,verifier=? WHERE uid=?').run(salt,hash,uid);
+        sql("DELETE FROM challenges WHERE uid=? AND purpose='reset'").run(uid);
+        sql('DELETE FROM sessions WHERE uid=? AND digest<>?').run(uid,sessionDigest);
+      });
+      return json({ok:true});
+    }
+    if (get && path==='/api/account/storage') return json(storage.usage(uid));
+    if (get && path==='/api/account/export') {
+      throttle('export:'+uid,10);
+      const profile=readProfile(user);
+      delete profile.owner; delete profile.mfa;
+      const banks=sql('SELECT * FROM banks WHERE uid=? ORDER BY created').all(uid).map(row=>({...detail(row),
+        original:original(row),versions:versions.history(row.id,uid).map(v=>({number:v.number,note:v.note,created:v.created}))}));
+      const credits=sql('SELECT public_id,name FROM credits WHERE uid=?').all(uid);
+      const data={profile,banks,published:credits,practice:practice.read(uid),tickets:tickets.list(uid).own,
+        rankings:{settings:rankings.settings(uid),totals:sql('SELECT bank_id,attempts,correct FROM ranking_totals WHERE uid=?').all(uid)},
+        sessions:sql('SELECT count(*) AS n FROM sessions WHERE uid=? AND expires>?').get(uid,Date.now()).n};
+      const body=JSON.stringify(data);
+      return json({app:'quiz-ledger-account-export',version:1,exportedAt:new Date().toISOString(),
+        sha256:digest(body),data},200,{'Content-Disposition':'attachment; filename="quiz-ledger-account.json"'});
+    }
     if (!get && path==='/api/account/delete') {
       if (uid===1) reject(403,'站长账号不能自助注销');
       const body=await input();
@@ -362,10 +478,24 @@ export function createApp(file, config) {
         checkSession(uid,sessionDigest);
         sql('DELETE FROM banks WHERE uid=?').run(uid);
         sql('DELETE FROM users WHERE uid=?').run(uid);
+        rankings.forget(uid);
       });
       omni.outlook.cancel(uid);
       return json({ok:true},200,setCookie('',0));
     }
+    if (path.startsWith('/api/rankings/')) {
+      const name=path.slice('/api/rankings/'.length), query=new URL(req.url).searchParams;
+      if (name==='settings') return json(get ? rankings.settings(uid) : rankings.updateSettings(uid,await input(1024)));
+      if (get && name==='accuracy') { throttle('rank-read:'+uid,600); return json(rankings.accuracy(uid,query)); }
+      if (get && name==='volume') { throttle('rank-read:'+uid,600); return json(rankings.volume(uid,query)); }
+      if (get && name==='banks') return json(rankings.boards());
+      if (!get && name==='rounds') { throttle('rank-round:'+uid,300); return json(rankings.registerRound(uid,await input(512*1024))); }
+      if (!get && name==='answers') { throttle('rank-answer:'+uid,3000); return json(rankings.answer(uid,await input(8192))); }
+      const close=name.match(/^rounds\/(rr-[a-f0-9-]{36})\/finish$/);
+      if (!get && close) { await input(1024); return json(rankings.finish(uid,close[1])); }
+      missing();
+    }
+    if (path==='/api/practice/ops' && !get) { throttle('practice-ops:'+uid,1200); return json(practice.ops(uid,await input(1024*1024))); }
     if (path==='/api/practice') return json(get ? practice.read(uid) : practice.write(uid,await input(8*1024*1024)));
     if (path.startsWith('/api/omni/')) return json(await omni(path.slice('/api/omni/'.length),uid,get,input,expected,{origin:accountOrigin,session:sessionDigest}));
     if (path==='/api/tickets') return get ? json(tickets.list(uid)) : json(tickets.create(uid,await input()),201);
@@ -379,8 +509,9 @@ export function createApp(file, config) {
       try { clean = validation.publishable(raw,info.school); } catch (err) { reject(400,err.message); }
       if (sql('SELECT count(*) AS n FROM banks WHERE uid=?').get(uid).n >= 50) reject(409,'私有题库已达 50 份上限');
       const id = 'private-' + randomUUID(), ctx = uid+':'+id;
-      sql('INSERT INTO banks(id,uid,summary,payload,created) VALUES(?,?,?,?,?)').run(
-        id,uid,box.seal('summary:'+ctx,describe(clean)),box.seal('bank:'+ctx,raw),Date.now());
+      const sealedSummary=box.seal('summary:'+ctx,describe(clean)), sealed=box.seal('bank:'+ctx,raw);
+      storage.require(uid,'bank',Buffer.byteLength(sealed)+Buffer.byteLength(sealedSummary));
+      sql('INSERT INTO banks(id,uid,summary,payload,created) VALUES(?,?,?,?,?)').run(id,uid,sealedSummary,sealed,Date.now());
       return json({id,status:'private'},201);
     }
     const revision=path.match(/^\/api\/banks\/(private-[a-f0-9-]{36})\/versions(?:\/(\d+))?$/);
@@ -391,12 +522,23 @@ export function createApp(file, config) {
       const body=await input(validation.limit+4096);
       return json(versions.revise(revision[1],uid,{...body,bank:validation.withCatalogTerm(body.bank,builtins)}),201);
     }
-    const match = path.match(/^\/api\/banks\/(private-[a-f0-9-]{36})(?:\/(submit|withdraw|remove|preview))?$/);
+    const match = path.match(/^\/api\/banks\/(private-[a-f0-9-]{36})(?:\/(submit|withdraw|remove|preview|grant))?$/);
     if (match) {
       const [,id,op] = match;
       const row = sql('SELECT * FROM banks WHERE id=? AND (uid=? OR ?=1)').get(id,uid,uid);
+      // The owner sees another user's bank only through the allow-listed preview of a pending submission.
       if (!row || (!get && row.uid !== uid)) missing();
+      if (row.uid !== uid && (op !== 'preview' || row.status !== 'pending')) missing();
       if (get && !op) return json(original(row));
+      if (!get && op === 'grant') {
+        const body=await input(1024), days=body.days;
+        if (days===0) { sql('DELETE FROM access_grants WHERE bank=?').run(id); audit(uid,'grant.revoke',id); return json({ok:true}); }
+        if (![1,3,7].includes(days)) reject(400,'授权期限只能是 1、3 或 7 天');
+        const expires=Date.now()+days*86400000;
+        sql('INSERT OR REPLACE INTO access_grants VALUES(?,?)').run(id,expires);
+        audit(uid,'grant.create',id,String(days));
+        return json({expires});
+      }
       if (get && op === 'preview') {
         const summary=detail(row);
         return json(validation.publishable(original(row),summary.school));
@@ -405,6 +547,7 @@ export function createApp(file, config) {
         sql('DELETE FROM banks WHERE id=? AND uid=?').run(id,uid);
         return json({ok:true});
       }
+      if (!get && op === 'withdraw') sql('DELETE FROM access_grants WHERE bank=?').run(id);
       if (!get && (op === 'submit' || op === 'withdraw')) {
         const submit = op === 'submit';
         const options=submit?await input():{};
@@ -415,7 +558,8 @@ export function createApp(file, config) {
           if (school!==info.school) reject(400,'请在投稿前确认公开该课程的开课学校');
         }
         transaction(()=>{
-          if (options.version!==undefined && options.version!==versions.current(id).version) reject(409,'题库已更新，请刷新预览');
+          if (submit && !Number.isSafeInteger(options.version)) reject(400,'请先预览当前版本再投稿');
+          if (submit && options.version!==versions.current(id).version) reject(409,'题库已更新，请刷新预览');
           sql('DELETE FROM school_tags WHERE bank=?').run(id);
           if (school) sql('INSERT INTO school_tags VALUES(?,?)').run(id,box.seal('tag:'+id,school));
           const result = sql('UPDATE banks SET status=?,submitted=? WHERE id=? AND uid=? AND status=?')
@@ -434,26 +578,64 @@ export function createApp(file, config) {
       }
       const reviewMatch = path.match(/^\/api\/owner\/review\/(private-[a-f0-9-]{36})$/);
       if (!get && reviewMatch) return review(reviewMatch[1],await input());
+      const takedown = path.match(/^\/api\/owner\/public\/(public-[a-f0-9-]{36})\/(takedown|restore)$/);
+      if (!get && takedown) {
+        const body=await input(4096), restore=takedown[2]==='restore';
+        if (!restore && (typeof body.reason!=='string' || !body.reason.trim() || body.reason.length>300)) reject(400,'请填写 1–300 字的下架原因');
+        rankings.takedown(takedown[1],restore?'':body.reason.trim(),restore);
+        audit(uid,restore?'public.restore':'public.takedown',takedown[1],restore?'':body.reason.trim());
+        return json({ok:true,status:restore?'restored':'taken_down'});
+      }
+      if (get && path==='/api/owner/metrics') return json(watch.snapshot(db,{limits:budgets.stats(),storage:storage.site(),migrations:sql('SELECT version,name,applied FROM schema_migrations ORDER BY version').all()}));
+      if (get && path==='/api/owner/rankings/verify') return json(rankings.verify());
+      if (!get && path==='/api/owner/rankings/rebuild') { await input(1024); return json({rows:rankings.rebuild(),...rankings.verify()}); }
+      const originalMatch = path.match(/^\/api\/owner\/original\/(private-[a-f0-9-]{36})$/);
+      if (get && originalMatch) {
+        // Only with the author's time-limited grant, a fresh owner session check and an audit record.
+        const row=sql('SELECT b.* FROM banks b JOIN access_grants g ON g.bank=b.id WHERE b.id=? AND g.expires>?').get(originalMatch[1],Date.now());
+        if (!row) reject(403,'作者未授权查看原件或授权已过期');
+        if (mfa.active() && Date.now()-(user.seen || 0) > 15*60000) reject(403,'请重新登录后再查看原件');
+        audit(uid,'original.read',row.id);
+        return json(original(row));
+      }
+      if (get && path === '/api/owner/audit') {
+        return json(sql('SELECT actor,action,target,detail,created FROM audit_log ORDER BY id DESC LIMIT 200').all());
+      }
       const lookup = path.match(/^\/api\/owner\/users\/(\d{9})$/);
       if (get && lookup) {
         const other = sql('SELECT * FROM users WHERE uid=? AND login IS NOT NULL').get(Number(lookup[1]));
         if (!other) missing();
         const list = sql('SELECT id,uid,summary,status,created,feedback FROM banks WHERE uid=?').all(other.uid);
-        const {avatarFavorites,avatarRevision,...profile}=readProfile(other);
-        return json({user:profile,banks:list.map(detail)});
+        // Study and contact details and the avatar collection stay hidden by default.
+        const {username,uid:shown,avatar}=readProfile(other);
+        audit(uid,'user.lookup',shown);
+        return json({user:{username,uid:shown,avatar},banks:list.map(detail)});
       }
     }
     missing();
   }
   return {
     async fetch(req,address='local') {
-      try { return await route(req,address); }
+      const started=performance.now(), id=randomUUID().slice(0,8);
+      let path='/';
+      try { path=new URL(req.url).pathname; } catch {}
+      const policy=policyFor(req.method,path);
+      let response;
+      try { response = await route(req,address,policy); }
       catch (e) {
-        if (e instanceof Response) return e;
-        console.error('Request failed', e.code || e.name);
-        return json({error:'服务暂不可用'},500);
+        if (e instanceof Response) response = e;
+        else {
+          console.error('Request failed', id, e.code || e.name);
+          response = json({error:'服务暂不可用',requestId:id},500);
+        }
       }
+      const body=Buffer.from(await response.arrayBuffer());
+      const headers=new Headers(response.headers);
+      headers.set('X-Request-Id',id);
+      watch.record({id,method:req.method,route:policy?.name || 'unmatched',status:response.status,ms:performance.now()-started,bytes:body.length});
+      return new Response(response.status===204||response.status===304?null:body,{status:response.status,headers});
     },
-    close() { omni.outlook.close(); db.close(); }
+    metrics:()=>watch.snapshot(db),
+    close() { omni.outlook.close(); watch.close(); db.close(); }
   };
 }

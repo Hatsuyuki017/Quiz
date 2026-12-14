@@ -1,0 +1,349 @@
+/* rankings.js — the account site's rankings page, the participation switch and
+ * the link between practice rounds and server-side scoring.
+ *
+ * Only the account site, after the server has confirmed the session, reads or
+ * writes ranking data. Pages and offline previews show a sign-in hint and
+ * never request, bundle or cache any board. Practice never waits on scoring:
+ * every answer is saved privately first, and its ranking status is shown
+ * separately as "pending", "counted" or "not counted".
+ */
+(function (root) {
+  'use strict';
+  var QL = root.QL, h = QL.esc;
+  var tr = function (zh, en) { return QL.lang === 'zh' ? zh : en; };
+  var $ = function (id) { return root.document.getElementById(id); };
+  var REASONS = {
+    not_public: ['私有或待审题库不计排名', 'Private or pending banks do not count'],
+    unknown_bank: ['该题库不参与排名', 'This bank is not ranked'],
+    missing_question: ['题目已删除', 'The question was removed'],
+    bank_unavailable: ['题库已下架', 'The bank was taken down'],
+    version_changed: ['题目已更新，本题仅计个人练习', 'The question changed; it counts for practice only'],
+    ranking_disabled: ['你已关闭参榜', 'You left the rankings'],
+    participation_changed: ['参榜设置已变化，本题不计', 'Ranking setting changed; not counted'],
+    round_closed: ['本轮已结束', 'This round has ended'],
+    unknown_round: ['轮次无效', 'Unknown round'],
+    not_in_round: ['不在本轮题单中', 'Not part of this round'],
+    self_assessed: ['需要自评的填空不计排名', 'Self-assessed blanks do not count'],
+    empty: ['空答案不计', 'Empty answers do not count'],
+    invalid: ['答案格式无效', 'Invalid answer'],
+    unavailable: ['排行榜暂时不可用', 'Rankings are temporarily unavailable']
+  };
+  var reason = function (code) { var r = REASONS[code]; return r ? tr(r[0], r[1]) : tr('本题不计排名', 'Not counted'); };
+  var state = { tab: 'accuracy', bank: '', page: 0, size: 20, data: null, error: '', loading: false, banks: null, settings: null, generation: null, busy: false };
+  var queue = [], sending = false, tried = new WeakSet();
+
+  function service() { return QL.community && QL.community.rankingApi ? QL.community.rankingApi() : null; }
+  function signedIn() { var s = service(); return !!(s && s.user()); }
+  function nonce() {
+    var bytes = new Uint8Array(16);
+    (root.crypto || {}).getRandomValues ? root.crypto.getRandomValues(bytes) : bytes.forEach(function (_, i) { bytes[i] = Math.random() * 256; });
+    return Array.prototype.map.call(bytes, function (b) { return ('0' + b.toString(16)).slice(-2); }).join('');
+  }
+  function percent(c, n) {
+    // Exact comparisons happen on the server; only the display is rounded.
+    return n > 0 ? (Math.round(c / n * 10000) / 100).toFixed(2) + '%' : '—';
+  }
+  function rerender() { if (QL.app && QL.app.isReady() && ['rankings', 'quiz', 'account'].indexOf(location.hash.replace('#', '') || 'home') >= 0) QL.render(true); }
+
+  /* ---------- participation ---------- */
+
+  async function loadSettings(force) {
+    var s = service();
+    if (!s || !s.user()) return null;
+    if (state.settings && !force) return state.settings;
+    try { state.settings = await s.request('rankings/settings'); state.settingsFailed = false; }
+    catch (e) { state.settings = null; state.error = e.message; state.settingsFailed = true; }
+    return state.settings;
+  }
+  async function setEnabled(enabled) {
+    var s = service(), current = await loadSettings();
+    if (!s || !current) return;
+    if (!enabled && !await s.ask(tr('关闭后你将立即从所有排行榜移除，仍可看榜和正常练习。关闭期间的练习不会补记。确定关闭？',
+      'You will disappear from every board at once. You can still view boards and practise. Practice while away is never added later. Leave the rankings?'))) return;
+    if (enabled && !await s.ask(tr('重新加入后将恢复你先前参榜期间的成绩，退出期间的作答不会补录。确定加入？',
+      'Re-joining restores results from your earlier participation. Answers from while you were away are not added. Join again?'))) return;
+    try {
+      state.settings = await s.request('rankings/settings', { enabled: enabled, version: current.version });
+      s.toast(enabled ? tr('已加入排行榜', 'You joined the rankings') : tr('已退出排行榜', 'You left the rankings'));
+    } catch (e) {
+      // Show the server's current state instead of the optimistic choice.
+      s.toast(tr('参榜设置保存失败：', 'Could not save the ranking setting: ') + e.message, true);
+      await loadSettings(true);
+    }
+    state.data = null;
+    if (QL.quiz.round && enabled) QL.quiz.round.rk = null;
+    if (QL.quiz.round) { attach(QL.quiz.round); QL.quiz.save(); }
+    refresh();
+    rerender();
+  }
+  async function acknowledge() {
+    var s = service();
+    if (!s) return;
+    try { state.settings = await s.request('rankings/settings', { ack: true }); } catch (e) { s.toast(e.message, true); }
+    if (QL.quiz.round) { attach(QL.quiz.round); }
+    rerender();
+  }
+  function noticeBanner() {
+    var st = state.settings;
+    if (!st || st.noticed || !signedIn()) return '';
+    return '<div class="banner ranking-notice" role="note"><p>' + h(st.notice[QL.lang] || st.notice.zh) + '</p>' +
+      '<button type="button" class="btn btn--solid" data-act="rank-ack">' + tr('知道了', 'Got it') + '</button>' +
+      '<button type="button" class="btn btn--ghost" data-act="rank-toggle" data-arg="0">' + tr('关闭参榜', 'Leave the rankings') + '</button></div>';
+  }
+  function toggle() {
+    var st = state.settings;
+    if (!st) return '<p class="account-note">' + tr('参榜设置暂时无法读取。', 'Ranking setting unavailable.') + '</p>';
+    return '<div class="row ranking-switch"><span>' + (st.enabled ? tr('当前：参与排行榜', 'Status: taking part') : tr('当前：已退出排行榜', 'Status: not taking part')) + '</span>' +
+      '<button type="button" class="btn" role="switch" aria-checked="' + st.enabled + '" data-act="rank-toggle" data-arg="' + (st.enabled ? '0' : '1') + '">' +
+      (st.enabled ? tr('关闭参榜', 'Leave the rankings') : tr('重新加入', 'Join again')) + '</button></div>';
+  }
+  function accountPanel() {
+    if (!signedIn()) return '';
+    if (!state.settings) {
+      // Ask once. A failed read shows a notice instead of re-rendering into another request.
+      if (state.settingsFailed) return '<section class="panel"><p class="account-note">' + tr('参榜设置暂时无法读取。', 'Ranking setting unavailable.') + '</p></section>';
+      if (!state.settingsLoading) {
+        state.settingsLoading = true;
+        loadSettings().then(function () { state.settingsLoading = false; rerender(); });
+      }
+      return '';
+    }
+    return '<section class="panel"><div class="panel__head"><h3 class="panel__title">' + tr('排行榜', 'Rankings') + '</h3><a class="btn btn--sm" href="#rankings">' + tr('查看榜单', 'Open') + '</a></div>' +
+      noticeBanner() + toggle() + '<p class="account-note">' + rulesShort() + '</p></section>';
+  }
+
+  /* ---------- practice rounds ---------- */
+
+  function attach(round) {
+    if (!round || !signedIn()) return;
+    var st = state.settings;
+    if (!st) {
+      // Try once; when the setting stays unavailable, practice continues and answers show "ranking pending".
+      if (!tried.has(round)) {
+        tried.add(round);
+        loadSettings().then(function (loaded) { if (loaded && QL.quiz.round === round) attach(round); });
+      }
+      return;
+    }
+    if (!st.enabled) { round.rk = { off: true, res: round.rk && round.rk.res || {} }; return; }
+    if (!st.noticed) return;
+    var rk = round.rk;
+    if (!rk || rk.off) rk = round.rk = { n: nonce(), id: null, res: rk && rk.res || {}, q: rk && rk.q || {} };
+    if (rk.id || rk.registering) { flush(); return; }
+    // Only unanswered questions can still earn a result in a newly registered round.
+    var items = round.items.filter(function (k) { return !round.answers[k] || rk.q[k] !== undefined; });
+    if (!items.length) return;
+    rk.registering = true;
+    service().request('rankings/rounds', { nonce: rk.n, items: items }).then(function (r) {
+      rk.registering = false;
+      if (r.notice) { state.settings.noticed = false; rerender(); return; }
+      if (r.enabled === false) { state.settings.enabled = false; round.rk = { off: true, res: rk.res }; QL.quiz.save(); rerender(); return; }
+      if (r.stale) { round.rk = { n: nonce(), id: null, res: rk.res, q: rk.q }; attach(round); return; }
+      rk.id = r.round;
+      Object.keys(r.ineligible || {}).forEach(function (k) { if (!rk.res[k]) rk.res[k] = { s: 'not_counted', r: r.ineligible[k] }; });
+      QL.quiz.save();
+      flush();
+      rerender();
+    }, function (e) {
+      rk.registering = false;
+      rk.err = e.message;
+      rerender();
+    });
+  }
+  function onAnswer(q, resp) {
+    var round = QL.quiz.round;
+    if (!round || !signedIn()) return;
+    var rk = round.rk;
+    if (!rk || rk.off) return;
+    if (rk.res[q.key]) return;
+    rk.q[q.key] = resp;
+    queue.push(q.key);
+    flush();
+  }
+  async function flush() {
+    var round = QL.quiz.round, rk = round && round.rk;
+    if (sending || !rk || !rk.id) return;
+    var pending = Object.keys(rk.q || {}).filter(function (k) { return !rk.res[k] || rk.res[k].s === 'pending'; });
+    if (!pending.length) return;
+    sending = true;
+    try {
+      for (var i = 0; i < pending.length; i++) {
+        var key = pending[i];
+        if (QL.quiz.round !== round) break;
+        try {
+          var r = await service().request('rankings/answers', { round: rk.id, key: key, response: rk.q[key] });
+          rk.res[key] = r.counted ? { s: 'counted', c: r.correct } : { s: 'not_counted', r: r.reason };
+          delete rk.q[key];
+          if (r.reason === 'participation_changed' || r.reason === 'ranking_disabled') await loadSettings(true);
+        } catch (e) {
+          // Keep the answer for a later retry; the server counts it at most once.
+          rk.res[key] = { s: 'pending', e: e.message };
+          break;
+        }
+      }
+      QL.quiz.save();
+    } finally { sending = false; rerender(); }
+  }
+  function onFinish(round) {
+    var rk = round && round.rk;
+    if (!rk || !rk.id || !signedIn()) return;
+    var id = rk.id;
+    var finishing = Object.keys(rk.q || {}).length ? flush() : Promise.resolve();
+    finishing.then(function () { return service().request('rankings/rounds/' + id + '/finish', {}); }).catch(function () {});
+  }
+  function badge(key) {
+    var round = QL.quiz.round;
+    if (!round || !signedIn() || !round.answers[key]) return '';
+    var rk = round.rk, res = rk && rk.res && rk.res[key], text, cls = 'rank-status';
+    if (!rk || rk.off) text = tr('未参与排行榜，个人练习已保存', 'Not in the rankings; practice saved');
+    else if (res && res.s === 'counted') { text = tr('已计入排名', 'Counted for the rankings'); cls += ' is-ok'; }
+    else if (res && res.s === 'not_counted') text = tr('本题不计排名 · ', 'Not counted · ') + reason(res.r);
+    else text = tr('个人已保存 · 排名待确认', 'Saved · ranking pending');
+    if (round.answers[key].ok === null && (!res || res.s !== 'counted')) text += tr('（个人自评不影响榜单）', ' (self-assessment never changes rankings)');
+    return '<p class="' + cls + '" role="status">' + h(text) + '</p>';
+  }
+  function quizBanner() {
+    return noticeBanner();
+  }
+
+  /* ---------- the rankings page ---------- */
+
+  function rulesShort() {
+    return tr('单库正确率榜按答对次数 ÷ 有效作答次数排序；全站刷题量榜按有效作答次数排序，总正确率须不低于 70%。只计登录并参榜后在内置或已审核公开题库中由服务器判定的作答。',
+      'Bank boards rank correct ÷ scored attempts. The site board ranks scored attempts and needs at least 70% overall. Only server-graded answers in built-in or approved public banks, while you take part, count.');
+  }
+  function rulesFull() {
+    var zh = ['每次在新的练习轮次中作答都会计入；同一轮重复提交、断网重发、刷新或换设备续做同一题只算一次。',
+      '判断、单选、多选和能自动判定的填空计入；需要自评的填空、空答案和跳过的题不计。个人记录与榜单口径可能不同。',
+      '名次相同则并列（1、2、2、4）。百分比仅在显示时保留两位小数，门槛按精确分数判断。',
+      '榜单只显示账号用户名和成绩，不显示姓名、学校、邮箱或作答内容。关闭参榜后立即从两榜移除，关闭期间的练习不补记。',
+      '题库下架后停止计分并从榜单和总量中排除；清空个人记录、导入备份不会改变榜单。'];
+    var en = ['Every answer in a new practice round counts. Repeats within a round, resends, reloads and continuing on another device count once.',
+      'True/false, single and multiple choice and automatically gradable blanks count. Self-assessed blanks, empty answers and skips do not. Personal statistics may differ from the boards.',
+      'Equal scores share a rank (1, 2, 2, 4). Percentages are rounded only for display; the threshold uses exact fractions.',
+      'Boards show only account usernames and scores. Leaving removes you from both boards at once; practice while away is never added later.',
+      'Taken-down banks stop counting and leave every board and total. Clearing personal records or importing backups never changes the boards.'];
+    return '<ul class="ranking-rules">' + (QL.lang === 'zh' ? zh : en).map(function (x) { return '<li>' + h(x) + '</li>'; }).join('') + '</ul>';
+  }
+  function statusText(me, kind) {
+    if (!me) return '';
+    var n = me.correct + ' / ' + me.attempts;
+    switch (me.status) {
+      case 'ranked': return tr('你的名次：第 ', 'Your rank: #') + me.rank + tr(' 名', '') + ' · ' + percent(me.correct, me.attempts) + ' (' + n + ')';
+      case 'disabled': return tr('你已关闭参榜，不在榜单中。', 'You are not taking part.');
+      case 'no_records': return tr('暂无有效作答记录。', 'No scored answers yet.');
+      case 'below_threshold':
+        return tr('总正确率未达 70%，暂不进入刷题量榜：', 'Overall accuracy is below 70%, so you are not on the volume board: ') +
+          n + ' = ' + percent(me.correct, me.attempts) + (kind === 'volume' && percent(me.correct, me.attempts) === '70.00%' ? tr('（显示舍入后为 70.00%，实际未达到）', ' (rounds to 70.00% but is below)') : '');
+      default: return '';
+    }
+  }
+  function table(data) {
+    if (!data.rows.length) return '<p class="muted">' + tr('榜单暂时为空。', 'No one is on this board yet.') + '</p>';
+    var volume = data.kind === 'volume';
+    var head = '<tr><th scope="col">' + tr('名次', 'Rank') + '</th><th scope="col">' + tr('用户名', 'Username') + '</th>' +
+      (volume ? '<th scope="col" class="num">' + tr('刷题次数', 'Attempts') + '</th><th scope="col" class="num">' + tr('答对次数', 'Correct') + '</th><th scope="col" class="num">' + tr('总正确率', 'Accuracy') + '</th>'
+        : '<th scope="col" class="num">' + tr('正确率', 'Accuracy') + '</th><th scope="col" class="num">' + tr('答对次数', 'Correct') + '</th><th scope="col" class="num">' + tr('有效作答', 'Attempts') + '</th>') + '</tr>';
+    var body = data.rows.map(function (r) {
+      var cells = volume ? [r.attempts, r.correct, percent(r.correct, r.attempts)] : [percent(r.correct, r.attempts), r.correct, r.attempts];
+      return '<tr' + (r.self ? ' class="is-self" aria-current="true"' : '') + '><td class="num">' + r.rank + '</td><td class="ranking-name" dir="auto">' + h(r.username) +
+        (r.self ? ' <span class="tag">' + tr('我', 'Me') + '</span>' : '') + '</td>' + cells.map(function (c) { return '<td class="num">' + h(String(c)) + '</td>'; }).join('') + '</tr>';
+    }).join('');
+    return '<div class="ranking-table"><table><caption class="sr-only">' + h(volume ? tr('全站刷题量榜', 'Site-wide volume board') : tr('题库正确率榜', 'Bank accuracy board')) +
+      '</caption><thead>' + head + '</thead><tbody>' + body + '</tbody></table></div>';
+  }
+  function pager(data) {
+    var pages = Math.max(1, Math.ceil(data.total / data.size));
+    return '<div class="row pager"><button type="button" class="btn btn--sm" data-act="rank-page" data-arg="' + (data.page - 1) + '"' + (data.page <= 0 ? ' disabled' : '') + '>' + tr('上一页', 'Previous') + '</button>' +
+      '<span class="num">' + (data.page + 1) + ' / ' + pages + ' · ' + tr('共 ', '') + data.total + tr(' 人', ' people') + '</span>' +
+      '<button type="button" class="btn btn--sm" data-act="rank-page" data-arg="' + (data.page + 1) + '"' + (data.page + 1 >= pages ? ' disabled' : '') + '>' + tr('下一页', 'Next') + '</button></div>';
+  }
+  async function refresh() {
+    var s = service();
+    if (!s || !s.user()) return;
+    state.loading = true; state.error = '';
+    try {
+      await loadSettings();
+      if (!state.banks) state.banks = (await s.request('rankings/banks')).banks;
+      if (state.tab === 'accuracy' && !state.bank) {
+        var round = QL.quiz.round || QL.quiz.summary, ids = round && round.courses || QL.ui.selected || [];
+        state.bank = (state.banks.find(function (b) { return ids.indexOf(b.id) >= 0; }) || state.banks[0] || {}).id || '';
+      }
+      var path = state.tab === 'volume' ? 'rankings/volume?' : 'rankings/accuracy?bankId=' + encodeURIComponent(state.bank) + '&';
+      var data = await s.request(path + 'page=' + state.page + '&size=' + state.size + (state.generation !== null ? '&generation=' + state.generation : ''));
+      state.generation = data.generation;
+      state.page = data.page;
+      state.data = data;
+    } catch (e) {
+      state.data = null;
+      state.error = e.message;
+    } finally { state.loading = false; }
+    if (location.hash === '#rankings') QL.render(true);
+  }
+  function view() {
+    var s = service();
+    var title = tr('排行榜', 'Rankings');
+    var hosted = s && s.hosted;
+    if (!hosted || !s.user()) {
+      var link = s && s.enabled ? (hosted ? '#account' : s.origin + '/#account') : '';
+      return { title: title, sub: tr('仅登录用户可查看', 'Signed-in users only'), right: '', body: '<div class="pad stack"><section class="panel"><p>' +
+        tr('排行榜只在账号站登录后显示。游客仍可直接练习公开题库。', 'Rankings are shown on the account site after you sign in. Guests can still practise public banks.') + '</p>' +
+        (link ? '<a class="btn btn--solid" href="' + h(link) + '">' + tr('登录后查看', 'Sign in to view') + '</a>' : '') + rulesFull() + '</section></div>' };
+    }
+    if (!state.data && !state.loading && !state.error) refresh();
+    var tabs = '<div class="segmented" role="tablist"><button type="button" role="tab" data-act="rank-tab" data-arg="accuracy" aria-pressed="' + (state.tab === 'accuracy') + '">' +
+      tr('题库正确率', 'Bank accuracy') + '</button><button type="button" role="tab" data-act="rank-tab" data-arg="volume" aria-pressed="' + (state.tab === 'volume') + '">' + tr('全站刷题量', 'Site-wide volume') + '</button></div>';
+    var body = '<div class="pad stack">' + noticeBanner();
+    var picker = '';
+    if (state.tab === 'accuracy' && state.banks) {
+      picker = '<label class="ranking-bank"><span>' + tr('选择题库', 'Bank') + '</span><select id="rankBank">' + state.banks.map(function (b) {
+        return '<option value="' + h(b.id) + '"' + (b.id === state.bank ? ' selected' : '') + '>' + h(b.title) + '</option>';
+      }).join('') + '</select></label>';
+      var round = QL.quiz.round;
+      if (round && round.courses.length > 1) {
+        picker += '<div class="chips">' + round.courses.filter(function (id) { return state.banks.some(function (b) { return b.id === id; }); }).map(function (id) {
+          return '<button type="button" class="chip' + (id === state.bank ? ' is-on' : '') + '" data-act="rank-bank" data-arg="' + h(id) + '">' + h((QL.catalog.courses[id] || {}).code || id) + '</button>';
+        }).join('') + '</div>';
+      }
+    }
+    var content;
+    if (state.loading && !state.data) content = '<p class="muted" aria-live="polite">' + QL.t('ui.loading') + '</p>';
+    else if (state.error) content = '<div class="banner"><p>' + tr('排行榜暂时不可用：', 'Rankings are unavailable: ') + h(state.error) + '</p><button type="button" class="btn" data-act="rank-retry">' + tr('重试', 'Retry') + '</button></div>';
+    else if (state.data) content = '<p class="ranking-me" role="status">' + h(statusText(state.data.me, state.data.kind)) + '</p>' + table(state.data) + pager(state.data);
+    else content = '';
+    body += '<section class="panel"><div class="panel__head"><h3 class="panel__title">' + (state.tab === 'volume' ? tr('全站刷题量榜', 'Site-wide volume') : tr('题库正确率榜', 'Bank accuracy')) + '</h3>' + tabs + '</div>' +
+      picker + content + '</section>';
+    body += '<section class="panel"><div class="panel__head"><h3 class="panel__title">' + tr('规则与参榜', 'Rules and participation') + '</h3></div>' + toggle() + rulesFull() + '</section></div>';
+    return { title: title, sub: tr('真实账号的服务器判分成绩', 'Server-graded results of real accounts'), right: '', body: body };
+  }
+
+  function wire(actions) {
+    actions['rank-tab'] = function (tab) { state.tab = tab === 'volume' ? 'volume' : 'accuracy'; state.page = 0; state.data = null; state.generation = null; refresh(); QL.render(true); };
+    actions['rank-page'] = function (p) { state.page = Math.max(0, Number(p) || 0); refresh(); };
+    actions['rank-bank'] = function (id) { state.bank = id; state.page = 0; state.data = null; refresh(); QL.render(true); };
+    actions['rank-retry'] = function () { state.error = ''; state.banks = null; refresh(); QL.render(true); };
+    actions['rank-ack'] = acknowledge;
+    actions['rank-toggle'] = function (v) { return setEnabled(v === '1'); };
+    root.document.addEventListener('change', function (e) {
+      if (e.target.id === 'rankBank') { state.bank = e.target.value; state.page = 0; state.data = null; refresh(); }
+    });
+    root.addEventListener('online', function () { flush(); });
+  }
+  function boardLink(courseId) {
+    if (!signedIn()) return '';
+    return '<a class="linkbtn" href="#rankings" data-act="rank-open" data-arg="' + h(courseId) + '">' + tr('本库排行榜', 'Bank ranking') + '</a>';
+  }
+  function open(courseId) {
+    if (courseId) state.bank = courseId;
+    state.tab = 'accuracy'; state.page = 0; state.data = null; state.generation = null;
+  }
+  async function start() {
+    if (!signedIn()) return;
+    await loadSettings();
+    if (QL.quiz.round) attach(QL.quiz.round);
+  }
+
+  QL.rankings = { view: view, wire: wire, start: start, attach: attach, onAnswer: onAnswer, onFinish: onFinish, flush: flush,
+    badge: badge, quizBanner: quizBanner, accountPanel: accountPanel, boardLink: boardLink, open: open, state: state, percent: percent };
+  QL.views.rankings = view;
+})(window);
