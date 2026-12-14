@@ -2,7 +2,7 @@
 // each paper's own page with its files, notes, ink and notebooks.
 import * as R from './api.js';
 import { t, esc, el, day, when, size, toast, errorText, dialog, confirmAction, pickFiles, statusLabel } from './ui.js';
-import { parseBibtex, entryToPaper, toBibtex, findDuplicates, normalizeDoi, normalizeArxiv, shortCite } from './bibtex.js';
+import { parseBibtex, entryToPaper, toBibtex, findDuplicates, normalizeDoi, normalizeArxiv, shortCite, planImport, mergeMetadata, identifierConflict } from './bibtex.js';
 
 const FILTER_KEY = 'omni.research.library';
 let filter = (() => {
@@ -39,12 +39,14 @@ function descendantsOf(projectId) {
 
 // ---------- import ----------
 
+const reasonLabel = reason => ({ doi: 'DOI', arxiv: 'arXiv', title: t('标题相近', 'similar title'),
+  preprint: t('预印本与正式版', 'preprint and published version') }[reason] || reason);
+
 async function chooseDuplicate(candidate, hits) {
   const rows = hits.map(h => {
     const p = R.item(h.id);
-    const why = { doi: 'DOI', arxiv: 'arXiv', title: t('标题相近', 'similar title') }[h.reason];
     return `<label class="rs-radio"><input type="radio" name="target" value="${esc(h.id)}" ${h === hits[0] ? 'checked' : ''}>
-      <span><b>${esc(p?.title || h.id)}</b><small>${esc(why)} · ${esc(authorsText(p?.body?.authors))} ${esc(p?.body?.year || '')}</small></span></label>`;
+      <span><b>${esc(p?.title || h.id)}</b><small>${esc(reasonLabel(h.reason))} · ${esc(authorsText(p?.body?.authors))} ${esc(p?.body?.year || '')}</small></span></label>`;
   }).join('');
   const answer = await dialog({
     title: t('可能是重复文献', 'Possible duplicate'),
@@ -59,83 +61,334 @@ async function chooseDuplicate(candidate, hits) {
   return answer.target;
 }
 
-export async function addAttachment(paper, file, { role, label, sha } = {}) {
-  const stored = sha ? { sha256: sha, size: file.size, mime: file.type } : await R.upload(file);
-  const attachment = await R.create('attachment', {
-    parent: paper.id, title: file.name,
+// stored: the reply of an upload that already happened ({sha256, size, mime}).
+export async function addAttachment(paper, file, { role, label, sha, stored, id, op } = {}) {
+  stored = stored || (sha ? { sha256: sha, size: file.size, mime: file.type } : await R.upload(file));
+  const fields = { parent: paper.id, title: file.name,
     body: { sha256: stored.sha256, name: file.name, mime: stored.mime, size: stored.size,
-      role: role || (stored.mime === 'application/pdf' ? 'pdf' : 'supplement'), label: label || '', added: Date.now() }
-  });
+      role: role || (stored.mime === 'application/pdf' ? 'pdf' : 'supplement'), label: label || '', added: Date.now(),
+      ...(op ? { importOp: op } : {}) } };
+  const attachment = id ? await createOnce('attachment', id, op, fields) : await R.create('attachment', fields);
   if (!paper.body.primary && attachment.body.role === 'pdf') {
-    await R.save({ ...paper, body: { ...paper.body, primary: attachment.id } });
+    const current = R.item(paper.id) || paper;
+    await R.save({ ...current, body: { ...current.body, primary: attachment.id } });
   }
   return attachment;
 }
 
-export async function importPdfs(files, { project } = {}) {
-  const { inspect } = await import('./pdf.js');
-  const created = [];
-  for (const file of files) {
-    if (!/\.pdf$/i.test(file.name) && file.type !== 'application/pdf') {
-      toast(t('已跳过非 PDF 文件：', 'Skipped a non-PDF file: ') + file.name, true);
-      continue;
-    }
-    try {
-      const buffer = await file.arrayBuffer();
-      let facts = {};
-      try { facts = await inspect(new Uint8Array(buffer.slice(0))); }
-      catch { toast(t('无法读取 PDF 文字层，仍按文件导入：', 'Could not read text; importing anyway: ') + file.name); }
-      const title = facts.title || file.name.replace(/\.pdf$/i, '');
-      const hits = findDuplicates({ title, doi: facts.doi, arxiv: facts.arxiv }, papers());
-      let paper;
-      if (hits.length) {
-        const choice = await chooseDuplicate({ title }, hits);
-        if (!choice) continue;
-        if (choice !== '__new') paper = R.item(choice);
-      }
-      if (!paper) {
-        paper = await R.create('paper', { title, body: {
-          authors: facts.author ? facts.author.split(/\s*(?:;|,| and )\s*/).filter(Boolean) : [],
-          doi: facts.doi || '', arxiv: facts.arxiv || '', year: null, venue: '', abstract: '', tags: [],
-          status: 'unread', starred: false, projects: project ? [project] : [], links: project ? [project] : [],
-          pageCount: facts.pages || null, added: Date.now()
-        } });
-      }
-      const blob = new File([buffer], file.name, { type: 'application/pdf' });
-      await addAttachment(paper, blob, { role: 'pdf' });
-      created.push(paper);
-    } catch (error) {
-      toast(file.name + ': ' + errorText(error), true);
+// Create an item under a fixed ID, once. If an earlier attempt reached the server but its answer
+// was lost, the retry gets a version conflict; the item is then read back and reused when it
+// carries the same import operation key. Retrying an import never makes a second paper (P1-05).
+async function createOnce(kind, id, op, fields) {
+  try { return await R.save({ id, kind, version: 0, body: {}, ...fields }); }
+  catch (error) {
+    if (error.code !== 'conflict') throw error;
+    const existing = await R.get(id);
+    if (existing.kind !== kind || existing.body?.importOp !== op) throw error;
+    await R.load(true);
+    return R.item(id) || existing;
+  }
+}
+
+// What the server accepts: per-file size and, in the cloud, the account's total. The server
+// stays authoritative; this only avoids starting uploads that cannot succeed.
+export async function storageUsage() {
+  try { return await R.call('usage'); } catch { return null; }
+}
+
+class ImportError extends Error {
+  constructor(code, detail = '') { super(code); this.code = code; this.detail = detail; }
+}
+
+const sha256Hex = buffer => R.sha256Hex(buffer);
+
+function checkLimits(file, usage) {
+  if (!file.size) throw new ImportError('empty_file');
+  if (usage?.file_limit && file.size > usage.file_limit) throw new ImportError('size_limit', size(usage.file_limit));
+}
+
+async function checkQuota(buffer, usage) {
+  if (!usage?.files_limit && !usage?.files_count_limit) return;
+  const bytes = Math.max(4096, buffer.byteLength);
+  const full = (usage.files_limit && usage.files_used + bytes > usage.files_limit) ||
+    (usage.files_count_limit && usage.files + 1 > usage.files_count_limit);
+  if (!full) return;
+  // Identical bytes are stored once, so a file the library already holds still fits.
+  const sha = await sha256Hex(buffer);
+  if (R.items('attachment').some(a => a.body?.sha256 === sha)) return;
+  throw new ImportError('quota', usage.files_limit ? size(usage.files_limit) : '');
+}
+
+const importErrorText = error => ({
+  size_limit: t(`文件超过单个文件上限${error.detail ? '（' + error.detail + '）' : ''}，未上传。`,
+    `The file exceeds the per-file limit${error.detail ? ' (' + error.detail + ')' : ''} and was not uploaded.`),
+  quota: t(`科研附件空间不足${error.detail ? '（共 ' + error.detail + '）' : ''}，请先清理未使用的文件。`,
+    `Not enough research storage${error.detail ? ' (' + error.detail + ' in total)' : ''}. Remove unused files first.`),
+  empty_file: t('文件是空的。', 'The file is empty.'),
+  not_a_pdf: t('文件不是有效的 PDF。', 'This file is not a valid PDF.'),
+  not_pdf_name: t('不是 PDF 文件，已跳过。', 'Not a PDF file; skipped.'),
+  offline: t('网络中断，文件未上传，可以重试。', 'The connection was lost; the file was not uploaded. You can retry.')
+}[error?.code] || errorText(error));
+
+// Import one PDF. Nothing is created until the upload succeeded; if creating the paper or its
+// attachment fails afterwards, the paper made here is removed again (and only it: other windows'
+// uploads are never cleaned up from here). Existing papers are never touched except to gain the
+// new attachment. `op` is this file's import operation: its paper and attachment IDs and the
+// duplicate decision are fixed on the first attempt and reused by every retry, so a retry after
+// a lost answer finds what the server already saved instead of creating it again.
+async function importOnePdf(file, { project, usage, inspect, onProgress, signal, op = {} }) {
+  op.key ||= R.newId('imp');
+  op.paperId ||= R.newId('pap');
+  op.attachmentId ||= R.newId('att');
+  if (!/\.pdf$/i.test(file.name) && file.type !== 'application/pdf') throw new ImportError('not_pdf_name');
+  checkLimits(file, usage);
+  const buffer = await file.arrayBuffer();
+  if (new TextDecoder().decode(new Uint8Array(buffer.slice(0, 5))) !== '%PDF-') throw new ImportError('not_a_pdf');
+  await checkQuota(buffer, usage);
+  let facts = {};
+  try { facts = await inspect(new Uint8Array(buffer.slice(0))); }
+  catch { toast(t('无法读取 PDF 文字层，仍按文件导入：', 'Could not read text; importing anyway: ') + file.name); }
+  const title = facts.title || file.name.replace(/\.pdf$/i, '');
+  // An earlier attempt of this operation may have created the paper already.
+  let made = null;
+  if (op.started) made = await R.get(op.paperId).catch(error => { if (error.status === 404) return null; throw error; });
+  if (made && made.body?.importOp !== op.key) made = null;
+  let paper = null;
+  if (!made && op.choice === undefined) {
+    const hits = findDuplicates({ title, doi: facts.doi, arxiv: facts.arxiv }, papers().filter(p => p.id !== op.paperId));
+    op.choice = '__new';
+    if (hits.length) {
+      const choice = await chooseDuplicate({ title }, hits);
+      if (!choice) { op.choice = undefined; return { status: 'skipped' }; }
+      op.choice = choice;
     }
   }
-  if (created.length) toast(t(`已导入 ${created.length} 个 PDF`, `Imported ${created.length} PDF(s)`));
+  if (!made && op.choice !== '__new') paper = R.item(op.choice);
+  const blob = new File([buffer], file.name, { type: 'application/pdf' });
+  const stored = await R.upload(blob, 'application/pdf', { onProgress, signal });
+  if (usage && !R.items('attachment').some(a => a.body?.sha256 === stored.sha256)) {
+    usage.files_used += Math.max(4096, stored.size);
+    usage.files += 1;
+  }
+  if (paper) {
+    // The same bytes are already attached to this paper: nothing to add.
+    if (R.children(paper.id, 'attachment').some(a => a.body?.sha256 === stored.sha256 && a.body?.importOp !== op.key)) return { status: 'exists', paper };
+    op.started = true;
+    await addAttachment(paper, blob, { role: 'pdf', stored, id: op.attachmentId, op: op.key });
+    return { status: 'ok', paper };
+  }
+  op.started = true;
+  const created = made || await createOnce('paper', op.paperId, op.key, { title, body: {
+    authors: facts.author ? facts.author.split(/\s*(?:;|,| and )\s*/).filter(Boolean) : [],
+    doi: facts.doi || '', arxiv: facts.arxiv || '', year: null, venue: '', abstract: '', tags: [],
+    status: 'unread', starred: false, projects: project ? [project] : [], links: project ? [project] : [],
+    pageCount: facts.pages || null, added: Date.now(), importOp: op.key
+  } });
+  try {
+    await addAttachment(R.item(created.id) || created, blob, { role: 'pdf', stored, id: op.attachmentId, op: op.key });
+  } catch (error) {
+    // A paper that cannot get its file is removed again; only this paper and what it referred
+    // to are considered, and files uploaded recently are kept for other windows (FILE_GRACE).
+    // If even that fails (offline), the retry finds and completes this same paper.
+    if (error.code !== 'offline') {
+      try { await R.trash(created.id); await R.purge(created.id); op.started = false; } catch { /* reported below */ }
+    }
+    throw error;
+  }
+  return { status: 'ok', paper: R.item(created.id) || created };
+}
+
+// A progress line with the current file's percentage and a Stop button. Stopping aborts the
+// upload in flight (nothing is created for it) and skips the remaining files.
+function importProgress(files) {
+  const total = files.length;
+  const controller = new AbortController();
+  if (total < 2 && !files.some(f => f.size > R.CHUNK)) return { set() {}, percent() {}, done() {}, signal: controller.signal, cancelled: false };
+  const node = el(`<div class="rs-import-progress" role="status" aria-live="polite"><span></span>
+    <progress max="100" value="0"></progress><b>0%</b>
+    <button class="btn btn--sm btn--ghost" type="button">${t('停止导入', 'Stop')}</button></div>`);
+  let current = '';
+  const state = { cancelled: false, signal: controller.signal,
+    set(n, name) { current = name; node.querySelector('span').textContent = (total > 1 ? t(`正在导入 ${n}/${total}：`, `Importing ${n}/${total}: `) : t('正在导入：', 'Importing: ')) + name; this.percent(0, 1); },
+    percent(done, all) {
+      const pct = all ? Math.floor((done / all) * 100) : 0;
+      node.querySelector('progress').value = pct;
+      node.querySelector('b').textContent = pct + '%';
+    },
+    done() { node.remove(); } };
+  node.querySelector('button').addEventListener('click', () => {
+    state.cancelled = true;
+    controller.abort();
+    node.querySelector('span').textContent = t('正在停止…', 'Stopping…') + ' ' + current;
+  });
+  document.body.append(node);
+  return state;
+}
+
+// Import PDFs one by one and report every file. Failed files can be retried from the report;
+// an interrupted large upload continues from what the server already has.
+export async function importPdfs(files, { project, ops = [] } = {}) {
+  if (!files.length) return [];
+  const { inspect } = await import('./pdf.js');
+  const usage = await storageUsage();
+  const created = [], results = [];
+  const progress = importProgress(files);
+  try {
+    for (const [i, file] of files.entries()) {
+      if (progress.cancelled) { results.push({ file, status: 'cancelled' }); continue; }
+      progress.set(i + 1, file.name);
+      const op = ops[i] || {};
+      try {
+        const result = await importOnePdf(file, { project, usage, inspect, signal: progress.signal, op,
+          onProgress: (done, all) => progress.percent(done, all) });
+        results.push({ file, op, ...result });
+        if (result.status === 'ok') created.push(result.paper);
+      } catch (error) {
+        const status = error.name === 'AbortError' || progress.cancelled ? 'cancelled' : error.code === 'not_pdf_name' ? 'skipped' : 'failed';
+        results.push({ file, op, status, error: status === 'cancelled' ? undefined : error });
+      }
+    }
+  } finally { progress.done(); }
+  const failed = results.filter(r => r.status === 'failed' || (r.status === 'cancelled' && !progress.cancelled));
+  if (!failed.length) {
+    for (const r of results.filter(r => r.error)) toast(r.file.name + ': ' + importErrorText(r.error), true);
+    if (progress.cancelled) toast(t(`已停止导入，${created.length} 个 PDF 已导入；未完成的文件没有留下条目。`,
+      `Import stopped. ${created.length} PDF(s) imported; unfinished files left no entries.`));
+    else if (created.length) toast(t(`已导入 ${created.length} 个 PDF`, `Imported ${created.length} PDF(s)`));
+    else if (results.some(r => r.status === 'exists')) toast(t('该 PDF 已在此文献中，未重复添加。', 'This PDF is already attached; nothing was added.'));
+    return created;
+  }
+  const label = r => r.status === 'ok' ? t('已导入', 'Imported') : r.status === 'exists' ? t('已存在', 'Already attached')
+    : r.status === 'cancelled' ? t('未导入（已停止）', 'Not imported (stopped)') : r.status === 'skipped' ? t('已跳过', 'Skipped')
+    : t('失败', 'Failed');
+  const retry = await dialog({
+    title: t('部分 PDF 未能导入', 'Some PDFs were not imported'),
+    body: `<ul class="rs-import-report">${results.map(r => `<li data-status="${r.status}"><b>${esc(r.file.name)}</b>
+      <span class="tag">${label(r)}</span>${r.error && r.status !== 'skipped' ? `<small>${esc(importErrorText(r.error))}</small>` : ''}</li>`).join('')}</ul>
+      <p class="panel__note">${t('失败的文件没有留下空条目，可以直接重试；大文件会从已上传的位置继续。', 'Failed files left no empty entries and can be retried; large files continue where the upload stopped.')}</p>`,
+    ok: t(`重试 ${failed.length} 个文件`, `Retry ${failed.length} file(s)`), cancel: t('关闭', 'Close')
+  });
+  if (retry) created.push(...await importPdfs(failed.map(r => r.file), { project, ops: failed.map(r => r.op) }));
   return created;
 }
 
+const DUP_FIELDS = [['title', '标题', 'Title'], ['authors', '作者', 'Authors'], ['year', '年份', 'Year'],
+  ['venue', '期刊或会议', 'Venue'], ['doi', 'DOI', 'DOI'], ['arxiv', 'arXiv', 'arXiv']];
+
+function dupTable(incoming, existing, diff) {
+  const show = (rec, key) => key === 'authors' ? authorsText(rec.authors || [], 4) : rec[key] ?? '';
+  return `<table class="rs-table rs-dup__diff"><thead><tr><th></th><th>${t('导入的条目', 'Incoming entry')}</th>
+    <th>${existing.pending ? t('同一文件中的条目', 'Entry in the same file') : t('文库中已有', 'In your library')}</th></tr></thead><tbody>
+    ${DUP_FIELDS.map(([key, zh, en]) => `<tr class="${diff.includes(key) ? 'is-diff' : ''}"><th>${t(zh, en)}</th>
+      <td>${esc(show(incoming, key))}</td><td>${esc(show(existing, key))}</td></tr>`).join('')}</tbody></table>`;
+}
+
+// Ask what to do with every entry that may already exist. Returns {index: {action, target}} or null.
+async function reviewDuplicates(plan) {
+  const flagged = plan.filter(p => p.matches.length);
+  if (!flagged.length) return {};
+  const recordOf = id => {
+    if (id.startsWith('new:')) { const p = plan[+id.slice(4)]; return { ...p.body, title: p.title, pending: true }; }
+    const p = R.item(id);
+    return { ...(p?.body || {}), title: p?.title || id };
+  };
+  const blocks = flagged.map(p => {
+    const incoming = { ...p.body, title: p.title };
+    const level = p.matches[0].level;
+    const tables = p.matches.map((m, k) => `<div data-for="${esc(m.id)}" ${k ? 'hidden' : ''}>${dupTable(incoming, recordOf(m.id), m.differences)}</div>`).join('');
+    const picker = p.matches.length > 1 ? `<label class="rs-field">${t('合并到', 'Merge into')}<select name="t${p.index}">${p.matches
+      .map(m => `<option value="${esc(m.id)}">${esc(recordOf(m.id).title)} · ${esc(reasonLabel(m.reason))}</option>`).join('')}</select></label>` : '';
+    const action = level === 'certain' ? 'merge' : 'keep';
+    return `<fieldset class="rs-dup" data-level="${level}"><legend>${esc(p.title)}</legend>
+      <p class="panel__note">${level === 'certain'
+        ? t('确定重复：', 'Same work: ') + esc(reasonLabel(p.matches[0].reason)) + t(' 相同', ' matches')
+        : t('疑似重复：', 'Possible duplicate: ') + esc(reasonLabel(p.matches[0].reason)) + t('，标识符不冲突，请确认', '; no conflicting identifiers, please check')}</p>
+      ${picker}${tables}
+      <div class="rs-dup__acts">${[['keep', '保留两条', 'Keep both'], ['merge', '合并到已有条目', 'Merge into existing'], ['skip', '跳过此条', 'Skip']]
+        .map(([v, zh, en]) => `<label class="rs-check"><input type="radio" name="a${p.index}" value="${v}" ${v === action ? 'checked' : ''}> ${t(zh, en)}</label>`).join('')}</div>
+    </fieldset>`;
+  }).join('');
+  const batch = (scope, zh, en) => ['keep', 'merge', 'skip'].map(v => `<button type="button" class="btn btn--sm" data-batch="${scope}:${v}">${{
+    keep: t('全部保留两条', 'Keep all'), merge: t('全部合并', 'Merge all'), skip: t('全部跳过', 'Skip all') }[v]}</button>`).join('');
+  const answer = await dialog({
+    title: t('检查可能重复的文献', 'Review possible duplicates'), wide: true,
+    body: `<p>${t(`此 BibTeX 中有 ${flagged.length} 条可能已存在。合并只补全已有条目的空白字段，原有笔记、附件、批注、手写、阅读位置和 Notebook 全部保留。DOI 或 arXiv 编号不同的条目不会列在这里，会作为不同文献导入。`,
+      `${flagged.length} entries of this BibTeX may already exist. Merging only fills empty fields of the existing paper; its notes, files, annotations, ink, reading position and notebooks stay. Entries with different DOIs or arXiv IDs are imported as separate papers and are not listed.`)}</p>
+      <div class="rs-dup-batch"><span>${t('全部条目：', 'All entries: ')}</span>${batch('all')}</div>
+      ${flagged.some(p => p.matches[0].level === 'possible') ? `<div class="rs-dup-batch"><span>${t('疑似重复：', 'Possible duplicates: ')}</span>${batch('possible')}</div>` : ''}
+      <div class="rs-dups">${blocks}</div>`,
+    ok: t('导入', 'Import'),
+    onOpen(node) {
+      node.addEventListener('click', e => {
+        const btn = e.target.closest('[data-batch]');
+        if (!btn) return;
+        const [scope, value] = btn.dataset.batch.split(':');
+        for (const set of node.querySelectorAll('.rs-dup')) {
+          if (scope === 'possible' && set.dataset.level !== 'possible') continue;
+          const radio = set.querySelector(`input[type=radio][value=${value}]`);
+          if (radio) radio.checked = true;
+        }
+      });
+      node.addEventListener('change', e => {
+        if (!e.target.matches('select[name^=t]')) return;
+        for (const box of e.target.closest('.rs-dup').querySelectorAll('[data-for]')) box.hidden = box.dataset.for !== e.target.value;
+      });
+    }
+  });
+  if (!answer) return null;
+  return Object.fromEntries(flagged.map(p => [p.index, { action: answer['a' + p.index] || 'keep', target: answer['t' + p.index] || p.matches[0].id }]));
+}
+
+// Import a BibTeX file. Entries are classified first (see planImport); anything that may already
+// exist is shown for review. Merging keeps the existing paper's ID and every child item and only
+// fills its blank metadata. Different DOIs or arXiv IDs are never merged.
 export async function importBibtex(text, { project } = {}) {
   const { entries, errors } = parseBibtex(text);
-  let added = 0, linked = 0, skipped = 0;
-  for (const entry of entries) {
-    const { title, body } = entryToPaper(entry);
-    if (!title) { skipped++; continue; }
-    const hits = findDuplicates({ title, doi: body.doi, arxiv: body.arxiv, year: body.year }, papers());
-    if (hits.length) {
-      const existing = R.item(hits[0].id);
-      // Fill blanks only. Notes, attachments and edited fields stay as they are.
-      const merged = { ...existing.body };
-      for (const [k, v] of Object.entries(body)) {
-        const empty = merged[k] === undefined || merged[k] === '' || merged[k] === null || (Array.isArray(merged[k]) && !merged[k].length);
-        if (empty && v !== undefined) merged[k] = v;
-      }
-      await R.save({ ...existing, body: merged });
-      linked++;
-      continue;
+  const plan = planImport(entries, papers());
+  const decisions = await reviewDuplicates(plan);
+  if (!decisions) return { added: 0, linked: 0, skipped: 0, failed: 0, errors, cancelled: true };
+  let added = 0, linked = 0, skipped = 0, failed = 0, separated = 0;
+  const made = new Map();
+  for (const entry of plan) {
+    if (entry.empty) { skipped++; continue; }
+    const body = project ? { ...entry.body, projects: [project], links: [project] } : entry.body;
+    let { action, target } = decisions[entry.index] || { action: 'keep' };
+    if (action === 'skip') { skipped++; continue; }
+    if (action === 'merge' && target.startsWith('new:')) {
+      target = made.get(+target.slice(4));
+      if (!target) action = 'keep';
     }
-    if (project) { body.projects = [project]; body.links = [project]; }
-    await R.create('paper', { title, body: { ...body, added: Date.now() } });
-    added++;
+    try {
+      if (action === 'merge') {
+        // Re-read the target each time (an earlier entry, another window or device may have
+        // changed it) and check identifiers again: an entry is merged only into a paper whose
+        // DOI and arXiv ID do not contradict it. A chain such as A←B then A←C, where B gave A
+        // a DOI that differs from C's, imports C as its own paper instead (P1-06).
+        let merged = false;
+        for (let attempt = 0; attempt < 3 && !merged; attempt++) {
+          const existing = await R.get(target);
+          if (identifierConflict({ ...existing.body, title: existing.title }, { ...body, title: entry.title })) break;
+          try {
+            await R.save({ id: existing.id, kind: existing.kind, parent: existing.parent, version: existing.version,
+              title: existing.title || entry.title, body: mergeMetadata(existing.body, body) });
+            merged = true;
+          } catch (error) { if (error.code !== 'conflict') throw error; }
+        }
+        if (merged) { made.set(entry.index, target); linked++; continue; }
+        separated++;
+        action = 'keep';
+      }
+      {
+        const paper = await R.create('paper', { title: entry.title, body: { ...body, added: Date.now() } });
+        made.set(entry.index, paper.id);
+        added++;
+      }
+    } catch (error) {
+      failed++;
+      errors.push(entry.title + ': ' + errorText(error));
+    }
   }
-  return { added, linked, skipped, errors };
+  return { added, linked, skipped, failed, separated, errors };
 }
 
 export async function lookupAndApply(paper, identifier) {
@@ -404,9 +657,12 @@ function withProject(body, projectId) {
 }
 
 async function reportBib(result) {
-  const { added, linked, skipped, errors } = result;
-  toast(t(`BibTeX：新增 ${added} 条，合并 ${linked} 条已有文献${skipped ? `，跳过 ${skipped} 条` : ''}${errors.length ? `，${errors.length} 条格式错误` : ''}`,
-    `BibTeX: ${added} added, ${linked} merged into existing${skipped ? `, ${skipped} skipped` : ''}${errors.length ? `, ${errors.length} malformed` : ''}`), errors.length > 0);
+  const { added, linked, skipped, separated = 0, failed = 0, errors } = result;
+  if (result.cancelled) return toast(t('已取消 BibTeX 导入，文库未改动。', 'BibTeX import cancelled; the library is unchanged.'));
+  const malformed = errors.length - failed;
+  toast(t(`BibTeX：新增 ${added} 条，合并 ${linked} 条已有文献${skipped ? `，跳过 ${skipped} 条` : ''}${separated ? `；其中 ${separated} 条因 DOI 或 arXiv 编号与目标不同未合并，已作为独立文献新增` : ''}${failed ? `，${failed} 条保存失败` : ''}${malformed ? `，${malformed} 条格式错误` : ''}`,
+    `BibTeX: ${added} added, ${linked} merged into existing${skipped ? `, ${skipped} skipped` : ''}${separated ? `; ${separated} not merged because their DOI or arXiv ID differs from the target, added as separate papers` : ''}${failed ? `, ${failed} failed to save` : ''}${malformed ? `, ${malformed} malformed` : ''}`), errors.length > 0);
+  return result;
 }
 
 async function editProject(project, parent = null) {
@@ -437,7 +693,7 @@ async function editProject(project, parent = null) {
 function paperRow(p, read) {
   const b = p.body || {};
   const files = R.children(p.id, 'attachment').length;
-  const notes = R.children(p.id, 'note').length;
+  const notes = R.paperNotes(p.id).length;
   const books = R.backlinks(p.id).map(R.item).filter(x => x?.kind === 'notebook').length;
   return `<div class="rs-row" role="listitem">
     <input type="checkbox" name="pick" value="${p.id}" ${selected.has(p.id) ? 'checked' : ''} aria-label="${t('选择', 'Select')}">
@@ -484,7 +740,7 @@ export function paperHeader(paper, tab) {
 }
 
 function countFor(paper, key) {
-  const n = { notes: R.children(paper.id, 'note').length + R.backlinks(paper.id).map(R.item).filter(x => x?.kind === 'doc').length,
+  const n = { notes: R.paperNotes(paper.id).length,
     ink: R.children(paper.id, 'ink').length, files: R.children(paper.id, 'attachment').length,
     notebooks: R.backlinks(paper.id).map(R.item).filter(x => x?.kind === 'notebook').length }[key];
   return n ? ` <b>${n}</b>` : '';
@@ -519,7 +775,7 @@ export function infoView(root, paper, editing) {
   const value = key => key === 'title' ? paper.title : key === 'authors' ? (b.authors || []).join('\n') :
     key === 'tags' ? (b.tags || []).join(', ') : b[key] ?? '';
   const files = R.children(paper.id, 'attachment');
-  const notes = R.children(paper.id, 'note');
+  const notes = R.paperNotes(paper.id);
   const books = R.backlinks(paper.id).map(R.item).filter(x => x?.kind === 'notebook');
   const pane = el(`<div class="rs-pad">
     ${dupes.length ? `<p class="fb fb--ask"><span>${t('文库中可能有重复条目：', 'Possible duplicates in the library: ')}
@@ -569,7 +825,7 @@ export function infoView(root, paper, editing) {
         <section class="panel"><header class="panel__head"><h4 class="panel__title">${t('导出与备份', 'Export & backup')}</h4></header>
           <div class="row">
             <button class="btn btn--sm" data-act="bib">BibTeX</button>
-            <a class="btn btn--sm" href="/api/research/export?account=${R.uid()}&id=${paper.id}" download>${t('备份此文献 (.zip)', 'Back up this paper (.zip)')}</a>
+            <button class="btn btn--sm" data-act="backup">${t('备份此文献 (.zip)', 'Back up this paper (.zip)')}</button>
             <button class="btn btn--sm btn--danger" data-act="trash">${t('移到回收站', 'Move to trash')}</button>
           </div></section>
       </aside>
@@ -611,6 +867,9 @@ export function infoView(root, paper, editing) {
         await lookupAndApply(R.item(paper.id), answer.id);
         toast(t('已补全元数据', 'Metadata updated'));
         location.hash = '#/research/paper/' + paper.id + '/info';
+      } else if (act === 'backup') {
+        const done = await R.backup(paper.id, R.safeName(paper.title));
+        if (done.volumes > 1) toast(t(`此文献备份较大，已分为 ${done.volumes} 卷：${done.names.join('、')}`, `Split into ${done.volumes} volumes: ${done.names.join(', ')}`));
       } else if (act === 'bib') {
         R.download(R.safeName(paper.body?.citekey || paper.title) + '.bib', toBibtex([R.item(paper.id)]), 'application/x-bibtex');
       } else if (act === 'trash') {

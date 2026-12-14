@@ -98,6 +98,7 @@ function createResearchNavigation(t, experimentsHref) {
   function build() {
     const nav = document.createElement('nav');
     nav.className = 'rs-subnav';
+    nav.dataset.scope = 'research';  // the host's practice handlers ignore it (P0-2)
     nav.setAttribute('aria-label', t('科研', 'Research'));
     nav.innerHTML = `
       <span class="rs-subnav__title">${t('科研', 'Research')}</span>
@@ -767,7 +768,9 @@ for epoch in omni.track(range(100)):
       if (generation!==ticket || !root.isConnected || uid!==identity()?.uid) return;
       window.omniUser={id:uid};
       researchModule=mod;
-      await mod.research(paths());
+      // Route segments are decoded exactly once here, as the local Omni shell does; the research
+      // views (for example the search route) receive plain text and encode it again for requests.
+      await mod.research(paths().map(part => { try { return decodeURIComponent(part); } catch { return ''; } }));
     } catch {
       if (root.isConnected) root.textContent=tr('此服务器未启用科研资料库。','Research library unavailable on this server.');
     }

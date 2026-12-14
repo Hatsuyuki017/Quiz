@@ -3,6 +3,16 @@
 export const t = (zh, en) => (window.QL?.lang === 'en' ? en : zh);
 export const esc = s => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
 
+// Research shares the page with other Omni modules in the cloud host (practice, calendar).
+// Their delegated handlers skip elements inside data-scope="research", and clicks on research
+// controls stop here, so generic action names such as export, copy, prev or next never
+// reach another module's document-level handler.
+export function isolate(node) {
+  node.dataset.scope = 'research';
+  node.addEventListener('click', event => { if (event.target.closest?.('[data-act]')) event.stopPropagation(); });
+  return node;
+}
+
 export function el(html) {
   const tpl = document.createElement('template');
   tpl.innerHTML = html.trim();
@@ -32,7 +42,7 @@ let toastTimer;
 export function toast(message, bad = false) {
   let node = document.getElementById('rs-toast');
   if (!node) {
-    node = el('<div id="rs-toast" class="toast" role="status" aria-live="polite"></div>');
+    node = el('<div id="rs-toast" class="toast" role="status" aria-live="polite" data-scope="research"></div>');
     document.body.append(node);
   }
   node.textContent = message;
@@ -58,6 +68,10 @@ export function errorText(error) {
     invalid_identifier: t('请输入有效的 DOI 或 arXiv 编号。', 'Enter a valid DOI or arXiv ID.'),
     invalid_backup: t('文件不是有效的 Omni 科研备份。', 'This is not a valid Omni research backup.'),
     corrupt_file: t('备份中的文件已损坏。', 'A file in the backup is corrupt.'),
+    missing_volume: t('这是分卷备份，缺少其中的文件卷。请一次选择同一次备份的全部分卷（.part1ofN.zip … .partNofN.zip）。',
+      'This is a split backup and some volumes are missing. Select every volume of the same backup (.part1ofN.zip … .partNofN.zip) at once.'),
+    export_changed: t('备份过程中科研库发生了变化，请重新备份。', 'The library changed while it was being backed up. Back it up again.'),
+    quota: t('科研空间不足。', 'Out of research storage.'),
     not_goodnotes: t('这不是可读取的 .goodnotes 文件。', 'This is not a readable .goodnotes file.'),
     download_failed: t('下载失败，请稍后重试。', 'Download failed. Try again later.'),
     storage: t('云端保存失败，请稍后重试。', 'Could not save to your account. Please retry.')
@@ -68,7 +82,7 @@ export function errorText(error) {
 // A modal form. fields: html string; returns FormData-like object or null when cancelled.
 export function dialog({ title, body, ok = t('确定', 'OK'), cancel = t('取消', 'Cancel'), danger = false, wide = false, onOpen }) {
   return new Promise(resolve => {
-    const node = el(`<dialog class="sheet rs-sheet${wide ? ' rs-sheet--wide' : ''}" aria-labelledby="rs-dialog-title">
+    const node = isolate(el(`<dialog class="sheet rs-sheet${wide ? ' rs-sheet--wide' : ''}" aria-labelledby="rs-dialog-title">
       <form class="sheet__form" method="dialog">
         <header class="sheet__head"><h3 class="sheet__title" id="rs-dialog-title">${esc(title)}</h3></header>
         <div class="sheet__body">${body}</div>
@@ -76,7 +90,7 @@ export function dialog({ title, body, ok = t('确定', 'OK'), cancel = t('取消
           ${cancel ? `<button class="btn btn--ghost" value="cancel" formnovalidate>${esc(cancel)}</button>` : ''}
           <button class="btn ${danger ? 'btn--danger' : 'btn--solid'}" value="ok">${esc(ok)}</button>
         </footer>
-      </form></dialog>`);
+      </form></dialog>`));
     document.body.append(node);
     const form = node.querySelector('form');
     node.addEventListener('close', () => {
@@ -95,7 +109,7 @@ export const confirmAction = (message, ok, danger = true) =>
 
 export function pickFiles({ accept = '', multiple = false } = {}) {
   return new Promise(resolve => {
-    const input = el(`<input type="file" hidden ${multiple ? 'multiple' : ''} accept="${esc(accept)}">`);
+    const input = el(`<input type="file" hidden ${multiple ? 'multiple' : ''} accept="${esc(accept)}" data-scope="research">`);
     document.body.append(input);
     input.addEventListener('change', () => { resolve([...input.files]); input.remove(); }, { once: true });
     input.addEventListener('cancel', () => { resolve([]); input.remove(); }, { once: true });
@@ -150,7 +164,9 @@ export function saveState(node, status) {
     saved: t('已保存', 'Saved'), saving: t('正在保存…', 'Saving…'), dirty: t('有未保存的修改', 'Unsaved changes'),
     offline: t('离线：草稿已存于本机，恢复连接后自动重试', 'Offline: draft kept here, retrying automatically'),
     error: t('保存失败，稍后自动重试', 'Save failed; retrying'), conflict: t('版本冲突：其他窗口已保存', 'Conflict: saved elsewhere'),
-    restored: t('已恢复未保存的草稿', 'Unsaved draft restored')
+    restored: t('已恢复未保存的草稿', 'Unsaved draft restored'),
+    quota: t('空间不足，修改未保存（不会自动重试）。请清理空间或导出后再试', 'Out of storage: changes not saved (no automatic retry). Free some space or export, then try again'),
+    signed_out: t('账号已退出或切换，修改仅暂存在本机', 'Signed out or switched account; changes kept only in this browser')
   };
   node.textContent = labels[status] || '';
   node.dataset.state = status;

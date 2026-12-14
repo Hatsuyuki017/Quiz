@@ -4,8 +4,8 @@
 import * as R from './api.js';
 import { t, esc, el, toast, errorText, splitter, fullscreen, dialog } from './ui.js';
 import { open, pdfjs, pageText } from './pdf.js';
-import { InkLayer, inkToolbar, tools } from './ink.js';
-import { mountEditor, createNote } from './editor.js';
+import { InkLayer, inkToolbar, tools, resolveInkConflict, annotatedPdf } from './ink.js';
+import { mountEditor, createNote, paperNotes } from './editor.js';
 import { roleLabel } from './library.js';
 
 const COLORS = { yellow: 'rgba(255, 214, 10, .42)', green: 'rgba(76, 175, 80, .35)', blue: 'rgba(66, 133, 244, .32)',
@@ -47,7 +47,8 @@ class PdfPane {
     this.base = first.getViewport({ scale: 1 });
     const fit = Math.min(1.6, Math.max(0.4, (this.scroller.clientWidth - 36) / this.base.width));
     // A zoom saved on a larger screen would overflow a phone: fit the width there.
-    if (!this.scale || (this.scroller.clientWidth < 700 && this.scale > fit)) this.scale = fit;
+    // Judge by the screen, not by the PDF pane: a narrow split pane on a desktop keeps the user's zoom.
+    if (!this.scale || (matchMedia('(max-width: 860px)').matches && this.scale > fit)) this.scale = fit;
     this.scroller.innerHTML = '';
     for (let n = 1; n <= this.doc.numPages; n++) {
       const page = el(`<div class="rs-page" data-page="${n}" aria-label="${t('第 ' + n + ' 页', 'Page ' + n)}">
@@ -329,6 +330,7 @@ export async function readerView(root, paper, attachmentId, extra = []) {
       <span class="spacer"></span>
       <input type="search" data-search placeholder="${t('在 PDF 中搜索', 'Search in PDF')}" aria-label="${t('在 PDF 中搜索', 'Search in PDF')}">
       <button class="rs-tool" data-act="notes" aria-pressed="true" title="${t('笔记分屏', 'Notes pane')}">${t('笔记', 'Notes')}</button>
+      <button class="rs-tool" data-act="export-pdf" title="${t('导出带批注的 PDF（高亮、下划线和笔迹写成标准 PDF 批注，原文件不变）', 'Export a PDF with highlights, underlines and ink as standard annotations; the original is unchanged')}">${t('导出批注版', 'Export annotated')}</button>
       <button class="rs-tool" data-act="focus" title="${t('专注模式', 'Focus mode')}">${t('专注', 'Focus')}</button>
       <button class="rs-tool" data-act="full" title="${t('全屏', 'Full screen')}">⤢</button>
     </div>
@@ -393,13 +395,23 @@ export async function readerView(root, paper, attachmentId, extra = []) {
   // Ink lives in one item per PDF, keyed by page. It is created on the first stroke.
   const inkItem = R.children(paper.id, 'ink').find(i => i.meta?.attachment === attachment.id || i.body?.attachment === attachment.id);
   if (inkItem) pane.inkItem = await R.get(inkItem.id);
+  let creatingInk = null;
   pane.onInk = async (page, strokes) => {
     if (!inkSaver) {
       if (!pane.inkItem) {
-        pane.inkItem = await R.create('ink', { title: t('PDF 笔迹 · ', 'PDF ink · ') + (attachment.body.name || ''), parent: paper.id,
+        // Strokes drawn while the item is being created wait for the same item.
+        creatingInk ||= R.create('ink', { title: t('PDF 笔迹 · ', 'PDF ink · ') + (attachment.body.name || ''), parent: paper.id,
           body: { mode: 'pdf', attachment: attachment.id, pages: {}, links: [attachment.id] } });
+        pane.inkItem = await creatingInk;
       }
-      inkSaver = R.autosaver(pane.inkItem, { delay: 800, onStatus: s => { if (s === 'conflict') toast(t('笔迹在其他窗口中已修改，请刷新。', 'Ink changed in another window. Reload.'), true); } });
+      if (inkSaver) return pane.onInk(page, strokes);
+      inkSaver = R.autosaver(pane.inkItem, { delay: 800, onStatus: s => {
+        if (s !== 'conflict') return;
+        setTimeout(() => resolveInkConflict(inkSaver, merged => {
+          pane.inkItem = { ...pane.inkItem, body: merged };
+          for (const [n, layer] of pane.inkLayers) layer.replaceStrokes(merged.pages[n] || []);
+        }).catch(error => toast(errorText(error), true)));
+      } });
     }
     const pages = { ...inkSaver.current.body.pages, [page]: strokes };
     if (!strokes.length) delete pages[page];
@@ -530,6 +542,7 @@ export async function readerView(root, paper, attachmentId, extra = []) {
     }
     if (act === 'focus') document.body.classList.toggle('rs-focus');
     if (act === 'full') fullscreen(view);
+    if (act === 'export-pdf') exportAnnotated(e.target.closest('[data-act]'));
   });
   view.querySelector('[data-file]')?.addEventListener('change', e => { location.hash = `#/research/paper/${paper.id}/read/${e.target.value}`; });
   view.querySelector('.rs-pdf__pages').addEventListener('keydown', e => {
@@ -538,6 +551,19 @@ export async function readerView(root, paper, attachmentId, extra = []) {
     if (e.key === 'ArrowRight') pane.goTo(pane.current().page + 1);
     if (e.key === 'ArrowLeft') pane.goTo(pane.current().page - 1);
   });
+
+  async function exportAnnotated(button) {
+    button.disabled = true;
+    try {
+      await inkSaver?.flush();
+      const ink = (inkSaver?.current || pane.inkItem)?.body?.pages || {};
+      const bytes = await annotatedPdf(await R.readFile(attachment.body.sha256), { ink, marks: pane.annotations.map(a => a.body), colors: COLORS });
+      const name = (attachment.body.name || 'paper.pdf').replace(/\.pdf$/i, '');
+      R.download(R.safeName(name) + t('-批注版', '-annotated') + '.pdf', bytes, 'application/pdf');
+      toast(t('已导出批注版 PDF', 'Exported the annotated PDF'));
+    } catch (error) { toast(errorText(error), true); }
+    finally { button.disabled = false; }
+  }
 
   // ---------- selection actions ----------
   async function annotate(type, color = 'yellow', comment = '') {
@@ -617,10 +643,13 @@ export async function readerView(root, paper, attachmentId, extra = []) {
   async function showNote(id) {
     await editor?.leave?.();
     editor = null;
-    const notes = R.children(paper.id, 'note').sort((a, b) => b.updated - a.updated);
+    const all = paperNotes(paper.id), notes = all.filter(n => n.kind === 'note'), docs = all.filter(n => n.kind === 'doc');
+    const option = n => `<option value="${n.id}" ${n.id === id ? 'selected' : ''}>${esc(n.title || t('未命名', 'Untitled'))}</option>`;
     notesPane.innerHTML = `<header class="rs-notes-head">
-      <select data-note aria-label="${t('选择笔记', 'Choose a note')}">${notes.map(n => `<option value="${n.id}" ${n.id === id ? 'selected' : ''}>${esc(n.title || t('未命名笔记', 'Untitled note'))}</option>`).join('')}
-        ${notes.length ? '' : `<option value="">${t('（还没有笔记）', '(no notes yet)')}</option>`}</select>
+      <select data-note aria-label="${t('选择笔记', 'Choose a note')}">
+        ${notes.length ? `<optgroup label="${t('阅读笔记', 'Reading notes')}">${notes.map(option).join('')}</optgroup>` : ''}
+        ${docs.length ? `<optgroup label="${t('关联的 Markdown 文档', 'Linked Markdown documents')}">${docs.map(option).join('')}</optgroup>` : ''}
+        ${all.length ? '' : `<option value="">${t('（还没有笔记）', '(no notes yet)')}</option>`}</select>
       <button class="btn btn--sm" data-new-note>${t('新建笔记', 'New note')}</button></header><div class="rs-notes-body"></div>`;
     notesPane.querySelector('[data-note]').addEventListener('change', e => e.target.value && showNote(e.target.value));
     notesPane.querySelector('[data-new-note]').addEventListener('click', async () => {
@@ -634,7 +663,7 @@ export async function readerView(root, paper, attachmentId, extra = []) {
     }
     editor = await mountEditor(host, id, { compact: true, paperId: paper.id });
   }
-  const recent = R.children(paper.id, 'note').sort((a, b) => b.updated - a.updated)[0];
+  const recent = paperNotes(paper.id)[0];
   await showNote(recent?.id);
   view.dataset.ready = '1';
 

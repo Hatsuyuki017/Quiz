@@ -7,12 +7,27 @@ const post = (type, payload = {}) => postMessage({ type, ...payload });
 let current = null;
 
 const PRELUDE = String.raw`
-import sys, os, io, json, base64, traceback, importlib, importlib.metadata
-os.environ.setdefault('MPLBACKEND', 'agg')
+import sys, os, io, json, base64, traceback, importlib, importlib.metadata, types
 os.makedirs('/data', exist_ok=True)
 os.makedirs('/home/pyodide/results', exist_ok=True)
 os.chdir('/home/pyodide')
 import js
+
+# Matplotlib backend: Agg rendering, and plt.show() sends the figures to the page at
+# once (not only when the cell ends), so a figure is shown and saved during long runs.
+os.makedirs('/omni', exist_ok=True)
+with open('/omni/_omni_mpl.py', 'w') as _fh:
+    _fh.write('''from matplotlib.backends.backend_agg import FigureCanvasAgg as FigureCanvas
+from matplotlib.backend_bases import FigureManagerBase as FigureManager
+
+def show(*args, **kwargs):
+    import _omni_kernel
+    _omni_kernel.flush_figures()
+''')
+if '/omni' not in sys.path:
+    sys.path.append('/omni')
+sys.modules['_omni_kernel'] = types.SimpleNamespace(flush_figures=lambda: _flush_figures())
+os.environ['MPLBACKEND'] = 'module://_omni_mpl'
 
 def _bundle(obj):
     data = {}
@@ -135,8 +150,40 @@ def _results():
     return json.dumps(out)
 `;
 
+// Printed text is sent as it is written, so progress shows during long runs. A tight
+// print loop is batched (at most ~64 messages per 100 ms) and capped per run, so it
+// cannot flood the page; the page keeps at most 256 KiB of text per cell anyway.
+const STREAM_RUN_LIMIT = 1024 * 1024;
+let buffered = [], window0 = 0, sent = 0, streamBytes = 0, streamCut = false;
+function flushStream() {
+  if (!buffered.length || !current) { buffered = []; return; }
+  // Merge consecutive chunks of the same stream, keeping stdout/stderr order.
+  const merged = [];
+  for (const chunk of buffered) {
+    const last = merged[merged.length - 1];
+    if (last && last.name === chunk.name) last.text += chunk.text; else merged.push({ ...chunk });
+  }
+  buffered = [];
+  for (const chunk of merged) post('stream', { id: current, name: chunk.name, text: chunk.text });
+}
+function writeStream(name, text) {
+  if (!current || streamCut) return;
+  streamBytes += text.length;
+  if (streamBytes > STREAM_RUN_LIMIT) {
+    streamCut = true;
+    buffered.push({ name, text: text.slice(0, Math.max(0, text.length - (streamBytes - STREAM_RUN_LIMIT))) });
+    return flushStream();
+  }
+  buffered.push({ name, text });
+  const now = performance.now();
+  if (now - window0 > 100) { window0 = now; sent = 0; }
+  if (sent < 64) { sent++; flushStream(); }
+}
+
 globalThis.omniDisplay = json => {
-  if (current) post('display', { id: current, data: JSON.parse(json) });
+  if (!current) return;
+  flushStream();
+  post('display', { id: current, data: JSON.parse(json) });
 };
 
 async function init(indexURL) {
@@ -146,7 +193,7 @@ async function init(indexURL) {
   const { loadPyodide } = self;
   const decoder = new TextDecoder();
   pyodide = await loadPyodide({ indexURL, fullStdLib: false });
-  const writer = name => ({ write: buffer => { if (current) post('stream', { id: current, name, text: decoder.decode(buffer) }); return buffer.length; } });
+  const writer = name => ({ write: buffer => { writeStream(name, decoder.decode(buffer)); return buffer.length; } });
   pyodide.setStdout(writer('stdout'));
   pyodide.setStderr(writer('stderr'));
   pyodide.setStdin({ error: true });
@@ -157,14 +204,17 @@ async function init(indexURL) {
 
 async function run(id, code) {
   current = id;
+  buffered = []; sent = 0; streamBytes = 0; streamCut = false;
   const started = performance.now();
   try {
     await pyodide.loadPackagesFromImports(code, { messageCallback: msg => post('status', { id, text: msg }), errorCallback: msg => post('stream', { id, name: 'stderr', text: msg + '\n' }) });
     const reply = JSON.parse(await pyodide.globals.get('_run')(code));
     const env = JSON.parse(pyodide.runPython('_environment()'));
     const results = JSON.parse(pyodide.runPython('_results()'));
+    flushStream();
     post('done', { id, ...reply, env: { ...runtime, ...env }, results, ms: Math.round(performance.now() - started) });
   } catch (error) {
+    flushStream();
     post('done', { id, ok: false, ename: 'KernelError', evalue: String(error.message || error), traceback: [], ms: Math.round(performance.now() - started) });
   } finally {
     current = null;

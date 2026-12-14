@@ -15,7 +15,7 @@ const KB = 1024, MB = 1024 * KB;
 const id = '[a-f0-9-]{36}';
 export const routes = [
   ...['GET','POST','PUT','DELETE'].map(method=>({
-    name:'research.'+method.toLowerCase(), method, pattern:/^\/api\/research\/(?:items|positions|files|collect|metadata|fetch-pdf|search|export|import)(?:\/|$)/,
+    name:'research.'+method.toLowerCase(), method, pattern:/^\/api\/research\/(?:items|positions|files|uploads|usage|collect|metadata|fetch-pdf|search|export|import)(?:\/|$)/,
     access:'session',hosts:'account',origin:true,body:method==='POST'?52*MB:method==='PUT'?16*MB:0,
     cache:'no-store',limit:'research'
   })),

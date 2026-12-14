@@ -14,6 +14,10 @@ tools.tool = 'none';
 
 export const COLORS = ['#1b1b1b', '#1f3a93', '#b3261e', '#2d7d46', '#e65100', '#7b1fa2', '#f2c94c'];
 const uidStroke = () => Math.random().toString(36).slice(2, 10);
+// A deep copy of a stroke list. What is handed to the autosaver must never share arrays with
+// the canvas: the canvas keeps changing them, and the saver's copy of the last saved version is
+// the base of the three-way merge (P1-01: a shared array made new strokes look already saved).
+export const copyStrokes = (strokes = []) => strokes.map(s => ({ ...s, points: s.points.map(p => [...p]) }));
 
 function drawStroke(ctx, s, scale) {
   const pts = s.points;
@@ -66,13 +70,63 @@ function bounds(strokes) {
   return { x0, y0, x1, y1 };
 }
 
+// Three-way merge of stroke lists by stroke ID, for saves that conflict with another
+// window. Strokes added here are kept, strokes erased here stay erased, strokes changed
+// here (moved, recoloured) take this window's version; everything else comes from the
+// newer saved version, so neither window's work is lost.
+export function mergeStrokes(base = [], ours = [], theirs = []) {
+  const key = s => JSON.stringify(s);
+  const baseById = new Map(base.map(s => [s.id, key(s)]));
+  const oursById = new Map(ours.map(s => [s.id, s]));
+  const removed = new Set(base.filter(s => !oursById.has(s.id)).map(s => s.id));
+  const changed = new Map(ours.filter(s => baseById.has(s.id) && baseById.get(s.id) !== key(s)).map(s => [s.id, s]));
+  const result = theirs.filter(s => !removed.has(s.id)).map(s => changed.get(s.id) || s);
+  const seen = new Set(result.map(s => s.id));
+  for (const s of ours) if (!baseById.has(s.id) && !seen.has(s.id)) { result.push(s); seen.add(s.id); }
+  return result;
+}
+
+// Merge ink bodies: PDF ink keeps strokes per page number, handwriting pages keep a list.
+export function mergeInkBody(base = {}, ours = {}, theirs = {}) {
+  if (Array.isArray(ours.pages) || Array.isArray(theirs.pages)) {
+    const b = base.pages || [], o = ours.pages || [], th = theirs.pages || [];
+    const pages = [];
+    for (let i = 0; i < Math.max(o.length, th.length); i++) {
+      const page = th[i] || o[i];
+      pages.push({ ...page, bg: (o[i] && b[i] && o[i].bg !== b[i].bg ? o[i].bg : page.bg),
+        strokes: mergeStrokes(b[i]?.strokes, o[i]?.strokes, th[i]?.strokes) });
+    }
+    return { ...theirs, pages };
+  }
+  const pages = {};
+  for (const n of new Set([...Object.keys(ours.pages || {}), ...Object.keys(theirs.pages || {})])) {
+    const strokes = mergeStrokes(base.pages?.[n], ours.pages?.[n], theirs.pages?.[n]);
+    if (strokes.length) pages[n] = strokes;
+  }
+  return { ...theirs, pages };
+}
+
+// On a conflict, merge with the newer version and keep saving instead of asking to reload.
+export async function resolveInkConflict(saver, redraw) {
+  const base = saver.saved.body;
+  const full = await R.get(saver.saved.id);
+  // Read this window's strokes after the fetch, so strokes drawn meanwhile are merged too.
+  const ours = saver.current.body, title = saver.current.title;
+  const body = mergeInkBody(base, ours, full.body);
+  await saver.discard();
+  saver.rebase(full);
+  saver.update({ title, body });
+  redraw(body);
+  toast(t('其他窗口也修改了笔迹，已合并两边的笔画。', 'Ink was also changed in another window; both sets of strokes were merged.'));
+}
+
 export class InkLayer {
   constructor(canvas, { width, height, strokes = [], onChange = () => {}, background = null }) {
     this.canvas = canvas;
     this.ctx = canvas.getContext('2d');
     this.width = width;
     this.height = height;
-    this.strokes = strokes.map(s => ({ ...s, points: s.points.map(p => [...p]) }));
+    this.strokes = copyStrokes(strokes);
     this.onChange = onChange;
     this.background = background;
     this.undoStack = [];
@@ -130,7 +184,20 @@ export class InkLayer {
     this.redoStack = [];
   }
 
-  commit() { this.render(); this.onChange(this.strokes); }
+  commit() { this.render(); this.onChange(copyStrokes(this.strokes)); }
+
+  // Strokes from a merge with another window. Undo and redo keep working on this window's own
+  // edits only: every saved history state is rebased onto the merged strokes, so undoing
+  // never brings back a stroke the other window erased or removes one it added (P1-02).
+  replaceStrokes(next) {
+    const before = this.strokes;
+    const rebase = state => JSON.stringify(mergeStrokes(before, JSON.parse(state), next));
+    this.undoStack = this.undoStack.map(rebase);
+    this.redoStack = this.redoStack.map(rebase);
+    this.strokes = copyStrokes(next);
+    this.selection.clear();
+    this.render();
+  }
 
   undo() {
     if (!this.undoStack.length) return false;
@@ -172,20 +239,38 @@ export class InkLayer {
 
   bind() {
     const c = this.canvas;
+    let penDown = false, penSeen = 0;
     let drawing = null, lasso = null, moving = null, erasing = false;
+    // The pointer that started the current stroke (or lasso, move, erase). Every other pointer's
+    // moves, lifts and cancels are ignored, so a palm or second finger cannot add points to the
+    // pencil's stroke or end it. `owner` is { id, type }.
+    let owner = null;
+    const mine = event => owner && event.pointerId === owner.id;
     c.addEventListener('pointerdown', event => {
       if (tools.tool === 'none') return;
+      if (event.pointerType === 'pen') penSeen = Date.now();
       if (tools.penOnly && event.pointerType === 'touch') return; // palm rejection: fingers scroll
+      // A palm resting while the pencil writes (or just lifted) never draws, even without "pencil only".
+      if (event.pointerType === 'touch' && (penDown || Date.now() - penSeen < 600)) return;
       if (event.button > 0) return;
+      if (owner) {
+        // The pencil lands while a touch is drawing: that touch was the palm. Drop what it drew
+        // (nothing of it was saved) and let the pencil draw. Any other second pointer is ignored.
+        if (!(event.pointerType === 'pen' && owner.type === 'touch' && drawing)) return;
+        drawing = null;
+        this.render();
+      }
+      if (event.pointerType === 'pen') penDown = true;
+      owner = { id: event.pointerId, type: event.pointerType };
       event.preventDefault();
-      c.setPointerCapture(event.pointerId);
+      try { c.setPointerCapture(event.pointerId); } catch { /* pointer already gone */ }
       const p = this.point(event);
       if (tools.tool === 'pen' || tools.tool === 'highlighter') {
         drawing = { id: uidStroke(), tool: tools.tool, color: tools.color, width: tools.width, points: [p] };
-      } else if (tools.tool === 'eraser') {
+      } else if (tools.tool === 'eraser' || tools.tool === 'erase-part') {
         this.snapshot();
         erasing = true;
-        this.erase(p);
+        this.erase(p, tools.tool === 'erase-part');
       } else if (tools.tool === 'lasso') {
         const selected = this.strokes.filter(s => this.selection.has(s.id));
         const b = selected.length && bounds(selected);
@@ -200,14 +285,22 @@ export class InkLayer {
     });
     c.addEventListener('pointermove', event => {
       if (!drawing && !lasso && !moving && !erasing) return;
-      const events = event.getCoalescedEvents?.() || [event];
+      if (!mine(event)) return;
+      // Some browsers return an empty list instead of the event itself.
+      const coalesced = event.getCoalescedEvents?.();
+      const events = coalesced?.length ? coalesced : [event];
       for (const e of events) {
         const p = this.point(e);
         if (drawing) {
           const last = drawing.points[drawing.points.length - 1];
-          if (Math.hypot(p[0] - last[0], p[1] - last[1]) > 0.6 / this.scale) drawing.points.push(p);
+          const d = Math.hypot(p[0] - last[0], p[1] - last[1]);
+          if (d > 0.6 / this.scale) {
+            // Light stabilisation of hand jitter on short moves; fast strokes follow the pen exactly.
+            const k = d < 3 ? 0.55 : 1;
+            drawing.points.push([+(last[0] + (p[0] - last[0]) * k).toFixed(2), +(last[1] + (p[1] - last[1]) * k).toFixed(2), p[2]]);
+          }
         } else if (lasso) lasso.push(p);
-        else if (erasing) this.erase(p);
+        else if (erasing) this.erase(p, tools.tool === 'erase-part');
         else if (moving) {
           const dx = p[0] - moving.last[0], dy = p[1] - moving.last[1];
           for (const s of this.strokes) if (this.selection.has(s.id)) for (const q of s.points) { q[0] += dx; q[1] += dy; }
@@ -223,7 +316,10 @@ export class InkLayer {
         }
       });
     });
-    const finish = () => {
+    const finish = event => {
+      if (event?.pointerType === 'pen' && (!owner || mine(event))) { penDown = false; penSeen = Date.now(); }
+      if (!mine(event)) return;
+      owner = null;
       if (drawing) {
         this.snapshot();
         this.strokes.push(drawing);
@@ -250,13 +346,45 @@ export class InkLayer {
     };
     c.addEventListener('pointerup', finish);
     c.addEventListener('pointercancel', finish);
+    // Capture taken away (the system claimed the touch, the canvas was redrawn): end the stroke
+    // with the points it has; that pointer's later moves are ignored.
+    c.addEventListener('lostpointercapture', finish);
   }
 
-  erase(p) {
+  // Whole-stroke eraser, or a partial eraser that cuts strokes where it passes and keeps
+  // the remaining pieces as separate strokes.
+  erase(p, partial = false) {
     const radius = Math.max(4, tools.width * 3);
-    const before = this.strokes.length;
-    this.strokes = this.strokes.filter(s => !s.points.some(q => Math.hypot(q[0] - p[0], q[1] - p[1]) < radius));
-    if (this.strokes.length !== before) this.render();
+    const near = q => Math.hypot(q[0] - p[0], q[1] - p[1]) < radius;
+    let changed = false;
+    const next = [];
+    for (const s of this.strokes) {
+      if (!s.points.some(near)) { next.push(s); continue; }
+      changed = true;
+      if (!partial) continue;
+      let run = [];
+      const pieces = [];
+      for (const q of s.points) {
+        if (near(q)) { if (run.length) pieces.push(run); run = []; }
+        else run.push(q);
+      }
+      if (run.length) pieces.push(run);
+      for (const points of pieces.filter(run => run.length > 1)) next.push({ ...s, id: uidStroke(), points });
+    }
+    if (changed) { this.strokes = next; this.render(); }
+  }
+
+  // Lasso: scale the selection around its centre (strokes and their widths).
+  scaleSelection(factor) {
+    if (!this.selection.size) return;
+    const chosen = this.strokes.filter(s => this.selection.has(s.id));
+    const b = bounds(chosen), cx = (b.x0 + b.x1) / 2, cy = (b.y0 + b.y1) / 2;
+    this.snapshot();
+    for (const s of chosen) {
+      s.width = +(s.width * factor).toFixed(2);
+      for (const q of s.points) { q[0] = +(cx + (q[0] - cx) * factor).toFixed(2); q[1] = +(cy + (q[1] - cy) * factor).toFixed(2); }
+    }
+    this.commit();
   }
 }
 
@@ -264,7 +392,7 @@ export class InkLayer {
 export function inkToolbar(layer, { compact = false } = {}) {
   const node = el(`<div class="rs-inkbar" role="toolbar" aria-label="${t('手写工具', 'Ink tools')}">
     ${[['none', t('浏览', 'Browse'), '↖'], ['pen', t('画笔', 'Pen'), '✎'], ['highlighter', t('荧光笔', 'Highlighter'), '▍'],
-      ['eraser', t('橡皮擦', 'Eraser'), '⌫'], ['lasso', t('套索', 'Lasso'), '◌']].map(([key, label, icon]) =>
+      ['eraser', t('橡皮擦（整笔）', 'Eraser (strokes)'), '⌫'], ['erase-part', t('局部擦除', 'Partial eraser'), '✂'], ['lasso', t('套索', 'Lasso'), '◌']].map(([key, label, icon]) =>
       `<button class="rs-tool" data-tool="${key}" title="${label}" aria-label="${label}" aria-pressed="${tools.tool === key}">${icon}${compact ? '' : `<span>${label}</span>`}</button>`).join('')}
     <span class="rs-sep"></span>
     ${COLORS.map(c => `<button class="rs-swatch" data-color="${c}" style="--sw:${c}" aria-label="${c}" aria-pressed="${tools.color === c}"></button>`).join('')}
@@ -274,6 +402,8 @@ export function inkToolbar(layer, { compact = false } = {}) {
     <button class="rs-tool" data-ink="undo" title="${t('撤销', 'Undo')} (⌘Z)" aria-label="${t('撤销', 'Undo')}">↶</button>
     <button class="rs-tool" data-ink="redo" title="${t('重做', 'Redo')} (⇧⌘Z)" aria-label="${t('重做', 'Redo')}">↷</button>
     <button class="rs-tool" data-ink="delete" title="${t('删除所选', 'Delete selection')}" aria-label="${t('删除所选', 'Delete selection')}" hidden>🗑</button>
+    <button class="rs-tool" data-ink="grow" data-sel-only title="${t('放大所选', 'Enlarge selection')}" aria-label="${t('放大所选', 'Enlarge selection')}" hidden>⊕</button>
+    <button class="rs-tool" data-ink="shrink" data-sel-only title="${t('缩小所选', 'Shrink selection')}" aria-label="${t('缩小所选', 'Shrink selection')}" hidden>⊖</button>
   </div>`);
   const persist = () => { try { localStorage.setItem('omni.research.ink', JSON.stringify({ color: tools.color, width: tools.width, penOnly: tools.penOnly })); } catch { /* ignore */ } };
   const refresh = () => {
@@ -287,13 +417,15 @@ export function inkToolbar(layer, { compact = false } = {}) {
     if (b.dataset.color) { tools.set({ color: b.dataset.color }); layer()?.recolorSelection(b.dataset.color); }
     if (b.dataset.ink === 'undo') layer()?.undo();
     if (b.dataset.ink === 'redo') layer()?.redo();
-    if (b.dataset.ink === 'delete') { layer()?.deleteSelection(); b.hidden = true; }
+    if (b.dataset.ink === 'delete') { layer()?.deleteSelection(); for (const x of node.querySelectorAll('[data-ink=delete], [data-sel-only]')) x.hidden = true; }
+    if (b.dataset.ink === 'grow') layer()?.scaleSelection(1.15);
+    if (b.dataset.ink === 'shrink') layer()?.scaleSelection(1 / 1.15);
     persist();
     refresh();
   });
   node.querySelector('input[type=range]').addEventListener('input', e => { tools.set({ width: +e.target.value }); persist(); });
   node.querySelector('[data-pen-only]').addEventListener('change', e => { tools.set({ penOnly: e.target.checked }); persist(); });
-  document.addEventListener('ink-selection', e => { node.querySelector('[data-ink=delete]').hidden = !e.detail; });
+  document.addEventListener('ink-selection', e => { for (const x of node.querySelectorAll('[data-ink=delete], [data-sel-only]')) x.hidden = !e.detail; });
   node.keyHandler = e => {
     if (!node.isConnected) return document.removeEventListener('keydown', node.keyHandler);
     if (/INPUT|TEXTAREA|SELECT/.test(document.activeElement?.tagName) || document.activeElement?.isContentEditable) return;
@@ -332,7 +464,17 @@ export async function inkPagesView(root, id, { paperId } = {}) {
       body: { mode: 'pages', pages: [{ bg: 'lined', strokes: [] }], links: paperId ? [paperId] : [] } });
     history.replaceState(null, '', paperId ? `#/research/paper/${paperId}/ink/${ink.id}` : '#/research/ink/' + ink.id);
   } else ink = await R.get(id);
-  const saver = R.autosaver(ink, { delay: 700, onStatus: s => saveState(root.querySelector('[data-save]'), s) });
+  const saver = R.autosaver(ink, { delay: 700, onStatus: s => {
+    saveState(root.querySelector('[data-save]'), s);
+    if (s === 'conflict') setTimeout(() => resolveInkConflict(saver, redraw).catch(error => toast(errorText(error), true)));
+  } });
+  // Show a merged version: existing pages get the merged strokes, new pages are appended.
+  function redraw(merged) {
+    merged.pages.forEach((page, i) => {
+      if (!layers[i]) return addPage(page);
+      layers[i].replaceStrokes(page.strokes);
+    });
+  }
   const linked = (ink.body.links || []).map(R.item).find(x => x?.kind === 'paper');
   root.innerHTML = '';
   const view = el(`<div class="rs-ink-view">
@@ -356,7 +498,7 @@ export async function inkPagesView(root, id, { paperId } = {}) {
   view.querySelector('.rs-ink-bar').append(inkToolbar(() => active));
   if (tools.tool === 'none') tools.set({ tool: 'pen' });
   const pages = view.querySelector('.rs-ink-pages');
-  const body = () => ({ ...saver.current.body, pages: layers.map(l => ({ bg: l.bg, strokes: l.strokes })) });
+  const body = () => ({ ...saver.current.body, pages: layers.map(l => ({ bg: l.bg, strokes: copyStrokes(l.strokes) })) });
   const fit = () => Math.min(1.25, Math.max(0.35, (pages.clientWidth - 32) / 794));
   function addPage(page) {
     const wrap = el(`<div class="rs-ink-page"><canvas></canvas><span class="rs-pageno">${layers.length + 1}</span></div>`);
@@ -408,4 +550,70 @@ function toSvg(layers) {
     l.strokes.map(s => `<path d="${strokePath(s)}" fill="none" stroke="${esc(s.color)}" stroke-linecap="round" stroke-linejoin="round" ` +
       (s.tool === 'highlighter' ? `stroke-opacity=".32" stroke-width="${s.width * 5}"` : `stroke-width="${s.width}"`) + '/>').join('') + '</g>');
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 794 ${layers.length * (h + gap) - gap}">${parts.join('')}</svg>`;
+}
+
+// A copy of the PDF with Omni's marks written as standard PDF annotations (Ink for pen,
+// highlighter and underlines, Highlight for text highlights), so other readers, Goodnotes
+// and printing see them. The original file is never changed. Comments are kept as the
+// annotation's author-independent colour only; long comments stay in Omni's notes.
+const rgb = value => {
+  if (/^#[0-9a-f]{6}$/i.test(value)) return [1, 3, 5].map(i => parseInt(value.slice(i, i + 2), 16));
+  const m = /rgba?\(([^)]+)\)/.exec(value || '');
+  return m ? m[1].split(',').slice(0, 3).map(v => Math.round(+v)) : [255, 213, 0];
+};
+export async function annotatedPdf(bytes, { ink = {}, marks = [], colors = {} } = {}) {
+  const { open } = await import('./pdf.js');
+  const task = open(new Uint8Array(bytes));
+  try {
+    const doc = await task.promise;
+    let n = 0;
+    const put = value => doc.annotationStorage.setValue('pdfjs_internal_editor_omni' + (n++), value);
+    const pages = new Set([...Object.keys(ink).map(Number), ...marks.map(m => +m.page)]);
+    for (const number of pages) {
+      if (!(number >= 1 && number <= doc.numPages)) continue;
+      const page = await doc.getPage(number);
+      // Marks and ink are stored as drawn on the page as shown at scale 1: rotated by /Rotate,
+      // measured from the top-left of the visible (crop) box, in /UserUnit units. The same
+      // viewport maps them back to PDF user space, so every rotation and box comes out in place.
+      const viewport = page.getViewport({ scale: 1 });
+      const P = (x, y) => viewport.convertToPdfPoint(x, y).map(v => +v.toFixed(2));
+      const inkLine = (points, color, thickness, opacity) => {
+        const flat = points.flatMap(([x, y]) => P(x, y));
+        if (flat.length === 2) flat.push(flat[0] + 0.01, flat[1]);
+        const line = [NaN, NaN, NaN, NaN, flat[0], flat[1]];
+        for (let i = 2; i < flat.length; i += 2) line.push(NaN, NaN, NaN, NaN, flat[i], flat[i + 1]);
+        const xs = flat.filter((_, i) => i % 2 === 0), ys = flat.filter((_, i) => i % 2 === 1), pad = thickness;
+        put({ annotationType: 15, pageIndex: number - 1, rotation: 0, color, thickness, opacity,
+          rect: [Math.min(...xs) - pad, Math.min(...ys) - pad, Math.max(...xs) + pad, Math.max(...ys) + pad],
+          paths: { lines: [line], points: [flat] } });
+      };
+      for (const stroke of ink[number] || []) {
+        if (!stroke.points?.length) continue;
+        const pressure = stroke.points.reduce((sum, p) => sum + (p[2] ?? 0.5), 0) / stroke.points.length;
+        if (stroke.tool === 'highlighter') inkLine(stroke.points, rgb(stroke.color), stroke.width * 5, 0.32);
+        else inkLine(stroke.points, rgb(stroke.color), +(stroke.width * (0.35 + 0.9 * pressure)).toFixed(2), 1);
+      }
+      for (const mark of marks.filter(m => +m.page === number)) {
+        const color = rgb(colors[mark.color] || mark.color);
+        if (mark.type === 'underline') {
+          for (const [x, y, w, h] of mark.rects || []) inkLine([[x, y + h], [x + w, y + h]], color, 1.2, 1);
+          continue;
+        }
+        const quads = [], outlines = [], xs = [], ys = [];
+        for (const [x, y, w, h] of mark.rects || []) {
+          // Corners as drawn (top-left, top-right, bottom-left, bottom-right), each mapped.
+          const [tl, tr, bl, br] = [P(x, y), P(x + w, y), P(x, y + h), P(x + w, y + h)];
+          quads.push(...tl, ...tr, ...bl, ...br);
+          outlines.push([...tl, ...tr, ...br, ...bl]);
+          for (const [px, py] of [tl, tr, bl, br]) { xs.push(px); ys.push(py); }
+        }
+        if (!quads.length) continue;
+        put({ annotationType: 9, pageIndex: number - 1, rotation: 0, color, opacity: 0.4, quadPoints: quads, outlines,
+          rect: [Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)] });
+      }
+    }
+    return await doc.saveDocument();
+  } finally {
+    task.destroy();
+  }
 }

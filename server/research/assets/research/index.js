@@ -1,7 +1,7 @@
 // 科研 / Research: routes and the hand-off between views. Each view
 // returns {leave, dirty}; leave() flushes autosave before the next view opens.
 import * as R from './api.js';
-import { t, esc, el, toast, errorText } from './ui.js';
+import { t, esc, el, toast, errorText, isolate } from './ui.js';
 import { overviewView, libraryView, paperHeader, bindPaperHeader, infoView, filesView, importPdfs } from './library.js';
 import { currentReader } from './reader.js';
 import { hrefFor } from './editor.js';
@@ -52,18 +52,28 @@ document.addEventListener('click', event => {
 function frame() {
   const view = document.getElementById('view');
   view.classList.add('rs-view');
-  const root = el('<div class="rs-root"><div class="rs-stage" tabindex="-1"></div></div>');
+  // Research markup is its own scope: the host's practice handlers ignore its clicks (P0-2).
+  const root = isolate(el('<div class="rs-root"><div class="rs-stage" tabindex="-1"></div></div>'));
   view.replaceChildren(root);
   document.title = t('科研', 'Research') + ' · Omni';
   return root.querySelector('.rs-stage');
 }
 
 async function searchView(stage, q) {
-  const hits = await R.search(q).catch(() => []);
+  // q arrives decoded once by the shell (public/omni.js locally, cloud/workspace.js in the cloud);
+  // R.search encodes it once for the request. Decoding it again here would corrupt queries with %.
+  q = String(q || '');
+  const box = document.querySelector('.rs-global-search [name=q]');
+  if (box && !box.value) box.value = q;
+  const hits = (await R.search(q).catch(() => [])).filter(h => R.item(h.id));
   const label = { paper: t('文献', 'Paper'), note: t('笔记', 'Note'), doc: 'Markdown', notebook: 'Notebook', annotation: t('标注', 'Annotation'),
     attachment: t('附件', 'File'), template: t('模板', 'Template'), ink: t('手写', 'Ink') };
+  const gap = R.state.search?.missing || 0;
   stage.append(el(`<div class="rs-pad"><section class="panel"><header class="panel__head"><h4 class="panel__title">${t('搜索：', 'Search: ')}${esc(q)}</h4>
     <span class="panel__note">${hits.length}</span></header>
+    ${gap ? `<p class="fb fb--ask rs-search-gap">${t(`科研库空间有限，${gap} 个条目的正文暂未编入搜索，只能按标题找到。资料本身完整，可正常打开和备份。`,
+      `Storage is limited: the text of ${gap} item(s) is not in the search index yet, so they are found by title only. The items themselves are complete and can be opened and backed up.`)}
+      <a class="linkbtn" href="#/research/manage">${t('管理搜索索引', 'Manage the search index')}</a></p>` : ''}
     ${hits.map(h => `<a class="read-row" href="${hrefFor(R.item(h.id))}"><span class="tag">${label[h.kind] || h.kind}</span>
       <span class="read-title">${esc(h.title || t('未命名', 'Untitled'))}<small>${esc(h.snippet || '')}</small></span></a>`).join('') ||
       `<p class="panel__note">${t('没有找到。', 'No matches.')}</p>`}</section></div>`));
@@ -93,7 +103,7 @@ async function show(parts, token) {
   let view = null;
   try {
     if (!sub) await overviewView(stage);
-    else if (sub === 'library') await libraryView(stage, a || 'all', decodeURIComponent(b || ''));
+    else if (sub === 'library') await libraryView(stage, a || 'all', b || '');  // the shell already decoded each segment
     else if (sub === 'search') await searchView(stage, a);
     else if (sub === 'paper') view = await paperView(stage, a, b || 'info', rest);
     else if (sub === 'notes') { const { notesList } = await import('./editor.js'); await notesList(stage, { kind: 'note' }); }
