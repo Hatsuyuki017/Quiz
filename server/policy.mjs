@@ -26,14 +26,15 @@ export const routes = [
   {name: 'public.detail', method: 'GET', pattern: new RegExp('^/api/public/public-' + id + '$'), access: 'public', hosts: 'both', origin: false, body: 0, cache: 'public-short', limit: 'public'},
   {name: 'public.versions', method: 'GET', pattern: new RegExp('^/api/public/public-' + id + '/versions(?:/\\d+)?$'), access: 'public', hosts: 'both', origin: false, body: 0, cache: 'public-short', limit: 'public'},
   {name: 'reset', method: 'POST', pattern: /^\/api\/reset\/(?:request|confirm)$/, access: 'public', hosts: 'account', origin: true, body: 4 * KB, cache: 'no-store', limit: 'reset,forgot'},
-  {name: 'auth', method: 'POST', pattern: /^\/api\/(?:register|login|activate)$/, access: 'public', hosts: 'account', origin: true, body: 8 * KB, cache: 'no-store', limit: 'address,signup,login'},
+  // Sign-up carries the avatar collection (avatarBodyLimit in server/app.mjs); login itself reads at most 8 KiB.
+  {name: 'auth', method: 'POST', pattern: /^\/api\/(?:register|login|activate)$/, access: 'public', hosts: 'account', origin: true, body: 32 * KB, cache: 'no-store', limit: 'address,signup,login'},
   {name: 'omni.callback', method: 'GET', pattern: /^\/api\/omni\/outlook\/callback$/, access: 'oauth', hosts: 'account', origin: false, body: 0, cache: 'no-store', limit: ''},
   {name: 'omni.certificate', method: 'GET', pattern: /^\/api\/omni\/outlook\/certificate\.cer$/, access: 'public', hosts: 'account', origin: false, body: 0, cache: 'no-store', limit: ''},
   // The web client posts an empty JSON object when signing out.
   {name: 'auth.logout', method: 'POST', pattern: /^\/api\/logout$/, access: 'optional', hosts: 'account', origin: true, body: 2, cache: 'no-store', limit: ''},
   {name: 'account.me', method: 'GET', pattern: /^\/api\/me$/, access: 'optional', hosts: 'account', origin: true, body: 0, cache: 'no-store', limit: ''},
   {name: 'directory.request', method: 'POST', pattern: /^\/api\/directory\/request$/, access: 'optional', hosts: 'account', origin: true, body: 4 * KB, cache: 'no-store', limit: 'missing'},
-  {name: 'account.avatar', method: 'POST', pattern: /^\/api\/account\/avatar$/, access: 'session', hosts: 'account', origin: true, body: 8 * KB, cache: 'no-store', limit: ''},
+  {name: 'account.avatar', method: 'POST', pattern: /^\/api\/account\/avatar$/, access: 'session', hosts: 'account', origin: true, body: 32 * KB, cache: 'no-store', limit: ''},
   {name: 'account.email', method: 'POST', pattern: /^\/api\/email\/(?:request|confirm)$/, access: 'session', hosts: 'account', origin: true, body: 8 * KB, cache: 'no-store', limit: 'mail,verify'},
   {name: 'account.password', method: 'POST', pattern: /^\/api\/account\/password$/, access: 'session', hosts: 'account', origin: true, body: 8 * KB, cache: 'no-store', limit: 'reauth'},
   {name: 'account.sessions', method: 'GET', pattern: /^\/api\/account\/sessions$/, access: 'session', hosts: 'account', origin: true, body: 0, cache: 'no-store', limit: ''},
@@ -54,7 +55,11 @@ export const routes = [
   {name: 'rankings.finish', method: 'POST', pattern: /^\/api\/rankings\/rounds\/rr-[a-f0-9-]{36}\/finish$/, access: 'session', hosts: 'account', origin: true, body: 1 * KB, cache: 'no-store', limit: ''},
   {name: 'rankings.answers', method: 'POST', pattern: /^\/api\/rankings\/answers$/, access: 'session', hosts: 'account', origin: true, body: 8 * KB, cache: 'no-store', limit: 'rank-answer'},
   {name: 'omni', method: 'GET', pattern: /^\/api\/omni\/[\w/.-]+$/, access: 'session', hosts: 'account', origin: true, body: 0, cache: 'no-store', limit: 'omni'},
-  {name: 'omni.write', method: 'POST', pattern: /^\/api\/omni\/[\w/.-]+$/, access: 'session', hosts: 'account', origin: true, body: 8 * KB, cache: 'no-store', limit: 'omni'},
+  // Omni documents: the budget mirrors server/omni/service.mjs (its per-kind limit plus the 1 KiB the handler
+  // allows for the envelope). A smaller route budget used to cut a 10 KB blog draft off at 413 (acceptance 07).
+  {name: 'omni.write.large', method: 'POST', pattern: /^\/api\/omni\/(?:calendar|blog)$/, access: 'session', hosts: 'account', origin: true, body: 2 * MB + 1 * KB, cache: 'no-store', limit: 'omni'},
+  {name: 'omni.write.conference', method: 'POST', pattern: /^\/api\/omni\/conference$/, access: 'session', hosts: 'account', origin: true, body: 1 * MB + 1 * KB, cache: 'no-store', limit: 'omni'},
+  {name: 'omni.write', method: 'POST', pattern: /^\/api\/omni\/[\w/.-]+$/, access: 'session', hosts: 'account', origin: true, body: 9 * KB, cache: 'no-store', limit: 'omni'},
   {name: 'tickets', method: 'GET', pattern: /^\/api\/tickets$/, access: 'session', hosts: 'account', origin: true, body: 0, cache: 'no-store', limit: ''},
   {name: 'tickets.create', method: 'POST', pattern: /^\/api\/tickets$/, access: 'session', hosts: 'account', origin: true, body: 8 * KB, cache: 'no-store', limit: 'tickets'},
   {name: 'owner.tickets', method: 'POST', pattern: /^\/api\/owner\/tickets$/, access: 'owner', hosts: 'account', origin: true, body: 8 * KB, cache: 'no-store', limit: ''},
