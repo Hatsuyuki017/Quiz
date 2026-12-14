@@ -37,6 +37,11 @@ KINDS = {
 # Short lists are returned with their bodies. Long documents are listed by metadata.
 INLINE = {"paper", "project", "attachment", "annotation", "template"}
 HISTORY_LIMIT = 40
+# Saves that belong to one notebook run carry the same body.saveRun. The version before the
+# run is kept in the history, the run's intermediate saves replace one another, and the
+# final save is the current version (P1-07: every output save of a long run used to add a
+# full revision, filling the cloud database).
+SAVE_RUN = re.compile(r"[A-Za-z0-9_-]{1,64}")
 MAX_FILE = 512 * 1024 * 1024
 # Resumable uploads: each PUT carries at most one chunk; unfinished uploads expire after a day.
 CHUNK_LIMIT = 4 * 1024 * 1024
@@ -46,6 +51,31 @@ ITEM_ID = re.compile(r"[A-Za-z0-9_-]{8,64}")
 SHA = re.compile(r"[0-9a-f]{64}")
 MIME = re.compile(r"[a-z0-9.+-]{1,40}/[a-z0-9.+-]{1,80}")
 EXPORT_FORMAT = "omni-research"
+# One backup file: the cloud accepts 52 MiB per backup request; 1 MiB is left for ZIP headers.
+BACKUP_VOLUME_BYTES = 51 * 1024 * 1024
+
+
+def backup_volumes(manifest_bytes, sizes, limit):
+    """Split files into backup volumes of at most `limit` bytes each, the manifest in the first.
+    Deterministic for the same library (largest files first, then by hash)."""
+    order = sorted(sizes, key=lambda sha: (-sizes[sha], sha))
+    # Room for the per-volume fields of a multi-volume manifest and the ZIP headers.
+    overhead = 4096 + 160 * len(sizes)
+    if limit is None or manifest_bytes + sum(sizes.values()) + overhead <= limit:
+        return [order]
+    volumes, room = [[]], [limit - manifest_bytes - overhead]
+    for sha in order:
+        for index, left in enumerate(room):
+            if sizes[sha] + 512 <= left:
+                volumes[index].append(sha)
+                room[index] -= sizes[sha] + 512
+                break
+        else:
+            if sizes[sha] + 4096 > limit:
+                raise Problem("size_limit", 413)
+            volumes.append([sha])
+            room.append(limit - 4096 - sizes[sha] - 512)
+    return volumes
 
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS research_meta (key TEXT PRIMARY KEY, value TEXT NOT NULL);
@@ -87,18 +117,77 @@ CREATE VIRTUAL TABLE IF NOT EXISTS research_fts USING fts5(
 
 
 
-def rebuild_search_index(db):
-    """Re-extract the search text of every item of every account. Safe to run any number of times."""
-    rows = db.execute("SELECT user_id, id, kind, title, body FROM research_items").fetchall()
-    db.execute("DELETE FROM research_fts")
-    for row in rows:
+# The search index is derived data: it can always be rebuilt from research_items. It must
+# never make the library itself unreadable, so it is written inside savepoints and kept under
+# a size ceiling (cloud libraries live in a fixed-size database). An item whose text does not
+# fit is indexed by title only and listed in research_search_gaps; search reports the gap and
+# the full text is indexed again when the item is saved or the index is rebuilt with room.
+SEARCH_GAPS = """CREATE TABLE IF NOT EXISTS research_search_gaps (
+  user_id TEXT NOT NULL, id TEXT NOT NULL, reason TEXT NOT NULL, PRIMARY KEY (user_id, id))"""
+
+
+def _db_bytes(db):
+    """Bytes of the database file in use (free pages excluded)."""
+    page = db.execute("PRAGMA page_size").fetchone()[0]
+    return (db.execute("PRAGMA page_count").fetchone()[0] - db.execute("PRAGMA freelist_count").fetchone()[0]) * page
+
+
+def _full(exc):
+    return getattr(exc, "sqlite_errorcode", None) == 13 or "full" in str(exc)
+
+
+def index_text(db, uid, item_id, kind, title, text, ceiling=None):
+    """(Re)index one item. Returns True when its full text is searchable, False when only its title is."""
+    db.execute("DELETE FROM research_fts WHERE user_id=? AND id=?", (uid, item_id))
+    db.execute("DELETE FROM research_search_gaps WHERE user_id=? AND id=?", (uid, item_id))
+    insert = "INSERT INTO research_fts(user_id,id,kind,title,content) VALUES(?,?,?,?,?)"
+    if not ceiling or _db_bytes(db) < ceiling:
+        db.execute("SAVEPOINT search_item")
+        try:
+            db.execute(insert, (uid, item_id, kind, title, text))
+            if not ceiling or _db_bytes(db) <= ceiling:
+                db.execute("RELEASE search_item")
+                return True
+        except sqlite3.OperationalError as exc:
+            if not _full(exc):
+                db.execute("ROLLBACK TO search_item")
+                db.execute("RELEASE search_item")
+                raise
+        db.execute("ROLLBACK TO search_item")
+        db.execute("RELEASE search_item")
+    # No room for the full text: keep the item findable by title and record the gap.
+    db.execute("SAVEPOINT search_title")
+    try:
+        db.execute(insert, (uid, item_id, kind, title, ""))
+        db.execute("INSERT OR REPLACE INTO research_search_gaps VALUES(?,?,?)", (uid, item_id, "space"))
+        db.execute("RELEASE search_title")
+    except sqlite3.OperationalError as exc:
+        db.execute("ROLLBACK TO search_title")
+        db.execute("RELEASE search_title")
+        if not _full(exc):
+            raise
+    return False
+
+
+def rebuild_search_index(db, ceiling=None, uid=None):
+    """Re-extract the search text of every item (of one account, or all). Safe to run any number
+    of times; never fails for lack of space. Small items first, so the most items stay searchable."""
+    db.execute(SEARCH_GAPS)
+    scope, args = ("WHERE user_id=?", (uid,)) if uid else ("", ())
+    db.execute(f"DELETE FROM research_fts {scope}", args)
+    db.execute(f"DELETE FROM research_search_gaps {scope}", args)
+    rows = db.execute(f"SELECT user_id, id, kind, title, body FROM research_items {scope}"
+                      " ORDER BY length(body), id", args)
+    missing = 0
+    for row in rows.fetchall():
         try:
             body = json.loads(row["body"])
         except ValueError:
             body = {}
-        db.execute("INSERT INTO research_fts(user_id,id,kind,title,content) VALUES(?,?,?,?,?)",
-                   (row["user_id"], row["id"], row["kind"], row["title"],
-                    text_of(row["kind"], row["title"], body if isinstance(body, dict) else {})))
+        text = text_of(row["kind"], row["title"], body if isinstance(body, dict) else {})
+        if not index_text(db, row["user_id"], row["id"], row["kind"], row["title"], text, ceiling):
+            missing += 1
+    return missing
 
 
 UPLOADS = """
@@ -115,6 +204,13 @@ CREATE TABLE IF NOT EXISTS research_upload_parts (
   FOREIGN KEY (user_id, upload_id) REFERENCES research_uploads(user_id, id) ON DELETE CASCADE
 )
 """
+
+
+class Detailed(Problem):
+    """A problem whose reply carries extra fields (for example how many backup volumes are needed)."""
+    def __init__(self, code, status, **detail):
+        super().__init__(code, status)
+        self.detail = detail
 
 
 class UploadOffset(Problem):
@@ -183,6 +279,12 @@ def now():
     return int(time.time())
 
 
+# An uploaded file that nothing refers to yet is kept this long (seconds): another window may
+# be about to save the note or attachment that uses it. Clean-up never removes newer files.
+FILE_GRACE = 24 * 3600
+SHA_IN_TEXT = re.compile(r"[0-9a-f]{64}")
+
+
 def new_id():
     return secrets.token_urlsafe(12)
 
@@ -228,6 +330,12 @@ def links_of(body):
 
 
 class Research:
+    # Largest database size (bytes) the search index may grow it to; None: no ceiling.
+    INDEX_CEILING = None
+    # Migrations that only rebuild derived data. They run with the index ceiling and never
+    # block opening a library; the others must succeed or the whole upgrade is rolled back.
+    DERIVED = {2}
+
     def __init__(self, database):
         self.db = database
         self.files_root = database.root / "research"
@@ -239,10 +347,13 @@ class Research:
             current = int(row["value"]) if row else 0
             if current > SCHEMA_VERSION:
                 raise RuntimeError("Omni research schema is newer than this program")
+            db.execute(SEARCH_GAPS)
             for version in sorted(MIGRATIONS):
                 if version > current:
                     step = MIGRATIONS[version]
-                    if callable(step):
+                    if version in self.DERIVED:
+                        step(db, self.INDEX_CEILING)
+                    elif callable(step):
                         step(db)
                     else:
                         for statement in step.split(";\n"):
@@ -276,7 +387,8 @@ class Research:
                               " ORDER BY updated_at DESC", (uid, 0 if trash else 1)).fetchall()
             links = db.execute("SELECT src, dst FROM research_links WHERE user_id=?", (uid,)).fetchall()
         return {"items": [self._row(r, False) for r in rows],
-                "links": [[r["src"], r["dst"]] for r in links], "schema": SCHEMA_VERSION}
+                "links": [[r["src"], r["dst"]] for r in links], "schema": SCHEMA_VERSION,
+                "search": self.search_state(uid)}
 
     def get(self, uid, item_id):
         with self.db.connect() as db:
@@ -332,12 +444,10 @@ class Research:
             if current and current["kind"] != kind:
                 raise Problem("kind_mismatch", 422)
             stamp = now()
-            if current and KINDS[kind][1] and current["body"] != raw:
+            if current and KINDS[kind][1] and current["body"] != raw and not self._same_run(current["body"], raw):
                 db.execute("INSERT OR REPLACE INTO research_revisions VALUES(?,?,?,?,?,?)",
                            (uid, item_id, version, current["title"], current["body"], current["updated_at"]))
-                db.execute("""DELETE FROM research_revisions WHERE user_id=? AND item_id=? AND version NOT IN
-                              (SELECT version FROM research_revisions WHERE user_id=? AND item_id=?
-                               ORDER BY version DESC LIMIT ?)""", (uid, item_id, uid, item_id, HISTORY_LIMIT))
+                self._trim_history(db, uid, item_id)
             db.execute("""INSERT INTO research_items(user_id,id,kind,parent_id,title,body,version,created_at,updated_at)
                           VALUES(?,?,?,?,?,?,?,?,?)
                           ON CONFLICT(user_id,id) DO UPDATE SET parent_id=excluded.parent_id, title=excluded.title,
@@ -348,10 +458,45 @@ class Research:
         return {"id": item_id, "version": version + 1, "updated": stamp}
 
     @staticmethod
-    def _index(db, uid, item_id, kind, title, body, links):
-        db.execute("DELETE FROM research_fts WHERE user_id=? AND id=?", (uid, item_id))
-        db.execute("INSERT INTO research_fts(user_id,id,kind,title,content) VALUES(?,?,?,?,?)",
-                   (uid, item_id, kind, title, text_of(kind, title, body)))
+    def _same_run(old_raw, new_raw):
+        """Both versions are saves of the same notebook run (see SAVE_RUN)."""
+        if '"saveRun"' not in new_raw or '"saveRun"' not in old_raw:
+            return False
+        run = json.loads(new_raw).get("saveRun")
+        return isinstance(run, str) and bool(SAVE_RUN.fullmatch(run)) and json.loads(old_raw).get("saveRun") == run
+
+    # History is bounded by count and by bytes: per item (the newest revision is always kept,
+    # whatever its size) and, where the library has a fixed size, for the whole account.
+    HISTORY_ITEM_BYTES = 64 * 1024 * 1024
+    HISTORY_TOTAL_BYTES = None
+
+    def _trim_history(self, db, uid, item_id):
+        rows = db.execute("SELECT version, length(body) AS size FROM research_revisions WHERE user_id=? AND item_id=?"
+                          " ORDER BY version DESC", (uid, item_id)).fetchall()
+        total, drop = 0, []
+        for i, row in enumerate(rows):
+            total += row["size"]
+            if i and (i >= HISTORY_LIMIT or total > self.HISTORY_ITEM_BYTES):
+                drop.append(row["version"])
+        db.executemany("DELETE FROM research_revisions WHERE user_id=? AND item_id=? AND version=?",
+                       [(uid, item_id, v) for v in drop])
+        if self.HISTORY_TOTAL_BYTES is None:
+            return
+        # Oldest first across the account, never an item's newest revision.
+        total = db.execute("SELECT coalesce(sum(length(body)),0) FROM research_revisions WHERE user_id=?", (uid,)).fetchone()[0]
+        if total <= self.HISTORY_TOTAL_BYTES:
+            return
+        for row in db.execute("""SELECT r.item_id, r.version, length(r.body) AS size FROM research_revisions r
+                WHERE r.user_id=? AND r.version < (SELECT max(version) FROM research_revisions x
+                                                   WHERE x.user_id=r.user_id AND x.item_id=r.item_id)
+                ORDER BY r.saved_at, r.version""", (uid,)).fetchall():
+            if total <= self.HISTORY_TOTAL_BYTES:
+                break
+            db.execute("DELETE FROM research_revisions WHERE user_id=? AND item_id=? AND version=?", (uid, row["item_id"], row["version"]))
+            total -= row["size"]
+
+    def _index(self, db, uid, item_id, kind, title, body, links):
+        index_text(db, uid, item_id, kind, title, text_of(kind, title, body), self.INDEX_CEILING)
         db.execute("DELETE FROM research_links WHERE user_id=? AND src=?", (uid, item_id))
         db.executemany("INSERT OR IGNORE INTO research_links VALUES(?,?,?)", [(uid, item_id, x) for x in links])
 
@@ -390,10 +535,18 @@ class Research:
                 raise Problem("not_in_trash", 409)
             ids = self._subtree(db, uid, item_id)
             marks = ",".join("?" * len(ids))
+            # Only files these items referred to are candidates for removal (P1-04: an
+            # account-wide clean-up here deleted another window's freshly uploaded image).
+            used = set()
+            for row in db.execute(f"SELECT body FROM research_items WHERE user_id=? AND id IN ({marks}) UNION ALL "
+                                  f"SELECT body FROM research_revisions WHERE user_id=? AND item_id IN ({marks})",
+                                  (uid, *ids, uid, *ids)):
+                used.update(SHA_IN_TEXT.findall(row["body"]))
             db.execute(f"DELETE FROM research_fts WHERE user_id=? AND id IN ({marks})", (uid, *ids))
+            db.execute(f"DELETE FROM research_search_gaps WHERE user_id=? AND id IN ({marks})", (uid, *ids))
             db.execute(f"DELETE FROM research_positions WHERE user_id=? AND target IN ({marks})", (uid, *ids))
             db.execute(f"DELETE FROM research_items WHERE user_id=? AND id IN ({marks})", (uid, *ids))
-        self.collect(uid)
+        self.collect(uid, used)
         return {"ids": ids}
 
     def history(self, uid, item_id, version=None):
@@ -449,6 +602,20 @@ class Research:
                        FROM research_fts f JOIN research_items i ON i.user_id=f.user_id AND i.id=f.id
                        WHERE {" AND ".join(where)} {"ORDER BY rank" if long else ""} LIMIT 100""", args).fetchall()
         return [{"id": r["id"], "kind": r["kind"], "title": r["title"], "snippet": r["snip"]} for r in rows]
+
+    def search_state(self, uid):
+        """How complete the search index is: items indexed by title only, for lack of space."""
+        with self.db.connect() as db:
+            missing = db.execute("SELECT count(*) FROM research_search_gaps g JOIN research_items i"
+                                 " ON i.user_id=g.user_id AND i.id=g.id WHERE g.user_id=? AND i.deleted_at IS NULL",
+                                 (uid,)).fetchone()[0]
+        return {"missing": missing, "complete": missing == 0}
+
+    def rebuild_search(self, uid):
+        """Rebuild one account's index now (for example after freeing space)."""
+        with self.db.connect(write=True) as db:
+            rebuild_search_index(db, self.INDEX_CEILING, uid)
+        return self.search_state(uid)
 
     def usage(self, uid):
         """Stored attachment bytes and the limits that apply to this account (None: no limit)."""
@@ -520,7 +687,9 @@ class Research:
             sha = digest.hexdigest()
             self.objects.put(uid, sha, tmp.name)
             with self.db.connect(write=True) as db:
-                db.execute("INSERT OR IGNORE INTO research_files VALUES(?,?,?,?,?)", (uid, sha, size, mime, now()))
+                # Uploading bytes the account already holds renews their grace period (FILE_GRACE).
+                db.execute("INSERT INTO research_files VALUES(?,?,?,?,?) ON CONFLICT(user_id, sha256)"
+                           " DO UPDATE SET created_at=excluded.created_at", (uid, sha, size, mime, now()))
             return {"sha256": sha, "size": size, "mime": mime}
         finally:
             Path(tmp.name).unlink(missing_ok=True)
@@ -606,6 +775,7 @@ class Research:
             known = db.execute("SELECT size, mime FROM research_files WHERE user_id=? AND sha256=?", (uid, sha)).fetchone()
             if known and known["size"] == size and self._object_ok(uid, sha):
                 # The account already holds these bytes: nothing needs to be sent.
+                db.execute("UPDATE research_files SET created_at=? WHERE user_id=? AND sha256=?", (now(), uid, sha))
                 return {"complete": True, "sha256": sha, "size": size, "mime": known["mime"]}
             row = db.execute("SELECT * FROM research_uploads WHERE user_id=? AND sha256=? AND size=? AND mime=?",
                              (uid, sha, size, mime)).fetchone()
@@ -688,10 +858,25 @@ class Research:
         self._stage_drop(uid, upload_id)
         return {"id": upload_id}
 
-    def collect(self, uid):
-        """Remove files that no attachment, note, doc or notebook in this account references."""
+    def unused_files(self, db, uid, candidates=None, grace=None):
+        """(old, recent): unreferenced files older than the grace period, and newer ones that are kept."""
+        limit = now() - (FILE_GRACE if grace is None else grace)
+        rows = db.execute("SELECT sha256, created_at FROM research_files f WHERE user_id=?"
+                          " AND NOT EXISTS (SELECT 1 FROM research_items WHERE user_id=f.user_id AND instr(body, f.sha256)>0)"
+                          " AND NOT EXISTS (SELECT 1 FROM research_revisions WHERE user_id=f.user_id AND instr(body, f.sha256)>0)",
+                          (uid,)).fetchall()
+        rows = [r for r in rows if candidates is None or r["sha256"] in candidates]
+        return [r["sha256"] for r in rows if r["created_at"] <= limit], [r["sha256"] for r in rows if r["created_at"] > limit]
+
+    def collect(self, uid, candidates=None):
+        return self.collect_report(uid, candidates)["removed"]
+
+    def collect_report(self, uid, candidates=None):
+        """Remove files that no attachment, note, doc or notebook in this account references, except
+        files uploaded within FILE_GRACE (another window may be about to use them). With
+        `candidates`, only those files are considered. Returns removed hashes and the number kept."""
         with self.db.connect(write=True) as db:
-            files = [r["sha256"] for r in db.execute("SELECT sha256 FROM research_files WHERE user_id=?", (uid,))]
+            files, recent = self.unused_files(db, uid, candidates)
             removed = []
             for sha in files:
                 used = db.execute("SELECT 1 FROM research_items WHERE user_id=? AND instr(body, ?) > 0 UNION ALL "
@@ -703,12 +888,17 @@ class Research:
         for sha in removed:
             self.objects.delete(uid, sha)
         self.upload_expire(uid)
-        return removed
+        return {"removed": removed, "kept": len(recent)}
 
     # ---------- backup and restore ----------
 
-    def export(self, uid, root_id=None):
-        """Zip the selected paper (with everything under it) or the whole library, files included."""
+    # Largest backup file, in bytes (manifest and files together). Larger backups are split into
+    # volumes. Local Omni uses the cloud's size so a local backup can be restored in the cloud.
+    VOLUME_BYTES = BACKUP_VOLUME_BYTES
+    MANIFEST_LIMIT = None  # The cloud also bounds the item manifest.
+
+    def _selection(self, uid, root_id):
+        """Items, reading positions and the files they use for a backup of one paper or the library."""
         with self.db.connect() as db:
             if root_id:
                 if not db.execute("SELECT 1 FROM research_items WHERE user_id=? AND id=?", (uid, root_id)).fetchone():
@@ -732,19 +922,71 @@ class Research:
                     item["parent"] = None
             positions = {r["target"]: json.loads(r["body"]) for r in db.execute(
                 "SELECT * FROM research_positions WHERE user_id=?", (uid,)) if r["target"] in ids}
-            files = {r["sha256"]: r["mime"] for r in db.execute(
-                "SELECT sha256, mime FROM research_files WHERE user_id=?", (uid,))}
-        used = {sha for sha in files if any(sha in json.dumps(i["body"]) for i in items)}
+            stored = {r["sha256"]: (r["mime"], r["size"]) for r in db.execute(
+                "SELECT sha256, mime, size FROM research_files WHERE user_id=?", (uid,))}
+        used = set()
+        for item in items:
+            used.update(SHA_IN_TEXT.findall(json.dumps(item["body"], ensure_ascii=False)))
+        files = {sha: stored[sha] for sha in sorted(used) if sha in stored}
+        return items, positions, files
+
+    def _file_bytes(self, uid, sha):
+        path = self.file_path(uid, sha)
+        return path.read_bytes() if path.is_file() else None
+
+    def _backup(self, uid, root_id):
+        items, positions, files = self._selection(uid, root_id)
+        manifest = {"format": EXPORT_FORMAT, "version": 1, "schema": SCHEMA_VERSION, "root": root_id,
+                    "items": items, "positions": positions, "files": {sha: files[sha][0] for sha in files}}
+        raw = json.dumps(manifest, ensure_ascii=False, separators=(",", ":")).encode()
+        if self.MANIFEST_LIMIT and len(raw) > self.MANIFEST_LIMIT:
+            raise Problem("size_limit", 413)
+        # The same library always gives the same set; any change to an item, position or file changes it,
+        # so volumes downloaded one by one are known to belong together.
+        backup_set = hashlib.sha256(raw + json.dumps(sorted((s, f[1]) for s, f in files.items())).encode()).hexdigest()[:32]
+        volumes = backup_volumes(len(raw), {sha: files[sha][1] for sha in files}, self.VOLUME_BYTES)
+        return manifest, raw, files, backup_set, volumes
+
+    def export_plan(self, uid, root_id=None):
+        """How many backup files a backup of this selection takes, and the set they belong to."""
+        _, raw, files, backup_set, volumes = self._backup(uid, root_id)
+        return {"volumes": len(volumes), "set": backup_set,
+                "bytes": len(raw) + sum(size for _, size in files.values()),
+                "volume_bytes": self.VOLUME_BYTES}
+
+    def export(self, uid, root_id=None, volume=None, backup_set=None):
+        """Zip the selected paper (with everything under it) or the whole library, files included.
+        Without `volume` the backup must fit one file (the format every Omni version reads).
+        With `volume` (1-based) and the `backup_set` from export_plan, one volume of a larger backup:
+        volume 1 holds every item and lists every file; each volume carries its share of the files."""
+        manifest, raw, files, current, volumes = self._backup(uid, root_id)
+        if volume is None:
+            if len(volumes) > 1:
+                raise Detailed("size_limit", 413, volumes=len(volumes), set=current)
+            chosen, manifest["exported"] = volumes[0], now()
+        else:
+            if backup_set != current:
+                raise Detailed("export_changed", 409, set=current, volumes=len(volumes))
+            if not 1 <= volume <= len(volumes):
+                raise Problem("not_found", 404)
+            chosen = volumes[volume - 1]
+            listed = manifest["files"]
+            manifest = {**manifest, "version": 2, "exported": now(), "set": current,
+                        "volume": volume, "volumes": len(volumes),
+                        "files": {sha: files[sha][0] for sha in chosen}}
+            if volume == 1:
+                manifest["library_files"] = listed
+            else:
+                manifest.update(items=[], positions={})
         buffer = io.BytesIO()
-        with zipfile.ZipFile(buffer, "w", zipfile.ZIP_DEFLATED) as archive:
-            manifest = {"format": EXPORT_FORMAT, "version": 1, "schema": SCHEMA_VERSION, "exported": now(),
-                        "root": root_id, "items": items, "positions": positions,
-                        "files": {sha: files[sha] for sha in sorted(used)}}
-            archive.writestr("manifest.json", json.dumps(manifest, ensure_ascii=False, indent=1))
-            for sha in sorted(used):
-                path = self.file_path(uid, sha)
-                if path.is_file():
-                    archive.write(path, "files/" + sha)
+        with zipfile.ZipFile(buffer, "w") as archive:
+            archive.writestr("manifest.json", json.dumps(manifest, ensure_ascii=False, separators=(",", ":")),
+                             compress_type=zipfile.ZIP_DEFLATED)
+            del raw
+            for sha in chosen:
+                data = self._file_bytes(uid, sha)
+                if data is not None:
+                    archive.writestr("files/" + sha, data)
         return buffer.getvalue()
 
     def restore(self, uid, blob, overwrite=False):
@@ -767,6 +1009,23 @@ class Research:
                 stored = self.store(uid, source, info.file_size, mime)
             if stored["sha256"] != sha:
                 raise Problem("corrupt_file", 422)
+        if manifest.get("version") == 2:
+            # One volume of a larger backup. Volumes with only files are stored first (they are
+            # kept like fresh uploads until the volume with the items refers to them); the volume
+            # with the items is restored once every file it lists is here.
+            volume, volumes = manifest.get("volume"), manifest.get("volumes")
+            if type(volume) is not int or type(volumes) is not int or not 1 <= volume <= volumes:
+                raise Problem("invalid_backup", 422)
+            if volume > 1:
+                return {"created": 0, "kept": 0, "replaced": 0, "files": len(files),
+                        "volume": volume, "volumes": volumes, "set": manifest.get("set")}
+            listed = manifest.get("library_files") or {}
+            with self.db.connect() as db:
+                present = {r["sha256"] for r in db.execute("SELECT sha256 FROM research_files WHERE user_id=?", (uid,))}
+            missing = [sha for sha in listed if sha not in present]
+            if missing:
+                raise Detailed("missing_volume", 422, missing=len(missing), volumes=volumes, set=manifest.get("set"))
+            files = listed
         items = sorted(manifest["items"], key=lambda i: self._depth(manifest["items"], i))
         created, kept, replaced = 0, 0, 0
         for item in items:

@@ -41,8 +41,8 @@ function storagePanel(usage, files) {
 }
 
 export async function manageView(root) {
-  const [trash, usage, files] = await Promise.all([R.call('items?trash=1').catch(() => ({ items: [] })),
-    R.call('usage').catch(() => null), R.call('files').catch(() => [])]);
+  const [trash, usage, files, search] = await Promise.all([R.call('items?trash=1').catch(() => ({ items: [] })),
+    R.call('usage').catch(() => null), R.call('files').catch(() => []), R.call('search/state').catch(() => null)]);
   const trashed = new Set(trash.items.map(i => i.id));
   const tops = trash.items.filter(i => !trashed.has(i.parent));
   const templates = R.items('template');
@@ -61,12 +61,17 @@ export async function manageView(root) {
     </section>
     <section class="panel"><header class="panel__head"><h4 class="panel__title">${t('备份与恢复', 'Backup and restore')}</h4></header>
       <p>${t('备份包含文献、附件原文件、标注、笔记、手写、Notebook 和阅读位置。恢复时保留原有标识符，链接和页码引用继续有效。',
-        'A backup holds papers, original files, annotations, notes, ink, notebooks and reading positions. Restoring keeps the IDs, so links and page references keep working.')}</p>
-      <div class="row"><a class="btn btn--solid" href="/api/research/export?account=${R.uid()}" download="omni-research-library.zip">${t('备份整个科研库 (.zip)', 'Back up the whole library (.zip)')}</a>
+        'A backup holds papers, original files, annotations, notes, ink, notebooks and reading positions. Restoring keeps the IDs, so links and page references keep working.')}
+        ${t('超过单个文件上限的备份会分成几卷（.part1ofN.zip …），恢复时一次选择全部分卷。', 'A backup larger than one file is split into volumes (.part1ofN.zip …); select all of them when restoring.')}</p>
+      <div class="row"><button class="btn btn--solid" data-act="backup">${t('备份整个科研库 (.zip)', 'Back up the whole library (.zip)')}</button>
         <button class="btn" data-act="restore">${t('从备份恢复', 'Restore from backup')}</button></div>
       <p class="panel__note">${t('单篇文献的备份在文献信息页。备份包含当前账号的科研资料，请妥善保管下载的文件。', 'Per-paper backups are on each paper’s details page. Keep a secure copy of your downloaded archive.')}</p>
     </section>
     ${storagePanel(usage, files)}
+    ${search && !search.complete ? `<section class="panel rs-search-index"><header class="panel__head"><h4 class="panel__title">${t('搜索索引', 'Search index')}</h4><span class="spacer"></span>
+      <button class="btn btn--sm" data-act="rebuild-search">${t('重新编入索引', 'Rebuild the index')}</button></header>
+      <p class="panel__note">${t(`为保证资料本身有足够空间，${search.missing} 个条目的正文没有编入搜索，只能按标题找到。资料完整，可正常打开、编辑和备份。删除不需要的条目或历史后可重新编入。`,
+        `To keep room for your data, the text of ${search.missing} item(s) is not in the search index; they are found by title only. The items are complete and can be opened, edited and backed up. Free some space, then rebuild the index.`)}</p></section>` : ''}
     <section class="panel"><header class="panel__head"><h4 class="panel__title">${t('回收站', 'Trash')}</h4><span class="spacer"></span>
       <button class="btn btn--sm" data-act="collect">${t('清理未使用的文件', 'Remove unused files')}</button></header>
       ${tops.map(i => `<div class="read-row"><span class="tag">${KIND()[i.kind] || i.kind}</span><span class="read-title">${esc(i.title || t('未命名', 'Untitled'))}
@@ -101,19 +106,35 @@ export async function manageView(root) {
       if (b.dataset.purge && await confirmAction(t('永久删除后无法恢复，包括其笔记、标注和附件记录。确定？', 'This cannot be undone and includes its notes, annotations and file records. Continue?'), t('永久删除', 'Delete forever'))) {
         await R.purge(b.dataset.purge); location.reload();
       }
+      if (b.dataset.act === 'rebuild-search') {
+        const result = await R.call('search/rebuild', { method: 'POST', json: {} });
+        toast(result.complete ? t('搜索索引已完整', 'The search index is complete')
+          : t(`仍有 ${result.missing} 个条目只能按标题搜索`, `${result.missing} item(s) are still found by title only`));
+        await R.load(true);
+      }
       if (b.dataset.act === 'collect') {
         const result = await R.call('collect', { method: 'POST', json: {} });
-        toast(t(`已清理 ${result.removed.length} 个未使用的文件`, `Removed ${result.removed.length} unused files`));
+        toast(t(`已清理 ${result.removed.length} 个未使用的文件`, `Removed ${result.removed.length} unused files`) +
+          (result.kept ? t(`；${result.kept} 个 24 小时内上传、尚未使用的文件暂时保留（可能正被其他窗口使用）`,
+            `; ${result.kept} file(s) uploaded in the last 24 hours are kept for now (another window may be using them)`) : ''));
         if (result.removed.length) location.reload();
       }
+      if (b.dataset.act === 'backup') {
+        b.disabled = true;
+        try {
+          const done = await R.backup();
+          if (done.volumes > 1) toast(t(`科研库较大，已分为 ${done.volumes} 卷下载：${done.names.join('、')}。请把它们保存在一起，恢复时一次选择全部分卷。`,
+            `The library was split into ${done.volumes} volumes: ${done.names.join(', ')}. Keep them together and select all of them to restore.`));
+        } finally { b.disabled = false; }
+      }
       if (b.dataset.act === 'restore') {
-        const [file] = await pickFiles({ accept: '.zip,application/zip' });
-        if (!file) return;
+        const files = await pickFiles({ accept: '.zip,application/zip', multiple: true });
+        if (!files.length) return;
         const answer = await dialog({ title: t('从备份恢复', 'Restore from backup'),
-          body: `<p>${esc(file.name)}</p><label class="rs-check"><input type="checkbox" name="overwrite"> ${t('用备份覆盖同一条目的当前内容（当前内容进入历史版本）', 'Overwrite matching items (current text is kept in history)')}</label>
+          body: `<p>${files.map(f => esc(f.name)).join('<br>')}</p><label class="rs-check"><input type="checkbox" name="overwrite"> ${t('用备份覆盖同一条目的当前内容（当前内容进入历史版本）', 'Overwrite matching items (current text is kept in history)')}</label>
             <p class="panel__note">${t('不勾选时只补回缺失的条目，已有内容保持不变。', 'Unchecked: only missing items are added back; existing ones stay as they are.')}</p>`, ok: t('恢复', 'Restore') });
         if (!answer) return;
-        const result = await R.call('import' + (answer.overwrite ? '?overwrite=1' : ''), { method: 'POST', raw: file, type: 'application/zip' });
+        const result = await R.restoreBackup(files, !!answer.overwrite);
         await R.load(true);
         toast(t(`已恢复：新增 ${result.created}，覆盖 ${result.replaced}，保留 ${result.kept}，文件 ${result.files}`,
           `Restored: ${result.created} added, ${result.replaced} replaced, ${result.kept} kept, ${result.files} files`));

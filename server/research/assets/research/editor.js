@@ -172,7 +172,9 @@ export async function mountEditor(host, id, { compact = false, paperId = null, k
   const restored = draft && draft.base === item.version && draft.body?.text !== undefined && draft.body.text !== item.body.text;
   // A draft made on an older version (a conflict left open, then the window closed) is
   // never applied silently: the user can keep it as a copy or discard it.
-  const stale = !restored && draft && draft.base < item.version && draft.body?.text !== undefined && draft.body.text !== item.body.text ? draft : null;
+  let stale = !restored && draft && draft.base < item.version && draft.body?.text !== undefined && draft.body.text !== item.body.text ? draft : null;
+  if (stale) stale = R.parkDraft(id, stale);
+  else if (draft && !restored) R.clearDraft(id, undefined, draft.key);  // identical to the saved text: nothing to keep
   const saver = R.autosaver(item, { onStatus: status => { saveState(node.querySelector('[data-save]'), status); conflictBanner(status); } });
   let mode = localStorage.getItem('omni.research.mode.' + (compact ? 'pane' : 'page')) || (compact ? 'source' : 'split');
   const linkedPapers = () => (saver.current.body.links || []).map(R.item).filter(x => x?.kind === 'paper');
@@ -225,7 +227,11 @@ export async function mountEditor(host, id, { compact = false, paperId = null, k
   const area = node.querySelector('textarea'), view = node.querySelector('.rs-preview'), toc = node.querySelector('.rs-toc');
   area.value = restored ? draft.body.text : item.body.text || '';
   if (restored) {
-    saver.update({ body: { ...item.body, ...draft.body } });
+    saver.update({ body: { ...item.body, ...draft.body }, ...(draft.title ? { title: draft.title } : {}) });
+    // The draft now lives on as this window's draft: remove the one it came from (perhaps a
+    // closed window's), then write this window's copy again in case that was the same slot.
+    R.clearDraft(id, undefined, draft.key);
+    saver.update({});
     if (draft.title) node.querySelector('.rs-title-input').value = draft.title;
   }
   saveState(node.querySelector('[data-save]'), restored ? 'restored' : 'saved');
@@ -385,11 +391,11 @@ export async function mountEditor(host, id, { compact = false, paperId = null, k
       node.querySelector('.rs-title-input').value = fresh.title;
       refresh(); node.querySelector('.rs-restored')?.remove();
     }
-    if (act === 'stale-drop') { R.clearDraft(id); node.querySelector('.rs-stale-draft')?.remove(); }
+    if (act === 'stale-drop') { R.clearDraft(id, undefined, stale.key); node.querySelector('.rs-stale-draft')?.remove(); }
     if (act === 'stale-copy') {
       const copy = await R.create(item.kind, { title: (stale.title || item.title) + t('（未保存的修改）', ' (unsaved changes)'), parent: item.parent,
         body: { ...item.body, ...stale.body } });
-      R.clearDraft(id);
+      R.clearDraft(id, undefined, stale.key);
       node.querySelector('.rs-stale-draft')?.remove();
       toast(t('已另存为副本：', 'Saved as a copy: ') + copy.title);
     }

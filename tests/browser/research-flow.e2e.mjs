@@ -199,16 +199,31 @@ test('research acceptance flow in the cloud host', { timeout: 420000 }, async t 
 
   // 13, 23 Single-paper and whole-library backups.
   await open(page, `#research/paper/${english.id}`);
-  // Backup links are plain <a download> navigations; this harness answers requests through
-  // page.route, where Chromium cancels navigation downloads, so the link's target is fetched.
-  const backup = async selector => page.evaluate(async href => {
-    const r = await fetch(href);
-    return { status: r.status, name: r.headers.get('content-disposition'), bytes: [...new Uint8Array(await r.arrayBuffer())] };
-  }, await page.locator(selector).getAttribute('href'));
-  const singleRes = await backup(`a[href*="api/research/export"][href$="id=${english.id}"]`);
+  // A backup that fits one file is a plain <a download> navigation to the export address; this
+  // harness answers requests through page.route, where Chromium cancels navigation downloads,
+  // so the address the button opens is captured and fetched.
+  const backup = async selector => {
+    await page.evaluate(() => {
+      window.__backupHrefs = [];
+      const click = HTMLAnchorElement.prototype.click;
+      HTMLAnchorElement.prototype.click = function () {
+        if (this.href.includes('/api/research/export')) window.__backupHrefs.push(this.href); else click.call(this);
+      };
+    });
+    await page.locator(selector).click();
+    await page.waitForFunction(() => window.__backupHrefs.length === 1);
+    return page.evaluate(async () => {
+      const href = window.__backupHrefs[0];
+      const r = await fetch(href);
+      return { href, status: r.status, name: r.headers.get('content-disposition'), bytes: [...new Uint8Array(await r.arrayBuffer())] };
+    });
+  };
+  const singleRes = await backup('.panel [data-act=backup]');
+  assert.match(singleRes.href, new RegExp('/api/research/export\\?account=\\d{9}&id=' + english.id + '$'));
   await open(page, '#research/manage');
-  await page.locator('a[href*="api/research/export"]').first().waitFor();
-  const wholeRes = await backup('a[href*="api/research/export"]:not([href*="id="])');
+  await page.locator('.panel [data-act=backup]').waitFor();
+  const wholeRes = await backup('.panel [data-act=backup]');
+  assert.match(wholeRes.href, /\/api\/research\/export\?account=\d{9}$/);
   for (const r of [singleRes, wholeRes]) { assert.equal(r.status, 200); assert.match(r.name, /attachment; filename=".+\.zip"/); }
   const single = Buffer.from(singleRes.bytes), whole = Buffer.from(wholeRes.bytes);
   assert.equal(single.subarray(0, 2).toString(), 'PK');

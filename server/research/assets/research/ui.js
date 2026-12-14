@@ -68,6 +68,10 @@ export function errorText(error) {
     invalid_identifier: t('请输入有效的 DOI 或 arXiv 编号。', 'Enter a valid DOI or arXiv ID.'),
     invalid_backup: t('文件不是有效的 Omni 科研备份。', 'This is not a valid Omni research backup.'),
     corrupt_file: t('备份中的文件已损坏。', 'A file in the backup is corrupt.'),
+    missing_volume: t('这是分卷备份，缺少其中的文件卷。请一次选择同一次备份的全部分卷（.part1ofN.zip … .partNofN.zip）。',
+      'This is a split backup and some volumes are missing. Select every volume of the same backup (.part1ofN.zip … .partNofN.zip) at once.'),
+    export_changed: t('备份过程中科研库发生了变化，请重新备份。', 'The library changed while it was being backed up. Back it up again.'),
+    quota: t('科研空间不足。', 'Out of research storage.'),
     not_goodnotes: t('这不是可读取的 .goodnotes 文件。', 'This is not a readable .goodnotes file.'),
     download_failed: t('下载失败，请稍后重试。', 'Download failed. Try again later.'),
     storage: t('云端保存失败，请稍后重试。', 'Could not save to your account. Please retry.')
@@ -161,6 +165,7 @@ export function saveState(node, status) {
     offline: t('离线：草稿已存于本机，恢复连接后自动重试', 'Offline: draft kept here, retrying automatically'),
     error: t('保存失败，稍后自动重试', 'Save failed; retrying'), conflict: t('版本冲突：其他窗口已保存', 'Conflict: saved elsewhere'),
     restored: t('已恢复未保存的草稿', 'Unsaved draft restored'),
+    quota: t('空间不足，修改未保存（不会自动重试）。请清理空间或导出后再试', 'Out of storage: changes not saved (no automatic retry). Free some space or export, then try again'),
     signed_out: t('账号已退出或切换，修改仅暂存在本机', 'Signed out or switched account; changes kept only in this browser')
   };
   node.textContent = labels[status] || '';

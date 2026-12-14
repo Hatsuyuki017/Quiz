@@ -216,6 +216,16 @@ export function compareRecords(a, b) {
 
 export const isSameWork = (a, b) => compareRecords(a, b)?.level === 'certain';
 
+// Why `incoming` must not be merged into `existing` as it is now: both carry a DOI (or an
+// arXiv ID) and they differ. Checked again right before every merge, because an earlier merge
+// of the same import may have given the target an identifier it did not have when planned.
+export function identifierConflict(existing, incoming) {
+  const a = identifiers(existing), b = identifiers(incoming);
+  if (a.doi && b.doi && a.doi !== b.doi) return 'doi';
+  if (a.arxiv && b.arxiv && a.arxiv !== b.arxiv) return 'arxiv';
+  return null;
+}
+
 const recordOf = p => ({ ...(p.body || {}), title: p.title });
 
 // Every paper that may be the same work as the candidate, certain matches first.

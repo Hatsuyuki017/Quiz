@@ -395,20 +395,21 @@ export async function readerView(root, paper, attachmentId, extra = []) {
   // Ink lives in one item per PDF, keyed by page. It is created on the first stroke.
   const inkItem = R.children(paper.id, 'ink').find(i => i.meta?.attachment === attachment.id || i.body?.attachment === attachment.id);
   if (inkItem) pane.inkItem = await R.get(inkItem.id);
+  let creatingInk = null;
   pane.onInk = async (page, strokes) => {
     if (!inkSaver) {
       if (!pane.inkItem) {
-        pane.inkItem = await R.create('ink', { title: t('PDF 笔迹 · ', 'PDF ink · ') + (attachment.body.name || ''), parent: paper.id,
+        // Strokes drawn while the item is being created wait for the same item.
+        creatingInk ||= R.create('ink', { title: t('PDF 笔迹 · ', 'PDF ink · ') + (attachment.body.name || ''), parent: paper.id,
           body: { mode: 'pdf', attachment: attachment.id, pages: {}, links: [attachment.id] } });
+        pane.inkItem = await creatingInk;
       }
+      if (inkSaver) return pane.onInk(page, strokes);
       inkSaver = R.autosaver(pane.inkItem, { delay: 800, onStatus: s => {
         if (s !== 'conflict') return;
         setTimeout(() => resolveInkConflict(inkSaver, merged => {
           pane.inkItem = { ...pane.inkItem, body: merged };
-          for (const [n, layer] of pane.inkLayers) {
-            layer.strokes = (merged.pages[n] || []).map(x => ({ ...x, points: x.points.map(p => [...p]) }));
-            layer.render();
-          }
+          for (const [n, layer] of pane.inkLayers) layer.replaceStrokes(merged.pages[n] || []);
         }).catch(error => toast(errorText(error), true)));
       } });
     }

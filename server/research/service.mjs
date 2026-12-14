@@ -1,6 +1,6 @@
 // The application session, never a client-supplied ID, determines the research library.
 import {randomBytes,createHmac} from 'node:crypto';
-import {spawn} from 'node:child_process';
+import {spawn, spawnSync} from 'node:child_process';
 import {readFileSync, readdirSync} from 'node:fs';
 import {extname, join} from 'node:path';
 import {fileURLToPath} from 'node:url';
@@ -16,8 +16,8 @@ const mib = 1024 * 1024;
 // validates them and falls back to the production defaults (see research_backend.configured).
 const LIMIT_ENV = ['OMNI_RESEARCH_FILE_MIB','OMNI_RESEARCH_ACCOUNT_MIB','OMNI_RESEARCH_ACCOUNT_FILES',
   'OMNI_RESEARCH_SITE_MIB','OMNI_RESEARCH_RESERVE_MIB'];
-const limitEnv = () => Object.fromEntries(LIMIT_ENV.filter(name => typeof process.env[name] === 'string')
-  .map(name => [name, process.env[name]]));
+const limitEnv = (env=process.env) => Object.fromEntries(LIMIT_ENV.filter(name => typeof env[name] === 'string')
+  .map(name => [name, env[name]]));
 
 // An opaque-origin sandbox cannot use gate cookies. A random, per-process path
 // grants read-only access to the bundled runtime and nothing in the application.
@@ -55,8 +55,21 @@ function assets(origin) {
   return {runtime:path=>serve(path,true), protectedFile:path=>serve(path,false)};
 }
 
-async function invoke(directory, args, request) {
-  const limit = (args.path.split('?')[0]==='/api/research/import' ? 52 : 16) * mib;
+// The worker decides every limit (request bodies, backup files, storage) and checks the
+// configuration; the host asks it once at start and refuses to start with invalid settings,
+// so the two sides can never disagree about how large a backup may be.
+export function researchLimits(env=process.env) {
+  const result = spawnSync('python3', ['-B', join(server,'research_limits.py'), '--limits'], {
+    env:{PATH:env.PATH, LANG:'C.UTF-8', PYTHONUTF8:'1', ...limitEnv(env)}, encoding:'utf8', timeout:15000
+  });
+  if (result.status !== 0) throw new Error((result.stderr || 'research worker unavailable').trim());
+  return JSON.parse(result.stdout);
+}
+
+async function invoke(directory, args, request, limits) {
+  const limit = args.path.split('?')[0]==='/api/research/import' ? limits.archive : limits.body;
+  // A response is one JSON header line (at most 8 KiB) and a body no larger than a backup file.
+  const outputLimit = limits.archive + 64 * 1024;
   if (Number(request?.headers.get('content-length')) > limit) return error(413,'size_limit');
   const worker = spawn('python3', ['-B', join(server,'research_backend.py'),directory],{
     env:{PATH:process.env.PATH, LANG:'C.UTF-8', PYTHONUTF8:'1', ...limitEnv()}, timeout:45000,
@@ -67,7 +80,7 @@ async function invoke(directory, args, request) {
   let bytes = 0;
   worker.stdout.on('data', chunk => {
     bytes += chunk.length;
-    if (bytes > 53*mib) worker.kill();
+    if (bytes > outputLimit) worker.kill();
     else chunks.push(chunk);
   });
   const finished = once(worker,'close').catch(()=>[1]);
@@ -82,7 +95,7 @@ async function invoke(directory, args, request) {
       }
     }
     await pipeline(packet(),worker.stdin);
-    if ((await finished)[0] !== 0 || bytes > 53*mib) throw Error('worker');
+    if ((await finished)[0] !== 0 || bytes > outputLimit) throw Error('worker');
     const output = Buffer.concat(chunks);
     const line = output.indexOf(10);
     if (line < 0 || line > 8192) throw Error('output');
@@ -102,6 +115,7 @@ async function invoke(directory, args, request) {
 export function researchService(config) {
   const hosts=new Map();
   const directory=config.researchDir;
+  const limits=directory ? researchLimits() : null;
   const key=uid=>createHmac('sha256',Buffer.from(config.key,'base64url'))
     .update('omni-research-v1/'+uid).digest('hex');
   // At most two workers, with exclusive access for file and archive operations.
@@ -122,12 +136,13 @@ export function researchService(config) {
     try {
       if (request?.signal.aborted) return error(408,'cancelled');
       check?.();
-      const result=await invoke(directory,{...args,key:key(args.uid)},request);
+      const result=await invoke(directory,{...args,key:key(args.uid)},request,limits);
       check?.();
       return result;
     } finally { running--; heavy=false; pump(); }
   }
   return {
+    limits,
     asset(origin,path) {
       if (!/^\/(?:research|vendor\/pdfjs|_kernel)\//.test(path)) return null;
       if (!hosts.has(origin)) hosts.set(origin,assets(origin));

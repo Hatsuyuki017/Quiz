@@ -87,8 +87,12 @@ async function searchView(stage, q) {
   const hits = (await R.search(q).catch(() => [])).filter(h => R.item(h.id));
   const label = { paper: t('文献', 'Paper'), note: t('笔记', 'Note'), doc: 'Markdown', notebook: 'Notebook', annotation: t('标注', 'Annotation'),
     attachment: t('附件', 'File'), template: t('模板', 'Template'), ink: t('手写', 'Ink') };
+  const gap = R.state.search?.missing || 0;
   stage.append(el(`<div class="rs-pad"><section class="panel"><header class="panel__head"><h4 class="panel__title">${t('搜索：', 'Search: ')}${esc(q)}</h4>
     <span class="panel__note">${hits.length}</span></header>
+    ${gap ? `<p class="fb fb--ask rs-search-gap">${t(`科研库空间有限，${gap} 个条目的正文暂未编入搜索，只能按标题找到。资料本身完整，可正常打开和备份。`,
+      `Storage is limited: the text of ${gap} item(s) is not in the search index yet, so they are found by title only. The items themselves are complete and can be opened and backed up.`)}
+      <a class="linkbtn" href="#/research/manage">${t('管理搜索索引', 'Manage the search index')}</a></p>` : ''}
     ${hits.map(h => `<a class="read-row" href="${hrefFor(R.item(h.id))}"><span class="tag">${label[h.kind] || h.kind}</span>
       <span class="read-title">${esc(h.title || t('未命名', 'Untitled'))}<small>${esc(h.snippet || '')}</small></span></a>`).join('') ||
       `<p class="panel__note">${t('没有找到。', 'No matches.')}</p>`}</section></div>`));

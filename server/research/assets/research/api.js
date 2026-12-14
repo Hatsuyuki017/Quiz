@@ -49,6 +49,7 @@ export async function load(force = false) {
   state.loaded = call('items').then(data => {
     state.items = new Map(data.items.map(i => [i.id, i]));
     state.links = data.links;
+    state.search = data.search || { missing: 0, complete: true };
     emit({ type: 'load' });
     return state;
   }).catch(error => { state.loaded = null; throw error; });
@@ -206,18 +207,83 @@ export async function readFile(sha) {
   return response.arrayBuffer();
 }
 
-// Local drafts survive a failed save, a lost connection or a closed tab. They are
-// keyed by account and item so another account on this browser never sees them.
-const draftKey = (id, user) => 'omni.research.draft.' + (user || uid()) + '.' + id;
+// Local drafts survive a failed save, a lost connection or a closed tab. They are keyed by
+// account, item and browser tab, so another account never sees them and a save in one window
+// never deletes the unsaved draft of another window (P1-03). A tab keeps its ID across reloads
+// (sessionStorage) and marks itself alive in localStorage; a draft whose tab is gone (closed,
+// or crashed and silent for LIVE ms) is offered to whichever window opens the item next.
+const LIVE = 15000;
+const randomId = () => Math.random().toString(36).slice(2, 10) + Date.now().toString(36);
+const PAGE = randomId();
+const liveKey = tab => 'omni.research.live.' + tab;
+const alive = tab => {
+  try {
+    const mark = JSON.parse(localStorage.getItem(liveKey(tab)) || 'null');
+    return !!mark && Math.abs(Date.now() - mark.at) < LIVE;
+  } catch { return false; }
+};
+const TAB = (() => {
+  try {
+    let tab = sessionStorage.getItem('omni.research.tab');
+    const mark = tab && JSON.parse(localStorage.getItem(liveKey(tab)) || 'null');
+    // A duplicated tab copies sessionStorage: it must not share the original tab's drafts.
+    if (!tab || (mark && mark.page !== PAGE && alive(tab))) tab = randomId();
+    sessionStorage.setItem('omni.research.tab', tab);
+    return tab;
+  } catch { return randomId(); }
+})();
+export const draftTab = TAB;
+const beat = () => { try { localStorage.setItem(liveKey(TAB), JSON.stringify({ page: PAGE, at: Date.now() })); } catch { /* storage disabled */ } };
+beat();
+setInterval(beat, LIVE / 3)?.unref?.();
+globalThis.addEventListener?.('pagehide', () => { try { localStorage.removeItem(liveKey(TAB)); } catch { /* storage disabled */ } });
+globalThis.addEventListener?.('pageshow', beat);
+
+const draftPrefix = (id, user) => 'omni.research.draft.' + (user || uid()) + '.' + id;
+const draftKey = (id, user) => draftPrefix(id, user) + '#' + TAB;
 export function saveDraft(id, value, user) {
   try { localStorage.setItem(draftKey(id, user), JSON.stringify({ ...value, at: Date.now() })); return true; }
   catch { return false; }
 }
+// This tab's draft of the item, or else the newest draft left by a tab that is gone (or by an
+// older Omni, which kept one draft per item). Drafts of other open windows are never returned.
+// The result carries `key`, which clearDraft takes to remove exactly that draft.
 export function readDraft(id, user) {
-  try { return JSON.parse(localStorage.getItem(draftKey(id, user))); } catch { return null; }
+  try {
+    const prefix = draftPrefix(id, user), own = draftKey(id, user);
+    const mine = localStorage.getItem(own);
+    if (mine) return { ...JSON.parse(mine), key: own };
+    let best = null;
+    for (let i = 0; i < localStorage.length; i++) {
+      const key = localStorage.key(i);
+      if (key !== prefix && !key?.startsWith(prefix + '#')) continue;
+      const tab = key.slice(prefix.length + 1);
+      if (tab && alive(tab)) continue;
+      const draft = JSON.parse(localStorage.getItem(key));
+      if (draft && (!best || (draft.at || 0) > (best.at || 0))) best = { ...draft, key };
+    }
+    return best;
+  } catch { return null; }
 }
-export function clearDraft(id, user) {
-  try { localStorage.removeItem(draftKey(id, user)); } catch { /* storage disabled */ }
+// Move a draft that the user has not decided about yet out of this tab's slot, so this tab's
+// next edits do not overwrite it. It stays available (to this and any later window) until
+// it is kept as a copy or discarded. Returns the draft with its new key.
+export function parkDraft(id, draft, user) {
+  try {
+    const { key, ...value } = draft;
+    const parked = draftPrefix(id, user) + '#parked-' + randomId();
+    localStorage.setItem(parked, JSON.stringify(value));
+    if (key) clearDraft(id, user, key);
+    return { ...value, key: parked };
+  } catch { return draft; }
+}
+// Without `key`, removes this tab's draft only: a confirmed save or an explicit discard here.
+export function clearDraft(id, user, key) {
+  try {
+    const target = key || draftKey(id, user), prefix = draftPrefix(id, user);
+    if (target !== prefix && !target.startsWith(prefix + '#')) return;
+    localStorage.removeItem(target);
+  } catch { /* storage disabled */ }
 }
 
 // One autosave loop per open document: debounce, retry on network errors, stop on conflicts.
@@ -235,7 +301,7 @@ export function clearDraft(id, user) {
 export function autosaver(entry, { delay = 900, retry = 1500, onStatus = () => {} } = {}) {
   const owner = uid();
   let current = entry, pending = null, timer = null, running = null, failed = 0;
-  let conflict = false, stopped = false, epoch = 0;
+  let conflict = false, stopped = false, epoch = 0, storageFull = false;
   const status = s => onStatus(s, current);
   const keepDraft = () => pending ? saveDraft(current.id, { ...pending, base: current.version }, owner) : clearDraft(current.id, owner);
   const schedule = ms => {
@@ -255,7 +321,7 @@ export function autosaver(entry, { delay = 900, retry = 1500, onStatus = () => {
     clearTimeout(timer);
     timer = null;
     if (running) { await running; return flush(); }
-    if (!pending || conflict || stopped) return;
+    if (!pending || conflict || stopped || storageFull) return;
     if (uid() !== owner) return halt();
     const next = pending, at = epoch;
     pending = null;
@@ -274,6 +340,14 @@ export function autosaver(entry, { delay = 900, retry = 1500, onStatus = () => {
         keepDraft();
         if (error.code === 'conflict') { conflict = true; status('conflict'); return; }
         if (['signed_out', 'account_changed', 'forbidden'].includes(error.code) || error.status === 401) { halt(); return; }
+        // Out of storage or too large: retrying the same request cannot succeed. Keep the edits
+        // (draft) and wait for the user: their next edit, flush() or a retry button tries again.
+        if (error.code === 'quota' || error.code === 'size_limit' || error.code === 'item_too_large' || error.status === 507 || error.status === 413) {
+          failed = 0;
+          storageFull = true;
+          status('quota');
+          return;
+        }
         failed++;
         status(error.code === 'offline' ? 'offline' : 'error');
         schedule(Math.min(30000, retry * 2 ** failed));
@@ -288,6 +362,7 @@ export function autosaver(entry, { delay = 900, retry = 1500, onStatus = () => {
     if (running) await running;
     pending = null;
     conflict = false;
+    storageFull = false;
     failed = 0;
     clearDraft(current.id, owner);
   }
@@ -299,16 +374,20 @@ export function autosaver(entry, { delay = 900, retry = 1500, onStatus = () => {
     get dirty() { return !!pending || !!running; },
     get conflict() { return conflict; },
     get stopped() { return stopped; },
-    update(fields) {
+    // `automatic`: an update the user did not make (for example new outputs of a running cell).
+    // After an out-of-storage answer only the user's own edits or flush() try again.
+    update(fields, { automatic = false } = {}) {
       pending = { ...(pending || {}), ...fields };
+      if (!automatic) storageFull = false;
       keepDraft();
+      if (storageFull) return status('quota');
       if (stopped) return status('signed_out');
       // Keep the conflict visible: nothing is sent until the user chooses.
       if (conflict) return status('conflict');
       status('dirty');
       schedule(delay);
     },
-    flush,
+    flush() { storageFull = false; return flush(); },
     discard,
     // 「载入新版本」: drop local edits and their draft, then show the server's copy.
     async reload() {
@@ -328,6 +407,56 @@ export function autosaver(entry, { delay = 900, retry = 1500, onStatus = () => {
     // Stop without sending anything else; unsaved edits stay as a local draft.
     stop() { if (!stopped) halt(); }
   };
+}
+
+// Address of a backup download (the cloud build adds the account to it).
+export const exportHref = query => '/api/research/export?account=' + uid() + (query ? '&' + query : '');
+
+// Back up the library, or one paper with everything under it. A backup that fits one request
+// downloads as one .zip, as before. A larger one comes as volumes of one consistent set
+// (name.part1of3.zip, ...): if anything changes between two volumes, all are fetched again.
+// Returns { volumes, names }.
+export async function backup(id = null, name = null) {
+  const scope = id ? 'id=' + encodeURIComponent(id) : '';
+  const base = name || 'omni-research-' + (id || 'library');
+  for (let attempt = 0; attempt < 3; attempt++) {
+    const plan = await call('export/plan' + (scope ? '?' + scope : ''));
+    if (plan.volumes === 1) {
+      const link = document.createElement('a');
+      link.href = exportHref(scope);
+      link.download = base + '.zip';
+      document.body.append(link);
+      link.click();
+      link.remove();
+      return { volumes: 1, names: [base + '.zip'] };
+    }
+    const parts = [];
+    try {
+      for (let n = 1; n <= plan.volumes; n++) parts.push(await call(`export?${scope ? scope + '&' : ''}volume=${n}&set=${plan.set}`));
+    } catch (error) {
+      if (error.code === 'export_changed') continue;
+      throw error;
+    }
+    const names = parts.map((_, i) => `${base}.part${i + 1}of${plan.volumes}.zip`);
+    parts.forEach((blob, i) => download(names[i], blob, 'application/zip'));
+    return { volumes: plan.volumes, names };
+  }
+  throw new ApiError('export_changed', 409);
+}
+
+// Restore backup files: a single .zip, or every volume of a split backup in any order (volumes
+// with only files go first; the one with the items follows once all its files are there).
+export async function restoreBackup(files, overwrite = false) {
+  const path = 'import' + (overwrite ? '?overwrite=1' : '');
+  const total = { created: 0, replaced: 0, kept: 0, files: 0, volumes: 0 };
+  const add = result => { for (const k of ['created', 'replaced', 'kept', 'files']) total[k] += result[k] || 0; total.volumes++; };
+  const later = [];
+  for (const file of files) {
+    try { add(await call(path, { method: 'POST', raw: file, type: 'application/zip' })); }
+    catch (error) { if (error.code === 'missing_volume') later.push(file); else throw error; }
+  }
+  for (const file of later) add(await call(path, { method: 'POST', raw: file, type: 'application/zip' }));
+  return total;
 }
 
 export function download(name, content, type = 'application/octet-stream') {
