@@ -28,10 +28,12 @@ node -e "console.log(require('crypto').randomBytes(32).toString('base64url'))"
 # 在线一致性备份（SQLite backup API）→ AES-256-GCM 加密文件，写入 metadata.last_backup
 BACKUP_KEY=… node tools/backup.mjs backup --data /data --out /backups --keep-days 30
 # 在隔离目录恢复：完整性与外键检查、执行迁移、清空会话与验证码、重放备份之后的退出与注销请求，排行榜保持关闭
-BACKUP_KEY=… node tools/backup.mjs restore --in /backups/<file>.qlbak --to /restore --journal /data/privacy-journal.jsonl
-# 核对 DATA_KEY、样本解密、排行榜汇总与事实一致、无孤儿记录；通过后才重开排行榜
+BACKUP_KEY=… node tools/backup.mjs restore --in /backups/<file>.qlbak --to /restore --journal /data/privacy-journal.jsonl [--expect-seq N]
+# 核对 DATA_KEY、样本解密、排行榜汇总与事实一致、无孤儿记录、隐私日志重放完整；通过后才重开排行榜和普通登录
 DATA_KEY=… node tools/backup.mjs verify --data /restore
 ```
+
+隐私日志重放位置：服务端每写一行退出、重新参加或注销日志，都在同一事务里把 `metadata.privacy_seq` 加一并写进该行的 `seq`；备份文件头记录 `privacySeq`（备份已包含到第几条）。恢复时只有日志存在、从备份点之后连续无缺号、末条不早于备份点，且（给出 `--expect-seq` 时）不早于该值，才算完整重放。拿得到原库时，`--expect-seq` 用原库 `metadata.privacy_seq`；拿不到时用异地日志副本的末条 `seq`。日志缺失、缺号、末行截断或落后时，恢复仍会完成，但输出 `ALERT:` 并以退出码 3 结束，一条都不重放，排行榜保持关闭，除站长外暂停登录和注册（`metadata.login_hold=1`），以免备份后已注销的账号重新登录；`verify` 一律不通过。找到完整日志后，换一个空目录重新恢复。编号功能上线前做的备份没有 `privacySeq`，会判为 `unverifiable`，上线后请立即补做一次备份。隐私日志需与备份一起做异地副本。
 
 恢复前先关闭发信（`MAIL_PAUSED=1`）、Omni 的 Outlook 后台同步和其他外联。恢复后核对：登录、私有库、练习、Omni 文档、已消费的备用码、已撤销的第三方授权。异地加密存放与定时任务需在托管平台配置，待环境核验。`/api/owner/metrics` 中的 `backupAgeHours` 超过 26 小时会触发告警。演练记录（`tests/backup.test.mjs` 自动执行一次）包含用时与还原点。
 

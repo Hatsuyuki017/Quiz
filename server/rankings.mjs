@@ -60,7 +60,14 @@ export function rankingsService({sql, box, transaction, reject, missing, config}
 
   function journal(entry) {
     // Opt-outs and deletions after a backup point are replayed by tools/backup.mjs restore.
-    if (config.privacyJournal) appendFileSync(config.privacyJournal, JSON.stringify({...entry, at: now()}) + '\n', {mode: 0o600});
+    // Called inside the transaction that makes the change: every line carries the next
+    // sequence number and the database keeps the latest one (metadata privacy_seq), so a
+    // backup knows where its replay must start and a restore can prove the journal reaches
+    // at least that far without gaps. If the append fails, the change is rolled back.
+    if (!config.privacyJournal) return;
+    sql("INSERT INTO metadata VALUES('privacy_seq','1') ON CONFLICT(key) DO UPDATE SET value=CAST(value AS INTEGER)+1").run();
+    const seq = Number(sql("SELECT value FROM metadata WHERE key='privacy_seq'").get().value);
+    appendFileSync(config.privacyJournal, JSON.stringify({seq, ...entry, at: now()}) + '\n', {mode: 0o600});
   }
   const generation = () => Number(sql("SELECT value FROM metadata WHERE key='ranking_generation'").get()?.value || 0);
   function bump() {
@@ -95,9 +102,9 @@ export function rankingsService({sql, box, transaction, reject, missing, config}
         enabled=excluded.enabled, version=excluded.version, noticed=coalesce(noticed,excluded.noticed), updated=excluded.updated`)
         .run(uid, body.enabled ? 1 : 0, current.version + 1, stamp, stamp);
       bump();
+      journal({uid, action: body.enabled ? 'rankings-on' : 'rankings-off', version: current.version + 1});
       return prefs(uid);
     });
-    if (body.enabled !== undefined) journal({uid, action: result.enabled ? 'rankings-on' : 'rankings-off', version: result.version});
     return {...result, notice: NOTICE};
   }
 

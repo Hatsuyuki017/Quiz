@@ -221,6 +221,7 @@ export function createApp(file, config) {
   const tickets=ticketService(context);
   const rankings=rankingsService(context,builtins);
   context.rankings=rankings;
+  const loginHeld = () => sql("SELECT value FROM metadata WHERE key='login_hold'").get()?.value === '1';
   async function authenticate(action, body, address, oldDigest, label, accountOrigin) {
     const loginOnly = action === 'login', activate = action === 'activate';
     // A classroom behind one campus address must not exhaust the site; each account keeps its own small budget.
@@ -247,6 +248,9 @@ export function createApp(file, config) {
     if (loginOnly) {
       row=sql('SELECT * FROM users WHERE login=?').get(login);
       if (!row || !equal(hash,row.verifier)) reject(401,'用户名或密码不正确');
+      // A restore whose privacy replay is unproven may still hold accounts deleted after the
+      // backup point. Only the owner signs in until tools/backup.mjs verify has passed.
+      if (row.uid!==1 && loginHeld()) reject(503,'账号服务正在核验恢复的数据，请稍后再试');
       if (row.uid===1) {
         // Only challenge after verifying the password. Do not issue a session yet.
         if (!body.otp && mfa.active()) {
@@ -255,6 +259,7 @@ export function createApp(file, config) {
         mfa.verify(body.otp);
       }
     } else {
+      if (!activate && loginHeld()) reject(503,'账号服务正在核验恢复的数据，请稍后再试');
       // No await between uniqueness check, UID assignment and insert. SQLite serializes writers.
       if (row || sql('SELECT uid FROM users WHERE login=?').get(login)) reject(409,'此用户名不可用');
       const args = [login,salt,hash,box.seal('user:'+login,profile), Date.now()];
