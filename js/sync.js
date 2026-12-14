@@ -14,6 +14,8 @@
   QL.cloudPractice = function (request, uid, toast, tr) {
     var rev, queue = [], full = false, sending = null, blocked = false, failure = '', waiting = '';
     var ready = false, stopped = false, tries = 0, timer = null, roundTimer = null, known = {}, stale = false, counter = 0;
+    // Earliest time the next request may go out after a 429. New edits never shorten Retry-After.
+    var notBefore = 0;
     var seed = Math.random().toString(36).slice(2, 10);
     const templates = { path: 'question-templates', dirty: false, failure: '', sending: null };
     function loaded() { return ready && templates.revision !== undefined; }
@@ -41,14 +43,21 @@
       op.id = nextId();
       op.t = Date.now();
       if (op.type === 'note') {
-        // Coalesce typing into one op per note; prev is the text the server last confirmed.
+        // Coalesce typing into one op per note, but only while that op has never been
+        // sent: once a request carried it, its id and text are frozen, because the server
+        // may already have applied them even if the reply was lost. A later edit gets a new
+        // id whose prev is the newest text this page has queued, so the chain stays intact.
+        var prev = known[op.k] || '';
         for (var i = queue.length - 1; i >= 0; i--) {
-          if (queue[i].type === 'note' && queue[i].k === op.k && !queue[i].sent) { queue[i].text = op.text; queue[i].t = op.t; return schedule(0); }
+          if (queue[i].type !== 'note' || queue[i].k !== op.k) continue;
+          if (!queue[i].tried) { queue[i].text = op.text; queue[i].t = op.t; return schedule(0); }
+          prev = queue[i].text;
+          break;
         }
-        op.prev = known[op.k] || '';
+        op.prev = prev;
       }
       if (op.type === 'round') {
-        queue = queue.filter(function (o) { return o.type !== 'round' || o.sent; });
+        queue = queue.filter(function (o) { return o.type !== 'round' || o.tried; });
         queue.push(op);
         // Position changes are frequent and cheap to lose; send them less often.
         if (!roundTimer) roundTimer = setTimeout(function () { roundTimer = null; schedule(0); }, ROUND_DELAY);
@@ -61,6 +70,7 @@
     function schedule(ms) {
       paint();
       if (!ready || blocked || stopped) return;
+      ms = Math.max(ms, notBefore - Date.now());
       if (timer) clearTimeout(timer);
       timer = setTimeout(function () { timer = null; start(); }, ms);
     }
@@ -72,7 +82,7 @@
     }
     function body(op) {
       var copy = {};
-      Object.keys(op).forEach(function (k) { if (k !== 'sent') copy[k] = op[k]; });
+      Object.keys(op).forEach(function (k) { if (k !== 'tried') copy[k] = op[k]; });
       return copy;
     }
     async function drain() {
@@ -87,7 +97,7 @@
             known = Object.assign({}, data.notes);
           } else {
             var batch = queue.slice(0, MAX_BATCH);
-            batch.forEach(function (op) { op.sent = true; });
+            batch.forEach(function (op) { op.tried = true; });
             var reply = await request('practice/ops', { uid: uid, revision: rev, ops: batch.map(body) });
             rev = reply.revision;
             queue.splice(0, batch.length);
@@ -98,10 +108,10 @@
             });
             if (reply.merged) stale = true;
           }
-          tries = 0; failure = ''; waiting = '';
+          tries = 0; failure = ''; waiting = ''; notBefore = 0;
         } catch (e) {
           if (stopped) return;
-          queue.forEach(function (op) { op.sent = false; });
+          // Ops that were sent keep their id and text; they are resent unchanged.
           handle(e);
           return;
         }
@@ -134,6 +144,7 @@
       }
       if (code === 429) {
         var wait = Math.max(1, Number(e.retryAfter) || 30);
+        notBefore = Date.now() + wait * 1000;
         waiting = tr('请求过多，' + wait + ' 秒后自动重试', 'Too many requests, retrying in ' + wait + ' s');
         schedule(wait * 1000);
         return;

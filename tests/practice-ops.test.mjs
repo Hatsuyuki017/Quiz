@@ -215,3 +215,57 @@ test('sync: typing coalesces into one note op, and round moves wait for the slow
   await run();
   assert.ok(bodies.at(-1).data && !bodies.at(-1).ops);
 });
+
+// Acceptance rework (blocker 14/15): the first note save reaches the server but its reply is lost.
+// The next edit used to reuse the sent op's id, so the server dropped "second" as a duplicate
+// while the page said 已同步. A sent op is now frozen; the edit travels under a new id.
+test('a lost reply never lets a later edit reuse the sent op id; the server ends with the new text', async t => {
+  const api = setup(t)();
+  const user = (await api('register', {username: '笔记甲', password})).user;
+  const {QL} = browser();
+  const sent = [];
+  let drop = true;
+  const sync = QL.cloudPractice(async (path, body) => {
+    if (body && body.ops) sent.push(...body.ops.map(op => ({id: op.id, text: op.text, prev: op.prev})));
+    const reply = await api(path, body);
+    if (body && drop) { drop = false; throw Error('reply lost'); }
+    return reply;
+  }, user.uid, () => {}, zh => zh);
+  await sync.start();
+  QL.store.setNote('mao:q1', 'first');
+  assert.equal(await sync.flush(), false);
+  assert.match(sync.status(), /^待同步/);
+  QL.store.setNote('mao:q1', 'second');
+  assert.equal(await sync.flush(), true);
+  assert.equal(sync.status(), '已同步');
+  const notes = sent.filter(s => s.text !== undefined);
+  const firstIds = notes.filter(s => s.text === 'first').map(s => s.id);
+  const secondIds = notes.filter(s => s.text === 'second').map(s => s.id);
+  assert.ok(firstIds.length >= 1 && secondIds.length >= 1, JSON.stringify(notes));
+  assert.equal(firstIds.filter(id => secondIds.includes(id)).length, 0, 'an id is never reused for different text');
+  assert.equal(notes.find(s => s.text === 'second').prev, 'first', 'the new op chains onto the text already sent');
+  assert.equal((await api('practice')).data.notes['mao:q1'], 'second');
+  assert.equal(QL.store.note('mao:q1'), 'second');
+  sync.stop();
+});
+
+test('a new edit during a 429 wait does not shorten Retry-After', async () => {
+  const {QL, timers} = browser();
+  let calls = 0;
+  const sync = QL.cloudPractice(async (route, body) => {
+    if (!body) return {revision: 0, data: null};
+    calls += 1;
+    if (calls === 1) throw Object.assign(Error('请求过多'), {status: 429, retryAfter: 9});
+    return {revision: calls, results: {}};
+  }, '000000002', () => {}, zh => zh);
+  await sync.start();
+  QL.store.setNote('mao:q1', 'one');
+  const first = timers.shift(); first.fn();
+  await new Promise(r => setImmediate(r)); await new Promise(r => setImmediate(r));
+  assert.equal(calls, 1);
+  assert.ok(timers.at(-1).ms >= 8900, 'waits for Retry-After: ' + timers.at(-1).ms);
+  QL.store.setNote('mao:q2', 'two');
+  assert.equal(timers.length, 1);
+  assert.ok(timers[0].ms >= 8000, 'still waiting after a new edit: ' + timers[0].ms);
+  sync.stop();
+});
