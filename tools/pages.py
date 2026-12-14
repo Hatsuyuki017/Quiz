@@ -13,7 +13,7 @@ PUBLIC = ('index.html', 'js/*.js', 'css/*.css', 'css/icons/gnr.png', 'css/icons/
           'vendor/katex/katex.min.js', 'vendor/katex/katex.min.css',
           'vendor/typography/*.woff2', 'vendor/typography/LICENSE-*.txt',
           'vendor/katex/fonts/*.woff*', 'vendor/katex/fonts/*.ttf',
-          'vendor/katex/LICENSE', 'banks/bundle.js', 'banks/catalog.json',
+          'vendor/katex/LICENSE', 'banks/bundle.js', 'banks/catalog.json', 'banks/summary.json',
           'templates/bank.template.json', 'templates/quickstart.zh.json', 'LICENSE')
 
 

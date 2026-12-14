@@ -119,7 +119,7 @@
         if (!score) {
           // Typos: Chinese bigram overlap, or one edit in a long Latin word.
           var grams = bigrams(rest);
-          if (grams.length >= 2 && /[㐀-鿿]/.test(rest)) {
+          if (grams.length >= 2 && /[\u3400-\u9fff]/.test(rest)) {
             var body = d.text.question.replace(/\s+/g, ''), found = 0;
             grams.forEach(function (g) { if (body.indexOf(g) >= 0) found++; });
             if (found / grams.length >= 0.6) score += 2 + found / grams.length;

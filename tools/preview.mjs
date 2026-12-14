@@ -60,6 +60,8 @@ function code(path) {
   if (path==='js/config.js') return 'window.QL_CONFIG={accountHost:true,accountOrigin:location.origin,pages:"#home"};\nwindow.demoAssets='+
     JSON.stringify(assets)+';\n'+read('tools/preview-browser.js');
   if (path==='js/sync.js') return '';
+  // The single-file preview is offline: it always carries every bank.
+  if (path==='js/offline.js') return read('banks/bundle.js');
   let source=read(path);
   if(path==='js/bank.js') source=source.replace("if (root.location && root.location.protocol === 'file:')","if (true)");
   if(path==='js/store.js') source=splice(source,'  var local = {','  function blank(',`  var local = {

@@ -451,7 +451,7 @@
   var actions = {
     'skip': function () { $('main').focus(); },
     'toggle-course': function (id) {
-      if (!QL.catalog.banks[id] && QL.catalog.courses[id].remote) {
+      if (!QL.catalog.banks[id] && (QL.catalog.courses[id].remote || QL.catalog.courses[id].lazy)) {
         var current = ui.semester;
         if (QL.catalog.pending[id]) return;
         QL.catalog.load(id).then(function (bank) {
@@ -652,7 +652,7 @@
         ui.semester = el.value;
         QL.store.setPref('semester', ui.semester);
         render();
-        QL.catalog.loadMany(QL.catalog.semester(ui.semester).courses.filter(function (c) { return !c.remote; }).map(function (c) { return c.id; })).then(function () { render(true); });
+        QL.catalog.loadMany(QL.catalog.semester(ui.semester).courses.filter(function (c) { return !c.remote && !c.lazy; }).map(function (c) { return c.id; })).then(function () { render(true); });
       } else if (el.id === 'importFile' && el.files && el.files[0]) {
         var reader = new root.FileReader();
         reader.onload = function () { importBackup(String(reader.result)); };
@@ -734,7 +734,8 @@
     ui.selected = (previous || (first ? [first.id] : [])).filter(function (id) { return QL.catalog.courses[id]; });
     render();
     var round = QL.store.round();
-    var ids = QL.catalog.semester(ui.semester).courses.filter(function (c) { return !c.remote; }).map(function (c) { return c.id; }).concat(ui.selected, round && Array.isArray(round.courses) ? round.courses : []);
+    // Online, only the selected courses and an unfinished round are downloaded; the rest wait until picked.
+    var ids = QL.catalog.semester(ui.semester).courses.filter(function (c) { return !c.remote && !c.lazy; }).map(function (c) { return c.id; }).concat(ui.selected, round && Array.isArray(round.courses) ? round.courses : []);
     ids = ids.filter(function (id, i) { return ids.indexOf(id) === i && QL.catalog.courses[id]; });
     return QL.catalog.loadMany(ids);
   }

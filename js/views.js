@@ -65,7 +65,7 @@
     var a = { total: 0, attempted: 0, attempts: 0, correct: 0, wrong: 0 };
     ids.forEach(function (id) {
       var entry = course(id);
-      if (entry && entry.remote && !QL.catalog.banks[id]) a.total += entry.count;
+      if (entry && (entry.remote || entry.lazy) && !QL.catalog.banks[id]) a.total += entry.count;
     });
     loaded(ids).forEach(function (id) {
       QL.catalog.banks[id].questions.forEach(function (q) {
@@ -82,6 +82,10 @@
     if (!q.figure) return '';
     var bank = QL.catalog.banks[q.bank], f = bank && bank.figures[q.figure.key];
     var cap = q.figure.caption ? '<figcaption class="rich">' + rich(q.figure.caption) + '</figcaption>' : '';
+    if ((!f || !f.svg) && bank && (bank.figuresState === 'idle' || bank.figuresState === 'loading')) {
+      QL.catalog.loadFigures(q.bank).then(function () { if (QL.app && QL.app.refresh) QL.app.refresh(); });
+      return '<figure class="figure" aria-busy="true"><p class="figure__cap" role="status">' + t('quiz.figLoading') + '</p></figure>';
+    }
     if (!f || !f.svg) {
       return '<figure class="figure"><p class="figure__cap">' + t('quiz.figMissing') + '</p><pre>' + h(q.figure.latex) + '</pre></figure>';
     }
@@ -217,10 +221,10 @@
         bar = ca.total ? ca.attempted / ca.total * 100 : 0;
         stats = '<span class="course__stats"><span><b>' + ca.attempted + '</b>/ ' + ca.total + ' ' + t('home.done') + '</span><span><b>' + pct(ca.correct, ca.attempts) + '</b>' + t('home.accuracy') +
           '</span><span><b>' + ca.wrong + '</b>' + t('home.wrong') + '</span></span>';
-      } else if (c.remote && !c.error && !QL.catalog.pending[c.id]) meta = QL.community.loadHint(c);
+      } else if ((c.remote || c.lazy) && !c.error && !QL.catalog.pending[c.id]) meta = QL.community.loadHint(c);
       else meta = c.error ? t('home.loadFail', { e: h(c.error) }) : t('ui.loading');
       if (c.remote === 'public') body += '<div class="published-course">';
-      body += '<button type="button" class="course" data-act="toggle-course" data-arg="' + h(c.id) + '" aria-pressed="' + on + '" style="--c:var(--cat-' + c.slot + ')"' + (bank || (c.remote && !QL.catalog.pending[c.id]) ? '' : ' disabled') + '>' +
+      body += '<button type="button" class="course" data-act="toggle-course" data-arg="' + h(c.id) + '" aria-pressed="' + on + '" style="--c:var(--cat-' + c.slot + ')"' + (bank || ((c.remote || c.lazy) && !QL.catalog.pending[c.id]) ? '' : ' disabled') + '>' +
         '<span class="course__top"><span class="course__code">' + h(c.code || c.id) + '</span><span class="course__check">✓</span></span>' +
         '<span class="course__title">' + h(c.title || c.id) + '</span>' + QL.community.offeringLine(c) + '<span class="course__meta">' + meta + '</span>' +
         '<span class="course__bar"><i style="width:' + bar.toFixed(1) + '%"></i></span>' + stats + '</button>';

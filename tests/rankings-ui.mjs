@@ -71,6 +71,8 @@ async function page(hash, cookie = '', mode = 'host') {
     dia.showModal = () => { dia.open = true; };
     dia.close = () => { dia.open = false; dia.dispatchEvent(new dom.Event('close')); };
   }
+  // js/offline.js writes the banks/bundle.js tag on file:// pages; run it in place like a parser would.
+  document.write = html => { const m = /src="([^"]+)"/.exec(html); if (m) runInContext(readFileSync(m[1], 'utf8'), ctx, {filename: m[1]}); };
   for (const script of document.querySelectorAll('script[src]')) {
     const src = script.getAttribute('src');
     if (src === 'js/config.js' && mode === 'pages') { window.QL_CONFIG = {accountOrigin: origin}; continue; }

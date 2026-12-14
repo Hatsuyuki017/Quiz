@@ -59,7 +59,7 @@
       me.avatarColor=data.avatarColor;
       return {avatar:me.avatar,avatarColor:me.avatarColor};
     }
-    if (path==='public') return list.filter(r=>r.published.length).map(r=>describe(r,true));
+    if (path.split('?')[0]==='public') return list.filter(r=>r.published.length).map(r=>describe(r,true));
     if (path==='directory') return directory;
     if (path==='banks') {
       if (!data) return list.filter(r=>r.role===role).map(r=>describe(r));

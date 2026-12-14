@@ -114,6 +114,7 @@
     if (!source) return;
     var reference = await catalog.load(source.id);
     if (!reference) return;
+    await catalog.loadFigures(source.id);
     bank.questions.forEach(function (q) {
       if (!q.figure) return;
       var original = reference.byId[q.id], key = q.figure.key;
@@ -147,7 +148,16 @@
         if (!catalog.semesters.length) throw new Error('catalog.json lists no semesters');
         var ids = catalog.semesters.map(function (s) { return s.id; });
         catalog.defaultSemester = ids.indexOf(data.default_semester) >= 0 ? data.default_semester : ids[ids.length - 1];
-        return catalog;
+        // Task 17: question counts for course cards before any bank is downloaded.
+        // Offline pages hold every bank already and skip this.
+        if (root.QL_BUNDLE) return catalog;
+        return fetchJSON(BASE + 'summary.json').then(function (summary) {
+          Object.keys((summary && summary.courses) || {}).forEach(function (id) {
+            var c = catalog.courses[id], s = summary.courses[id];
+            if (c && !c.remote && typeof s.count === 'number') { c.count = s.count; c.figs = s.figures || 0; c.lazy = true; }
+          });
+          return catalog;
+        }, function () { return catalog; });
       });
     },
 
@@ -174,10 +184,14 @@
         return catalog.pending[id];
       }
       var url = BASE + entry.bank;
-      var figures = fetchJSON(url.replace(/\.json$/, '.figures.json')).catch(function () { return {}; });
-      catalog.pending[id] = Promise.all([fetchJSON(url), figures]).then(function (res) {
-        var bank = normalise(res[0], entry);
-        bank.figures = res[1] || {};
+      // Task 17: figures are fetched only when a question that shows one is opened.
+      catalog.pending[id] = fetchJSON(url).then(function (raw) {
+        var bank = normalise(raw, entry);
+        bank.figuresUrl = url.replace(/\.json$/, '.figures.json');
+        bank.figuresState = bank.questions.some(function (q) { return q.figure; }) ? 'idle' : 'none';
+        // Offline pages already hold every figure in banks/bundle.js: attach them at once.
+        var local = bank.figuresState === 'idle' ? bundled(bank.figuresUrl) : undefined;
+        if (local) { bank.figures = local; bank.figuresState = 'ready'; }
         catalog.banks[id] = bank;
         delete catalog.pending[id];
         return bank;
@@ -191,6 +205,20 @@
     },
 
     loadMany: function (ids) { return Promise.all(ids.map(catalog.load)); },
+
+    /** Fetch a built-in bank's compiled figures once. Resolves true when they are available. */
+    loadFigures: function (id) {
+      var bank = catalog.banks[id];
+      if (!bank || !bank.figuresUrl || bank.figuresState === 'ready' || bank.figuresState === 'none') return Promise.resolve(!!bank && bank.figuresState !== 'failed');
+      if (bank.figuresPending) return bank.figuresPending;
+      bank.figuresState = 'loading';
+      bank.figuresPending = fetchJSON(bank.figuresUrl).then(function (figs) {
+        Object.keys(figs || {}).forEach(function (k) { bank.figures[k] = figs[k]; });
+        bank.figuresState = 'ready';
+        return true;
+      }, function () { bank.figuresState = 'failed'; return false; }).finally(function () { delete bank.figuresPending; });
+      return bank.figuresPending;
+    },
 
     question: function (key) {
       var i = String(key).indexOf(':');

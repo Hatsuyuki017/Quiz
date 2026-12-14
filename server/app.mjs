@@ -21,7 +21,7 @@ import validation from '../js/validation.js';
 const lifetime = 12 * 3600;
 const root = new URL('../', import.meta.url);
 const safePath = /^\/(?:index\.html|(?:js|css)\/[\w.-]+\.(?:js|css)|css\/icons\/(?:gnr|aladdin-sane|unknown-pleasures|cyberpunk-edgerunners|kanagawa|attack-on-titan|ghost-of-tsushima|slam-dunk)\.png|vendor\/typography\/(?:[\w-]+\.woff2|LICENSE-[\w-]+\.txt)|vendor\/katex\/(?:fonts\/[\w.-]+\.(?:woff2?|ttf)|katex\.min\.(?:js|css))|banks\/(?:bundle\.js|(?:[\w-]+\/)*[\w.-]+\.json)|templates\/(?:bank\.template|quickstart\.zh)\.json)$/;
-const publicFiles = new Set(['/banks/catalog.json','/banks/bundle.js']);
+const publicFiles = new Set(['/banks/catalog.json','/banks/bundle.js','/banks/summary.json']);
 const builtins = JSON.parse(readFileSync(new URL('banks/catalog.json',root))).semesters.flatMap(s=>s.courses);
 for (const {bank} of builtins) {
   publicFiles.add('/banks/'+bank);
