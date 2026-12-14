@@ -1,0 +1,321 @@
+// Server-scored rankings: one accuracy board per eligible bank and a site-wide
+// volume board. Only facts graded here count. Personal history, statistics,
+// self-assessment and backups never change a ranking.
+import { randomUUID, createHash } from 'node:crypto';
+import { appendFileSync, readFileSync } from 'node:fs';
+import grading from '../js/quiz.js';
+
+export const NOTICE = {
+  zh: '默认参与排行榜，其他登录用户可以看到你的账号用户名和榜单成绩，可随时在个人设置关闭。',
+  en: 'You take part in the rankings by default. Other signed-in users can see your account username and ranking results. You can turn this off at any time in My account.'
+};
+const ROUND_DAYS = 30;
+const MAX_ITEMS = 5000;
+const PAGE_MAX = 50;
+const keyPattern = /^([a-z0-9-]+):([A-Za-z0-9][A-Za-z0-9._-]{0,99})$/;
+const noncePattern = /^[A-Za-z0-9_-]{8,64}$/;
+const roundPattern = /^rr-[a-f0-9-]{36}$/;
+
+// Exact comparisons. Totals stay far below 2^53, but products may not, so use BigInt.
+export const moreAccurate = (a, b) => {
+  const left = BigInt(a.correct) * BigInt(b.attempts), right = BigInt(b.correct) * BigInt(a.attempts);
+  return left === right ? 0 : left > right ? -1 : 1;
+};
+export const meetsThreshold = ({correct, attempts}) => attempts > 0 && 10n * BigInt(correct) >= 7n * BigInt(attempts);
+
+/** Sort by the primary metric, then by a stable key, and assign competition ranks (1, 2, 2, 4). */
+export function rank(rows, compare) {
+  const sorted = rows.slice().sort((a, b) => compare(a, b) || a.uid - b.uid);
+  let previous = null;
+  sorted.forEach((row, i) => {
+    row.rank = previous && compare(previous, row) === 0 ? previous.rank : i + 1;
+    previous = row;
+  });
+  return sorted;
+}
+
+function normalise(q) {
+  if (!q || typeof q !== 'object') return null;
+  let options = q.options;
+  if (options && !Array.isArray(options) && typeof options === 'object') options = Object.keys(options).map(label => ({label, text: options[label]}));
+  const answer = q.type === 'multiple_choice' && Array.isArray(q.answer) ? q.answer.slice().sort() : q.answer;
+  return {id: q.id, type: q.type, question: q.question, options: options || null, answer, accept: q.accept || null};
+}
+
+export function rankingsService({sql, box, transaction, reject, missing, config}, builtins) {
+  const builtin = new Map();
+  for (const {id, bank} of builtins) {
+    const raw = JSON.parse(readFileSync(new URL('../banks/' + bank, import.meta.url)));
+    const questions = new Map();
+    for (const q of raw.questions || []) {
+      const item = normalise(q);
+      if (item) questions.set(item.id, {...item, fingerprint: grading.fingerprint(item)});
+    }
+    builtin.set(id, {title: raw.course?.title || id, questions});
+  }
+  const published = new Map(); // `${id}@${number}` -> parsed and fingerprinted questions
+  const now = () => (config.clock ? config.clock() : Date.now());
+  const responseDigest = value => createHash('sha256').update('ranking-response-v1\0' + JSON.stringify(value)).digest('hex').slice(0, 32);
+
+  function journal(entry) {
+    // Opt-outs and deletions after a backup point are replayed by tools/backup.mjs restore.
+    if (config.privacyJournal) appendFileSync(config.privacyJournal, JSON.stringify({...entry, at: now()}) + '\n', {mode: 0o600});
+  }
+  const generation = () => Number(sql("SELECT value FROM metadata WHERE key='ranking_generation'").get()?.value || 0);
+  function bump() {
+    sql("INSERT INTO metadata VALUES('ranking_generation','1') ON CONFLICT(key) DO UPDATE SET value=CAST(value AS INTEGER)+1").run();
+  }
+  function available() {
+    if (config.rankingsPaused) reject(503, '排行榜暂停维护，练习和个人进度不受影响');
+    if (sql("SELECT value FROM metadata WHERE key='rankings_open'").get()?.value === '0') reject(503, '排行榜正在核验恢复的数据，稍后开放');
+  }
+
+  function prefs(uid) {
+    const row = sql('SELECT enabled,version,noticed FROM ranking_prefs WHERE uid=?').get(uid);
+    // Accounts without a saved choice take part by default; a saved false always wins.
+    return row ? {enabled: row.enabled === 1, version: row.version, noticed: !!row.noticed} : {enabled: true, version: 0, noticed: false};
+  }
+  function settings(uid) {
+    return {...prefs(uid), notice: NOTICE};
+  }
+  function updateSettings(uid, body) {
+    const result = transaction(() => {
+      const current = prefs(uid), stamp = now();
+      if (body.ack === true && body.enabled === undefined) {
+        sql('INSERT INTO ranking_prefs VALUES(?,?,?,?,?) ON CONFLICT(uid) DO UPDATE SET noticed=coalesce(noticed,excluded.noticed)')
+          .run(uid, current.enabled ? 1 : 0, current.version, stamp, stamp);
+        return prefs(uid);
+      }
+      if (typeof body.enabled !== 'boolean' || !Number.isSafeInteger(body.version)) reject(400, '请确认参榜设置');
+      if (body.version !== current.version) throw new Response(JSON.stringify({error: '设置已在其他页面更改，请确认最新状态', settings: current}),
+        {status: 409, headers: {'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store'}});
+      if (body.enabled === current.enabled) return current;
+      sql(`INSERT INTO ranking_prefs VALUES(?,?,?,?,?) ON CONFLICT(uid) DO UPDATE SET
+        enabled=excluded.enabled, version=excluded.version, noticed=coalesce(noticed,excluded.noticed), updated=excluded.updated`)
+        .run(uid, body.enabled ? 1 : 0, current.version + 1, stamp, stamp);
+      bump();
+      return prefs(uid);
+    });
+    if (body.enabled !== undefined) journal({uid, action: result.enabled ? 'rankings-on' : 'rankings-off', version: result.version});
+    return {...result, notice: NOTICE};
+  }
+
+  const takenDown = id => !!sql('SELECT 1 FROM takedowns WHERE public_id=?').get(id);
+  function publicVersion(id) {
+    const row = sql('SELECT max(number) AS n FROM public_versions WHERE public_id=?').get(id);
+    return row?.n || 1;
+  }
+  function publicQuestions(id, number) {
+    const cacheKey = id + '@' + number;
+    if (published.has(cacheKey)) return published.get(cacheKey);
+    const row = sql('SELECT payload FROM public_versions WHERE public_id=? AND number=?').get(id, number) ||
+      (number === 1 || number === publicVersion(id) ? sql('SELECT payload FROM published WHERE id=?').get(id) : null);
+    if (!row) return null;
+    const questions = new Map();
+    for (const q of JSON.parse(row.payload).questions || []) {
+      const item = normalise(q);
+      if (item) questions.set(item.id, {...item, fingerprint: grading.fingerprint(item)});
+    }
+    if (published.size > 200) published.clear();
+    published.set(cacheKey, questions);
+    return questions;
+  }
+  /** Where a question stands for scoring right now: its pinned version, or why it cannot count. */
+  function locate(bankId, questionId) {
+    if (builtin.has(bankId)) {
+      const q = builtin.get(bankId).questions.get(questionId);
+      return q ? {version: 0, fingerprint: q.fingerprint} : {reason: 'missing_question'};
+    }
+    if (/^public-[a-f0-9-]{36}$/.test(bankId)) {
+      if (!sql('SELECT 1 FROM published WHERE id=?').get(bankId)) return {reason: 'unknown_bank'};
+      if (takenDown(bankId)) return {reason: 'bank_unavailable'};
+      const version = publicVersion(bankId);
+      const q = publicQuestions(bankId, version)?.get(questionId);
+      return q ? {version, fingerprint: q.fingerprint} : {reason: 'missing_question'};
+    }
+    if (/^private-/.test(bankId)) return {reason: 'not_public'};
+    return {reason: 'unknown_bank'};
+  }
+  function eligibleBanks() {
+    const list = [...builtin.keys()];
+    for (const r of sql('SELECT id FROM published WHERE id NOT IN (SELECT public_id FROM takedowns)').all()) list.push(r.id);
+    return list;
+  }
+  function authoritative(bankId, version, questionId) {
+    if (builtin.has(bankId)) return builtin.get(bankId).questions.get(questionId) || null;
+    return publicQuestions(bankId, version)?.get(questionId) || null;
+  }
+
+  function purge() {
+    const cutoff = now() - 7 * 86400000;
+    sql('DELETE FROM ranking_rounds WHERE expires<?').run(cutoff);
+  }
+  function describeRound(row, items) {
+    const ineligible = {};
+    for (const item of items) if (!item.eligible) ineligible[item.bank_id + ':' + item.question_id] = item.reason;
+    return {round: row.id, expires: row.expires, items: items.length, ineligible};
+  }
+  function registerRound(uid, body) {
+    available();
+    const {nonce, items} = body;
+    if (typeof nonce !== 'string' || !noncePattern.test(nonce)) reject(400, '轮次标识无效');
+    if (!Array.isArray(items) || !items.length || items.length > MAX_ITEMS || new Set(items).size !== items.length ||
+        !items.every(k => typeof k === 'string' && keyPattern.test(k))) reject(400, '题目列表无效');
+    const pref = prefs(uid);
+    if (!pref.enabled) return {enabled: false};
+    if (!pref.noticed) return {notice: NOTICE};
+    return transaction(() => {
+      const old = sql('SELECT * FROM ranking_rounds WHERE uid=? AND nonce=?').get(uid, nonce);
+      if (old) {
+        const rows = sql('SELECT * FROM ranking_round_items WHERE round_id=?').all(old.id);
+        // A round registered before leaving the rankings never counts again; the client starts a fresh one.
+        return {...describeRound(old, rows), stale: old.pref_version !== pref.version || !!old.finished || old.expires <= now()};
+      }
+      if (Math.random() < 0.05) purge();
+      const id = 'rr-' + randomUUID(), created = now(), expires = created + ROUND_DAYS * 86400000;
+      sql('INSERT INTO ranking_rounds VALUES(?,?,?,?,?,?,NULL)').run(id, uid, nonce, pref.version, created, expires);
+      const insert = sql('INSERT INTO ranking_round_items VALUES(?,?,?,?,?,?,?)');
+      const rows = items.map(key => {
+        const [, bankId, questionId] = key.match(keyPattern);
+        const spot = locate(bankId, questionId);
+        const row = {bank_id: bankId, question_id: questionId, eligible: spot.reason ? 0 : 1, reason: spot.reason || ''};
+        insert.run(id, bankId, questionId, spot.version ?? 0, spot.fingerprint || '', row.eligible, row.reason);
+        return row;
+      });
+      return {...describeRound({id, expires}, rows), stale: false};
+    });
+  }
+
+  function answer(uid, body) {
+    available();
+    const {round, key, response} = body;
+    if (typeof round !== 'string' || !roundPattern.test(round) || typeof key !== 'string' || !keyPattern.test(key)) reject(400, '作答定位无效');
+    if (JSON.stringify(response ?? null).length > 4096) reject(413, '答案过长');
+    const [, bankId, questionId] = key.match(keyPattern);
+    const fingerprint = responseDigest(response ?? null);
+    return transaction(() => {
+      // A confirmed result is always returned again, even after the round closes.
+      const fact = sql('SELECT correct,response FROM ranking_facts WHERE uid=? AND round_id=? AND bank_id=? AND question_id=?')
+        .get(uid, round, bankId, questionId);
+      if (fact) return {status: fact.response === fingerprint ? 'duplicate' : 'conflict', counted: true, correct: fact.correct === 1};
+      const skip = reason => ({status: 'not_counted', counted: false, reason});
+      const row = sql('SELECT * FROM ranking_rounds WHERE id=? AND uid=?').get(round, uid);
+      if (!row) return skip('unknown_round');
+      if (row.finished || row.expires <= now()) return skip('round_closed');
+      const item = sql('SELECT * FROM ranking_round_items WHERE round_id=? AND bank_id=? AND question_id=?').get(round, bankId, questionId);
+      if (!item) return skip('not_in_round');
+      if (!item.eligible) return skip(item.reason);
+      const pref = prefs(uid);
+      if (!pref.enabled) return skip('ranking_disabled');
+      if (pref.version !== row.pref_version) return skip('participation_changed');
+      if (!builtin.has(bankId) && (takenDown(bankId) || !sql('SELECT 1 FROM published WHERE id=?').get(bankId))) return skip('bank_unavailable');
+      const q = authoritative(bankId, item.version, questionId);
+      // Builtin banks only keep their current text: a changed question counts for private practice only.
+      if (!q || q.fingerprint !== item.fingerprint) return skip('version_changed');
+      const result = grading.strictGrade(q, response);
+      if (result.ok === null) return skip(result.reason);
+      const correct = result.ok ? 1 : 0;
+      sql('INSERT INTO ranking_facts VALUES(?,?,?,?,?,?,?,?,?)')
+        .run(uid, round, bankId, questionId, correct, fingerprint, grading.RULES, item.version, now());
+      sql(`INSERT INTO ranking_totals VALUES(?,?,1,?) ON CONFLICT(bank_id,uid)
+        DO UPDATE SET attempts=attempts+1, correct=correct+excluded.correct`).run(uid, bankId, correct);
+      return {status: 'counted', counted: true, correct: correct === 1};
+    });
+  }
+
+  function finish(uid, round) {
+    if (typeof round !== 'string' || !roundPattern.test(round)) reject(400, '轮次无效');
+    const result = sql('UPDATE ranking_rounds SET finished=coalesce(finished,?) WHERE id=? AND uid=?').run(now(), round, uid);
+    if (!result.changes) missing();
+    return {ok: true};
+  }
+
+  // Aggregates are built only from server-accepted facts of participating, existing accounts.
+  function participants(where, args) {
+    return sql(`SELECT t.uid, sum(t.correct) AS correct, sum(t.attempts) AS attempts
+      FROM ranking_totals t JOIN users u ON u.uid=t.uid AND u.login IS NOT NULL
+      LEFT JOIN ranking_prefs p ON p.uid=t.uid
+      WHERE coalesce(p.enabled,1)=1 AND t.attempts>0 AND ${where}
+      GROUP BY t.uid`).all(...args);
+  }
+  function username(uid) {
+    const row = sql('SELECT login,profile FROM users WHERE uid=?').get(uid);
+    return row ? box.open('user:' + row.login, row.profile).username : '';
+  }
+  function page(uid, rows, query, kind) {
+    const size = Math.min(PAGE_MAX, Math.max(1, Number.parseInt(query.get('size'), 10) || 20));
+    let index = Math.max(0, Number.parseInt(query.get('page'), 10) || 0);
+    const gen = generation(), asked = query.get('generation');
+    const reset = asked !== null && asked !== '' && Number(asked) !== gen;
+    if (reset) index = 0;
+    const slice = rows.slice(index * size, index * size + size);
+    return {kind, generation: gen, reset, page: index, size, total: rows.length,
+      rows: slice.map(r => ({rank: r.rank, username: username(r.uid), correct: r.correct, attempts: r.attempts, self: r.uid === uid}))};
+  }
+  function mine(uid, rows, totals, eligible) {
+    const pref = prefs(uid);
+    const own = rows.find(r => r.uid === uid);
+    const base = {correct: totals?.correct || 0, attempts: totals?.attempts || 0};
+    if (!pref.enabled) return {...base, rank: null, status: 'disabled'};
+    if (!base.attempts) return {...base, rank: null, status: 'no_records'};
+    if (own) return {...base, rank: own.rank, status: 'ranked'};
+    return {...base, rank: null, status: eligible ? 'ranked' : 'below_threshold'};
+  }
+  function accuracy(uid, query) {
+    available();
+    const bankId = query.get('bankId') || '';
+    if (!eligibleBanks().includes(bankId)) reject(404, '该题库暂无排行榜');
+    const rows = rank(participants('t.bank_id=?', [bankId]), moreAccurate);
+    const own = sql('SELECT correct,attempts FROM ranking_totals WHERE uid=? AND bank_id=?').get(uid, bankId);
+    return {...page(uid, rows, query, 'accuracy'), bankId, me: mine(uid, rows, own, true)};
+  }
+  function volume(uid, query) {
+    available();
+    const banks = JSON.stringify(eligibleBanks());
+    const all = participants('t.bank_id IN (SELECT value FROM json_each(?))', [banks]);
+    const rows = rank(all.filter(meetsThreshold), (a, b) => b.attempts - a.attempts);
+    const own = sql(`SELECT coalesce(sum(correct),0) AS correct, coalesce(sum(attempts),0) AS attempts FROM ranking_totals
+      WHERE uid=? AND bank_id IN (SELECT value FROM json_each(?))`).get(uid, banks);
+    return {...page(uid, rows, query, 'volume'), me: mine(uid, rows, own, meetsThreshold(own))};
+  }
+  function boards() {
+    available();
+    const list = [...builtin].map(([id, b]) => ({id, title: b.title}));
+    for (const r of sql('SELECT id,summary FROM published WHERE id NOT IN (SELECT public_id FROM takedowns) ORDER BY created DESC').all()) {
+      list.push({id: r.id, title: JSON.parse(r.summary).title});
+    }
+    return {banks: list};
+  }
+
+  // Maintenance: totals can always be rebuilt from facts and compared.
+  function rebuild() {
+    return transaction(() => {
+      sql('DELETE FROM ranking_totals').run();
+      sql(`INSERT INTO ranking_totals SELECT uid,bank_id,count(*),sum(correct) FROM ranking_facts GROUP BY uid,bank_id`).run();
+      return sql('SELECT count(*) AS n FROM ranking_totals').get().n;
+    });
+  }
+  function verify() {
+    const differences = sql(`SELECT coalesce(t.uid,f.uid) AS uid, coalesce(t.bank_id,f.bank_id) AS bank FROM ranking_totals t
+      FULL OUTER JOIN (SELECT uid,bank_id,count(*) AS attempts,sum(correct) AS correct FROM ranking_facts GROUP BY uid,bank_id) f
+      ON f.uid=t.uid AND f.bank_id=t.bank_id
+      WHERE t.attempts IS NOT f.attempts OR t.correct IS NOT f.correct`).all();
+    return {consistent: differences.length === 0, differences: differences.length};
+  }
+  function takedown(publicId, reason, restore = false) {
+    if (!sql('SELECT 1 FROM published WHERE id=?').get(publicId)) missing();
+    transaction(() => {
+      if (restore) sql('DELETE FROM takedowns WHERE public_id=?').run(publicId);
+      else sql('INSERT OR REPLACE INTO takedowns VALUES(?,?,?)').run(publicId, reason, now());
+      bump();
+    });
+  }
+  function forget(uid) {
+    // Called inside the account deletion transaction. Foreign keys remove the rows; the generation resets cursors.
+    bump();
+    journal({uid, action: 'account-deleted'});
+  }
+
+  return {settings, updateSettings, registerRound, answer, finish, accuracy, volume, boards, rebuild, verify, takedown, forget,
+    generation, bump, NOTICE};
+}

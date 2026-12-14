@@ -6,8 +6,9 @@
  */
 (function (root) {
   'use strict';
+  // In Node (server/grading), root is a private object so nothing leaks into globalThis.
   var QL = root.QL = root.QL || {};
-  var TYPES = QL.TYPES;
+  var TYPES = QL.TYPES || ['true_false', 'single_choice', 'multiple_choice', 'fill_blank'];
 
   function shuffle(a) {
     var b = a.slice();
@@ -77,6 +78,71 @@
     });
     return { ok: all ? true : null, ua: inputs.map(function (s) { return s || '—'; }).join(' ; '), picks: [], inputs: inputs };
   }
+
+  /* ---------- shared, DOM-free scoring rules (web page and account service) ---------- */
+
+  /**
+   * Validate a raw response before grading it for the rankings. Returns
+   * { ok: true | false | null, reason } where null means "not scored":
+   * empty, malformed or self-assessed answers never enter a ranking.
+   */
+  function strictGrade(q, resp) {
+    if (!q || TYPES.indexOf(q.type) < 0) return { ok: null, reason: 'unknown_type' };
+    if (q.type === 'true_false') {
+      if (typeof resp !== 'boolean') return { ok: null, reason: 'invalid' };
+      return { ok: resp === q.answer, reason: '' };
+    }
+    var labels = (q.options || []).map(function (o) { return o && o.label; });
+    if (q.type === 'single_choice') {
+      if (typeof resp !== 'string' || !resp) return { ok: null, reason: resp === '' || resp == null ? 'empty' : 'invalid' };
+      if (labels.indexOf(resp) < 0) return { ok: null, reason: 'invalid' };
+      return { ok: resp === q.answer, reason: '' };
+    }
+    if (q.type === 'multiple_choice') {
+      if (!Array.isArray(resp)) return { ok: null, reason: 'invalid' };
+      if (!resp.length) return { ok: null, reason: 'empty' };
+      if (resp.length > labels.length || !resp.every(function (x) { return typeof x === 'string' && labels.indexOf(x) >= 0; }) ||
+          resp.some(function (x, i) { return resp.indexOf(x) !== i; })) return { ok: null, reason: 'invalid' };
+      return { ok: grade(q, resp).ok, reason: '' };
+    }
+    if (!Array.isArray(resp) || resp.length !== q.answer.length ||
+        !resp.every(function (x) { return typeof x === 'string' && x.length <= 500; })) return { ok: null, reason: 'invalid' };
+    if (resp.some(function (x) { return !x.trim(); })) return { ok: null, reason: 'empty' };
+    var g = grade(q, resp);
+    if (g.ok) return { ok: true, reason: '' };
+    // A blank is certainly wrong only when the input and every accepted form are plain numbers.
+    var wrong = q.answer.some(function (ref, i) {
+      var forms = [ref].concat((q.accept && q.accept[i]) || []), x = num(norm(resp[i]));
+      return !isNaN(x) && forms.every(function (f) { return !isNaN(num(norm(f))); }) && !blankMatches(resp[i], forms);
+    });
+    return wrong ? { ok: false, reason: '' } : { ok: null, reason: 'self_assessed' };
+  }
+
+  /* A short, stable fingerprint of everything that decides a question's grade.
+   * Formatting-only edits of the explanation, topic or tags keep the same value. */
+  function canonical(v) {
+    if (Array.isArray(v)) return '[' + v.map(canonical).join(',') + ']';
+    if (v && typeof v === 'object') return '{' + Object.keys(v).sort().map(function (k) { return JSON.stringify(k) + ':' + canonical(v[k]); }).join(',') + '}';
+    return JSON.stringify(v === undefined ? null : v);
+  }
+  function fnv(text) {
+    // Two independent 32-bit FNV-1a lanes give a 64-bit identifier without BigInt.
+    var a = 0x811c9dc5, b = 0x01000193 ^ 0x5bd1e995;
+    for (var i = 0; i < text.length; i++) {
+      var c = text.charCodeAt(i);
+      a = Math.imul(a ^ c, 16777619) >>> 0;
+      b = Math.imul(b ^ c, 2246822519) >>> 0;
+    }
+    return ('0000000' + a.toString(16)).slice(-8) + ('0000000' + b.toString(16)).slice(-8);
+  }
+  function fingerprint(q) {
+    var answer = q.type === 'multiple_choice' && Array.isArray(q.answer) ? q.answer.slice().sort() : q.answer;
+    var options = Array.isArray(q.options) ? q.options.map(function (o) { return [o && o.label, o && o.text]; }) : null;
+    return fnv(canonical({ t: q.type, q: q.question, o: options, a: answer, x: q.accept || null }));
+  }
+
+  var grading = { grade: grade, strictGrade: strictGrade, fingerprint: fingerprint, answerText: answerText, blankMatches: blankMatches, RULES: 'r1' };
+  QL.grading = grading;
 
   /* ---------- pools and rounds ---------- */
 
@@ -246,4 +312,5 @@
 
   QL.quiz = quiz;
   QL.shuffle = shuffle;
-})(typeof window !== 'undefined' ? window : globalThis);
+  if (typeof module !== 'undefined' && module.exports) module.exports = grading;
+})(typeof window !== 'undefined' ? window : typeof module !== 'undefined' && module.exports ? {} : globalThis);

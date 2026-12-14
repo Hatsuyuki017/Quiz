@@ -10,6 +10,8 @@ import { practiceService } from './practice.mjs';
 import { omniService, omniAsset } from './omni/service.mjs';
 import { ownerMfa } from './mfa.mjs';
 import { versionsService } from './versions.mjs';
+import { rankingsService } from './rankings.mjs';
+import { migrate } from './migrations.mjs';
 import validation from '../js/validation.js';
 
 const lifetime = 12 * 3600;
@@ -91,7 +93,7 @@ const uidText = n => String(n).padStart(9,'0');
 export function createApp(file, config) {
   const box = vault(config.key);
   const db = new DatabaseSync(file);
-  db.exec(readFileSync(new URL('./schema.sql',import.meta.url),'utf8'));
+  migrate(db);
   const sql = statement => db.prepare(statement);
   sql("INSERT OR IGNORE INTO metadata VALUES('key',?)").run(box.fingerprint);
   if (sql("SELECT value FROM metadata WHERE key='key'").get().value !== box.fingerprint) {
@@ -149,6 +151,8 @@ export function createApp(file, config) {
   const omni=omniService(context);
   const mail=mailService(context);
   const tickets=ticketService(context);
+  const rankings=rankingsService(context,builtins);
+  context.rankings=rankings;
   async function authenticate(action, body, address, oldDigest) {
     const loginOnly = action === 'login', activate = action === 'activate';
     throttle('address:'+address, 60);
@@ -233,15 +237,16 @@ export function createApp(file, config) {
       return json({ok:true},200,config.revision ? {'X-Quiz-Revision':config.revision} : {});
     }
     const archive=path.match(/^\/api\/public\/(public-[a-f0-9-]{36})\/versions(?:\/(\d+))?$/);
+    if (get && archive && sql('SELECT 1 FROM takedowns WHERE public_id=?').get(archive[1])) missing();
     if (get && archive) return json(versions.publicHistory(archive[1],Number(archive[2])),200,{'Access-Control-Allow-Origin':'*'});
     const publicMatch = path.match(/^\/api\/public(?:\/(public-[a-f0-9-]{36}))?$/);
     if (get && publicMatch) {
       const cors = {'Access-Control-Allow-Origin':'*'};
       if (!publicMatch[1]) {
-        const list = sql('SELECT p.id,p.summary,c.name FROM published p LEFT JOIN credits c ON p.id=c.public_id ORDER BY p.created DESC').all();
+        const list = sql('SELECT p.id,p.summary,c.name FROM published p LEFT JOIN credits c ON p.id=c.public_id WHERE p.id NOT IN (SELECT public_id FROM takedowns) ORDER BY p.created DESC').all();
         return json(list.map(r => ({id:r.id,author:r.name || null,...JSON.parse(r.summary)})),200,cors);
       }
-      const item = sql('SELECT payload FROM published WHERE id=?').get(publicMatch[1]);
+      const item = sql('SELECT payload FROM published WHERE id=? AND id NOT IN (SELECT public_id FROM takedowns)').get(publicMatch[1]);
       if (!item) missing();
       return respond(item.payload,200,cors);
     }
@@ -310,9 +315,22 @@ export function createApp(file, config) {
         checkSession(uid,sessionDigest);
         sql('DELETE FROM banks WHERE uid=?').run(uid);
         sql('DELETE FROM users WHERE uid=?').run(uid);
+        rankings.forget(uid);
       });
       omni.outlook.cancel(uid);
       return json({ok:true},200,setCookie('',0));
+    }
+    if (path.startsWith('/api/rankings/')) {
+      const name=path.slice('/api/rankings/'.length), query=new URL(req.url).searchParams;
+      if (name==='settings') return json(get ? rankings.settings(uid) : rankings.updateSettings(uid,await input(1024)));
+      if (get && name==='accuracy') { throttle('rank-read:'+uid,600); return json(rankings.accuracy(uid,query)); }
+      if (get && name==='volume') { throttle('rank-read:'+uid,600); return json(rankings.volume(uid,query)); }
+      if (get && name==='banks') return json(rankings.boards());
+      if (!get && name==='rounds') { throttle('rank-round:'+uid,300); return json(rankings.registerRound(uid,await input(512*1024))); }
+      if (!get && name==='answers') { throttle('rank-answer:'+uid,3000); return json(rankings.answer(uid,await input(8192))); }
+      const close=name.match(/^rounds\/(rr-[a-f0-9-]{36})\/finish$/);
+      if (!get && close) { await input(1024); return json(rankings.finish(uid,close[1])); }
+      missing();
     }
     if (path==='/api/practice') return json(get ? practice.read(uid) : practice.write(uid,await input(8*1024*1024)));
     if (path.startsWith('/api/omni/')) return json(await omni(path.slice('/api/omni/'.length),uid,get,input,expected,{origin:accountOrigin,session:sessionDigest}));
@@ -382,6 +400,15 @@ export function createApp(file, config) {
       }
       const reviewMatch = path.match(/^\/api\/owner\/review\/(private-[a-f0-9-]{36})$/);
       if (!get && reviewMatch) return review(reviewMatch[1],await input());
+      const takedown = path.match(/^\/api\/owner\/public\/(public-[a-f0-9-]{36})\/(takedown|restore)$/);
+      if (!get && takedown) {
+        const body=await input(4096), restore=takedown[2]==='restore';
+        if (!restore && (typeof body.reason!=='string' || !body.reason.trim() || body.reason.length>300)) reject(400,'请填写 1–300 字的下架原因');
+        rankings.takedown(takedown[1],restore?'':body.reason.trim(),restore);
+        return json({ok:true,status:restore?'restored':'taken_down'});
+      }
+      if (get && path==='/api/owner/rankings/verify') return json(rankings.verify());
+      if (!get && path==='/api/owner/rankings/rebuild') { await input(1024); return json({rows:rankings.rebuild(),...rankings.verify()}); }
       const lookup = path.match(/^\/api\/owner\/users\/(\d{9})$/);
       if (get && lookup) {
         const other = sql('SELECT * FROM users WHERE uid=? AND login IS NOT NULL').get(Number(lookup[1]));
