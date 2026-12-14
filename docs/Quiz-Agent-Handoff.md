@@ -1,8 +1,74 @@
 # Quiz-Agent-Handoff · 32 项任务与双排行榜
 
-**交付状态：待独立验收。** 本文是开发方自测记录，不代表最终验收通过。未部署到任何生产环境，未推送 `hatsuyuki-backend`，未创建外部资源、未改线上配置、未轮换密钥、未运行生产迁移。全部测试使用临时数据库、虚构账号、模拟邮件与模拟 Outlook。
+**交付状态：待独立验收（第三轮）。** 本文是开发方自测记录，不代表最终验收通过。未部署到任何生产环境，未推送 `hatsuyuki-backend`，未创建外部资源、未改线上配置、未轮换密钥、未运行生产迁移。全部测试使用临时数据库、虚构账号、模拟邮件与模拟 Outlook。
 
 任务书原文保留在 [docs/Quiz-Agent-Prompt.md](Quiz-Agent-Prompt.md)，作为独立验收依据。
+
+## 00. 第二轮验收后的返工（2026-12-14）
+
+依据：`Quiz-Recheck.md`（复验对象 PR #6 `c823ad9`）与随附 `Quiz-Recheck-Evidence/`（`verify.py` 26 条独立检查）。返工基于 `c823ad9`，在分支 `claude/project-thread-2ng8bm` 上提交，经 PR #6 送审，**未合并、未部署**。本节优先于第 0 节及以下旧记录，冲突处以本节为准。**交付状态：待独立验收（第三轮）。**
+
+变更提交：`fd32044`（第 6 组）、`ffa389a`（第 1–5 组）、`a4edf53`（回归测试及测试暴露的问题）、`e06650a`（离线预览构建）。
+
+### 00.1 六组阻断问题
+
+“旧版失败”均为把新测试放到 `c823ad9` 的检出上实际运行得到的失败，不是推断。
+
+| 组 | 变更 | 回归测试（`c823ad9` 失败 → 现在通过） | `verify.py` |
+|---|---|---|---|
+| 1 同轮同题两端计两次（R04、27、29） | `server/rankings.mjs` 登记先按 nonce 找已有轮次；`js/rankings.js` 收到 `stale` 时把本轮标为已结束、未发答案记“不计”，**不再生成新 nonce**。只有用户开始新练习才产生新轮次 | `recheck-ui.mjs` 组 1：甲端登记被挂起、乙端续练同轮并交卷，放行后仍 1/1，甲端未另登记；随后用户新开一轮才 2/2 | R04 PASS |
+| 2 旧草稿与退出期间作答补分（R10、R11、26–29） | 导入的轮次写入 `rk = {off, imported}`，永不登记，徽标“导入的轮次不计排名”；该标记随练习记录同步，换设备也不登记。登记带 `prefVersion`，与当前参榜版本不符返回 `stale / participation_changed`，**不建轮次** | `recheck.test.mjs`“a registration carrying an old participation version…”；`recheck-ui.mjs` 组 2a（导出含草稿→交卷 2/2→导入再交卷仍 2/2，0 次登记）、组 2b（另一端关闭再开启后重连仍 0/0，原因 `participation_changed`） | R11 两条、R10 PASS |
+| 3 榜单旧响应覆盖当前页（R10、30、31） | 每次读榜带序号与“账号/榜种/题库/页码”键，离开、重进、换榜、换库（含下拉框 change 事件）都作废旧请求并清空游标代数；只接受最新一次读取 | `recheck-ui.mjs` 组 3（迟到响应不再显示已退出者，重进会重新读取）、组 3b（换库不提示“名次已变化”，迟到的正确率响应不覆盖数量榜） | R10、31、30 PASS |
+| 4 导入失败与同步状态（13–16） | 访客导入超额：先删掉本次已写入的键释放空间，再写回原值（`importRolledBack`）。云端拒绝导入且重读失败时状态持续显示“未恢复…”，`retry()` 读回后才“已同步”。整份替换带代数 `fullGen`，导入发送中点清空，以清空为准。新 `prefsProblem()` 预检偏好字段（`import.err.prefs`）。全量保存保留服务端 `roundEnded`。改答案前写的草稿交卷时原样保存、不判分、不进个人统计与榜单，结算提示 `quiz.staleDrafts` | `recheck.test.mjs`：偏好预检、访客额度回退 20 条、未恢复状态、导入中清空、全量保存保留结束标记、旧草稿不判分 | 13 四条、16、19 PASS |
+| 5 慢网、关闭标签、重试提示（R01、R14、14、31） | 设置未读到时照常登记并显示内置说明，首答不丢；登记回复在设置未就绪时不再报错。待发答案同时写入账号练习记录（`rankPending`，操作 `rank-pending`），新标签或其他设备接着发；登出清除本标签会话存储中的待发答案。结算页分开说个人与排名状态，个人未保存时提示先导出、勿关页。排名与个人同步的 Retry-After 存入会话存储，刷新、手动同步、重连、`retry()` 都不提前发送；计时器提前触发时重新等待 | `recheck-ui.mjs` 组 5a（设置延迟时首题前有说明、首答 1/1）、5b（关闭标签后新标签补交 3/3，记录随后清空）、5c（刷新后等待期内 0 次计分请求；登出后不留待发答案）；`recheck.test.mjs`“a manual sync during a Retry-After wait…”、“pending ranking answers are stored…” | R01 两条、R14 三条、14 PASS |
+| 6 恢复核验误放行（02、29、R15） | `tools/backup.mjs`：必须给出日志之外的最新编号（`--live-db` 只读打开原库，或 `--expect-seq` 取监控留存值），否则判 `unanchored`、不重放、不放行。任何恢复在 `verify` 通过前都暂停普通登录。先写临时文件，整次成功才改名，失败不留可核验的库。备份后新建账号的日志行跳过并计入 `absent`。`/api/owner/metrics` 返回 `privacySeq` | `backup.test.mjs`：`unanchored`、核验前 503、备份后新号 `absent:2`、失败恢复目录为空且 `verify` 抛错 | R15 四条 PASS |
+
+### 00.2 有意改变的旧约定
+
+- **导入轮次**：旧约定为导入时剥除 `rk`（`rankings-ui.mjs` 断言云端 `round.rk` 为 `undefined`）；新约定只保留 `{off:true, imported:true, res:{}}`，不含队列、轮次标识与答案，否则换设备会把导入轮次当新轮登记。该断言已改为精确比较这个标记，测试内有注释。
+- **同步快照保留 `rk`**：`exportAll({sync:true})` 供账号同步用，保留计分状态；用户下载的备份仍剥除。
+- **恢复**：完整重放后也要 `verify` 通过才恢复普通登录；`restore` 必须带 `--live-db` 或 `--expect-seq`。
+- **R01 设置未就绪路径**：按“默认参与”先登记，说明用内置文案显示到用户确认为止。
+- **待发答案**：练习记录多一个可选字段 `rankPending`（≤20 条、≤64 KB，前后端同规则校验），一个新操作 `rank-pending`。
+- **全量保存的 `roundEnded`**：只在已有轮次被结束时补记，避免普通全量保存制造结束标记。
+- **登出后的会话存储**：清除待发答案；只保留服务端要求的等待截止时间（数字，不含答案），避免重新登录立即重发。
+- 其余旧断言未删改；`rankings-ui.mjs` 的页面脚手架原样移到 `tests/ranking-site.mjs` 共用，只新增故障开关（`gate`、`fail`、共享会话）。
+
+### 00.3 验收脚本适配
+
+`cases/browser-click.mjs` 一行：原脚本等待导入的轮次出现 `rk.id`，新约定下导入轮次永不登记、没有 `rk.id`，改为等待 `rk` 存在。场景与预期（再次交卷仍 3/3）不变。其余 25 条原样运行。适配只在 `/tmp` 的副本中，仓库未收录验收脚本。
+
+### 00.4 测试证据（本地隔离环境，Node 24.24.0、Python 3.13、linkedom 0.18.15、Chrome for Testing 158）
+
+- `verify.py`：**26 pass / 0 fail**（`c823ad9` 基线为 11 / 15）。
+- 全量 CI `python3 tools/ci.py --site <空目录>` 退出码 0：Node 155/155、0 跳过；Python 12/12；DOM 冒烟、排行榜 DOM、第二轮复验 DOM 流程、浏览器桌面与 Pixel 7 流程、离线预览与 Pages 构建通过。
+- 新增回归测试 17 条（`tests/recheck.test.mjs` 9 条、`tests/recheck-ui.mjs` 8 段），逐条在 `c823ad9` 上确认失败。
+- `rankings-ui.mjs` 中 429 用例原先偶发超时（计时器比 `Date.now()` 早 1 ms 触发后不再重试），修复后连跑 6 次通过。
+- 双设备浏览器流程：`verify.py` 中 `duplicate-ui`、`browser-edge`、`browser-click` 用真实 Chrome 双窗口跑通。
+- 隔离恢复演练（临时目录、虚构账号、命令行 `backup/restore/verify`；备份时编号 2，之后一次退出、一次注销、一个新号退出）：
+
+| 方式 | restore | 核验前登录 | verify | 核验后 |
+|---|---|---|---|---|
+| 完整日志 + `--live-db` | 退出码 0，`complete`，重放退出 1、注销 1、跳过新号 1 | 503 | 通过 | 正常者 200，已注销者 401 |
+| 过期副本 + `--live-db` | 退出码 3，`behind`，不重放 | 503 | 不通过 | 仍 503 |
+| 过期副本、无编号 | 退出码 3，`unanchored`，不重放 | 503 | 不通过 | 仍 503 |
+
+### 00.5 迁移与回滚
+
+- 无表结构变更。服务端新增可选请求字段 `prefVersion`、练习记录可选字段 `rankPending` 与操作 `rank-pending`、`metadata.login_hold` 已有键的新用法、站长指标的 `privacySeq`。
+- 回滚：回退以上四个提交即可。旧客户端不发 `prefVersion`，服务端照旧处理；旧代码会忽略 `rankPending` 字段，其中未发出的答案不再补交（不影响已计成绩）。回滚后，已标为导入的进行中轮次会在旧代码下重新登记计分，即恢复本轮修复前的第 2 组问题。
+- 上线前须按 `docs/OPERATIONS.md` §02 让监控开始留存 `privacySeq`，否则只能用 `--live-db` 恢复。
+
+### 00.6 仍未完成的原任务（与报告“原 32 项还要追踪”一致，本轮未改）
+
+- 01、03–06：生产入口、负责人核对、告警、限流、发信和全站存储需环境核验。
+- 02：异地备份、定时、保留与告警需在托管平台配置；`privacySeq` 的监控留存需运维接入。同一份过期异地副本配一个同样过期的 `--expect-seq` 时无法与真实的安静期区分，只能靠“编号取自独立监控”的操作规则防范（见 OPERATIONS §02）。
+- 07：权限表完整覆盖。08–12：站长最小权限、再验证与会话界面、自习注册、导出、审核页和内容预算。
+- 13–16：401 保护、整份记录写盘、跨版本恢复旧版题目（本轮对改答案的旧草稿采取“原样保存、不判分、提示”，没有取回旧版题目）。
+- 17 刷新后统计 245/919；18 审核分页与按 ID 续取；20 两门中文课 387 题缺四类标注。
+- 21–25：模块拆分、Omni 统一迁移、真机与 HTTPS 联动、工作流 10 处依赖未固定提交；25 自动填空仍计为自评。
+- 26–31：事实存储预算、中英文计分说明。
+- 32：任务书原 `check-quiz-core.mjs` 加载依赖过旧（见 0.6）。
 
 ## 0. 独立验收后的返工（2026-12-14）
 
@@ -305,7 +371,8 @@ npm install --prefix "$tmp_dir" --ignore-scripts --no-audit --no-fund linkedom@0
 QL_TEST_DOM="$tmp_dir/node_modules/linkedom/worker.js" python3 tools/ci.py --site "$tmp_dir/site"
 # 3. 单独运行
 node --test tests/rankings.test.mjs         # 固定样本 + R01–R15，输出三张榜
-node --test tests/migrations.test.mjs tests/backup.test.mjs
+node --test tests/migrations.test.mjs tests/backup.test.mjs tests/recheck.test.mjs
+QL_TEST_DOM="$tmp_dir/node_modules/linkedom/worker.js" node tests/recheck-ui.mjs   # 第二轮复验回归
 QL_TEST_DOM="$tmp_dir/node_modules/linkedom/worker.js" node tests/rankings-ui.mjs
 node tests/browser/rankings.e2e.mjs "$tmp_dir/shots"   # R16，需 Playwright
 node tools/measure-first-screen.mjs                    # 需 Playwright
