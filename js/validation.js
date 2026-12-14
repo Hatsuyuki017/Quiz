@@ -34,6 +34,25 @@
     return out;
   }
 
+  // Task 12: budgets for formulas in uploaded text. KaTeX already runs with
+  // trust off; these limits keep a single field from stalling a phone and
+  // refuse macros that only make sense in a trusted TeX build.
+  const BUDGET = {segments: 200, segment: 4000, depth: 40, macros: 2000};
+  const FORBIDDEN = /\\(?:href|url|includegraphics|html[A-Z][A-Za-z]*|input|include|write\d*|def|gdef|edef|xdef|let|newcommand|renewcommand|providecommand|csname|catcode|immediate|openout|special)(?![A-Za-z])/;
+  function complexity(value) {
+    if (typeof value !== 'string') return '';
+    const forbidden = value.match(FORBIDDEN);
+    if (forbidden) return '不支持的公式命令 ' + forbidden[0];
+    const segments = value.match(/\$\$[\s\S]*?\$\$|\$[^$]*\$|\\\([\s\S]*?\\\)|\\\[[\s\S]*?\\\]/g) || [];
+    if (segments.length > BUDGET.segments) return '公式过多（最多 ' + BUDGET.segments + ' 段）';
+    if (segments.some(x => x.length > BUDGET.segment)) return '单段公式过长（最多 ' + BUDGET.segment + ' 字符）';
+    let depth = 0, deepest = 0;
+    for (const ch of value) { if (ch === '{') deepest = Math.max(deepest, ++depth); else if (ch === '}') depth--; }
+    if (deepest > BUDGET.depth) return '公式嵌套过深';
+    if ((value.match(/\\[A-Za-z]+/g) || []).length > BUDGET.macros) return '公式命令过多';
+    return '';
+  }
+
   // Construct a safe public projection even when an uploaded file contains hidden metadata.
   function publishable(raw, confirmedSchool = '') {
     if (!object(raw) || raw.schema !== 'quiz-ledger/bank@1') throw Error('请使用 quiz-ledger/bank@1 题库模板');
@@ -93,6 +112,13 @@
         if (q.type === 'single_choice' ? !labels.has(a) : !list(a, 50) || !unique(a) || !a.every(x => labels.has(x))) fail('答案必须对应选项标签');
       } else fail('题型不受支持');
       out.answer = a;
+      // Report the first over-budget field with its question number and name.
+      const texts = [['question', q.question], ['explanation', q.explanation], ['figure.latex', q.figure && q.figure.latex],
+        ...(Array.isArray(q.options) ? q.options.map((o, i) => ['options[' + i + '].text', o && o.text]) : [])];
+      for (const [name, value] of texts) {
+        const problem = complexity(value);
+        if (problem) fail(name + ' · ' + problem);
+      }
       return out;
     });
     return clean;
@@ -123,7 +149,7 @@
   });
   const avatars = Object.freeze(Object.values(avatarGroups).flat());
   const avatarColors = Object.freeze(['auto','rose','peach','gold','lime','mint','ice','blue','lilac','grape','sand','slate']);
-  const validation = {limit, publishable, offering, validTerm, withCatalogTerm,
+  const validation = {limit, publishable, complexity, BUDGET, offering, validTerm, withCatalogTerm,
     avatarGroups, avatars, avatarColors, defaultAvatar:avatars[0], defaultAvatarColor:avatarColors[0], passwordPattern, validNewPassword};
   if (typeof module !== 'undefined' && module.exports) module.exports = validation;
   else (root.QL = root.QL || {}).validation = validation;
