@@ -18,65 +18,7 @@
     return b;
   }
 
-  /* ---------- fill-in answers ---------- */
-
-  function norm(s) {
-    return String(s)
-      .replace(/\$/g, '').replace(/−/g, '-')
-      .replace(/\\[dt]frac/g, '\\frac')
-      .replace(/\\(left|right|displaystyle)(?![a-zA-Z])/g, '').replace(/\\[,;!: ]/g, '')
-      .replace(/\\(?:text|mathrm|mathbf|mathit|operatorname)\s*\{([^{}]*)\}/g, '$1')
-      .replace(/\\frac\s*\{([A-Za-z0-9.]+)\}\s*\{([A-Za-z0-9.]+)\}/g, '$1/$2')
-      .replace(/\\frac\s*\{([^{}]+)\}\s*\{([^{}]+)\}/g, '($1)/($2)')
-      .replace(/\\frac\s*(\d)\s*(\d)/g, '$1/$2')
-      .replace(/\\(cdot|times)(?![a-zA-Z])/g, '*')
-      .replace(/[{}\s]/g, '').replace(/[.。]$/, '').toLowerCase();
-  }
-
-  function num(s) {
-    var m = /^(-?\d+(?:\.\d+)?)(?:\/(\d+(?:\.\d+)?))?$/.exec(s);
-    if (!m) return NaN;
-    return m[2] === undefined ? parseFloat(m[1]) : parseFloat(m[1]) / parseFloat(m[2]);
-  }
-
-  /** True when a typed answer certainly equals one of the accepted forms. */
-  function blankMatches(typed, accepted) {
-    var a = norm(typed);
-    if (!a) return false;
-    var x = num(a);
-    return accepted.some(function (ref) {
-      var b = norm(ref);
-      if (a === b) return true;
-      var y = num(b);
-      return !isNaN(x) && !isNaN(y) && Math.abs(x - y) <= 1e-3 * Math.max(1, Math.abs(y));
-    });
-  }
-
-  /* ---------- answers as short strings (history, feedback) ---------- */
-
-  function answerText(q) {
-    if (q.type === 'true_false') return q.answer ? 'T' : 'F';
-    if (q.type === 'single_choice') return q.answer;
-    if (q.type === 'multiple_choice') return q.answer.join(', ');
-    return q.answer.join(' ; ');
-  }
-
-  /** Grade a response. ok is true / false, or null when a fill-in answer needs the learner's own verdict. */
-  function grade(q, resp) {
-    if (q.type === 'true_false') {
-      return { ok: resp === q.answer, ua: resp ? 'T' : 'F', picks: [resp ? 'T' : 'F'] };
-    }
-    if (q.type === 'single_choice') return { ok: resp === q.answer, ua: resp, picks: [resp] };
-    if (q.type === 'multiple_choice') {
-      var sel = resp.slice().sort();
-      return { ok: sel.join('|') === q.answer.join('|'), ua: sel.join(', ') || '—', picks: sel };
-    }
-    var inputs = q.answer.map(function (_, i) { return String(resp[i] == null ? '' : resp[i]).trim(); });
-    var all = q.answer.every(function (ref, i) {
-      return blankMatches(inputs[i], [ref].concat((q.accept && q.accept[i]) || []));
-    });
-    return { ok: all ? true : null, ua: inputs.map(function (s) { return s || '—'; }).join(' ; '), picks: [], inputs: inputs };
-  }
+  var grade = QL.types.grade, answerText = QL.types.answerText;
 
   /* ---------- pools and rounds ---------- */
 
@@ -113,6 +55,25 @@
     });
   }
 
+  function hasInput(values) {
+    return Array.isArray(values) && values.every(function (v) { return typeof v === 'string'; }) &&
+      values.some(function (v) { return v.trim(); });
+  }
+
+  function attempt(q, result) {
+    return { q: q, ua: result.ua, ca: answerText(q), ok: result.ok, score: result.score, picks: result.picks };
+  }
+
+  // One or many submissions go through the same transition. Drafts never count as attempts.
+  function submitResponse(q, resp, records) {
+    if (!q || quiz.state(q.key)) return null;
+    var result = grade(q, resp);
+    quiz.round.answers[q.key] = result;
+    delete quiz.round.drafts[q.key];
+    if (result.ok !== null) records.push(attempt(q, result));
+    return result;
+  }
+
   var quiz = {
     round: null,
     summary: null,
@@ -134,7 +95,7 @@
         });
       }
       if (opts.limit > 0) list = list.slice(0, opts.limit);
-      var round = { v: 1, started: Date.now(), scope: opts.scope || 'all', order: opts.order || 'seq', courses: opts.courses.slice(), answers: {} };
+      var round = { v: 1, started: Date.now(), scope: opts.scope || 'all', order: opts.order || 'seq', courses: opts.courses.slice(), answers: {}, drafts: {} };
       layout(round, list);
       round.tab = TYPES.filter(function (ty) { return round.ranges[ty]; })[0];
       round.index = 0;
@@ -165,43 +126,95 @@
       }
       if (!r.items[r.index]) r.index=0;
       r.tab = QL.catalog.question(r.items[r.index]).type;
+      // Rounds saved before drafts existed have only answers. Ignore deleted questions.
+      var drafts = r.drafts || {}, answers = r.answers || {};
+      r.drafts = {};
+      r.answers = {};
+      r.items.forEach(function (key) {
+        if (answers[key]) r.answers[key] = answers[key];
+        else if (hasInput(drafts[key])) r.drafts[key] = drafts[key];
+      });
+      if (r.reviewing !== true || Object.keys(r.drafts).length) delete r.reviewing;
       quiz.round = r;
       return r;
     },
 
-    save: function () { QL.store.setRound(quiz.round); },
+    save: function () { quiz.memoryOnly = QL.store.setRound(quiz.round) === false; },
+    draftStatus: function (saved) {
+      return QL.t(quiz.memoryOnly ? 'quiz.memoryOnly' : saved ? 'quiz.saved' : 'quiz.autoSave');
+    },
     current: function () { return quiz.round ? QL.catalog.question(quiz.round.items[quiz.round.index]) : null; },
     state: function (key) { return quiz.round.answers[key] || null; },
     isDone: function (key) { var a = quiz.round.answers[key]; return !!a && a.ok !== null; },
 
-    answeredCount: function () {
-      var n = 0, a = quiz.round.answers;
-      Object.keys(a).forEach(function (k) { if (a[k].ok !== null) n++; });
-      return n;
+    draft: function (key) {
+      var values = quiz.round && quiz.round.drafts[key];
+      return values ? values.slice() : null;
+    },
+    setDraft: function (key, values) {
+      var r = quiz.round;
+      if (!r || quiz.state(key) || !r.items.includes(key)) return false;
+      // Dense string arrays preserve the positions of blanks the learner skipped.
+      var draft = Array.from(values || [], function (v) { return v == null ? '' : String(v); });
+      if (hasInput(draft)) r.drafts[key] = draft;
+      else delete r.drafts[key];
+      delete r.reviewing;
+      quiz.save();
+      return !!r.drafts[key];
+    },
+    response: function (q, values) {
+      var mode = QL.types.get(q.type).mode;
+      if (mode === 'boolean') return values[0] === 'T';
+      if (mode === 'single') return values[0];
+      return values;
+    },
+    counts: function () {
+      var r = quiz.round, keys = Object.keys(r.answers), drafts = Object.keys(r.drafts).length;
+      var pending = keys.filter(function (key) { return r.answers[key].ok === null; }).length;
+      return { graded: keys.length - pending, pending: pending, drafts: drafts,
+        answered: keys.length + drafts, blank: r.items.length - keys.length - drafts };
+    },
+    answeredCount: function () { return quiz.counts().graded; },
+    firstPending: function () {
+      return quiz.round.items.findIndex(function (key) {
+        var a = quiz.state(key);
+        return a && a.ok === null;
+      });
     },
     typeProgress: function (ty) {
-      var r = quiz.round.ranges[ty], n = 0;
-      if (!r) return { answered: 0, total: 0 };
-      for (var i = r[0]; i < r[1]; i++) if (quiz.isDone(quiz.round.items[i])) n++;
-      return { answered: n, total: r[1] - r[0] };
+      var r = quiz.round, range = r.ranges[ty], n = 0;
+      if (!range) return { answered: 0, total: 0 };
+      for (var i = range[0]; i < range[1]; i++) {
+        var key = r.items[i];
+        if (r.answers[key] || r.drafts[key]) n++;
+      }
+      return { answered: n, total: range[1] - range[0] };
     },
 
-    /** Submit a response to the current question. Returns the stored state. */
     answer: function (resp) {
-      var q = quiz.current();
-      if (!q || quiz.state(q.key)) return null;
-      var g = grade(q, resp);
-      quiz.round.answers[q.key] = g;
-      if (g.ok !== null) QL.store.record(q, g.ua, answerText(q), g.ok, g.picks);
+      var records = [], result = submitResponse(quiz.current(), resp, records);
+      if (!result) return null;
+      if (records.length) QL.store.recordMany(records);
       quiz.save();
-      return g;
+      return result;
     },
-    /** The learner's own verdict on a fill-in answer that could not be matched automatically. */
+    submitDrafts: function () {
+      var r = quiz.round, records = [];
+      if (!r || !Object.keys(r.drafts).length) return;
+      r.items.forEach(function (key) {
+        if (!r.drafts[key]) return;
+        var q = QL.catalog.question(key);
+        submitResponse(q, quiz.response(q, r.drafts[key]), records);
+      });
+      if (records.length) QL.store.recordMany(records);
+      quiz.save();
+    },
     judge: function (ok) {
       var q = quiz.current(), a = q && quiz.state(q.key);
       if (!a || a.ok !== null) return;
       a.ok = !!ok;
-      QL.store.record(q, a.ua, answerText(q), a.ok, []);
+      a.score = a.ok ? 1 : 0;
+      QL.store.recordMany([attempt(q, a)]);
       quiz.save();
     },
 
@@ -228,13 +241,22 @@
     finish: function () {
       var r = quiz.round;
       if (!r) return null;
-      var sum = { total: r.items.length, answered: 0, correct: 0, wrong: [], byType: {}, ended: Date.now(), courses: r.courses, scope: r.scope };
+      quiz.submitDrafts();
+      var pending = quiz.firstPending();
+      if (pending >= 0) {
+        // Resume this review after a reload. Each verdict advances to the next pending item.
+        r.reviewing = true;
+        quiz.go(pending);
+        return null;
+      }
+      var sum = { total: r.items.length, answered: 0, correct: 0, score: 0, wrong: [], byType: {}, ended: Date.now(), courses: r.courses, scope: r.scope };
       r.items.forEach(function (key) {
         var a = r.answers[key];
         if (!a || a.ok === null) return;
         var q = QL.catalog.question(key);
         var cell = sum.byType[q.type] || (sum.byType[q.type] = [0, 0]);
         sum.answered++; cell[0]++;
+        sum.score += Number.isFinite(a.score) ? a.score : (a.ok ? 1 : 0);
         if (a.ok) { sum.correct++; cell[1]++; } else sum.wrong.push(key);
       });
       quiz.summary = sum;

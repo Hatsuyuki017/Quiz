@@ -9,7 +9,7 @@
 (function (root) {
   'use strict';
   var QL = root.QL = root.QL || {};
-  var TYPES = ['true_false', 'single_choice', 'multiple_choice', 'fill_blank'];
+  var TYPES = QL.types.ids;
   var BASE = 'banks/';
 
   /* Pages opened straight from disk (file://) cannot fetch; banks/bundle.js,
@@ -38,55 +38,37 @@
     }).catch(fallback);
   }
 
-  /** Returns a reason when the question cannot be used, otherwise ''. */
-  function problem(q, units) {
-    if (!q || typeof q !== 'object') return 'not an object';
-    if (typeof q.id !== 'string' || !q.id) return 'missing id';
-    if (TYPES.indexOf(q.type) < 0) return 'unknown type ' + q.type;
-    if (typeof q.question !== 'string' || !q.question.trim()) return 'missing question';
-    if (!(q.unit in units)) return 'unknown unit ' + q.unit;
-    if (q.type === 'true_false') return typeof q.answer === 'boolean' ? '' : 'answer must be true or false';
-    if (q.type === 'fill_blank') {
-      return Array.isArray(q.answer) && q.answer.length && q.answer.every(function (a) { return typeof a === 'string'; })
-        ? '' : 'answer must be an array of strings';
-    }
-    if (!Array.isArray(q.options) || q.options.length < 2) return 'options missing';
-    var labels = q.options.map(function (o) { return o && o.label; });
-    if (q.type === 'single_choice') return labels.indexOf(q.answer) >= 0 ? '' : 'answer is not an option label';
-    return Array.isArray(q.answer) && q.answer.length && q.answer.every(function (a) { return labels.indexOf(a) >= 0; })
-      ? '' : 'answer must be an array of option labels';
-  }
-
   function normalise(raw, entry) {
+    // Reject a malformed bank as a whole, including in local/offline builds.
+    // Keep the original course metadata and use only checked question fields.
+    if (!entry.remote && raw.id !== entry.id) throw Error('题库 ID 与目录不符');
+    const clean = QL.validation.publishable(raw);
+    if (!entry.remote) {
+      const info = QL.validation.offering(raw.course);
+      if (entry.bank && !QL.validation.sameOffering(entry,info)) throw Error('课程信息与目录不符');
+    }
     var course = raw.course || {};
     var bank = {
       id: entry.id, code: course.code || entry.code || entry.id, title: course.title || entry.title || entry.id,
       course: course, meta: raw.meta || {}, units: [], unitMap: {}, questions: [], byId: {}, figures: {}, issues: [],
       counts: {}, hasDifficulty: false, tags: [], tagCounts: {}, untagged: 0
     };
-    (raw.units || []).forEach(function (u, i) {
-      if (!u || u.id == null) return;
+    clean.units.forEach(function (u, i) {
       var unit = { id: String(u.id), title: u.title || String(u.id), group: u.group || '', index: i, count: 0 };
       bank.units.push(unit);
       bank.unitMap[unit.id] = unit;
     });
-    (raw.questions || []).forEach(function (q, i) {
-      if (q && Array.isArray(q.options) === false && q.options && typeof q.options === 'object') {
-        q.options = Object.keys(q.options).map(function (k) { return { label: k, text: q.options[k] }; });
-      }
-      var why = problem(q, bank.unitMap);
-      if (!why && bank.byId[q.id]) why = 'duplicate id';
-      if (why) { bank.issues.push((q && q.id ? q.id : '#' + i) + ': ' + why); return; }
+    clean.questions.forEach(function (q, i) {
       var fig = q.figure && typeof q.figure.latex === 'string'
         ? { key: q.figure.id || q.id, latex: q.figure.latex, caption: q.figure.caption || '' } : null;
       var item = {
-        key: bank.id + ':' + q.id, id: q.id, bank: bank.id, type: q.type, unit: String(q.unit),
+        ...q,
+        key: bank.id + ':' + q.id, bank: bank.id,
         section: q.section || '', topic: q.topic || '', difficulty: q.difficulty || 0,
-        question: q.question, options: q.options || null, answer: q.answer, accept: q.accept || null,
         explanation: q.explanation || '', figure: fig, order: i,
-        tags: Array.isArray(q.tags) ? q.tags.filter(function (x, j, a) { return typeof x === 'string' && x && a.indexOf(x) === j; }) : []
+        tags: q.tags || []
       };
-      if (item.type === 'multiple_choice') item.answer = item.answer.slice().sort();
+      if (QL.types.get(item.type).mode === 'multiple') item.answer = item.answer.slice().sort();
       if (item.difficulty) bank.hasDifficulty = true;
       bank.questions.push(item);
       bank.byId[item.id] = item;
@@ -98,7 +80,6 @@
         bank.tagCounts[tg] += 1;
       });
     });
-    if (bank.issues.length && root.console) root.console.warn('[quiz-ledger] ' + bank.id + ': skipped', bank.issues);
     return bank;
   }
 
@@ -107,9 +88,9 @@
   async function attachBundledFigures(bank) {
     var course = bank.course;
     if (!bank.questions.some(function (q) { return q.figure; })) return;
+    var offering = Object.assign({}, course, {school: course.institution});
     var source = Object.values(catalog.courses).find(function (c) {
-      return !c.remote && c.bank && c.school === course.institution && c.term === course.term &&
-        c.code === course.code && c.title === course.title;
+      return !c.remote && c.bank && c.code === course.code && QL.validation.sameOffering(c, offering);
     });
     if (!source) return;
     var reference = await catalog.load(source.id);
@@ -125,6 +106,7 @@
   }
 
   var catalog = {
+    normalise: normalise,
     TYPES: TYPES,
     semesters: [],
     courses: {},          // id -> { id, code, title, bank, semester, slot }

@@ -403,7 +403,11 @@ select:focus, input:focus, textarea:focus { outline: none; border-color: var(--a
 .card button:hover { border-color: var(--ink-52); }
 .card .is-ok { background: var(--ok-bg); border-color: color-mix(in srgb, var(--ok) 45%, transparent); color: var(--ok-ink); }
 .card .is-bad { background: var(--bad-bg); border-color: color-mix(in srgb, var(--bad) 45%, transparent); color: var(--bad-ink); }
-.card .is-wait { background: var(--surface-3); }
+.draft-status { color: var(--ink-70); font-size: .82rem; margin: 12px 0 0; }
+.card-key { display: flex; flex-wrap: wrap; gap: 4px 14px; margin-bottom: 10px; font-size: .75rem; color: var(--ink-70); }
+.card-key span::before { content: ""; display: inline-block; width: .75em; height: .75em; border-radius: 2px; margin-right: .4em; }
+.card .is-draft, .draft-key::before { border: 1px solid var(--accent-ink); background: color-mix(in srgb, var(--accent) 18%, var(--surface)); color: var(--ink); }
+.card .is-wait, .wait-key::before { border: 1px dashed var(--ink); background: var(--surface-3); color: var(--ink); }
 .card .is-cur { box-shadow: 0 0 0 1.5px var(--ink); color: var(--ink); }
 .card__sep { grid-column: 1 / -1; margin-top: 4px; }
 .card__sep:first-child { margin-top: 0; }
@@ -871,3 +875,13 @@ html.is-wiping::view-transition-new(root) {
 @media (max-width: 700px) {
   .courses { grid-template-columns: repeat(auto-fill,minmax(min(100%,270px),1fr)); }
 }
+
+/* Written responses and ordered lists */
+.fill textarea, .fill select, .fill input { width: 100%; min-width: 0; font-size: 1rem; }
+.fill textarea { resize: vertical; line-height: 1.65; }
+.fill__yours { white-space: pre-wrap; }
+.answer-options { display: flex; flex-wrap: wrap; gap: 1em; margin: 1em 0; }
+.answer-prompt, .answer-rule { display: block; line-height: 1.7; overflow-wrap: anywhere; }
+.answer-prompt { margin-bottom: .45em; }
+.answer-rule { color: var(--ink-70); margin-top: .3em; }
+.answer-order { color: var(--accent-ink); font-weight: 600; overflow-wrap: anywhere; }

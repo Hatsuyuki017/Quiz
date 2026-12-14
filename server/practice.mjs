@@ -1,8 +1,10 @@
+import questionTypes from '../js/types.js';
+import validation from '../js/validation.js';
 const record = v => v !== null && typeof v==='object' && !Array.isArray(v);
 const strings = v => Array.isArray(v) && v.every(x=>typeof x==='string');
 const key = k => typeof k==='string' && /^[a-z0-9-]+:[\w.-]+$/.test(k);
 const count = n => Number.isSafeInteger(n) && n>=0;
-const types=['true_false','single_choice','multiple_choice','fill_blank'];
+const types=questionTypes.ids;
 function valid(data) {
   if (!record(data) || !record(data.stats) || !record(data.notes) || !record(data.daily) ||
       !Array.isArray(data.history) || data.history.length>5000) return false;
@@ -12,6 +14,7 @@ function valid(data) {
   for (const [k,n] of Object.entries(data.notes)) if (!key(k)||typeof n!=='string') return false;
   for (const e of data.history) {
     if (!record(e)||!key(e.k)||e.k!==e.c+':'+e.id||!types.includes(e.ty)||!count(e.t)||
+        (e.score!==undefined && !(Number.isFinite(e.score) && e.score > 0 && e.score < 1 && e.ok===false))||
         typeof e.ok!=='boolean'||typeof e.ua!=='string'||typeof e.ca!=='string') return false;
   }
   for (const [date,banks] of Object.entries(data.daily)) {
@@ -25,33 +28,57 @@ function valid(data) {
   }
   const r=data.round;
   if (r===null) return true;
-  return record(r)&&r.v===1&&strings(r.items)&&r.items.every(key)&&strings(r.courses)&&
+  if (!record(r) || !strings(r.items) || !record(r.answers)) return false;
+  if (r.reviewing!==undefined && typeof r.reviewing!=='boolean') return false;
+  if (r.drafts!==undefined) {
+    const items=new Set(r.items);
+    if (!record(r.drafts) || !Object.entries(r.drafts).every(([k,values])=>
+      items.has(k) && !Object.hasOwn(r.answers,k) && strings(values) && values.some(v=>v.trim()))) return false;
+  }
+  return r.v===1&&r.items.every(key)&&strings(r.courses)&&
     r.courses.every(id=>/^[a-z0-9-]+$/.test(id))&&count(r.index)&&r.index<r.items.length&&
-    record(r.answers)&&Object.entries(r.answers).every(([k,a])=>key(k)&&record(a)&&strings(a.picks)&&
+    Object.entries(r.answers).every(([k,a])=>key(k)&&record(a)&&strings(a.picks)&&
+      (a.score===undefined||a.score===null||(Number.isFinite(a.score)&&a.score>=0&&a.score<=1))&&
       (a.inputs===undefined||strings(a.inputs))&&[true,false,null].includes(a.ok))&&
     record(r.ranges)&&record(r.pos)&&types.includes(r.tab)&&Object.hasOwn(r.ranges,r.tab)&&
     Object.entries(r.ranges).every(([ty,p])=>types.includes(ty)&&Array.isArray(p)&&p.length===2&&p.every(count)&&p[0]<p[1]&&p[1]<=r.items.length);
 }
 
-export function practiceService({sql,box,transaction,reject}) {
+// Independent revisions keep template edits out of routine answer writes.
+// Table names are module constants, never supplied by a request.
+function privateDocument({sql,box,transaction,reject},table,project) {
   function read(uid) {
-    const row=sql('SELECT * FROM practice WHERE uid=?').get(uid);
+    const row=sql('SELECT * FROM '+table+' WHERE uid=?').get(uid);
     if (!row) return {revision:0,data:null};
-    return {revision:row.revision,updated:row.updated,data:box.open('practice:'+uid+':'+row.revision,row.payload)};
+    return {revision:row.revision,updated:row.updated,data:box.open(table+':'+uid+':'+row.revision,row.payload)};
   }
   function write(uid,body) {
     const {revision,data}=body;
     if (body.uid!==String(uid).padStart(9,'0')) reject(403,'账号已切换');
-    if (!count(revision)||!valid(data)) reject(400,'练习备份格式无效，请检查备份');
-    const {stats,history,notes,daily,round}=data;
+    if (!count(revision)) reject(400,'版本号无效');
     const next=revision+1, updated=Date.now();
-    const payload=box.seal('practice:'+uid+':'+next,{stats,history,notes,daily,round});
+    const payload=box.seal(table+':'+uid+':'+next,project(data));
     transaction(()=>{
-      const prior=sql('SELECT revision FROM practice WHERE uid=?').get(uid)?.revision || 0;
+      const prior=sql('SELECT revision FROM '+table+' WHERE uid=?').get(uid)?.revision || 0;
       if (revision!==prior) reject(409,'其他设备已更新，请选择保留的记录');
-      sql('INSERT OR REPLACE INTO practice VALUES(?,?,?,?)').run(uid,next,payload,updated);
+      sql('INSERT OR REPLACE INTO '+table+' VALUES(?,?,?,?)').run(uid,next,payload,updated);
     });
     return {revision:next,updated};
   }
   return {read,write};
+}
+
+export function practiceService(context) {
+  return privateDocument(context,'practice',data=>{
+    if (!valid(data)) context.reject(400,'练习备份格式无效，请检查备份');
+    const {stats,history,notes,daily,round}=data;
+    return {stats,history,notes,daily,round};
+  });
+}
+
+export function templateService(context) {
+  return privateDocument(context,'question_templates',data=>{
+    try { return validation.questionTemplates(data); }
+    catch (error) { context.reject(400,error.message); }
+  });
 }

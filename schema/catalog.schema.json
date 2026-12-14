@@ -21,14 +21,24 @@
           "courses": {
             "type": "array",
             "items": {
-              "type": "object", "required": ["id", "bank", "title", "school", "term"],
+              "type": "object", "required": ["id", "bank", "title"],
               "properties": {
                 "id": { "type": "string", "pattern": "^[a-z0-9][a-z0-9-]*$", "description": "Must equal the id inside the bank file." },
                 "code": { "type": "string" }, "title": { "type": "string" },
-                "school": { "type": "string", "minLength": 1 },
-                "term": { "type": "string", "pattern": "^[1-9][0-9]{3}-(spring|summer|autumn|winter|s1|s2|s3)$" },
+                "scope": { "enum": ["school", "general"], "default": "school" },
+                "year": { "type": "integer", "minimum": 1000, "maximum": 9999 },
                 "bank": { "type": "string", "description": "Path of the bank file relative to banks/." },
                 "color": { "enum": [1, 2, 3, 4, 5], "description": "Optional palette slot for the course stripe." }
+              },
+              "if": { "required": ["scope"], "properties": { "scope": { "const": "general" } } },
+              "then": { "properties": { "school": { "const": "" }, "term": { "const": "" } } },
+              "else": {
+                "required": ["school", "term"],
+                "properties": {
+                  "year": false,
+                  "school": { "type": "string", "minLength": 1, "maxLength": 300, "pattern": "\\S" },
+                  "term": { "type": "string", "pattern": "^[1-9][0-9]{3}-(spring|summer|autumn|winter|s1|s2|s3)$" }
+                }
               }
             }
           }
