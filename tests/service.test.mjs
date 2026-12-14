@@ -25,7 +25,13 @@ function setup(t) {
     const response = await app.fetch(new Request(origin + '/api/' + path,opts));
     const value = await response.json();
     assert.equal(response.status,expected,path + ' ' + JSON.stringify(value).slice(0,150));
-    assert.equal(response.headers.get('cache-control'),'no-store');
+    // Item 18 changed one part of this contract: the credential-free public list,
+    // public details, public versions and the school directory (GET, 200) are
+    // shared-cacheable for 60 seconds with an ETag. Everything else, including
+    // every error and every account route, stays no-store.
+    const sharedRead = (body === undefined && expected === 200 && /^(public(\/|$|\?)|directory$)/.test(path));
+    assert.equal(response.headers.get('cache-control'),sharedRead ? 'public, max-age=60, stale-while-revalidate=300' : 'no-store',path);
+    if (sharedRead) assert.ok(response.headers.get('etag'),path);
     return {value,headers:response.headers,cookie:response.headers.get('set-cookie')?.split(';')[0]};
   }
   return {request,file,fetch:path=>app.fetch(new Request(origin+path)),restart(){ app.close(); app = createApp(file,config); }};

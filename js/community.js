@@ -31,7 +31,8 @@
   async function request(path, data, raw = false) {
     const open = path.startsWith('public');
     if (!enabled || (!open && !hosted)) throw Error(tr('账号服务尚未连接','Account service not connected'));
-    const options = {credentials:open ? 'omit' : 'same-origin', cache:'no-store', redirect:'error'};
+    // Public reads revalidate with the server's ETag; private data is never cached.
+    const options = {credentials:open ? 'omit' : 'same-origin', cache:open ? 'no-cache' : 'no-store', redirect:'error'};
     if (data !== undefined) Object.assign(options, {
       method:'POST',headers:{'Content-Type':'application/json'},body:raw ? data : JSON.stringify(data)
     });
@@ -80,7 +81,18 @@
   async function publicList() {
     if (!enabled) return;
     try {
-      addEntries(catalog.semester(catalog.defaultSemester), await request('public'), 'public');
+      // Item 18: read the list page by page (bounded) and merge, so a long list never drops courses.
+      const all = [];
+      let cursor = '';
+      for (let page = 0; page < 50; page++) {
+        const data = await request('public?limit=100' + (cursor ? '&cursor=' + encodeURIComponent(cursor) : ''));
+        // A server from before paging answers with the whole array.
+        if (Array.isArray(data)) { all.push(...data); break; }
+        all.push(...data.items);
+        if (!data.next) break;
+        cursor = data.next;
+      }
+      addEntries(catalog.semester(catalog.defaultSemester), all, 'public');
       offline = false;
     } catch { offline = true; }
   }

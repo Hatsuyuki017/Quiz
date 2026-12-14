@@ -84,3 +84,43 @@ test('progress keeps saving in its reserve when banks fill the quota; disk press
   assert.equal((await me('practice')).data.notes['mao:q1'], '告急时的小写入');
   assert.ok((await me('account/export')).data);
 });
+
+test('public list pages are stable, carry ETags and revalidate to 304; old clients still get the array', async t => {
+  const dir = mkdtempSync(join(tmpdir(), 'ql-pages-'));
+  const file = join(dir, 'ledger.sqlite');
+  const app = createApp(file, readConfig({DATA_KEY: token(), APP_ORIGIN: origin}));
+  t.after(() => { app.close(); rmSync(dir, {recursive: true, force: true}); });
+  // Seed published rows directly: three share a timestamp to exercise the id tiebreak.
+  const db = new DatabaseSync(file);
+  const ids = Array.from({length: 5}, (_, i) => 'public-0000000' + i + '-0000-4000-8000-000000000000');
+  ids.forEach((id, i) => db.prepare('INSERT INTO published VALUES(?,?,?,?)').run(id, JSON.stringify({title: '课' + i, version: 1}), '{}', i < 3 ? 1000 : 1000 + i));
+  db.close();
+  const get = async (path, headers = {}) => app.fetch(new Request(origin + '/api/' + path, {headers}));
+  const seen = [];
+  let cursor = '';
+  for (;;) {
+    const res = await get('public?limit=2' + (cursor ? '&cursor=' + cursor : ''));
+    assert.equal(res.status, 200);
+    assert.match(res.headers.get('cache-control'), /public, max-age=60/);
+    const {items, next} = await res.json();
+    seen.push(...items.map(x => x.id));
+    if (!next) break;
+    cursor = next;
+  }
+  assert.deepEqual(seen, [ids[4], ids[3], ids[0], ids[1], ids[2]]);
+  const whole = await get('public');
+  assert.deepEqual((await whole.json()).map(x => x.id), seen, 'old clients: same order, as an array');
+  const tag = whole.headers.get('etag');
+  assert.ok(tag);
+  assert.equal((await get('public', {'If-None-Match': tag})).status, 304);
+  // A takedown changes the body, so the old tag no longer matches.
+  const db2 = new DatabaseSync(file);
+  db2.prepare('INSERT INTO takedowns VALUES(?,?,?)').run(ids[4], '测试', 1);
+  db2.close();
+  const after = await get('public', {'If-None-Match': tag});
+  assert.equal(after.status, 200);
+  assert.ok(!(await after.json()).some(x => x.id === ids[4]));
+  assert.equal((await get('public?limit=2&cursor=bad')).status, 400);
+  // Private endpoints stay uncacheable.
+  assert.equal((await get('me')).headers.get('cache-control'), 'no-store');
+});

@@ -1,5 +1,5 @@
 import { DatabaseSync } from 'node:sqlite';
-import { randomBytes, randomUUID } from 'node:crypto';
+import { randomBytes, randomUUID, createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { extname } from 'node:path';
 import { token, digest, equal, verifier, vault } from './secrets.mjs';
@@ -264,23 +264,45 @@ export function createApp(file, config) {
     if (get && (path==='/omni' || path.startsWith('/omni/')))
       return omniAsset(path,respond,item=>asset(item,config,accountOrigin),missing);
     if (get && !path.startsWith('/api/')) return asset(path,config,accountOrigin);
-    if (get && path === '/api/directory') return respond(schools.get());
+    // Item 18: public, credential-free responses carry an ETag and a short shared
+    // cache. A publish, takedown or credit removal changes the body and so the tag.
+    const shared = (body, extra = {}) => {
+      const tag = 'W/"' + createHash('sha256').update(body).digest('base64url').slice(0, 22) + '"';
+      const head = {...extra, ETag: tag, 'Cache-Control': 'public, max-age=60, stale-while-revalidate=300', Vary: 'Accept-Encoding'};
+      if ((req.headers.get('if-none-match') || '').split(/\s*,\s*/).includes(tag)) return new Response(null, {status: 304, headers: {...headers, ...head}});
+      return respond(body, 200, head);
+    };
+    if (get && path === '/api/directory') return shared(schools.get());
     if (get && path === '/api/health') {
       return json({ok:true},200,config.revision ? {'X-Quiz-Revision':config.revision} : {});
     }
     const archive=path.match(/^\/api\/public\/(public-[a-f0-9-]{36})\/versions(?:\/(\d+))?$/);
     if (get && archive && sql('SELECT 1 FROM takedowns WHERE public_id=?').get(archive[1])) missing();
-    if (get && archive) return json(versions.publicHistory(archive[1],Number(archive[2])),200,{'Access-Control-Allow-Origin':'*'});
+    if (get && archive) return shared(JSON.stringify(versions.publicHistory(archive[1],Number(archive[2]))),{'Access-Control-Allow-Origin':'*'});
     const publicMatch = path.match(/^\/api\/public(?:\/(public-[a-f0-9-]{36}))?$/);
     if (get && publicMatch) {
       const cors = {'Access-Control-Allow-Origin':'*'};
+      const row = r => ({id:r.id,author:r.name || null,...JSON.parse(r.summary)});
       if (!publicMatch[1]) {
-        const list = sql('SELECT p.id,p.summary,c.name FROM published p LEFT JOIN credits c ON p.id=c.public_id WHERE p.id NOT IN (SELECT public_id FROM takedowns) ORDER BY p.created DESC').all();
-        return json(list.map(r => ({id:r.id,author:r.name || null,...JSON.parse(r.summary)})),200,cors);
+        const query = new URL(req.url).searchParams;
+        if (!query.has('limit')) {
+          // Old clients: the whole list as an array.
+          const list = sql('SELECT p.id,p.summary,c.name FROM published p LEFT JOIN credits c ON p.id=c.public_id WHERE p.id NOT IN (SELECT public_id FROM takedowns) ORDER BY p.created DESC, p.id').all();
+          return shared(JSON.stringify(list.map(row)),cors);
+        }
+        // Pages ordered by (created DESC, id); the cursor is the last row's "created.id".
+        const limit = Math.min(100, Math.max(1, Number.parseInt(query.get('limit'),10) || 50));
+        const cursor = (query.get('cursor') || '').match(/^(\d{1,16})\.(public-[a-f0-9-]{36})$/);
+        if (query.get('cursor') && !cursor) reject(400,'分页参数无效');
+        const rows = sql(`SELECT p.id,p.summary,p.created,c.name FROM published p LEFT JOIN credits c ON p.id=c.public_id
+          WHERE p.id NOT IN (SELECT public_id FROM takedowns) AND (? IS NULL OR p.created<? OR (p.created=? AND p.id>?))
+          ORDER BY p.created DESC, p.id LIMIT ?`).all(cursor ? 1 : null, cursor ? Number(cursor[1]) : 0, cursor ? Number(cursor[1]) : 0, cursor ? cursor[2] : '', limit + 1);
+        const more = rows.length > limit, page = rows.slice(0, limit), last = page.at(-1);
+        return shared(JSON.stringify({items:page.map(row),next:more ? last.created + '.' + last.id : null}),cors);
       }
       const item = sql('SELECT payload FROM published WHERE id=? AND id NOT IN (SELECT public_id FROM takedowns)').get(publicMatch[1]);
       if (!item) missing();
-      return respond(item.payload,200,cors);
+      return shared(item.payload,cors);
     }
     if (path.startsWith('/api/public/')) missing();
     const origin = req.headers.get('origin');
