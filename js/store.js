@@ -117,6 +117,16 @@
       return !e || typeof e !== 'object' || !KEY_RE.test(e.k || '') || (QL.types?.ids || TYPES).indexOf(e.ty) < 0 || typeof e.ok !== 'boolean';
     }).length;
     if (report.badEntries) report.errors.push('entries');
+    // Run the same full check the account service applies (counts, keys, dates, round), on
+    // exactly what would be stored, so nothing is replaced that the cloud would later refuse.
+    var check = QL.validation && QL.validation.practiceProblem;
+    if (!report.errors.length && check) {
+      var probe = {};
+      ['stats', 'notes', 'daily', 'history', 'round'].forEach(function (n) { probe[n] = n in d ? d[n] : blank(n); });
+      if (Array.isArray(probe.history) && probe.history.length > HISTORY_CAP) probe.history = probe.history.slice(0, HISTORY_CAP);
+      report.problem = check(probe);
+      if (report.problem) report.errors.push('invalid');
+    }
     if (report.errors.length) return report;
     var curStats = read('stats'), newStats = d.stats || {}, curNotes = read('notes'), newNotes = d.notes || {};
     report.history = { current: read('history').length, incoming: history.length, kept: Math.min(history.length, HISTORY_CAP), dropped: Math.max(0, history.length - HISTORY_CAP) };
@@ -262,6 +272,12 @@
         try { templates = QL.validation.questionTemplates(obj.data.prefs.questionTemplates); }
         catch { return false; }
       }
+      // Guest import: if the browser refuses part of it, put back what was stored before,
+      // so a reload never shows half an import. The page keeps the import for export.
+      var guest = store.backend === local, before = {}, failed = false;
+      if (guest) NAMES.forEach(function (n) {
+        try { before[n] = root.localStorage.getItem(PREFIX + n + '.v1'); } catch (e) { before[n] = undefined; }
+      });
       NAMES.forEach(function (n) {
         var value = n in obj.data ? obj.data[n] : blank(n);
         if (n === 'history' && Array.isArray(value) && value.length > HISTORY_CAP) value = value.slice(0, HISTORY_CAP);
@@ -270,7 +286,15 @@
         }
         // A backup from before templates existed must not erase the library.
         if (n === 'prefs' && templates) value = { ...value, questionTemplates: templates };
-        write(n, value);
+        if (!write(n, value) && value != null) failed = true;
+      });
+      store.importStored = !failed;
+      if (guest && failed) NAMES.forEach(function (n) {
+        if (before[n] === undefined) return;
+        try {
+          if (before[n] === null) root.localStorage.removeItem(PREFIX + n + '.v1');
+          else root.localStorage.setItem(PREFIX + n + '.v1', before[n]);
+        } catch (e) { /* storage blocked: nothing new was stored either */ }
       });
       emit({ type: 'replace' });
       if (includesTemplates) store.backend.templatesChanged?.();

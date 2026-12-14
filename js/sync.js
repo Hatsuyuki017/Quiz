@@ -119,7 +119,7 @@
       if (stale && !pending() && !stopped) await adopt();
     }
     // Take the server copy after another device changed it, so this page shows the merged result.
-    async function adopt() {
+    async function adopt(quiet) {
       stale = false;
       try {
         var latest = await request('practice');
@@ -128,8 +128,17 @@
         known = Object.assign({}, (latest.data && latest.data.notes) || {});
         QL.store.privateSession(latest.data, changed, QL.store.pref('questionTemplates', []));
         if (QL.app && QL.app.refresh) QL.app.refresh();
-        toast(tr('已合并其他设备的更新', 'Merged updates from another device'));
-      } catch (e) { stale = true; }
+        if (!quiet) toast(tr('已合并其他设备的更新', 'Merged updates from another device'));
+        return true;
+      } catch (e) { stale = true; return false; }
+    }
+    // Give up local changes the service refused (for example an import it cannot store)
+    // and show the cloud copy again. Returns false when the cloud copy could not be read.
+    async function discard() {
+      full = false; queue = []; blocked = false; failure = ''; waiting = ''; tries = 0; notBefore = 0;
+      if (timer) { clearTimeout(timer); timer = null; }
+      await sending;
+      return adopt(true);
     }
     function handle(e) {
       var code = e.status || 0;
@@ -244,7 +253,8 @@
       });
     }
     return {
-      start: begin, flush: flush, retry: retry, unsaved: unsaved, status: status,
+      start: begin, flush: flush, retry: retry, unsaved: unsaved, status: status, discard: discard,
+      blocked: function () { return blocked; },
       ready: loaded,
       stop: function () { stopped = true; if (QL.store.journal === journal) { QL.store.journal = null; QL.store.privateSession(null); } if (timer) clearTimeout(timer); if (roundTimer) clearTimeout(roundTimer); }
     };

@@ -360,7 +360,7 @@
     }
     // Task 13: check structure, size and version, and show what would change before anything is replaced.
     var pf = QL.store.preflight(obj, text);
-    if (pf.errors.length) { toast(t('import.err.' + pf.errors[0], { n: pf.badEntries || 0 }), true); return; }
+    if (pf.errors.length) { toast(t('import.err.' + pf.errors[0], { n: pf.badEntries || 0, field: pf.problem || '' }), true); return; }
     var cloud = QL.community.signedIn();
     var lines = [t(cloud ? 'import.targetAccount' : 'import.targetGuest', { name: QL.community.username ? QL.community.username() : '' })];
     lines.push(t('import.history', { cur: pf.history.current, inc: pf.history.incoming, kept: pf.history.kept }));
@@ -381,8 +381,20 @@
         if (cloud) {
           $('sheet').close();
           QL.quiz.round = QL.quiz.summary = ui.detail = null;
-          restorePractice().then(function () { QL.quiz.restore(); go('home'); });
-        } else root.location.reload();
+          // Wait for the account service. If it refuses the import, put the cloud copy
+          // (the learner's previous records) back on the page instead of showing blanks.
+          return QL.community.flushPractice().then(function () {
+            if (!QL.community.practiceRefused()) return true;
+            return QL.community.discardPractice().then(function (restored) {
+              toast(t(restored ? 'import.refusedRestored' : 'import.refusedKept'), true);
+              return false;
+            });
+          }).then(function () { return restorePractice(); }).then(function () { QL.quiz.restore(); go('home'); });
+        }
+        // Guest: reload only when the browser really stored the import. Otherwise the
+        // original records are still in storage; keep the page and offer an export.
+        if (QL.store.importStored === false) { toast(t('import.notStored'), true); render(true); return; }
+        root.location.reload();
       });
     });
   }
@@ -482,9 +494,10 @@
   }
 
   function startRound(opts) {
-    var r = QL.quiz.round, counts = r && QL.quiz.counts();
-    (counts && counts.answered ? ask(t('setup.replace', counts)) : Promise.resolve(true)).then(function (yes) {
+    var r = QL.quiz.round, counts = r && QL.quiz.counts(), orphan = !r && QL.quiz.orphan;
+    (counts && counts.answered ? ask(t('setup.replace', counts)) : orphan ? ask(t('quiz.orphanReplace')) : Promise.resolve(true)).then(function (yes) {
       if (!yes || r !== QL.quiz.round || !QL.quiz.start(opts)) return;
+      QL.quiz.orphan = null;
       ui.pick = null;
       go('quiz');
     });
@@ -813,6 +826,6 @@
     }).catch(fail);
   }
 
-  QL.app = { init: init, applyPalette: applyPalette, isReady: function () { return ready; }, refresh: function () { if (ready) render(); } };
+  QL.app = { init: init, startRound: startRound, applyPalette: applyPalette, isReady: function () { return ready; }, refresh: function () { if (ready) render(); } };
   if (doc.readyState === 'loading') doc.addEventListener('DOMContentLoaded', init); else init();
 })(window);

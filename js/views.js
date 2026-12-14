@@ -190,6 +190,7 @@
     var sem = QL.catalog.semester(ui.semester), entries = sem.courses, ids = entries.map(function (c) { return c.id; });
     var a = agg(ids), r = QL.quiz.round;
     var body = '<div class="pad stack">' + QL.community.homeNotice();
+    if (QL.quiz.orphan && !QL.quiz.round) body += '<div class="banner" role="status"><p>' + t('quiz.orphan') + '</p></div>';
     if (!QL.store.persisted) body += '<div class="banner" role="alert"><p>' + t('store.unsaved') + '</p><button type="button" class="btn btn--solid" data-act="export">' + t('set.export') + '</button></div>';
     if (r) {
       body += '<div class="banner"><p>' + t('home.resume', Object.assign({ n: r.items.length }, QL.quiz.counts())) + '</p>' +

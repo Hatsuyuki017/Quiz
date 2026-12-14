@@ -269,3 +269,42 @@ test('a new edit during a 429 wait does not shorten Retry-After', async () => {
   assert.ok(timers[0].ms >= 8000, 'still waiting after a new edit: ' + timers[0].ms);
   sync.stop();
 });
+
+test('a round position sent before the round was finished cannot bring it back when it arrives late', async t => {
+  const api = setup(t)();
+  const user = (await api('register', {username: '轮次甲', password})).user;
+  const now = Date.now();
+  const round = {v: 1, items: ['mao:q1', 'mao:q2'], courses: ['mao'], index: 0, answers: {}, drafts: {}, ranges: {single_choice: [0, 2]}, pos: {}, tab: 'single_choice'};
+  let rev = (await api('practice')).revision;
+  rev = (await api('practice/ops', {uid: user.uid, revision: rev, ops: [{id: 'late-000001', t: now, type: 'round', round}]})).revision;
+  rev = (await api('practice/ops', {uid: user.uid, revision: rev, ops: [{id: 'late-000002', t: now + 1000, type: 'round', round: null}]})).revision;
+  const late = await api('practice/ops', {uid: user.uid, revision: rev, ops: [{id: 'late-000003', t: now + 500, type: 'round', round: {...round, index: 1}}]});
+  assert.equal(late.results['late-000003'], 'stale');
+  assert.equal((await api('practice')).data.round, null);
+  // A genuinely new round afterwards still starts.
+  await api('practice/ops', {uid: user.uid, revision: late.revision, ops: [{id: 'late-000004', t: now + 2000, type: 'round', round}]});
+  assert.equal((await api('practice')).data.round.index, 0);
+});
+
+test('an import the service refuses is undone on the page: the cloud copy comes back', async t => {
+  const api = setup(t)();
+  const user = (await api('register', {username: '导入甲', password})).user;
+  const env = createContext({setTimeout, clearTimeout, TextEncoder, document: {getElementById: () => null}, addEventListener() {}, location: {protocol: 'file:'}, console});
+  env.window = env;
+  for (const path of ['js/types.js', 'js/validation.js', 'js/store.js', 'js/sync.js']) runInContext(readFileSync(path, 'utf8'), env, {filename: path});
+  const QL = env.QL;
+  const sync = QL.cloudPractice((path, body) => api(path, body, body && !body.ops && path === 'practice' && body.data.stats['mao:q9'] ? 400 : 200)
+    .then(v => { if (v.error) throw Object.assign(Error(v.error), {status: 400}); return v; }), user.uid, () => {}, zh => zh);
+  await sync.start();
+  QL.store.setNote('mao:q1', '我的正常笔记');
+  assert.equal(await sync.flush(), true);
+  // Bypass the preflight on purpose: the service is the last line of defence.
+  QL.store.importAll({app: 'quiz-ledger', version: 1, data: {stats: {'mao:q9': {a: 1, c: 2, oc: {}}}, history: [], notes: {}, daily: {}, round: null}});
+  assert.equal(QL.store.note('mao:q1'), '');
+  assert.equal(await sync.flush(), false);
+  assert.equal(sync.blocked(), true);
+  assert.equal(await sync.discard(), true);
+  assert.equal(QL.store.note('mao:q1'), '我的正常笔记');
+  assert.equal(sync.status(), '已同步');
+  sync.stop();
+});

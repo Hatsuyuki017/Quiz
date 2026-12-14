@@ -257,7 +257,7 @@
       // A temporary service outage must not erase a resumable cloud round.
       if (Array.isArray(r.courses) && r.courses.some(function(id) {
         return !QL.catalog.banks[id] && (QL.catalog.courses[id]?.error || QL.community?.unavailable(id));
-      })) { quiz.round=null; return null; }
+      })) { quiz.round=null; quiz.orphan=r; return null; }
       var cur = r.items[r.index];
       var list = r.items.map(QL.catalog.question).filter(Boolean);
       // Note questions changed or removed since the round began. Answers given
@@ -265,7 +265,10 @@
       r.changes = {};
       if (r.marks) list.forEach(function (q) { var c = compareMark(r.marks[q.key], q); if (c) r.changes[q.key] = c; });
       r.dropped = r.items.length - list.length;
-      if (!list.length) { quiz.round = null; QL.store.setRound(null); return null; }
+      // None of the round's questions can be shown (removed, or the bank is missing for now).
+      // Keep the saved round; the home page says so, and only a confirmed new round replaces it.
+      if (!list.length) { quiz.round = null; quiz.orphan = r; return null; }
+      quiz.orphan = null;
       if (list.length !== r.items.length || list.some(function(q,i) {
         var range = r.ranges && r.ranges[q.type];
         return !range || i < range[0] || i >= range[1];

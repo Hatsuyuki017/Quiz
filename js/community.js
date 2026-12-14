@@ -1265,5 +1265,10 @@
   QL.views.activate = account;
   // The rankings module reuses this request layer: same-origin, credentials only on the account site.
   const rankingApi=()=>({request,user:()=>user,hosted,enabled,origin,ask:(...a)=>api.ask(...a),toast:(...a)=>api.toast(...a)});
-  QL.community = {rankingApi,username:()=>user ? user.username : '',syncStatus:()=>sync ? sync.status() : '',searchBar,matchesSearch,offeringLine,courseLabel,reportLink,unavailable, signedIn:()=>!!user, init, wire, mounted, tabs, homeNotice, loadHint, load, selectSemester, uploadPanel, templateLink, backupNote};
+  QL.community = {
+    // Import support: wait for the practice upload; when the service refuses it, restore the cloud copy.
+    flushPractice:()=>sync ? sync.flush() : Promise.resolve(true),
+    practiceRefused:()=>!!(sync && sync.blocked()),
+    discardPractice:()=>sync ? sync.discard() : Promise.resolve(false),
+    rankingApi,username:()=>user ? user.username : '',syncStatus:()=>sync ? sync.status() : '',searchBar,matchesSearch,offeringLine,courseLabel,reportLink,unavailable, signedIn:()=>!!user, init, wire, mounted, tabs, homeNotice, loadHint, load, selectSemester, uploadPanel, templateLink, backupNote};
 })(window);

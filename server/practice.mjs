@@ -5,44 +5,8 @@ const strings = v => Array.isArray(v) && v.every(x=>typeof x==='string');
 const key = k => typeof k==='string' && /^[a-z0-9-]+:[\w.-]+$/.test(k);
 const count = n => Number.isSafeInteger(n) && n>=0;
 const types=questionTypes.ids;
-function valid(data) {
-  if (!record(data) || !record(data.stats) || !record(data.notes) || !record(data.daily) ||
-      !Array.isArray(data.history) || data.history.length>5000) return false;
-  for (const [k,s] of Object.entries(data.stats)) {
-    if (!key(k)||!record(s)||!count(s.a)||!count(s.c)||s.c>s.a||!record(s.oc)||!Object.values(s.oc).every(count)) return false;
-  }
-  for (const [k,n] of Object.entries(data.notes)) if (!key(k)||typeof n!=='string') return false;
-  for (const e of data.history) {
-    if (!record(e)||!key(e.k)||e.k!==e.c+':'+e.id||!types.includes(e.ty)||!count(e.t)||
-        (e.score!==undefined && !(Number.isFinite(e.score) && e.score > 0 && e.score < 1 && e.ok===false))||
-        typeof e.ok!=='boolean'||typeof e.ua!=='string'||typeof e.ca!=='string') return false;
-  }
-  for (const [date,banks] of Object.entries(data.daily)) {
-    if (!/^\d{4}-\d\d-\d\d$/.test(date)||!record(banks)) return false;
-    for (const [id,byType] of Object.entries(banks)) {
-      if (!/^[a-z0-9-]+$/.test(id)||!record(byType)) return false;
-      for (const [type,pair] of Object.entries(byType)) {
-        if (!types.includes(type)||!Array.isArray(pair)||pair.length!==2||!pair.every(count)) return false;
-      }
-    }
-  }
-  const r=data.round;
-  if (r===null) return true;
-  if (!record(r) || !strings(r.items) || !record(r.answers)) return false;
-  if (r.reviewing!==undefined && typeof r.reviewing!=='boolean') return false;
-  if (r.drafts!==undefined) {
-    const items=new Set(r.items);
-    if (!record(r.drafts) || !Object.entries(r.drafts).every(([k,values])=>
-      items.has(k) && !Object.hasOwn(r.answers,k) && strings(values) && values.some(v=>v.trim()))) return false;
-  }
-  return r.v===1&&r.items.every(key)&&strings(r.courses)&&
-    r.courses.every(id=>/^[a-z0-9-]+$/.test(id))&&count(r.index)&&r.index<r.items.length&&
-    Object.entries(r.answers).every(([k,a])=>key(k)&&record(a)&&strings(a.picks)&&
-      (a.score===undefined||a.score===null||(Number.isFinite(a.score)&&a.score>=0&&a.score<=1))&&
-      (a.inputs===undefined||strings(a.inputs))&&[true,false,null].includes(a.ok))&&
-    record(r.ranges)&&record(r.pos)&&types.includes(r.tab)&&Object.hasOwn(r.ranges,r.tab)&&
-    Object.entries(r.ranges).every(([ty,p])=>types.includes(ty)&&Array.isArray(p)&&p.length===2&&p.every(count)&&p[0]<p[1]&&p[1]<=r.items.length);
-}
+// Shared with the browser's import preflight (js/validation.js), so both refuse the same data.
+const valid = data => !validation.practiceProblem(data);
 
 // Incremental practice operations (task 15). Each op has a client-made id; the
 // server keeps (uid, op id) for RETAIN_MS so a resent op is applied once. Ops
@@ -93,7 +57,11 @@ function applyOp(data, op, reject) {
     // never lost because they travel as their own answer ops.
     if (op.round!==null && !record(op.round)) reject(400,'轮次格式无效');
     if (count(data.round?.at) && data.round.at>op.t) return 'stale';
-    data.round=op.round ? {...op.round,at:op.t} : null;
+    // A position sent before the round was finished must not bring it back when it
+    // arrives late. The finish time is kept as a tombstone next to the round.
+    if (count(data.roundEnded) && data.roundEnded>=op.t && op.round) return 'stale';
+    if (op.round) data.round={...op.round,at:op.t};
+    else { data.round=null; data.roundEnded=Math.max(count(data.roundEnded)?data.roundEnded:0,op.t); }
     return 'applied';
   }
   if (op.type==='clear-history') { data.history=[]; return 'applied'; }
@@ -165,8 +133,10 @@ export function practiceService(context) {
       if (!changed) return {revision:prior,updated:row ? sql('SELECT updated FROM practice WHERE uid=?').get(uid).updated : 0,results,merged:body.revision!==prior};
       if (!valid(current)) reject(400,'练习备份格式无效，请检查备份');
       const next=prior+1;
-      const {stats,history,notes,daily,round}=current;
-      const sealed=box.seal('practice:'+uid+':'+next,{stats,history,notes,daily,round});
+      const {stats,history,notes,daily,round,roundEnded}=current;
+      const kept={stats,history,notes,daily,round};
+      if (count(roundEnded)) kept.roundEnded=roundEnded;
+      const sealed=box.seal('practice:'+uid+':'+next,kept);
       storage?.require(uid,'practice',sealed.length,sql('SELECT length(CAST(payload AS BLOB)) AS n FROM practice WHERE uid=?').get(uid)?.n || 0);
       sql('INSERT OR REPLACE INTO practice VALUES(?,?,?,?)').run(uid,next,sealed,at);
       return {revision:next,updated:at,results,merged:body.revision!==prior};
