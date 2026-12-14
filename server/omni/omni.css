@@ -53,6 +53,8 @@
 .om-line small { color:var(--ink-52); max-width:45%; }
 .om-links { justify-content:flex-start; gap:16px; }
 .om-links .account-note { margin-left:auto; }
+#viewRight [data-homepage-link][target="_blank"]::after { content:"↗"; }
+#homepage { max-width:620px; gap:12px; }
 .om-tabs { align-self:flex-start; }
 #omniEditor .pad { padding:0; }
 #omniWarning { margin:10px 24px; flex-wrap:wrap; }

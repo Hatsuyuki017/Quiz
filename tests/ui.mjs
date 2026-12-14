@@ -591,18 +591,32 @@ function togglePassword(form,visible=true) {
   assert.equal(input.value,value);
   assert.equal(button.getAttribute('aria-label'),visible?'隐藏密码':'显示密码');
 }
-function chooseAvatar(form,id,name='avatar') {
-  const choices=form.querySelectorAll('input[type="radio"][name="'+name+'"]');
-  assert.equal(choices.length,name==='avatar'?32:12);
-  const selected=form.querySelector('[name="'+name+'"][value="'+id+'"]');
-  assert(selected && selected.getAttribute('aria-label'));
-  for (const option of choices) option.toggleAttribute('checked',option===selected);
-  change(selected);
-}
+const folio = (view,selector) => {
+  const node = view.$('sheetBody').querySelector('.folio '+selector);
+  assert(node,selector);
+  return node;
+};
+const part = (view,key,index,count) => {
+  folio(view,'[data-key="'+key+'"]').click();
+  assert.equal(view.$('sheetBody').querySelectorAll('.piece').length,count);
+  folio(view,'[data-item="'+index+'"]').click();
+  assert.equal(folio(view,'[data-item="'+index+'"]').getAttribute('aria-pressed'),'true');
+};
+const currentLook = view => JSON.parse(view.$('profileAvatar').dataset.look);
 const signup=await page('#account');
+const art=signup.QL.avatars;
+assert.equal(new Set(art.displayOrder).size,90);
+assert.equal(art.catalogue.length,90);
+assert.equal(new Set(art.catalogue.map((item,id)=>{
+  const look={id,bg:item.bg,rim:0,tone:item.tone};
+  assert(signup.QL.validation.validAvatar(look));
+  const svg=art.portrait(look);
+  assert.doesNotMatch(svg,/undefined|NaN/);
+  return svg;
+})).size,90);
 assert.equal(signup.$('profileLink').getAttribute('href'),'#account');
 assert.equal(signup.$('profileAvatar').dataset.avatar,'guest');
-assert(!signup.$('accountForm').querySelector('[name="avatar"]'));
+assert(!signup.$('accountForm').querySelector('[data-act="choose-avatar"]'));
 assert.equal(signup.$('accountForm').elements.namedItem('password').getAttribute('maxlength'),'128');
 noLoginMfa(signup);
 await signup.QL.actions['auth-page']('register');
@@ -635,20 +649,26 @@ select(signup.$('majorChoice'),'计算机科学与技术');
 select(signup.$('gradeChoice'),'2026级');
 const form=signup.$('accountForm');
 form.elements.namedItem('username').value='练习者';
-assert(form.querySelector('[name="avatar"][value="fox"][checked]'));
-assert(form.querySelector('[name="avatarColor"][value="auto"][checked]'));
-const avatarTab=(node,name)=>node.querySelector('.avatar-groups [data-arg="'+name+'"]').click();
-avatarTab(form,'space');
-assert(!form.querySelector('[data-collection="space"]').hidden);
-assert(form.querySelector('[data-collection="animals"]').hidden);
-assert.equal(form.querySelector('.avatar-summary [aria-live]').textContent,'小狐狸 · 原色');
-chooseAvatar(form,'planet');
-chooseAvatar(form,'blue','avatarColor');
-assert.equal(form.querySelector('.avatar-summary [aria-live]').textContent,'土星 · 晴空');
-assert(form.querySelector('.avatar-summary .portrait').innerHTML.includes('#96b9f1'));
-avatarTab(form,'animals');
-chooseAvatar(form,'penguin');
-assert.equal(form.querySelector('.avatar-summary [aria-live]').textContent,'企鹅 · 晴空');
+assert.match(form.querySelector('.registration-look').textContent,/赤狐学者/);
+await signup.QL.actions['choose-avatar']();
+assert.equal(signup.$('sheetBody').querySelectorAll('.piece').length,90);
+for (const group of [0,1,2]) {
+  folio(signup,'[data-filter="'+group+'"]').click();
+  assert.equal(signup.$('sheetBody').querySelectorAll('.piece').length,30);
+}
+const newer=folio(signup,'[data-folio="newOnly"]');
+newer.checked=true;
+change(newer);
+assert.equal(signup.$('sheetBody').querySelectorAll('.piece').length,24);
+folio(signup,'[data-item="89"]').click();
+part(signup,'bg',15,18);
+part(signup,'rim',11,12);
+part(signup,'tone',9,12);
+folio(signup,'[data-folio="fave"]').click();
+await submitFeature(signup,'avatar');
+assert.match(form.querySelector('.registration-look').textContent,/深空回声.*收藏 1/);
+assert.equal(form.elements.namedItem('username').value,'练习者');
+assert(!signup.calls.includes('/api/account/avatar'));
 const rule=new RegExp('^'+form.elements.namedItem('password').getAttribute('pattern')+'$','u');
 // Item 09 changed the rule from 8–20 characters with a letter and a digit to NIST-style
 // length-only passphrases of 15–128 characters; spaces are allowed, short ones are refused.
@@ -677,25 +697,37 @@ assert(gate.$('accountForm'));
 noLoginMfa(gate);
 await gate.QL.actions['auth-page']('register');
 await until(()=>gate.$('schoolChoice')?.querySelectorAll('option').length>1);
-assert.equal(gate.$('accountForm').querySelectorAll('[name="avatar"]').length,32);
+assert.match(gate.$('accountForm').querySelector('.registration-look').textContent,/赤狐学者/);
 const omniProfile=await page('#account',signup.cookie,'omni');
-assert.equal(omniProfile.$('profileAvatar').dataset.avatar,'penguin');
-assert.equal(omniProfile.$('profileAvatar').dataset.color,'blue');
+const originalLook={id:89,bg:15,rim:11,tone:9};
+assert.deepEqual(currentLook(omniProfile),originalLook);
+const stale=await page('#account',signup.cookie);
+await stale.QL.actions['choose-avatar']();
 await omniProfile.QL.actions['choose-avatar']();
-assert(omniProfile.$('sheetBody').querySelector('[value="penguin"][checked]'));
-assert(omniProfile.$('sheetBody').querySelector('[value="blue"][checked]'));
-chooseAvatar(omniProfile.$('sheetBody'),'mint','avatarColor');
-assert.equal(omniProfile.$('profileAvatar').dataset.color,'blue');
+folio(omniProfile,'[data-folio="saved"]').click();
+assert.match(folio(omniProfile,'.piece').textContent,/深空回声/);
+part(omniProfile,'tone',2,12);
+assert.deepEqual(currentLook(omniProfile),originalLook);
 await submitFeature(omniProfile,'avatar');
-assert.equal(omniProfile.$('profileAvatar').dataset.color,'mint');
+assert.equal(currentLook(omniProfile).tone,2);
 await omniProfile.QL.actions['choose-avatar']();
-chooseAvatar(omniProfile.$('sheetBody'),'rabbit');
+part(omniProfile,'id',3,90);
+folio(omniProfile,'[data-folio="fave"]').click();
 await submitFeature(omniProfile,'avatar');
-assert.equal(omniProfile.$('profileAvatar').dataset.avatar,'rabbit');
+const updatedLook={id:3,bg:15,rim:11,tone:2};
+assert.deepEqual(currentLook(omniProfile),updatedLook);
 assert.equal(omniProfile.$('profileAvatar').innerHTML,omniProfile.$('accountAvatar').innerHTML);
+// Returning to an old tab refreshes its badges, without replacing the editor draft.
+stale.document.dispatchEvent(event('visibilitychange'));
+await until(()=>currentLook(stale).id===3);
+assert.equal(folio(stale,'.piece[aria-pressed="true"]').dataset.item,'89');
+const outdated=stale.$('sheetBody').querySelector('form');
+outdated.dispatchEvent(event('submit'));
+await until(()=>outdated.querySelector('[role="alert"]').textContent);
+assert.match(outdated.querySelector('[role="alert"]').textContent,/重新打开/);
+stale.$('sheet').close();
 const cloud=await page('#overview',signup.cookie,'omni');
-assert.equal(cloud.$('profileAvatar').dataset.avatar,'rabbit');
-assert.equal(cloud.$('profileAvatar').dataset.color,'mint');
+assert.deepEqual(currentLook(cloud),updatedLook);
 await until(()=>cloud.document.querySelectorAll('.om-day').length===7);
 assert.match(cloud.$('viewRight').textContent,/已同步/);
 assert.equal(cloud.$('nav').querySelectorAll('a').length,12);
@@ -730,8 +762,13 @@ for (const view of [p,omniProfile]) {
   assert.equal(view.$('profileUid').textContent,'UID · 002');
   assert(!view.$('profileUid').hidden);
 }
-assert.equal(p.$('profileAvatar').dataset.avatar,'rabbit');
-assert.equal(p.$('profileAvatar').dataset.color,'mint');
+assert.deepEqual(currentLook(p),updatedLook);
+await p.QL.actions['choose-avatar']();
+folio(p,'[data-folio="saved"]').click();
+assert.equal(p.$('sheetBody').querySelectorAll('.piece').length,2);
+folio(p,'[data-item="1"]').click();
+p.$('sheet').close();
+assert.deepEqual(currentLook(p),updatedLook);
 assert.equal(p.$('profileLink').getAttribute('aria-current'),'page');
 assert(p.$('accountAvatar').querySelector('svg'));
 const {$,QL}=p;

@@ -48,7 +48,7 @@ test('Omni uses the Quiz shell and a script-pinned, isolated calendar',async t=>
     assert.equal(r.status,200,file);
     if(file.endsWith('.js')) new Script(await r.text(),{filename:file});
   }
-  for(const p of ['service.mjs','calendar.html.gz','server/app.mjs','api/me','ledger.sqlite']) assert.equal((await fetch('/omni/'+p)).status,404);
+  for(const p of ['service.mjs','calendar.html.gz','server/app.mjs','api/me','ledger.sqlite','apps/profile/index.html']) assert.equal((await fetch('/omni/'+p)).status,404);
   const frame=await fetch('/omni/calendar.html');
   const script=(await frame.text()).match(/<script>([\s\S]*?)<\/script>/)[1];
   new Script(script);
@@ -119,6 +119,57 @@ test('same Quiz users, sessions and SQLite file, distinct private Omni data, sta
   assert.equal(db.prepare('SELECT count(*) n FROM omni_documents WHERE uid=?').get(+a.uid).n,0);
   assert.deepEqual((await api('omni/blog',b)).data,doc);
   assert.equal(db.prepare('PRAGMA foreign_key_check').all().length,0);
+});
+
+test('Homepages are optional, private to each UID, versioned and removed with the account',async t=>{
+  const {api,file,restart}=setup(t);
+  const path='omni/homepage';
+  const owner=await api('activate',null,{...fields,username:'OmniOwner',activation});
+  const a=await api('register',null,{...fields,username:'Student'});
+  const b=await api('register',null,{...fields,username:'OtherStudent'});
+  const data={url:'https://student.example/文章?lang=zh&v=1#intro'};
+  const other={url:'http://other.example/'};
+  const first={revision:0,data};
+  await api(path,null,null,401);
+  await api(path,{cookie:a.cookie},null,403);
+  await api(path,{cookie:a.cookie,uid:b.uid},first,401);
+  await api(path,a,first,403,'https://other.example');
+  const empty=await api(path,a);
+  assert.equal(empty.revision,0);
+  assert.equal(empty.data,null);
+  assert.equal((await api(path,a,first)).revision,1);
+  for (const acct of [b,owner]) assert.equal((await api(path,acct)).data,null);
+  assert.doesNotMatch(JSON.stringify(await api('owner/users/'+a.uid,owner)),/student\.example/);
+  await api(path,b,{revision:0,data:other});
+  restart();
+  assert.deepEqual((await api(path,a)).data,data);
+  const db=new DatabaseSync(file,{readOnly:true});
+  t.after(()=>db.close());
+  const row=()=>db.prepare('SELECT payload FROM omni_homepages WHERE uid=?').get(+a.uid);
+  assert.doesNotMatch(row().payload,/student\.example/);
+  assert.equal((await api(path,a,{revision:1,data:{url:''}})).revision,2);
+  assert.equal((await api(path,a,{revision:1,data},409)).error,'conflict');
+  assert.deepEqual((await api(path,a)).data,{url:''});
+  await api(path,a,{revision:2,data});
+  await api('account/delete',a,{confirm:'DELETE',password:fields.password});
+  assert.equal(row(),undefined);
+  assert.deepEqual((await api(path,b)).data,other);
+});
+
+test('Homepage saves require a revision and a single valid web URL or an empty string',async t=>{
+  const {api}=setup(t);
+  const a=await api('register',null,{...fields,username:'Student'});
+  const path='omni/homepage',data={url:'https://example.com/'};
+  for (const body of [{data},{revision:-1,data},{revision:'0',data},{revision:0,data,uid:a.uid},
+      {revision:0,data:{...data,uid:a.uid}},{revision:0,data:{}}]) await api(path,a,body,400);
+  for (const url of [null,1,[],{},'javascript:alert(1)','data:text/html,hi','//example.com','https://',
+      'https://name:secret@example.com','https://bad host','https://example.com\\file',
+      'https://127.1/','https://@example.org','https://example.org:','https://bad-.org','https://[::1]junk/',
+      'https://exam\nple.com',data.url+'a'.repeat(2049-data.url.length)]) {
+    assert.equal((await api(path,a,{revision:0,data:{url}},400)).error,'invalid_homepage');
+  }
+  assert.equal((await api(path,a)).revision,0);
+  await api(path,a,{revision:0,data:{url:data.url.padEnd(2048,'a')}});
 });
 
 const mailRoute='omni/mail', callbackPath='/api/omni/outlook/callback';

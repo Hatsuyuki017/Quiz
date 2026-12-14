@@ -163,7 +163,7 @@ test('owner reservation, concurrent registration, encrypted storage, cookies and
   await request('activate','',{...fields,username:'假站长',activation},403);
   // Item 08: the owner lookup no longer returns contact or study details (previously it returned the email).
   const looked=(await request('owner/users/000000002',owner.cookie)).value.user;
-  assert.deepEqual(Object.keys(looked).sort(),['avatar','avatarColor','uid','username']);
+  assert.deepEqual(Object.keys(looked).sort(),['avatar','uid','username']);
   assert.equal(looked.email,undefined);
   await request('owner/users/000000002',more[0].cookie,undefined,403);
   await request('me',alice.cookie,undefined,403,'https://evil.example');

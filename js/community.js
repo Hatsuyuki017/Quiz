@@ -19,7 +19,7 @@
   let api, user, mine = [], queue = [], directory, authPage = 'login', problem = '', offline = false;
   let sync;
   let inbox={own:[],open:[]};
-  let authChannel, deadline, fullUID = false;
+  let authChannel, avatarChannel, registrationDraft, deadline, fullUID = false;
 
   function reset() {
     sync?.stop();
@@ -109,6 +109,8 @@
       if ('BroadcastChannel' in root) {
         authChannel = new BroadcastChannel('ql-auth');
         authChannel.onmessage = reset;
+        avatarChannel = new BroadcastChannel('ql-avatar');
+        avatarChannel.onmessage = refreshIdentity;
       }
       try {
         const session = await request('me');
@@ -446,6 +448,17 @@
     $('accountSubmit').textContent=tr('登录','Sign in');
     $('authError').textContent='';
   }
+  function registrationLook() {
+    return registrationDraft || {avatar:QL.validation.defaultAvatar,avatarFavorites:[]};
+  }
+  function registrationPreview() {
+    const {avatar,avatarFavorites}=registrationLook();
+    const {names,catalogue,series,badge}=QL.avatars;
+    const count=avatarFavorites.length;
+    return '<span class="portrait">'+badge(avatar)+'</span><span>'+h(names[avatar.id])+
+      '<small>'+h(series[catalogue[avatar.id].group])+(count?' · '+tr('收藏 '+count,count+' saved'):'')+'</small></span>'+
+      btn('choose-avatar',tr('挑选头像','Choose avatar'),'','btn--sm');
+  }
   function authForm(activate) {
     const register = activate || authPage === 'register';
     const label = activate ? tr('激活项目拥有者账户','Activate owner') : register ? tr('注册','Register') : tr('登录','Sign in');
@@ -454,7 +467,7 @@
     return panel(activate ? 'UID · 001' : tr('我的账户','My account'),`
       <form id="accountForm" class="stack" method="post" data-endpoint="${activate?'activate':authPage}">
       <p class="account-note"><span class="required-key" aria-hidden="true">*</span> ${tr('为必填项','Required fields')}</p>
-      ${register ? QL.avatars.picker() : ''}
+      ${register ? '<div class="registration-look" aria-live="polite">'+registrationPreview()+'</div>' : ''}
       <div class="account-fields">
       ${field('username',tr('用户名','Username'),'text','required minlength="2" maxlength="32" autocomplete="username"')}
       ${register ? newPasswordField(tr('密码','Password')) :
@@ -615,7 +628,7 @@
     const entries = [[tr('学校','University'),user.school],[tr('院系','Department'),user.department],
       [tr('专业','Major'),user.major],[tr('年级','Year'),user.grade],[tr('邮箱','Email'),user.email || '—']];
     const uid = btn('uid','UID · '+h(fullUID ? user.uid : user.uid.slice(-3))+'  '+(fullUID?tr('收起','Hide'):tr('查看完整','Reveal')),'','btn--sm');
-    const avatar='<span class="portrait" id="accountAvatar">'+QL.avatars.portrait(user.avatar,user.avatarColor)+'</span>';
+    const avatar='<span class="portrait" id="accountAvatar">'+QL.avatars.badge(user.avatar)+'</span>';
     const edit=btn('choose-avatar',tr('更换头像','Change avatar'),'','btn--sm avatar-edit');
     return panel(avatar+h(user.username)+(user.owner?' · '+tr('项目拥有者','Owner'):'')+edit,
       '<dl class="account-profile">'+entries.map(([k,v])=>`<div><dt>${k}</dt><dd>${h(v)}</dd></div>`).join('')+'</dl>',uid) +
@@ -649,7 +662,7 @@
     const label=user ? user.username : enabled ? tr('登录 / 注册','Sign in / Register') : account;
     uid.textContent=user ? 'UID · '+user.uid.slice(-3) : '';
     uid.hidden=!user;
-    const id=user ? user.avatar || QL.validation.defaultAvatar : 'guest';
+    const avatar=user ? user.avatar || QL.validation.defaultAvatar : 'guest';
     const href=!hosted && enabled ? origin+'/#account' : '#account';
     link.setAttribute('href',href);
     link.setAttribute('aria-label',user ? [account,label,uid.textContent].join(' · ') : enabled ? account+' · '+label : account);
@@ -657,12 +670,26 @@
     if (view==='account' && href==='#account') link.setAttribute('aria-current','page');
     else link.removeAttribute('aria-current');
     $('profileLabel').textContent=label;
-    const color=user?.avatarColor || QL.validation.defaultAvatarColor;
-    if (face.dataset.avatar!==id || face.dataset.color!==color) {
-      face.dataset.avatar=id;
-      face.dataset.color=color;
-      face.innerHTML=QL.avatars.portrait(id,color);
+    const look=JSON.stringify(avatar);
+    if (face.dataset.look!==look) {
+      face.dataset.avatar=user ? String(avatar.id) : 'guest';
+      face.dataset.look=look;
+      face.innerHTML=QL.avatars.badge(avatar);
     }
+  }
+  function applyLook({avatar,avatarFavorites,avatarRevision}) {
+    if (avatarRevision<=user.avatarRevision) return;
+    Object.assign(user,{avatar,avatarFavorites,avatarRevision});
+    showIdentity(api.route());
+    if ($('accountAvatar')) $('accountAvatar').innerHTML=QL.avatars.badge(avatar);
+  }
+  async function refreshIdentity() {
+    if (!user) return;
+    try {
+      const session=await request('me');
+      if (session.user?.uid!==user.uid) reset();
+      else applyLook(session.user);
+    } catch { /* Keep unsaved progress during transient network failures. */ }
   }
   function mounted(view) {
     showIdentity(view);
@@ -905,17 +932,40 @@
     tasks['delete-account']=async data=>{
       await request('account/delete',data); changedSession();
     };
-    actions['avatar-group']=QL.avatars.group;
-    on('choose-avatar',()=>sheet(tr('更换头像','Change avatar'),
-      form('avatar',QL.avatars.picker(user.avatar,user.avatarColor),tr('保存头像','Save avatar'))));
-    tasks.avatar=async (data,target)=>{
-      const {avatar,avatarColor}=await request('account/avatar',{avatar:data.avatar,avatarColor:data.avatarColor});
-      user.avatar=avatar;
-      user.avatarColor=avatarColor;
+    on('choose-avatar',()=>{
+      if (!user && !document.querySelector('#accountForm .registration-look')) return;
+      sheet(tr('头像收藏册','Avatar collection'),form('avatar','<div class="folio"></div>',
+        user ? tr('保存头像与收藏','Save avatar and collection') : tr('使用此搭配','Use this look')));
+      const host=$('sheetBody').querySelector('.folio');
+      const editor=QL.folio.mount(host,user || registrationLook());
+      // Pin edits to the account and revision at open, including across tab updates.
+      host.closest('form').avatarEdit={editor,uid:user?.uid,revision:user?.avatarRevision};
+    });
+    tasks.avatar=async (_,target)=>{
+      const {editor,uid,revision}=target.avatarEdit;
+      if (user?.uid!==uid) throw Error(tr('账户已切换，请重新打开收藏册。','Account changed. Reopen the collection.'));
+      const look=editor.value();
+      if (!user) {
+        const preview=document.querySelector('#accountForm .registration-look');
+        if (preview) {
+          registrationDraft=look;
+          preview.innerHTML=registrationPreview();
+        }
+      } else {
+        let saved;
+        try {
+          saved=await request('account/avatar',{...look,avatarRevision:revision});
+        } catch (e) {
+          if (e.status!==409) throw e;
+          await refreshIdentity();
+          throw Error(tr('头像或收藏已在别处更新。请重新打开收藏册查看最新搭配。','Your collection has changed. Reopen it to see the latest version.'));
+        }
+        if (user?.uid!==uid) return;
+        applyLook(saved);
+        avatarChannel?.postMessage('updated');
+        toast(tr('头像与收藏已保存','Avatar and collection saved'));
+      }
       if (target.isConnected && $('sheet').open) $('sheet').close();
-      showIdentity(api.route());
-      if ($('accountAvatar')) $('accountAvatar').innerHTML=QL.avatars.portrait(avatar,avatarColor);
-      toast(tr('头像已更新','Avatar updated'));
     };
     on('email',()=>sheet(tr('验证邮箱','Verify email'),emailTools()));
     on('forgot',()=>sheet(tr('找回密码','Recover account'),recovery()));
@@ -947,7 +997,7 @@
       if (problem) { location.reload(); return; }
       await refresh();
     });
-    on('auth-page',page=>{authPage=page; QL.render(true);});
+    on('auth-page',page=>{registrationDraft=undefined; authPage=page; QL.render(true);});
     on('uid',()=>{fullUID=!fullUID; QL.render(true);});
     on('sync-now',()=>sync.retry(ask));
     on('logout',async ()=>{
@@ -1086,6 +1136,7 @@
       const data = Object.fromEntries(new FormData(form));
       try {
         if (form.dataset.endpoint!=='login' && !QL.validation.validNewPassword(data.password)) throw Error(passwordHint());
+        if (['register','activate'].includes(form.dataset.endpoint)) Object.assign(data,registrationLook());
         await request(form.dataset.endpoint,data);
         changedSession();
       } catch (e) {
@@ -1130,7 +1181,6 @@
       if (resetSchool) changeSchool(form);
     });
     document.addEventListener('change',e=>{
-      if (e.target.closest('.avatar-picker')) { QL.avatars.update(e.target); return; }
       if (e.target.id==='termSearch') { search.term=search.schoolId ? e.target.value : ''; applySearch(); return; }
       if (e.target.id === 'bankFile') inspectFile(e.target);
       if (e.target.id === 'schoolRegion') {
@@ -1147,8 +1197,7 @@
       document.addEventListener('visibilitychange',async ()=>{
         if (!user || document.hidden) return;
         if (Date.now() >= deadline) { reset(); return; }
-        try { if ((await request('me')).user?.uid !== user.uid) reset(); }
-        catch { /* Keep unsaved progress during transient network failures. */ }
+        await refreshIdentity();
       });
     }
   }

@@ -51,8 +51,8 @@
     var s = service();
     if (!s || !s.user()) return null;
     if (state.settings && !force) return state.settings;
-    try { state.settings = await s.request('rankings/settings'); }
-    catch (e) { state.settings = null; state.error = e.message; }
+    try { state.settings = await s.request('rankings/settings'); state.settingsFailed = false; }
+    catch (e) { state.settings = null; state.error = e.message; state.settingsFailed = true; }
     return state.settings;
   }
   async function setEnabled(enabled) {
@@ -99,7 +99,15 @@
   }
   function accountPanel() {
     if (!signedIn()) return '';
-    if (!state.settings) { loadSettings().then(rerender); return ''; }
+    if (!state.settings) {
+      // Ask once. A failed read shows a notice instead of re-rendering into another request.
+      if (state.settingsFailed) return '<section class="panel"><p class="account-note">' + tr('参榜设置暂时无法读取。', 'Ranking setting unavailable.') + '</p></section>';
+      if (!state.settingsLoading) {
+        state.settingsLoading = true;
+        loadSettings().then(function () { state.settingsLoading = false; rerender(); });
+      }
+      return '';
+    }
     return '<section class="panel"><div class="panel__head"><h3 class="panel__title">' + tr('排行榜', 'Rankings') + '</h3><a class="btn btn--sm" href="#rankings">' + tr('查看榜单', 'Open') + '</a></div>' +
       noticeBanner() + toggle() + '<p class="account-note">' + rulesShort() + '</p></section>';
   }

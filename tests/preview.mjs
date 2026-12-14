@@ -16,10 +16,16 @@ for (const dia of document.querySelectorAll('dialog')) {
   dia.close=()=>{dia.open=false;dia.dispatchEvent(new dom.Event('close'));};
 }
 const win={document,console,URL,TextDecoder,location:{origin:'null',protocol:'file:',hash:'#home'},
+  FormData:class extends Map {
+    constructor(form) { super([...form.querySelectorAll('[name]:not([disabled])')].map(el=>[el.name,el.value])); }
+  },
   scrollY:0,scrollTo(){},addEventListener(){},clearTimeout,setTimeout:(fn,ms)=>setTimeout(fn,ms).unref()};
 win.window=win;
 const context=createContext(win);
 assert(!document.querySelector('script[src],link[rel=stylesheet]'));
+assert([...document.querySelectorAll('style')].some(s=>s.textContent.includes('.folio')));
+const scripts=[...document.querySelectorAll('script[data-source]')].map(s=>s.dataset.source);
+assert(scripts.includes('js/avatars.js') && scripts.indexOf('js/avatars.js')<scripts.indexOf('js/folio.js'));
 const fontCSS=[...document.querySelectorAll('style')].find(s=>s.textContent.includes('LXGW WenKai')&&s.textContent.includes('@font-face')).textContent;
 assert.doesNotMatch(fontCSS,/url\((?!data:font\/woff2;base64,)/);
 for(const name of readdirSync('vendor/typography')){
@@ -77,6 +83,39 @@ assert.match($('view').textContent,/林同学/);
 assert.match($('view').textContent,/海德学院/);
 assert.match($('view').textContent,/2025级/);
 assert.match($('view').textContent,/UID · 002/);
+async function submit(form) {
+  form.dispatchEvent(new dom.Event('submit',{bubbles:true,cancelable:true}));
+  await wait(0);
+}
+async function favoriteAvatar(look) {
+  const button=$('view').querySelector('[data-act="choose-avatar"]');
+  assert(button);
+  await QL.actions['choose-avatar']('',button);
+  const form=$('sheetBody').querySelector('form[data-task="avatar"]');
+  assert.equal(form.querySelectorAll('.folio [data-item]').length,90);
+  for (const [key,value] of Object.entries(look)) {
+    form.querySelector('.folio [data-key="'+key+'"]').click();
+    form.querySelector('.folio [data-item="'+value+'"]').click();
+  }
+  form.querySelector('.folio [data-folio="fave"]').click();
+  await submit(form);
+  assert(!$('sheet').open,form.querySelector('[role="alert"]').textContent);
+}
+function checkLook(role,avatar,avatarFavorites,avatarRevision) {
+  const account=structuredClone(preview.accounts[role]);
+  assert.deepEqual(account.avatar,avatar);
+  assert.deepEqual(account.avatarFavorites,avatarFavorites);
+  assert.equal(account.avatarRevision,avatarRevision);
+}
+const initial={id:0,bg:12,rim:4,tone:0}, selected={id:89,bg:17,rim:11,tone:11};
+checkLook('student',initial,[],0);
+const defaultPortrait=$('profileAvatar').innerHTML;
+await favoriteAvatar(selected);
+checkLook('student',selected,[selected],1);
+assert.notEqual($('profileAvatar').innerHTML,defaultPortrait);
+await assert.rejects(preview.request('account/avatar',{avatar:initial,avatarRevision:0}),{status:409});
+await assert.rejects(preview.request('account/avatar',{avatar:initial,avatarFavorites:[selected,selected],avatarRevision:1}));
+checkLook('student',selected,[selected],1);
 const bank=document.querySelector('[data-act="preview"]').dataset.arg;
 await QL.actions.practise(bank); QL.render();
 assert.equal(QL.quiz.pool(QL.setupOpts()).length,4);
@@ -98,6 +137,8 @@ await QL.actions.preview(bank);
 $('confirmOffering').checked=true;
 await QL.actions['submit-bank'](bank);
 await preview.change('owner');
+checkLook('owner',initial,[],0);
+assert.equal($('profileAvatar').innerHTML,defaultPortrait);
 assert.equal($('profileLabel').textContent,preview.accounts.owner.username);
 assert.equal($('profileUid').textContent,'UID · 001');
 assert.equal(QL.fonts.current('zh').id,'brush');
@@ -120,9 +161,13 @@ assert(!$('gradeChoice').textContent.includes('大一'));
 assert($('gradeChoice').textContent.includes('2026级'));
 assert($('accountForm').elements.namedItem('password').disabled);
 assert.equal($('profileAvatar').dataset.avatar,'guest');
-assert.equal($('accountForm').querySelectorAll('[name="avatar"]').length,32);
-assert.equal($('accountForm').querySelectorAll('[name="avatarColor"]').length,12);
-await preview.change('student');
+const registered={id:2,bg:3,rim:4,tone:5};
+await favoriteAvatar(registered);
+checkLook('student',selected,[selected],1);
+await submit($('accountForm'));
+assert.equal(preview.role,'student');
+checkLook('student',registered,[registered],0);
+checkLook('owner',initial,[],0);
 assert(!$('profileUid').hidden);
 assert.equal(QL.quiz.answeredCount(),1);
 QL.quiz.finish();
@@ -132,4 +177,11 @@ const row=Object.values(QL.catalog.courses).find(c=>c.remote==='public' && c.cod
 assert(row);
 await QL.actions.versions(row.id);
 assert.match($('sheetBody').textContent,/v1/);
-console.log('Offline HTML passed: quiz, account switching, practice resume, publication, moderation and registration directory.');
+await preview.change('guest');
+assert.equal($('accountForm').querySelector('.registration-look .portrait').innerHTML,defaultPortrait);
+await QL.actions['auth-page']('login');
+await submit($('accountForm'));
+assert.equal(preview.role,'student');
+checkLook('student',registered,[registered],0);
+assert.deepEqual(JSON.parse($('profileAvatar').dataset.look),registered);
+console.log('Offline HTML passed: quiz, avatar collections, account switching, practice resume, publication, moderation and registration directory.');

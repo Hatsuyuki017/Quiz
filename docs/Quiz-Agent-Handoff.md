@@ -9,7 +9,7 @@
 | 项 | 内容 |
 |---|---|
 | 仓库 | `Hatsuyuki017/Quiz`（原名 26-Xi-quizbank） |
-| 基线 | `hatsuyuki-backend` @ `bbb3e2f` |
+| 基线 | `hatsuyuki-backend` @ `bbb3e2f`；之后合并了基线新提交 `f22f0db`（Omni/Quiz 共享头像收藏册），冲突在 `server/app.mjs`、`js/validation.js`、`js/community.js`、`docs/API.md`、`tests/features.test.mjs`，两边规则都保留（新密码规则 + 新头像结构；站长按 UID 查人只返回用户名、UID、头像） |
 | 交付分支 | `claude/project-thread-2ng8bm`，经 PR 提交到 `hatsuyuki-backend` 待审 |
 | 可复现差异 | `git diff bbb3e2f..claude/project-thread-2ng8bm`（不含本文：68 个文件，+6,566 / −221 行；新增 36 个，修改 32 个） |
 | 是否部署 | **否**。`pages.yml` 只在推送 `hatsuyuki-backend` 时发布，PR 只跑测试 |
@@ -65,6 +65,8 @@
 | 30 | 已实现并自测 | `server/rankings.mjs` `meetsThreshold`（BigInt `10C ≥ 7N`）、`moreAccurate`（交叉相乘比较）、`rank()`（1、2、2、4），先过滤再排名再分页，本人全局名次 | 固定样本、R06、R07、R08，通过 | 无 |
 | 31 | 已实现并自测 | `js/rankings.js`、`js/views.js`、`js/app.js`（课程卡与结算页入口、独立页面、两榜切换、题库选择、分页、我的名次、规则、开关、未上榜原因分五类）；接口 `private, no-store` | `rankings-ui.mjs`（游客/Pages/离线、已参榜、计分、退出、未达门槛、首次提示、登出清理）；e2e 桌面与移动，通过 | 无 |
 | 32 | 已实现并自测 | 上述测试全部接入 `tools/ci.py`；本文 | 全量 CI 通过（第 4 节） | 待独立验收 |
+
+**合并时发现并修复的问题**　账号页参榜面板在设置读取失败时会反复重绘并重新请求（离线预览中无此接口时死循环）。现在只请求一次，失败显示“参榜设置暂时无法读取”，由 `tests/preview.mjs` 覆盖。
 
 **旧断言变更（行为有意改变，均有新正反例）**
 
@@ -148,10 +150,10 @@
 |---|---|---|
 | `tools/ci.py` 全量 | 通过 | 通过，约 55 s |
 | Python unittest | 9 | 10 |
-| `node --test tests/*.test.mjs` | 46 通过 | 105 通过，0 失败 |
+| `node --test tests/*.test.mjs` | 46 通过 | 105 通过，0 失败；合并基线新提交 f22f0db（头像收藏册）后 111 通过，0 失败 |
 | DOM 冒烟 `tests/ui.mjs` | 通过 | 通过 |
 | `tests/rankings-ui.mjs` | — | 通过 |
-| 离线预览 | 通过 | 通过（23,492,562 B） |
+| 离线预览 | 通过 | 通过（合并后 23,619,344 B） |
 | `check-quiz-core.mjs` | 通过 | 通过（5 门课，1,993 项检查） |
 | `measure-quiz-baseline.mjs` | 可运行 | 不再适用（见 15），以 `tools/measure-sync.mjs` 同口径复测 |
 

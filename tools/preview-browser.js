@@ -50,14 +50,26 @@
       author:isPublic?row.publicAuthor:row.author,school:isPublic?row.publicSchool:bank.course.institution,term:bank.course.term,
       submitted:row.submitted,feedback:row.feedback,version:versions.length,change:note,status:row.status};
   }
+  function look({avatar,avatarFavorites=[],avatarColor},avatarRevision=0) {
+    const {validAvatar,validAvatarFavorites}=root.QL.validation;
+    if (avatarColor!==undefined || !validAvatar(avatar) || !validAvatarFavorites(avatarFavorites)) throw Error('头像或收藏无效');
+    return copy({avatar,avatarFavorites,avatarRevision});
+  }
   function dispatch(path,data) {
     const role=preview.role, me=accounts[role];
     const list=[...banks.values()];
-    if (path==='account/avatar' && me && root.QL.validation.avatars.includes(data.avatar) &&
-        root.QL.validation.avatarColors.includes(data.avatarColor)) {
-      me.avatar=data.avatar;
-      me.avatarColor=data.avatarColor;
-      return {avatar:me.avatar,avatarColor:me.avatarColor};
+    if (path==='me') return {user:me || null};
+    if (path==='register' && role==='guest') {
+      Object.assign(accounts.student,look({avatar:root.QL.validation.defaultAvatar,...data}));
+      return {};
+    }
+    if (path==='account/avatar' && me) {
+      const revision=data?.avatarRevision;
+      if (!Number.isSafeInteger(revision) || revision<0 || revision===Number.MAX_SAFE_INTEGER) throw Error('头像版本号无效');
+      const changes=look({avatarFavorites:me.avatarFavorites,...data},revision+1);
+      if (revision!==me.avatarRevision) throw Object.assign(Error('头像或收藏已在其他页面更新，请刷新后重试'),{status:409});
+      Object.assign(me,changes);
+      return changes;
     }
     if (path.split('?')[0]==='public') return list.filter(r=>r.published.length).map(r=>describe(r,true));
     if (path==='directory') return directory;
@@ -121,7 +133,10 @@
   }
   const preview=root.preview={
     role:'student',accounts,records,
-    start(){publish(sample);},
+    start(){
+      for (const account of Object.values(accounts)) Object.assign(account,look({avatar:root.QL.validation.defaultAvatar}));
+      publish(sample);
+    },
     request:async (path,data)=>copy(dispatch(path,data)),
     mark(){
       for (const button of document.querySelectorAll('[data-demo-role]')) {
