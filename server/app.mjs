@@ -255,10 +255,15 @@ export function createApp(file, config) {
     if (!get && req.method !== 'POST') reject(405,'不支持的请求方式');
     if (get && (path==='/omni' || path.startsWith('/omni/')))
       return omniAsset(path,respond,item=>asset(item,config,accountOrigin),missing);
-    if (get && !path.startsWith('/api/')) return asset(path,config,accountOrigin);
+    const entry=get && accountOrigin===config.renderOrigin && (path==='/open/omni' || path==='/open/quiz');
+    if (get && !entry && !path.startsWith('/api/')) return asset(path,config,accountOrigin);
     if (get && path === '/api/directory') return respond(schools.get());
     if (get && path === '/api/health') {
-      return json({ok:true},200,config.revision ? {'X-Quiz-Revision':config.revision} : {});
+      const meta=config.revision ? {'X-Quiz-Revision':config.revision} : {};
+      // Only the public health response can be read by the account launcher.
+      if (config.renderOrigin && accountOrigin===config.origin)
+        meta['Access-Control-Allow-Origin']=config.renderOrigin;
+      return json({ok:true},200,meta);
     }
     const archive=path.match(/^\/api\/public\/(public-[a-f0-9-]{36})\/versions(?:\/(\d+))?$/);
     if (get && archive) return json(versions.publicHistory(archive[1],Number(archive[2])),200,{'Access-Control-Allow-Origin':'*'});
@@ -283,6 +288,24 @@ export function createApp(file, config) {
     const auth = path.match(/^\/api\/(register|login|activate)$/);
     if (!get && auth) return authenticate(auth[1],await readBody(req,auth[1]==='login' ? 8192 : avatarBodyLimit),address,sessionDigest);
     const user = sql('SELECT users.*,sessions.expires FROM sessions JOIN users USING(uid) WHERE digest=? AND expires>?').get(sessionDigest, Date.now());
+    if (entry) {
+      const omni=path==='/open/omni';
+      const issue=new URL(req.url).searchParams.get('issue');
+      const report=!omni && issue && /^[a-z0-9-]+:[\w.-]+$/.test(issue) ? '?issue='+encodeURIComponent(issue) : '';
+      const dest=(omni?'/omni/':'/')+report+'#account';
+      // Keep the current host if it already has a session. Never forward a
+      // cookie or accept a caller-specified destination when choosing a host.
+      if (user) return respond(null,303,{Location:dest});
+      const title=omni?'Omni':'Quiz Ledger';
+      return respond(`<!doctype html><html lang="zh-CN"><meta charset="utf-8">
+        <meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex">
+        <title>${title}</title><body>
+        <a href="${dest}" data-primary="${config.origin}">${title} · 进入账户 / Open account</a>
+        <script src="/js/entry.js"></script></body></html>`,200,{
+        'Content-Type':'text/html; charset=utf-8',
+        'Content-Security-Policy':"default-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'; script-src 'self'; connect-src "+config.origin
+      });
+    }
     if (get && path==='/api/omni/outlook/callback') {
       const result=await omni.outlook.callback(user?.uid,sessionDigest,new URL(req.url));
       return respond(null,303,{Location:'/omni/?outlook='+result+'#account'});

@@ -18,7 +18,7 @@
 
 <p align="center">
   <a href="https://study.hatsuyuki.app/"><strong>Start practising ↗</strong></a>  ·
-  <a href="https://account.hatsuyuki.app/#account">Sign in &amp; sync</a>  ·
+  <a href="https://hatsuyuki-backend.onrender.com/open/quiz">Sign in &amp; sync</a>  ·
   <a href="#course-catalogue">Courses</a>  ·
   <a href="#share-a-bank">Contribute</a>  ·
   <a href="#run-locally">Run locally</a>
@@ -56,7 +56,7 @@ If the site opens in Chinese, go to **备份与设置 → 界面语言 → Engli
 2. Under **This round**, choose **Unseen**, set the length to **10** and select **Start**. Filter by unit, question type or difficulty where available.
 3. Check the explanation after submitting an answer and use Markdown and LaTeX to record your reasoning. Next time, resume the round or practise just the questions in **Mistakes**. A question stays there while your error rate for it exceeds 30%.
 
-**Guest progress stays in your browser.** Export a backup from **Settings** before changing devices or clearing browser data. To sync answers, notes and your current round across devices, [sign in](https://account.hatsuyuki.app/#account) before you start. The public and account sites keep separate local practice records.
+**Guest progress stays in your browser.** Export a backup from **Settings** before changing devices or clearing browser data. To sync answers, notes and your current round across devices, [sign in](https://hatsuyuki-backend.onrender.com/open/quiz) before you start. The public and account sites keep separate local practice records.
 
 [Omni](https://account.hatsuyuki.app/omni/) adds a study calendar, a journal and meeting notes. Quiz Ledger and Omni share an account, session and database. Sign in once to use both on the same host. If the account domain is unavailable, use the [Render fallback](https://hatsuyuki-backend.onrender.com/). Switching hosts requires signing in again.
 

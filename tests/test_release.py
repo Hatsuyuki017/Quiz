@@ -12,17 +12,47 @@ SHA = 'a'*40
 
 class ReleaseTests(unittest.TestCase):
     def test_only_current_healthy_release_is_accepted(self):
+        hosts = ('https://hatsuyuki-backend.onrender.com', 'https://account.hatsuyuki.app')
+        bodies = {}
+        for host in hosts:
+            bodies[host + '/api/health'] = b'{"ok":true}'
+            bodies[host + '/omni/calendar.html'] = b'calendar-ready'
+            for path, marker in [('/', 'Quiz Ledger'), ('/omni/', 'omni.js')]:
+                prefix = host + path
+                bodies[prefix] = (marker + '<script src="js/config.js"></script>'
+                                  '<script src="js/avatars.js"></script><script src="js/folio.js"></script>'
+                                  '<link href="css/folio.css">').encode()
+                bodies[prefix + 'js/config.js'] = (
+                    'window.QL_CONFIG = {"accountOrigin":"' + host + '","accountHost":true};').encode()
+                for file in verify_release.ARTWORK:
+                    bodies[prefix + file] = (verify_release.ROOT / file).read_bytes()
+
         def response(url, timeout):
-            suffix = url.removeprefix(verify_release.BASE)
-            result = BytesIO({'/api/health': b'{"ok":true}', '/': b'Quiz Ledger',
-                              '/omni/': b'omni.js', '/omni/calendar.html': b'calendar-ready'}[suffix])
+            result = BytesIO(bodies[url])
             result.headers = {'X-Quiz-Revision': SHA}
             result.status = 200
             return result
+
         self.assertFalse(verify_release.verify('b'*40, response))
         self.assertTrue(verify_release.verify(SHA, response))
         with self.assertRaises(ValueError):
             verify_release.verify('invalid', response)
+        for host, other in zip(hosts, reversed(hosts)):
+            for path, broken in [
+                ('/api/health', b'{"ok":false}'),
+                ('/omni/calendar.html', b'unavailable'),
+                ('/omni/', b'omni.js'),
+                ('/js/config.js', b'window.QL_CONFIG = {"accountHost":false};'),
+                ('/omni/js/config.js', bodies[other + '/js/config.js']),
+                ('/js/avatars.js', b'legacy avatars'),
+                ('/omni/js/folio.js', b'unavailable'),
+                ('/css/folio.css', b''),
+            ]:
+                with self.subTest(host=host, path=path):
+                    original = bodies[host + path]
+                    bodies[host + path] = broken
+                    self.assertFalse(verify_release.verify(SHA, response))
+                    bodies[host + path] = original
 
     def test_release_has_no_server_or_local_data(self):
         with tempfile.TemporaryDirectory() as tmp:

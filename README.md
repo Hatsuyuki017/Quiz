@@ -18,7 +18,7 @@
 
 <p align="center">
   <a href="https://study.hatsuyuki.app/"><strong>直接练习 ↗</strong></a>  ·
-  <a href="https://account.hatsuyuki.app/#account">登录与同步</a>  ·
+  <a href="https://hatsuyuki-backend.onrender.com/open/quiz">登录与同步</a>  ·
   <a href="#内置课程">课程目录</a>  ·
   <a href="#分享题库">题库投稿</a>  ·
   <a href="#本地运行">本地运行</a>
@@ -54,7 +54,7 @@
 2. 在「本轮设置」中选择「未做过」，把题量设为 **10**，点击「开始作答」。也可以按章节、题型和已有的难度标注筛选。
 3. 提交后查看解析，用 Markdown 和 LaTeX 记下解法。下次可以继续未完成的练习，或只练「错题集」中错误率高于 30% 的题。
 
-**访客进度保存在当前浏览器。** 换设备或清理数据前，请在「备份与设置」中导出备份。如果要在多台设备上同步作答、笔记和进度，请在练习前[登录账号站](https://account.hatsuyuki.app/#account)。公共站和账号站的本地练习记录相互独立。
+**访客进度保存在当前浏览器。** 换设备或清理数据前，请在「备份与设置」中导出备份。如果要在多台设备上同步作答、笔记和进度，请在练习前[登录账号站](https://hatsuyuki-backend.onrender.com/open/quiz)。公共站和账号站的本地练习记录相互独立。
 
 [Omni](https://account.hatsuyuki.app/omni/) 提供学习日历、随笔和会议笔记。它与 Quiz Ledger 共用账号、会话和数据库。同一域名下登录一次即可使用两边。若账号域名暂时无法打开，可使用 [Render 备用入口](https://hatsuyuki-backend.onrender.com/)，换域名后需要重新登录。
 

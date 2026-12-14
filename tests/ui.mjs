@@ -98,7 +98,7 @@ async function page(hash, cookie='', mode='host', unavailable=new Set(), values=
   }
   for(const script of document.querySelectorAll('script[src]')) {
     const src=script.getAttribute('src');
-    if(src==='js/config.js' && mode==='pages') {window.QL_CONFIG={accountOrigin:origin};continue;}
+    if(src==='js/config.js' && mode==='pages') {window.QL_CONFIG??={accountOrigin:origin};continue;}
     const source=mode==='host'||mode==='omni' ? await (await window.fetch(src)).text() : readFileSync(src,'utf8');
     runInContext(source,ctx,{filename:src});
   }
@@ -1039,6 +1039,12 @@ for (const [i,mode] of ['host','omni'].entries()) {
 await admin.QL.actions.mfa();
 await submitFeature(admin,'mfa-disable',{password:ownerPassword,otp:codes[0]});
 assert.match(admin.$('view').textContent,/开启双重验证/);
+const accountEntry='https://hatsuyuki-backend.onrender.com/open/quiz';
+const routed=await page('#account','','pages',new Set(),new Map(),{QL_CONFIG:{accountOrigin:origin,accountEntry}});
+assert.equal(routed.$('profileLink').getAttribute('href'),accountEntry);
+assert(routed.$('view').querySelector('a[href="'+accountEntry+'"]'));
+await routed.QL.actions.space('private');
+assert.equal(routed.assigned,accountEntry);
 const pages=await page('#home','','pages');
 assert.equal(pages.$('profileLink').getAttribute('href'),origin+'/#account');
 await until(()=>Object.keys(pages.QL.catalog.courses).some(k=>k.startsWith('public-')));

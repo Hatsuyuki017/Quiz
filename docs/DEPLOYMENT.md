@@ -4,6 +4,8 @@
 
 [GitHub Pages 使用限制](https://docs.github.com/en/pages/getting-started-with-github-pages/github-pages-limits)建议避免在 Pages 提交密码。因此 Pages 只请求匿名的公共题库列表和题目。点击登录会进入独立账号站，同一套 Quiz Ledger 界面在那里完成注册、登录、私有练习和审核。会话 Cookie 不发给 GitHub，两个站点的浏览器记录各自独立。
 
+[Quiz 登录入口](https://hatsuyuki-backend.onrender.com/open/quiz)和 [Omni 登录入口](https://hatsuyuki-backend.onrender.com/open/omni)会优先保留当前 Render 登录会话。没有会话时，浏览器会在登录前向主域名发起一次不带 Cookie 的健康检查。主域名正常则跳转到主站，连接失败或 3 秒内未响应则留在 Render。登录和保存头像都在选定的同一个域名下完成。两个域名使用同一数据库，换域名时须重新登录。
+
 如果账号域名连接被重置，使用[Render 备用激活页](https://hatsuyuki-backend.onrender.com/#activate)或[备用登录页](https://hatsuyuki-backend.onrender.com/#account)。两个入口共用数据库，登录会话按主机名分开。只有当前服务的 `RENDER_EXTERNAL_HOSTNAME` 与指定地址一致时才启用备用站，切换服务时应同步检查 `server/config.mjs` 和测试。
 
 ## 1. 本机先跑通
