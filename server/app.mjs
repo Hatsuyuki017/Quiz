@@ -69,7 +69,7 @@ async function readBody(req, max) {
   reject(400,'需要有效的 UTF-8 JSON 对象');
 }
 function requireNewPassword(value) {
-  if (!validation.validNewPassword(value)) reject(400,'密码须为 8–20 个字符，同时包含英文字母和数字');
+  if (!validation.validNewPassword(value)) reject(400,'新密码须为 15–128 个字符，可用空格和任意字符，不能是常见或过于简单的组合');
 }
 function checkedAvatar(id) {
   if (!validation.avatars.includes(id)) reject(400,'请选择列表中的头像');
@@ -80,8 +80,12 @@ function checkedColor(id) {
   return id;
 }
 function profileFields(body, username, validStudy) {
-  const {school,department,major,grade,email = ''} = body;
-  if (!validStudy(body)) reject(400,'请从目录中选择学校、学院、专业和年级');
+  const {email = ''} = body;
+  // Item 10: a self-study account may register with a username and password only.
+  // Study details are optional, but when any is given all four must come from the directory.
+  const minimal = ['school','department','major','grade'].every(k => body[k] === undefined || body[k] === '');
+  if (!minimal && !validStudy(body)) reject(400,'请从目录中选择学校、学院、专业和年级');
+  const [school,department,major,grade] = minimal ? ['','','',''] : [body.school,body.department,body.major,body.grade];
   if (typeof email !== 'string' || /[,;<>]/.test(email) || email.length > 254 || (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))) reject(400,'邮箱格式错误');
   const avatar=checkedAvatar(body.avatar === undefined ? validation.defaultAvatar : body.avatar);
   const avatarColor=checkedColor(body.avatarColor === undefined ? validation.defaultAvatarColor : body.avatarColor);
@@ -92,6 +96,13 @@ function describe(bank) {
   return {title,code,count:bank.questions.length,...(term?{term}:{}),...(institution?{school:institution}:{})};
 }
 const uidText = n => String(n).padStart(9,'0');
+// A coarse, non-identifying device label for the session list. The raw user agent is not stored.
+function deviceLabel(agent = '') {
+  agent = String(agent || '');
+  const browser = /Edg\//.test(agent) ? 'Edge' : /Firefox\//.test(agent) ? 'Firefox' : /Chrome\//.test(agent) ? 'Chrome' : /Safari\//.test(agent) ? 'Safari' : '';
+  const system = /iPhone|iPad/.test(agent) ? 'iOS' : /Android/.test(agent) ? 'Android' : /Windows/.test(agent) ? 'Windows' : /Mac OS X/.test(agent) ? 'macOS' : /Linux/.test(agent) ? 'Linux' : '';
+  return [browser, system].filter(Boolean).join(' · ');
+}
 
 export function createApp(file, config) {
   const box = vault(config.key);
@@ -104,6 +115,7 @@ export function createApp(file, config) {
     throw Error('DATA_KEY does not match the database');
   }
   const cookie = config.secure ? '__Host-ql' : 'ql-dev';
+  const idleLimit = config.idleMs || 4 * 3600 * 1000;
   const setCookie = (value, seconds) => ({'Set-Cookie':cookie + '=' + value + '; Path=/; HttpOnly; SameSite=Lax; Max-Age=' + seconds + (config.secure ? '; Secure' : '')});
   const readProfile = row => ({avatar:validation.defaultAvatar,avatarColor:validation.defaultAvatarColor,
     ...box.open('user:'+row.login,row.profile),uid:uidText(row.uid),owner:row.uid === 1,mfa:row.uid===1 && mfa.active()});
@@ -152,7 +164,7 @@ export function createApp(file, config) {
   const tickets=ticketService(context);
   const rankings=rankingsService(context,builtins);
   context.rankings=rankings;
-  async function authenticate(action, body, address, oldDigest) {
+  async function authenticate(action, body, address, oldDigest, label = '') {
     const loginOnly = action === 'login', activate = action === 'activate';
     // A classroom behind one campus address must not exhaust the site; each account keeps its own small budget.
     throttle('address:'+address, 300);
@@ -199,6 +211,7 @@ export function createApp(file, config) {
     const session = token(), expires = Date.now()+lifetime*1000;
     sql('DELETE FROM sessions WHERE expires<=? OR digest=?').run(Date.now(),oldDigest);
     sql('INSERT INTO sessions VALUES(?,?,?)').run(digest(session), row.uid, expires);
+    sql('INSERT INTO session_meta VALUES(?,?,?,?,?)').run(digest(session), randomUUID(), Date.now(), Date.now(), label);
     return json({user:readProfile(row),expires},200,setCookie(session,lifetime));
   }
 
@@ -209,6 +222,10 @@ export function createApp(file, config) {
       feedback:row.feedback ? box.open('feedback:'+context,row.feedback) : ''};
   }
   function original(row) { return box.open('bank:'+row.uid+':'+row.id,row.payload); }
+  function audit(actor, action, target, detail = '') {
+    sql('INSERT INTO audit_log(actor,action,target,detail,created) VALUES(?,?,?,?,?)').run(actor,action,target,detail,Date.now());
+  }
+  context.audit = audit;
   function review(id,body) {
     const {decision,feedback = ''} = body;
     if (!['approved','rejected'].includes(decision) || typeof feedback !== 'string' || feedback.length > 300) reject(400,'审核结果或评语无效');
@@ -216,9 +233,12 @@ export function createApp(file, config) {
     try {
       const row = sql("SELECT * FROM banks WHERE id=? AND status='pending'").get(id);
       if (!row) reject(409,'该投稿已处理或已撤回');
-      if (body.submitted!==undefined && body.submitted!==row.submitted) reject(409,'稿件已变化，请重新查看');
+      // Item 11: the reviewer's preview is bound to one submission and one version.
+      if (!Number.isSafeInteger(body.submitted) || !Number.isSafeInteger(body.version)) reject(400,'请重新打开预览后再审核');
+      if (body.submitted!==row.submitted || body.version!==versions.current(id).version) reject(409,'稿件已变化，请重新查看');
       if (decision === 'approved') versions.publish(row);
       sql('UPDATE banks SET status=?,feedback=? WHERE id=?').run(decision,box.seal('feedback:'+row.uid+':'+id,feedback),id);
+      audit(1,'review.'+decision,id);
       db.exec('COMMIT');
       return json({status:decision});
     } catch (err) { db.exec('ROLLBACK'); throw err; }
@@ -265,8 +285,16 @@ export function createApp(file, config) {
     const passwordReset=path.match(/^\/api\/reset\/(request|confirm)$/);
     if (!get && passwordReset) return json(await mail.reset(passwordReset[1],await readBody(req,4096),address));
     const auth = path.match(/^\/api\/(register|login|activate)$/);
-    if (!get && auth) return authenticate(auth[1],await readBody(req,8192),address,sessionDigest);
-    const user = sql('SELECT users.*,sessions.expires FROM sessions JOIN users USING(uid) WHERE digest=? AND expires>?').get(sessionDigest, Date.now());
+    if (!get && auth) return authenticate(auth[1],await readBody(req,8192),address,sessionDigest,deviceLabel(req.headers.get('user-agent')));
+    let user = sql(`SELECT users.*,sessions.expires,m.seen,m.handle FROM sessions JOIN users USING(uid)
+      LEFT JOIN session_meta m USING(digest) WHERE digest=? AND expires>?`).get(sessionDigest, Date.now());
+    if (user?.seen) {
+      // Server-side idle timeout in addition to the absolute lifetime. Sessions from before
+      // migration 3 have no metadata and keep only the absolute limit.
+      const now=Date.now();
+      if (now-user.seen > idleLimit) { sql('DELETE FROM sessions WHERE digest=?').run(sessionDigest); user=undefined; }
+      else if (now-user.seen > 60000) sql('UPDATE session_meta SET seen=? WHERE digest=?').run(now,sessionDigest);
+    }
     if (get && path==='/api/omni/outlook/callback') {
       const result=await omni.outlook.callback(user?.uid,sessionDigest,new URL(req.url));
       return respond(null,303,{Location:'/omni/?outlook='+result+'#account'});
@@ -315,6 +343,52 @@ export function createApp(file, config) {
     if (!get && verify) return json(await mail.verify(verify[1],await input(),user,sessionDigest));
     const security=path.match(/^\/api\/owner\/mfa\/(begin|enable|disable)$/);
     if (!get && security) return json(await mfa.manage(security[1],user,await input(),sessionDigest));
+    if (get && path==='/api/account/sessions') {
+      return json(sql(`SELECT m.handle,m.created,m.seen,m.label,s.expires,s.digest=? AS current FROM sessions s
+        JOIN session_meta m USING(digest) WHERE s.uid=? AND s.expires>? ORDER BY m.seen DESC`).all(sessionDigest,uid,Date.now())
+        .map(r=>({...r,current:r.current===1})));
+    }
+    if (!get && path==='/api/account/sessions/revoke') {
+      const body=await input(1024);
+      if (body.scope==='others') sql('DELETE FROM sessions WHERE uid=? AND digest<>?').run(uid,sessionDigest);
+      else if (body.scope==='all') { sql('DELETE FROM sessions WHERE uid=?').run(uid); return json({ok:true},200,setCookie('',0)); }
+      else if (typeof body.handle==='string') {
+        const row=sql('SELECT digest FROM session_meta m JOIN sessions s USING(digest) WHERE m.handle=? AND s.uid=?').get(body.handle,uid);
+        if (!row) missing();
+        sql('DELETE FROM sessions WHERE digest=?').run(row.digest);
+        if (row.digest===sessionDigest) return json({ok:true},200,setCookie('',0));
+      } else reject(400,'请选择要退出的设备');
+      return json({ok:true});
+    }
+    if (!get && path==='/api/account/password') {
+      const body=await input();
+      requireNewPassword(body.next);
+      await reauth(user,body,sessionDigest);
+      if (uid===1) mfa.verify(body.otp);
+      const salt=randomBytes(16), hash=await verifier(body.next,salt);
+      if (!hash) reject(429,'服务繁忙，请稍后重试');
+      transaction(()=>{
+        checkSession(uid,sessionDigest);
+        sql('UPDATE users SET salt=?,verifier=? WHERE uid=?').run(salt,hash,uid);
+        sql("DELETE FROM challenges WHERE uid=? AND purpose='reset'").run(uid);
+        sql('DELETE FROM sessions WHERE uid=? AND digest<>?').run(uid,sessionDigest);
+      });
+      return json({ok:true});
+    }
+    if (get && path==='/api/account/export') {
+      throttle('export:'+uid,10);
+      const profile=readProfile(user);
+      delete profile.owner; delete profile.mfa;
+      const banks=sql('SELECT * FROM banks WHERE uid=? ORDER BY created').all(uid).map(row=>({...detail(row),
+        original:original(row),versions:versions.history(row.id,uid).map(v=>({number:v.number,note:v.note,created:v.created}))}));
+      const credits=sql('SELECT public_id,name FROM credits WHERE uid=?').all(uid);
+      const data={profile,banks,published:credits,practice:practice.read(uid),tickets:tickets.list(uid).own,
+        rankings:{settings:rankings.settings(uid),totals:sql('SELECT bank_id,attempts,correct FROM ranking_totals WHERE uid=?').all(uid)},
+        sessions:sql('SELECT count(*) AS n FROM sessions WHERE uid=? AND expires>?').get(uid,Date.now()).n};
+      const body=JSON.stringify(data);
+      return json({app:'quiz-ledger-account-export',version:1,exportedAt:new Date().toISOString(),
+        sha256:digest(body),data},200,{'Content-Disposition':'attachment; filename="quiz-ledger-account.json"'});
+    }
     if (!get && path==='/api/account/delete') {
       if (uid===1) reject(403,'站长账号不能自助注销');
       const body=await input();
@@ -366,12 +440,23 @@ export function createApp(file, config) {
       const body=await input(validation.limit+4096);
       return json(versions.revise(revision[1],uid,{...body,bank:validation.withCatalogTerm(body.bank,builtins)}),201);
     }
-    const match = path.match(/^\/api\/banks\/(private-[a-f0-9-]{36})(?:\/(submit|withdraw|remove|preview))?$/);
+    const match = path.match(/^\/api\/banks\/(private-[a-f0-9-]{36})(?:\/(submit|withdraw|remove|preview|grant))?$/);
     if (match) {
       const [,id,op] = match;
       const row = sql('SELECT * FROM banks WHERE id=? AND (uid=? OR ?=1)').get(id,uid,uid);
+      // The owner sees another user's bank only through the allow-listed preview of a pending submission.
       if (!row || (!get && row.uid !== uid)) missing();
+      if (row.uid !== uid && (op !== 'preview' || row.status !== 'pending')) missing();
       if (get && !op) return json(original(row));
+      if (!get && op === 'grant') {
+        const body=await input(1024), days=body.days;
+        if (days===0) { sql('DELETE FROM access_grants WHERE bank=?').run(id); audit(uid,'grant.revoke',id); return json({ok:true}); }
+        if (![1,3,7].includes(days)) reject(400,'授权期限只能是 1、3 或 7 天');
+        const expires=Date.now()+days*86400000;
+        sql('INSERT OR REPLACE INTO access_grants VALUES(?,?)').run(id,expires);
+        audit(uid,'grant.create',id,String(days));
+        return json({expires});
+      }
       if (get && op === 'preview') {
         const summary=detail(row);
         return json(validation.publishable(original(row),summary.school));
@@ -380,6 +465,7 @@ export function createApp(file, config) {
         sql('DELETE FROM banks WHERE id=? AND uid=?').run(id,uid);
         return json({ok:true});
       }
+      if (!get && op === 'withdraw') sql('DELETE FROM access_grants WHERE bank=?').run(id);
       if (!get && (op === 'submit' || op === 'withdraw')) {
         const submit = op === 'submit';
         const options=submit?await input():{};
@@ -390,7 +476,8 @@ export function createApp(file, config) {
           if (school!==info.school) reject(400,'请在投稿前确认公开该课程的开课学校');
         }
         transaction(()=>{
-          if (options.version!==undefined && options.version!==versions.current(id).version) reject(409,'题库已更新，请刷新预览');
+          if (submit && !Number.isSafeInteger(options.version)) reject(400,'请先预览当前版本再投稿');
+          if (submit && options.version!==versions.current(id).version) reject(409,'题库已更新，请刷新预览');
           sql('DELETE FROM school_tags WHERE bank=?').run(id);
           if (school) sql('INSERT INTO school_tags VALUES(?,?)').run(id,box.seal('tag:'+id,school));
           const result = sql('UPDATE banks SET status=?,submitted=? WHERE id=? AND uid=? AND status=?')
@@ -414,17 +501,33 @@ export function createApp(file, config) {
         const body=await input(4096), restore=takedown[2]==='restore';
         if (!restore && (typeof body.reason!=='string' || !body.reason.trim() || body.reason.length>300)) reject(400,'请填写 1–300 字的下架原因');
         rankings.takedown(takedown[1],restore?'':body.reason.trim(),restore);
+        audit(uid,restore?'public.restore':'public.takedown',takedown[1],restore?'':body.reason.trim());
         return json({ok:true,status:restore?'restored':'taken_down'});
       }
       if (get && path==='/api/owner/metrics') return json(watch.snapshot(db,{limits:budgets.stats(),migrations:sql('SELECT version,name,applied FROM schema_migrations ORDER BY version').all()}));
       if (get && path==='/api/owner/rankings/verify') return json(rankings.verify());
       if (!get && path==='/api/owner/rankings/rebuild') { await input(1024); return json({rows:rankings.rebuild(),...rankings.verify()}); }
+      const originalMatch = path.match(/^\/api\/owner\/original\/(private-[a-f0-9-]{36})$/);
+      if (get && originalMatch) {
+        // Only with the author's time-limited grant, a fresh owner session check and an audit record.
+        const row=sql('SELECT b.* FROM banks b JOIN access_grants g ON g.bank=b.id WHERE b.id=? AND g.expires>?').get(originalMatch[1],Date.now());
+        if (!row) reject(403,'作者未授权查看原件或授权已过期');
+        if (mfa.active() && Date.now()-(user.seen || 0) > 15*60000) reject(403,'请重新登录后再查看原件');
+        audit(uid,'original.read',row.id);
+        return json(original(row));
+      }
+      if (get && path === '/api/owner/audit') {
+        return json(sql('SELECT actor,action,target,detail,created FROM audit_log ORDER BY id DESC LIMIT 200').all());
+      }
       const lookup = path.match(/^\/api\/owner\/users\/(\d{9})$/);
       if (get && lookup) {
         const other = sql('SELECT * FROM users WHERE uid=? AND login IS NOT NULL').get(Number(lookup[1]));
         if (!other) missing();
         const list = sql('SELECT id,uid,summary,status,created,feedback FROM banks WHERE uid=?').all(other.uid);
-        return json({user:readProfile(other),banks:list.map(detail)});
+        // Study and contact details stay hidden by default.
+        const {username,uid:shown,avatar,avatarColor}=readProfile(other);
+        audit(uid,'user.lookup',shown);
+        return json({user:{username,uid:shown,avatar,avatarColor},banks:list.map(detail)});
       }
     }
     missing();

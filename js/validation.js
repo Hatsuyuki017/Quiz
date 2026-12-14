@@ -99,9 +99,22 @@
   }
   // Shared with the native input pattern. Count Unicode code points, and
   // only apply this rule when setting a password, never when verifying one.
-  const passwordPattern = '(?=.*[A-Za-z])(?=.*[0-9]).{8,20}';
+  // NIST SP 800-63B: at least 15 characters for a single-factor password,
+  // spaces and any characters allowed, no composition rules, common choices refused.
+  // Existing shorter passwords still sign in; the account page offers an upgrade.
+  const passwordPattern = '.{15,128}';
   const newPassword = new RegExp('^' + passwordPattern + '$', 'u');
-  const validNewPassword = value => typeof value === 'string' && newPassword.test(value);
+  const common = new Set(['123456789012345','1234567890123456','qwertyuiopasdfg','qwertyuiop123456','passwordpassword',
+    'password1234567','iloveyou1234567','abcdefghijklmno','abc123abc123abc','111111111111111','aaaaaaaaaaaaaaa',
+    'woaini1314woaini','qazwsxedcrfvtgb','1qaz2wsx3edc4rfv','zxcvbnmasdfghjk','asdfghjklqwerty','00000000000000000']);
+  const weak = value => {
+    const lower = value.toLowerCase(), chars = Array.from(value);
+    if (common.has(lower) || new Set(chars).size < 4) return true;
+    // Pure ascending or descending digit or letter runs such as 0123456789… or abcdef….
+    const codes = chars.map(c => c.codePointAt(0));
+    return codes.every((c, i) => !i || c - codes[i - 1] === 1) || codes.every((c, i) => !i || c - codes[i - 1] === -1);
+  };
+  const validNewPassword = value => typeof value === 'string' && newPassword.test(value) && !weak(value);
   const avatarGroups = Object.freeze({
     animals:Object.freeze(['fox','cat','bear','rabbit','penguin','owl','panda','dog']),
     nature:Object.freeze(['sunflower','sprout','cactus','mushroom','peach','cherry','whale','bee']),

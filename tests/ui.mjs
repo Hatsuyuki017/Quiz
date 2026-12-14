@@ -645,13 +645,16 @@ avatarTab(form,'animals');
 chooseAvatar(form,'penguin');
 assert.equal(form.querySelector('.avatar-summary [aria-live]').textContent,'企鹅 · 晴空');
 const rule=new RegExp('^'+form.elements.namedItem('password').getAttribute('pattern')+'$','u');
-assert(rule.test('abc12345') && rule.test('A1'+'?'.repeat(18)));
-assert(!rule.test('12345678') && !rule.test('ABCDEFGH') && !rule.test('Ab12345') && !rule.test('a1'+'x'.repeat(19)));
+// Item 09 changed the rule from 8–20 characters with a letter and a digit to NIST-style
+// length-only passphrases of 15–128 characters; spaces are allowed, short ones are refused.
+assert(rule.test('correct horse battery') && rule.test('一二三四五六七八九十甲乙丙丁戊') && rule.test('x'.repeat(128)));
+assert(!rule.test('abc12345') && !rule.test('Ab12345') && !rule.test('a'.repeat(14)) && !rule.test('x'.repeat(129)));
+assert(!signup.QL.validation.validNewPassword('aaaaaaaaaaaaaaaaaa') && !signup.QL.validation.validNewPassword('123456789012345'));
 form.elements.namedItem('password').value='badpass';
 togglePassword(form);
 assert.equal(form.elements.namedItem('password').getAttribute('pattern'),signup.QL.validation.passwordPattern);
 form.dispatchEvent(event('submit'));
-assert.match(signup.$('authError').textContent,/8–20/);
+assert.match(signup.$('authError').textContent,/15–128/);
 assert(!signup.calls.includes('/api/register'));
 const password='Q7'+token().slice(0,16);
 form.elements.namedItem('password').value=password;

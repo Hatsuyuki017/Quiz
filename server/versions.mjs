@@ -11,7 +11,8 @@ export function versionsService({sql,box,missing,reject,transaction,readProfile,
     return v ? {version:v.number,change:box.open('change:'+id+':'+v.number,v.note)} : {version:1,change:''};
   }
   function history(id,uid,number) {
-    const bank=sql('SELECT uid,created FROM banks WHERE id=? AND (uid=? OR ?=1)').get(id,uid,uid);
+    // Item 08: private history is the author's; the owner sees it only while a submission is pending.
+    const bank=sql("SELECT uid,created FROM banks WHERE id=? AND (uid=? OR (?=1 AND status='pending'))").get(id,uid,uid);
     if (!bank) missing();
     if (number) {
       const item=sql('SELECT payload FROM bank_versions WHERE bank=? AND number=?').get(id,number);

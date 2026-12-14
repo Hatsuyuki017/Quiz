@@ -340,12 +340,12 @@
       <select id="${name}Choice" name="${name}" required disabled><option value="">${tr('读取目录中…','Loading…')}</option></select></div></div>`;
   }
   const otpField = () => field('otp',tr('站长动态码或备用码','Owner authenticator or recovery code'),'text','required autocomplete="one-time-code" autocapitalize="none" spellcheck="false" maxlength="24"');
-  const passwordHint = () => tr('8–20 个字符，至少包含一个英文字母和一个数字。','Use 8–20 characters, including a letter (A–Z or a–z) and a digit (0–9).');
+  const passwordHint = () => tr('15–128 个字符，可使用空格、短语和密码管理器生成的密码；不能是常见或重复的组合。','Use 15–128 characters. Spaces, passphrases and password-manager passwords are welcome; common or repetitive choices are refused.');
   function newPasswordField(label) {
     const hint=passwordHint();
     // Let the pattern check the whole pasted value rather than silently clipping it.
     return '<div class="password-entry">'+field('password',label,'password',
-      'required minlength="8" autocomplete="new-password" pattern="'+QL.validation.passwordPattern+
+      'required minlength="15" maxlength="128" autocomplete="new-password" pattern="'+QL.validation.passwordPattern+
       '" aria-describedby="passwordHint" title="'+h(hint)+'"')+
       '<p class="account-note" id="passwordHint">'+hint+'</p></div>';
   }
@@ -1030,7 +1030,8 @@
     for (const action of ['approve','reject']) {
       on(action,async id=>{
         const decision = action === 'approve' ? 'approved' : 'rejected';
-        await request('owner/review/'+id,{decision,feedback:$('feedback').value,submitted:queue.find(t=>t.id===id)?.submitted});
+        const item=queue.find(t=>t.id===id);
+        await request('owner/review/'+id,{decision,feedback:$('feedback').value,submitted:item?.submitted,version:item?.version});
         $('sheet').close();
         await refresh();
       });

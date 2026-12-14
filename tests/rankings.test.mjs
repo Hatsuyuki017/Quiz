@@ -72,7 +72,7 @@ export function setup(t, extra = {}) {
       await author('banks/' + id + '/submit', {school: bank.course.institution, signed: false, version: preview.version});
       const queue = await owner('owner/queue');
       const item = queue.find(q => q.id === id);
-      await owner('owner/review/' + id, {decision: 'approved', submitted: item.submitted});
+      await owner('owner/review/' + id, {decision: 'approved', submitted: item.submitted, version: item.version});
       const list = await client()('public');
       return {privateId: id, publicId: list.find(p => p.title === bank.course.title).id};
     }
@@ -405,7 +405,7 @@ test('R12 only built-in and approved public banks count; versions and takedowns 
   await author('banks/' + privateId + '/versions', {bank: next, note: '修正第二题', base: 1}, 201);
   await author('banks/' + privateId + '/submit', {school: '北京大学', signed: false, version: 2});
   const item = (await owner('owner/queue')).find(q => q.id === privateId);
-  await owner('owner/review/' + privateId, {decision: 'approved', submitted: item.submitted});
+  await owner('owner/review/' + privateId, {decision: 'approved', submitted: item.submitted, version: item.version});
   // The open round is graded against the version pinned when it started.
   assert.equal((await user('rankings/answers', {round: round.round, key: A + ':q2', response: 'B'})).correct, true);
   const fresh = await user('rankings/rounds', {nonce: nonce(), items: [A + ':q2']});

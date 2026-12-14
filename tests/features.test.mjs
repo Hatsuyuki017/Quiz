@@ -8,6 +8,7 @@ import { totp } from '../server/mfa.mjs';
 import { createApp } from '../server/app.mjs';
 import { readConfig } from '../server/config.mjs';
 import { token,digest } from '../server/secrets.mjs';
+import validation from '../js/validation.js';
 const origin='https://quiz.test';
 const bank=JSON.parse(readFileSync('templates/quickstart.zh.json'));
 const form={username:'学生甲',password:'Q7'+token().slice(0,16),email:'a@example.test',school:'北京大学',department:'法学院',major:'法学',grade:'2026级'};
@@ -37,6 +38,11 @@ function setup(t) {
     async owner() {const send=client();await send('activate',{...form,email:'',username:'管理员',activation});return send;}};
 }
 const lastCode=messages=>messages.at(-1).text.split('\n')[2];
+// Item 11: a review is bound to the submission token and version shown in the reviewer's preview.
+async function decide(owner,id,decision='approved') {
+  const item=(await owner('owner/queue')).find(x=>x.id===id);
+  return owner('owner/review/'+id,{decision,submitted:item.submitted,version:item.version});
+}
 
 test('profile avatars are shared, persisted and restricted to the current account',async t=>{
   const s=setup(t), a=s.client(), other=s.client(), guest=s.client();
@@ -73,14 +79,18 @@ test('profile avatars are shared, persisted and restricted to the current accoun
   assert.equal((await guest('login',form)).user.avatar,'panda');
 });
 
-test('new passwords require a Latin letter and digit, with 8 and 20 both inclusive',async t=>{
+// Item 09 replaced "8–20 characters with a letter and a digit" by NIST SP 800-63B:
+// 15–128 characters, spaces and any script allowed, no composition rule, common or repetitive choices refused.
+test('new passwords need 15–128 characters, allow passphrases and refuse common or repetitive ones',async t=>{
   const s=setup(t), guest=s.client();
-  for (const password of ['a234567','abcdefgh','12345678','A1'+'b'.repeat(19),null]) {
+  for (const bad of ['Ab345678901234','abcdefghijklmnop','zyxwvutsrqponmlk']) assert.equal(validation.validNewPassword(bad),false,bad);
+  assert.equal(validation.validNewPassword('  spaces   inside  ok '),true);
+  for (const password of ['a1234567','x'.repeat(129),'aaaaaaaaaaaaaaaaaaaa','123456789012345',null]) {
     await guest('register',{...form,password},400);
     await guest('activate',{...form,password,activation},400);
   }
-  const lower={...form,password:'a1234567'};
-  const upper={...form,username:'站长乙',activation,password:'Z1'+'!'.repeat(18),avatar:'bear'};
+  const lower={...form,password:'correct horse battery staple'};
+  const upper={...form,username:'站长乙',activation,password:'一二三四五六七八九十甲乙丙丁戊'+'!'.repeat(113),avatar:'bear'};
   await guest('register',lower);
   await s.client()('login',lower);
   assert.equal((await s.client()('activate',upper)).user.avatar,'bear');
@@ -98,8 +108,8 @@ test('1. verified email, one-use codes and reset revoking every session',async t
   assert.equal((await user('me')).user.emailVerified,true);
   assert.deepEqual(await guest('reset/request',match),await guest('reset/request',{username:'未注册'}));
   assert.equal(messages.length,2);
-  const reset={code:lastCode(messages),password:'Study9!x'};
-  for (const password of ['NoDigits','12345678','ABC1234','A1'+'b'.repeat(19)]) {
+  const reset={code:lastCode(messages),password:'study nine x with spaces'};
+  for (const password of ['NoDigits','12345678','ABC1234','b'.repeat(20)]) {
     await guest('reset/confirm',{...reset,password},400);
   }
   await guest('reset/confirm',reset);
@@ -143,7 +153,7 @@ test('4. deletion erases private data and sessions, never reassigns a UID or del
   await other('login',form);
   const {id}=await user('banks',bank,201);
   await user('banks/'+id+'/versions',{base:1,bank,note:'私有更新'},201);
-  await user('banks/'+id+'/submit',{school:form.school,signed:true});
+  await user('banks/'+id+'/submit',{school:form.school,signed:true,version:2});
   await user('practice',{uid:'000000002',revision:0,data:{stats:{},daily:{},notes:{'xi:note':'备忘'},history:[],round:null}});
   await user('tickets',{bank:'mao',question:'single-mao-15',category:'report',message:'请核查'},201);
   const deletion={password:form.password,confirm:'DELETE'};
@@ -200,8 +210,8 @@ test('5. RFC vector, owner-only activation, replay prevention, recovery and revo
 test('6. changes keep stable ids, original public version until approval and private drafts private',async t=>{
   const s=setup(t), owner=await s.owner(), user=await s.member(), other=await s.member({username:'学生乙'});
   const {id}=await user('banks',bank,201), path='banks/'+id;
-  const approve=()=>owner('owner/review/'+id,{decision:'approved'});
-  await user(path+'/submit',{school:bank.course.institution});
+  const approve=()=>decide(owner,id);
+  await user(path+'/submit',{school:bank.course.institution,version:1});
   const updated=structuredClone(bank); updated.questions[0].question='新版';
   const edit={bank:updated,base:1,note:'修正题干'};
   await user(path+'/versions',edit,409);
@@ -212,7 +222,7 @@ test('6. changes keep stable ids, original public version until approval and pri
   await user(path+'/versions',edit,409);
   assert.equal((await user(path+'/versions')).length,2);
   assert.equal((await user('public/'+pub)).questions[0].question,bank.questions[0].question);
-  await user(path+'/submit',{school:bank.course.institution});await approve();
+  await user(path+'/submit',{school:bank.course.institution,version:2});await approve();
   assert.equal((await user('public')).length,1);
   assert.equal((await user('public/'+pub)).questions[0].question,'新版');
   assert.equal((await user('public/'+pub+'/versions'))[0].note,edit.note);
@@ -226,8 +236,8 @@ test('7. attribution is opt in and disappears on deletion even without private o
   const s=setup(t), user=await s.member(), owner=await s.owner(), guest=s.client();
   for (const signed of [false,true]) {
     const {id}=await user('banks',bank,201);
-    await user('banks/'+id+'/submit',{signed,school:bank.course.institution});
-    await owner('owner/review/'+id,{decision:'approved'});
+    await user('banks/'+id+'/submit',{signed,school:bank.course.institution,version:1});
+    await decide(owner,id);
     await user('banks/'+id+'/remove',{});
   }
   const rows=await guest('public');
@@ -254,10 +264,12 @@ test('8. a guest can request a school, but registration only accepts approved ad
 test('9. public course tags require an explicit allowed choice',async t=>{
   const s=setup(t), user=await s.member(), owner=await s.owner();
   const {id}=await user('banks',bank,201);
-  await user('banks/'+id+'/submit',{school:'清华大学'},400);
-  await user('banks/'+id+'/submit',{school:form.school});
+  await user('banks/'+id+'/submit',{school:'清华大学',version:1},400);
+  await user('banks/'+id+'/submit',{school:form.school},400);
+  await user('banks/'+id+'/submit',{school:form.school,version:1});
   assert.equal((await owner('owner/queue'))[0].school,form.school);
-  await owner('owner/review/'+id,{decision:'approved'});
+  await owner('owner/review/'+id,{decision:'approved'},400);
+  await decide(owner,id);
   const [pub]=await s.client()('public');
   assert.equal(pub.school,form.school);
   assert.equal(pub.author,null);
@@ -360,7 +372,7 @@ test('offerings with identical course and question IDs stay distinct by school a
     await student(path+'/submit',{school,version:1});
     const [queued]=await owner('owner/queue');
     assert.deepEqual([queued.school,queued.title,queued.term],[school,bank.course.title,term]);
-    await owner('owner/review/'+id,{decision:'approved',submitted:queued.submitted});
+    await owner('owner/review/'+id,{decision:'approved',submitted:queued.submitted,version:queued.version});
     const updated=entry(school,term);
     for (const override of [{institution:form.school},{title:'另一门课'},{term:'2024-spring'}]) {
       await student(path+'/versions',{base:1,note:'不同开课',bank:{...updated,course:{...updated.course,...override}}},400);
