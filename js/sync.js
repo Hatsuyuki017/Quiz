@@ -41,6 +41,8 @@
       var snap = { stats: d.stats, history: d.history, notes: d.notes, daily: d.daily, round: d.round };
       var pendingRanks = QL.rankings && QL.rankings.pendingList ? QL.rankings.pendingList() : [];
       if (pendingRanks.length) snap.rankPending = pendingRanks;
+      var doneRanks = QL.rankings && QL.rankings.doneList ? QL.rankings.doneList() : [];
+      if (doneRanks.length) snap.rankDone = doneRanks;
       return snap;
     }
     function nextId() { counter += 1; return seed + '-' + Date.now().toString(36) + '-' + counter.toString(36); }
@@ -107,15 +109,18 @@
     }
     async function drain() {
       while (pending() && !blocked && !stopped) {
+        var gen = -1;
         try {
           if (full) {
-            var data = snapshot(), had = queue.length, gen = fullGen;
+            var data = snapshot(), had = queue.length;
+            gen = fullGen;
             var saved = await request('practice', { uid: uid, revision: rev, data: data });
             rev = saved.revision;
             // A newer replacement (for example "clear" while an import was being sent) still
             // has to go out: the learner's last confirmed action is what the account keeps.
             if (gen === fullGen) { full = false; queue.splice(0, had); }
             known = Object.assign({}, data.notes);
+            if (!full) sendTemplates();
           } else {
             var batch = queue.slice(0, MAX_BATCH);
             batch.forEach(function (op) { op.tried = true; });
@@ -132,6 +137,10 @@
           tries = 0; failure = ''; waiting = ''; notBefore = 0;
         } catch (e) {
           if (stopped) return;
+          // A whole-record replacement the service refused was already superseded by a newer
+          // one the learner confirmed (for example "clear" while an import was being sent):
+          // only the refused one is dropped; the newer one is sent next (third acceptance round, 13).
+          if (gen >= 0 && gen !== fullGen && full && e.status >= 400 && e.status < 500 && e.status !== 409 && e.status !== 429) continue;
           // Ops that were sent keep their id and text; they are resent unchanged.
           handle(e);
           return;
@@ -165,6 +174,15 @@
       // content, which is neither saved nor the account's record (acceptance 13).
       unrestored = true;
       var ok = await adopt(true);
+      // Templates replaced by the refused import come back from the cloud copy as well.
+      if (templates.dirty && !templates.sending) {
+        try {
+          var library = await request(templates.path);
+          templates.dirty = false; templates.failure = '';
+          QL.store.replaceTemplates(library.data || []);
+          templates.revision = library.revision;
+        } catch (e) { ok = false; }
+      }
       if (ok) unrestored = false;
       paint();
       return ok;
@@ -214,6 +232,9 @@
       }
     }
     function sendTemplates() {
+      // While a whole-record replacement (an import) is waiting, its templates wait too: both
+      // are saved, or the refused import is undone with the cloud templates (third acceptance round, 13).
+      if (full) return templates.sending;
       if (templates.dirty && !templates.sending && !templates.failure && templates.revision !== undefined) {
         templates.sending = Promise.resolve().then(drainTemplates).finally(() => {
           templates.sending = null;
@@ -225,7 +246,8 @@
     async function flush() {
       if (timer) { clearTimeout(timer); timer = null; }
       if (roundTimer) { clearTimeout(roundTimer); roundTimer = null; }
-      await Promise.all([start(), sendTemplates()]);
+      await start();
+      await sendTemplates();
       return loaded() && !blocked && !unsaved();
     }
     function changed(key) {

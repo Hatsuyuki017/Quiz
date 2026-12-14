@@ -112,7 +112,20 @@
     if (!plain(p)) return 'prefs';
     if (p.selected != null && !words(p.selected)) return 'prefs.selected';
     if (p.semester != null && typeof p.semester !== 'string') return 'prefs.semester';
-    if (p.setup != null && !plain(p.setup)) return 'prefs.setup';
+    if (p.setup != null) {
+      // Nested practice settings (third acceptance round, 13): a wrong shape here stopped the
+      // home page after a reload, so every field the page reads is checked before replacing.
+      var st = p.setup, ints = function (v) { return Array.isArray(v) && v.every(function (x) { return Number.isSafeInteger(x) && x >= 0 && x <= 3; }); };
+      if (!plain(st)) return 'prefs.setup';
+      if (st.scope != null && typeof st.scope !== 'string') return 'prefs.setup.scope';
+      if (st.order != null && typeof st.order !== 'string') return 'prefs.setup.order';
+      if (st.limit != null && !(typeof st.limit === 'number' && st.limit >= 0 && isFinite(st.limit))) return 'prefs.setup.limit';
+      if (st.types != null && !words(st.types)) return 'prefs.setup.types';
+      if (st.tags != null && !words(st.tags)) return 'prefs.setup.tags';
+      if (st.difficulty != null && !ints(st.difficulty)) return 'prefs.setup.difficulty';
+      if (st.diff0 != null && typeof st.diff0 !== 'boolean') return 'prefs.setup.diff0';
+      if (st.units != null && !(plain(st.units) && Object.keys(st.units).every(function (k) { return words(st.units[k]); }))) return 'prefs.setup.units';
+    }
     if (p.fonts != null && !plain(p.fonts)) return 'prefs.fonts';
     if (p.lang != null && p.lang !== 'zh' && p.lang !== 'en') return 'prefs.lang';
     if (p.palette != null && typeof p.palette !== 'string') return 'prefs.palette';
@@ -304,10 +317,9 @@
       }
       // Guest import: if the browser refuses part of it, put back what was stored before,
       // so a reload never shows half an import. The page keeps the import for export.
-      var guest = store.backend === local, before = {}, failed = false, written = [];
-      if (guest) NAMES.forEach(function (n) {
-        try { before[n] = root.localStorage.getItem(PREFIX + n + '.v1'); } catch (e) { before[n] = undefined; }
-      });
+      var guest = store.backend === local, before = {}, failed = false, written = [], wasPersisted = store.persisted;
+      // local.get also sees records kept only in page memory (storage already full before).
+      if (guest) NAMES.forEach(function (n) { before[n] = local.get(n + '.v1'); });
       NAMES.forEach(function (n) {
         var value = n in obj.data ? obj.data[n] : blank(n);
         // An imported round is personal practice only: its answers and drafts were made at
@@ -325,15 +337,21 @@
       });
       store.importStored = !failed;
       if (guest && failed) {
-        // All or nothing: free the space the partial import took first, then put every
-        // earlier value back, so a reload shows the old records and statistics intact.
-        // A write that failed left its old value in place; only what was replaced is undone.
+        // All or nothing, on disk and on the page (third acceptance round, 13): free the space
+        // the partial import took, put every earlier value back in storage and in page memory,
+        // and drop the cached copies, so the page, the current round and a reload all show the
+        // original records. The import itself is still in the user's file.
         written.forEach(function (n) { try { root.localStorage.removeItem(PREFIX + n + '.v1'); } catch (e) { /* blocked */ } });
         var restored = true;
-        written.forEach(function (n) {
-          if (before[n] == null) return;
-          try { root.localStorage.setItem(PREFIX + n + '.v1', before[n]); } catch (e) { restored = false; }
+        NAMES.forEach(function (n) {
+          var k = n + '.v1';
+          if (before[n] == null) { delete mem[k]; return; }
+          mem[k] = before[n];
+          if (written.indexOf(n) < 0) return;
+          try { root.localStorage.setItem(PREFIX + k, before[n]); } catch (e) { restored = false; }
         });
+        NAMES.forEach(function (n) { delete cache[n]; });
+        if (restored) store.persisted = wasPersisted;
         store.importRolledBack = restored;
       }
       emit({ type: 'replace' });

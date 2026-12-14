@@ -233,10 +233,12 @@
       const rp = data.rankPending;
       if (!Array.isArray(rp) || rp.length > 20 || JSON.stringify(rp).length > 64 * 1024 || !rp.every(x => record(x) &&
           typeof x.n === 'string' && /^[A-Za-z0-9_-]{8,64}$/.test(x.n) && (x.id === null || x.id === undefined || /^rr-[a-f0-9-]{36}$/.test(x.id)) &&
-          (x.pv === undefined || x.pv === null || count(x.pv)) && record(x.q) && Object.keys(x.q).every(key) &&
+          (x.pv === undefined || x.pv === null || count(x.pv)) && (x.s === undefined || x.s === null || count(x.s)) && record(x.q) && Object.keys(x.q).every(key) &&
           (x.fp === undefined || (record(x.fp) && Object.values(x.fp).every(v => typeof v === 'string'))) &&
           (x.res === undefined || record(x.res)))) return 'rankPending';
     }
+    if (data.rankDone !== undefined && !(Array.isArray(data.rankDone) && data.rankDone.length <= 50 &&
+        data.rankDone.every(n => typeof n === 'string' && /^[A-Za-z0-9_-]{8,64}$/.test(n)))) return 'rankDone';
     const r = data.round;
     if (r === null) return '';
     if (!record(r) || !strings(r.items) || !record(r.answers)) return 'round';

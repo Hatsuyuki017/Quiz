@@ -222,6 +222,26 @@
     return result;
   }
 
+  // The version a draft was written against: its own mark, or the round's for older drafts.
+  function draftStale(key) {
+    var r = quiz.round, q = QL.catalog.question(key);
+    var mark = r && ((r.dm && r.dm[key]) || (r.marks && r.marks[key]));
+    return !!(q && mark && compareMark(mark, q) === 'answer');
+  }
+  // Keep a draft written for an older answer key exactly as written, ungraded, and out of
+  // statistics and rankings. It is also added to the question's note, so it can still be found
+  // after the round ends and on other devices.
+  function keepStale(q, key) {
+    var r = quiz.round, values = r.drafts[key], kept = grade(q, quiz.response(q, values));
+    r.answers[key] = { ua: kept.ua, picks: kept.picks || [], inputs: values, ok: null, score: null, versionChanged: true, ca: answerText(q) };
+    if (QL.rankings) QL.rankings.onAnswer(q, quiz.response(q, values));
+    delete r.drafts[key];
+    if (r.dm) delete r.dm[key];
+    var line = (QL.lang === 'en' ? '[Answer to an earlier version, ungraded ' : '[旧版作答，未判分 ') + new Date().toISOString().slice(0, 10) + '] ' + kept.ua;
+    var note = QL.store.note(key);
+    if (note.indexOf(line) < 0) QL.store.setNote(key, note ? note + '\n\n' + line : line);
+  }
+
   var quiz = {
     round: null,
     insights: insights,
@@ -321,8 +341,9 @@
       if (!r || quiz.state(key) || !r.items.includes(key)) return false;
       // Dense string arrays preserve the positions of blanks the learner skipped.
       var draft = Array.from(values || [], function (v) { return v == null ? '' : String(v); });
-      if (hasInput(draft)) r.drafts[key] = draft;
-      else delete r.drafts[key];
+      var q = QL.catalog.question(key);
+      if (hasInput(draft)) { r.drafts[key] = draft; if (q) (r.dm || (r.dm = {}))[key] = versionMark(q); }
+      else { delete r.drafts[key]; if (r.dm) delete r.dm[key]; }
       delete r.reviewing;
       quiz.save();
       return !!r.drafts[key];
@@ -357,7 +378,16 @@
     },
 
     answer: function (resp) {
-      var records = [], result = submitResponse(quiz.current(), resp, records);
+      var q = quiz.current(), r = quiz.round;
+      // Handing in an unchanged draft written for an earlier answer key: the same rule as
+      // handing in the whole round (third acceptance round, 16).
+      if (q && r && r.drafts[q.key] && !quiz.state(q.key) && draftStale(q.key) &&
+          JSON.stringify(quiz.response(q, r.drafts[q.key])) === JSON.stringify(resp)) {
+        keepStale(q, q.key);
+        quiz.save();
+        return r.answers[q.key];
+      }
+      var records = [], result = submitResponse(q, resp, records);
       if (!result) return null;
       if (records.length) QL.store.recordMany(records);
       quiz.save();
@@ -366,10 +396,13 @@
     // Drafts written before the question's answer changed (task 16, second acceptance round).
     // Grading them with the new answer would mark a right answer wrong, so they are kept as
     // the learner wrote them, left ungraded and out of personal statistics and rankings.
+    // Each draft carries the version it was written against (r.dm), so a draft written after
+    // the new version was shown is graded normally; only one written for an older answer key is
+    // kept ungraded (third acceptance round, 16).
     staleDrafts: function () {
       var r = quiz.round;
       if (!r) return [];
-      return Object.keys(r.drafts || {}).filter(function (key) { return quiz.change(key) === 'answer'; });
+      return Object.keys(r.drafts || {}).filter(draftStale);
     },
     submitDrafts: function () {
       var r = quiz.round, records = [], stale = quiz.staleDrafts();
@@ -377,13 +410,7 @@
       r.items.forEach(function (key) {
         if (!r.drafts[key]) return;
         var q = QL.catalog.question(key);
-        if (q && stale.indexOf(key) >= 0 && !quiz.state(key)) {
-          var kept = grade(q, quiz.response(q, r.drafts[key]));
-          r.answers[key] = { ua: kept.ua, picks: kept.picks || [], inputs: r.drafts[key], ok: null, score: null, versionChanged: true, ca: answerText(q) };
-          if (QL.rankings) QL.rankings.onAnswer(q, quiz.response(q, r.drafts[key]));
-          delete r.drafts[key];
-          return;
-        }
+        if (q && stale.indexOf(key) >= 0 && !quiz.state(key)) { keepStale(q, key); return; }
         submitResponse(q, quiz.response(q, r.drafts[key]), records);
       });
       if (records.length) QL.store.recordMany(records);

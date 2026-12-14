@@ -101,5 +101,7 @@ test('a guest import the browser cannot store leaves the stored records as they 
   m.setItem = set;
   assert.equal(m.getItem('quiz-ledger.notes.v1'), stored, 'a reload shows the original note, never half an import');
   assert.equal(m.getItem('quiz-ledger.stats.v1'), null);
-  assert.equal(store.note('mao:q1'), '导入的笔记', 'the page keeps the import so it can be exported');
+  // Third acceptance round (13): the page no longer keeps a half-stored import in memory (more
+  // answers were then saved on top of it); it shows the original records again, like a reload.
+  assert.equal(store.note('mao:q1'), '原笔记', 'the page shows the original records again');
 });

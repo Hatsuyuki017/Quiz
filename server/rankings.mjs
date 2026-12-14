@@ -79,12 +79,14 @@ export function rankingsService({sql, box, transaction, reject, missing, config}
   }
 
   function prefs(uid) {
-    const row = sql('SELECT enabled,version,noticed FROM ranking_prefs WHERE uid=?').get(uid);
+    const row = sql('SELECT enabled,version,noticed,updated FROM ranking_prefs WHERE uid=?').get(uid);
     // Accounts without a saved choice take part by default; a saved false always wins.
-    return row ? {enabled: row.enabled === 1, version: row.version, noticed: !!row.noticed} : {enabled: true, version: 0, noticed: false};
+    return row ? {enabled: row.enabled === 1, version: row.version, noticed: !!row.noticed, changed: row.version > 0 ? row.updated : 0}
+      : {enabled: true, version: 0, noticed: false, changed: 0};
   }
   function settings(uid) {
-    return {...prefs(uid), notice: NOTICE};
+    const {changed, ...pref} = prefs(uid);
+    return {...pref, notice: NOTICE};
   }
   function updateSettings(uid, body) {
     const result = transaction(() => {
@@ -92,18 +94,20 @@ export function rankingsService({sql, box, transaction, reject, missing, config}
       if (body.ack === true && body.enabled === undefined) {
         sql('INSERT INTO ranking_prefs VALUES(?,?,?,?,?) ON CONFLICT(uid) DO UPDATE SET noticed=coalesce(noticed,excluded.noticed)')
           .run(uid, current.enabled ? 1 : 0, current.version, stamp, stamp);
-        return prefs(uid);
+        const {changed, ...acked} = prefs(uid);
+        return acked;
       }
       if (typeof body.enabled !== 'boolean' || !Number.isSafeInteger(body.version)) reject(400, '请确认参榜设置');
-      if (body.version !== current.version) throw new Response(JSON.stringify({error: '设置已在其他页面更改，请确认最新状态', settings: current}),
+      if (body.version !== current.version) throw new Response(JSON.stringify({error: '设置已在其他页面更改，请确认最新状态', settings: {enabled: current.enabled, version: current.version, noticed: current.noticed}}),
         {status: 409, headers: {'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store'}});
-      if (body.enabled === current.enabled) return current;
+      if (body.enabled === current.enabled) { const {changed, ...same} = current; return same; }
       sql(`INSERT INTO ranking_prefs VALUES(?,?,?,?,?) ON CONFLICT(uid) DO UPDATE SET
         enabled=excluded.enabled, version=excluded.version, noticed=coalesce(noticed,excluded.noticed), updated=excluded.updated`)
         .run(uid, body.enabled ? 1 : 0, current.version + 1, stamp, stamp);
       bump();
       journal({uid, action: body.enabled ? 'rankings-on' : 'rankings-off', version: current.version + 1});
-      return prefs(uid);
+      const {changed, ...next} = prefs(uid);
+      return next;
     });
     return {...result, notice: NOTICE};
   }
@@ -167,6 +171,11 @@ export function rankingsService({sql, box, transaction, reject, missing, config}
     available();
     const {nonce, items} = body;
     if (typeof nonce !== 'string' || !noncePattern.test(nonce)) reject(400, '轮次标识无效');
+    // started: when the learner began this practice round (the page's own clock). Optional for
+    // older pages; when given, it is the round's identity across devices, reloads and backups.
+    const started = body.started;
+    if (started !== undefined && !(Number.isSafeInteger(started) && started > 0)) reject(400, '轮次开始时间无效');
+    if (body.prefVersion !== undefined && !(Number.isSafeInteger(body.prefVersion) && body.prefVersion >= 0)) reject(400, '参榜版本无效');
     if (!Array.isArray(items) || !items.length || items.length > MAX_ITEMS || new Set(items).size !== items.length ||
         !items.every(k => typeof k === 'string' && keyPattern.test(k))) reject(400, '题目列表无效');
     const pref = prefs(uid);
@@ -181,12 +190,26 @@ export function rankingsService({sql, box, transaction, reject, missing, config}
         // A round registered before leaving the rankings never counts again; the client starts a fresh one.
         return {...describeRound(old, rows), stale: old.pref_version !== pref.version || !!old.finished || old.expires <= now()};
       }
+      // The same practice round registered before under another nonce (a page that lost its
+      // nonce, a toggle, an import, another device): it keeps that ranking round, so a question
+      // it already answered never counts twice. Only a round the learner starts gets a new one.
+      if (started !== undefined) {
+        const linked = sql('SELECT r.* FROM ranking_practice p JOIN ranking_rounds r ON r.id=p.round_id WHERE p.uid=? AND p.started=?').get(uid, started);
+        if (linked) {
+          const rows = sql('SELECT * FROM ranking_round_items WHERE round_id=?').all(linked.id);
+          return {...describeRound(linked, rows), stale: linked.pref_version !== pref.version || !!linked.finished || linked.expires <= now(),
+            reason: linked.pref_version !== pref.version ? 'participation_changed' : 'round_closed'};
+        }
+      }
       // The page began this round under an older participation setting (changed on any
-      // device since). Registering it now would let answers from that period count.
+      // device since). Registering it now would let answers from that period count. A page that
+      // could not read its setting sends no version; then the round's start time decides.
       if (body.prefVersion !== undefined && body.prefVersion !== pref.version) return {stale: true, reason: 'participation_changed'};
+      if (body.prefVersion === undefined && started !== undefined && pref.changed && started < pref.changed) return {stale: true, reason: 'participation_changed'};
       if (Math.random() < 0.05) purge();
       const id = 'rr-' + randomUUID(), created = now(), expires = created + ROUND_DAYS * 86400000;
       sql('INSERT INTO ranking_rounds VALUES(?,?,?,?,?,?,NULL)').run(id, uid, nonce, pref.version, created, expires);
+      if (started !== undefined) sql('INSERT INTO ranking_practice VALUES(?,?,?) ON CONFLICT DO NOTHING').run(uid, started, id);
       const insert = sql('INSERT INTO ranking_round_items VALUES(?,?,?,?,?,?,?)');
       const rows = items.map(key => {
         const [, bankId, questionId] = key.match(keyPattern);

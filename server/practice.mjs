@@ -17,7 +17,7 @@ const opId = v => typeof v==='string' && /^[A-Za-z0-9_-]{8,64}$/.test(v);
 const day = v => typeof v==='string' && /^\d{4}-\d\d-\d\d$/.test(v);
 export const CONFLICT_MARK = '\n\n— 另一设备的笔记 / Note from another device —\n';
 
-function applyOp(data, op, reject) {
+function applyOp(data, op, reject, base = Infinity) {
   if (op.type==='answer') {
     const e=op.entry;
     if (!record(e) || !day(op.day) || !(op.picks===undefined || strings(op.picks)) || (op.picks||[]).length>50) reject(400,'练习记录格式无效');
@@ -56,6 +56,9 @@ function applyOp(data, op, reject) {
     // Conflict rule: the most recent position wins. Answers already recorded are
     // never lost because they travel as their own answer ops.
     if (op.round!==null && !record(op.round)) reject(400,'轮次格式无效');
+    // Composed before a whole-record replacement (import, clear) that another page confirmed:
+    // a late position must not bring the replaced round back (third acceptance round, 13).
+    if (count(data.replacedRev) && base<data.replacedRev) return 'stale';
     if (count(data.round?.at) && data.round.at>op.t) return 'stale';
     // A position sent before the round was finished must not bring it back when it
     // arrives late. The finish time is kept as a tombstone next to the round.
@@ -67,12 +70,28 @@ function applyOp(data, op, reject) {
   if (op.type==='clear-history') { data.history=[]; return 'applied'; }
   if (op.type==='rank-pending') {
     // Ranking answers still waiting for the scoring service, kept with the account so a
-    // closed tab or another device can deliver them later. Checked by practiceProblem.
-    if (!Array.isArray(op.list)) reject(400,'待计分记录格式无效');
-    if (op.list.length) data.rankPending=op.list; else delete data.rankPending;
+    // closed tab or another device can deliver them later. Each page sends its own rounds
+    // and the rounds it finished; they are merged per round, never replacing the whole list,
+    // so two devices cannot erase each other's answers (third acceptance round, R14).
+    if (!Array.isArray(op.list) || (op.drop!==undefined && !Array.isArray(op.drop))) reject(400,'待计分记录格式无效');
+    const merged=mergePending(data.rankPending,op.list,op.drop);
+    if (merged===null) reject(400,'待计分记录格式无效');
+    if (merged.length) data.rankPending=merged; else delete data.rankPending;
     return 'applied';
   }
   reject(400,'未知的练习操作');
+}
+
+// Per-round merge of unconfirmed ranking answers: entries are keyed by their nonce, a page's
+// entry replaces the stored one for the same round, finished rounds are removed. null = invalid.
+export function mergePending(prior,list,drop=[]) {
+  const nonce=/^[A-Za-z0-9_-]{8,64}$/;
+  if (!Array.isArray(list) || !Array.isArray(drop) || drop.length>50 || !drop.every(n=>typeof n==='string' && nonce.test(n))) return null;
+  const byRound=new Map((Array.isArray(prior)?prior:[]).filter(x=>x && typeof x.n==='string').map(x=>[x.n,x]));
+  for (const x of list) { if (!x || typeof x.n!=='string' || !nonce.test(x.n)) return null; byRound.set(x.n,x); }
+  for (const n of drop) byRound.delete(n);
+  const merged=[...byRound.values()].slice(-20);
+  return validation.practiceProblem({stats:{},history:[],notes:{},daily:{},round:null,rankPending:merged}) ? null : merged;
 }
 
 // Independent revisions keep template edits out of routine answer writes.
@@ -92,7 +111,7 @@ function privateDocument({sql,box,transaction,reject,storage},table,project) {
       const prior=sql('SELECT revision FROM '+table+' WHERE uid=?').get(uid)?.revision || 0;
       if (revision!==prior) reject(409,'其他设备已更新，请选择保留的记录');
       // The projection may keep server-side state the page never sends (see practiceService).
-      const payload=box.seal(table+':'+uid+':'+next,project(data,()=>read(uid).data,updated));
+      const payload=box.seal(table+':'+uid+':'+next,project(data,()=>read(uid).data,updated,next));
       storage?.require(uid,table==='practice'?'practice':'bank',payload.length,
         sql('SELECT length(CAST(payload AS BLOB)) AS n FROM '+table+' WHERE uid=?').get(uid)?.n || 0);
       sql('INSERT OR REPLACE INTO '+table+' VALUES(?,?,?,?)').run(uid,next,payload,updated);
@@ -105,17 +124,23 @@ function privateDocument({sql,box,transaction,reject,storage},table,project) {
 export function practiceService(context) {
   const {sql,box,transaction,reject,config={},storage}=context;
   const now=()=>config.clock?.() ?? Date.now();
-  const {read,write}=privateDocument(context,'practice',(data,previous,at)=>{
+  const {read,write}=privateDocument(context,'practice',(data,previous,at,revision)=>{
     if (!valid(data)) context.reject(400,'练习备份格式无效，请检查备份');
-    const {stats,history,notes,daily,round,rankPending}=data;
+    const {stats,history,notes,daily,round,rankPending,rankDone}=data;
     const kept={stats,history,notes,daily,round};
-    if (Array.isArray(rankPending) && rankPending.length) kept.rankPending=rankPending;
+    const prior=previous();
+    // A full save merges unconfirmed ranking answers like the op does: another device's
+    // entries stay until that round is reported finished.
+    const pending=mergePending(prior?.rankPending,Array.isArray(rankPending)?rankPending:[],Array.isArray(rankDone)?rankDone:[]);
+    if (pending===null) context.reject(400,'待计分记录格式无效');
+    if (pending.length) kept.rankPending=pending;
     // A full save (import, clear everything) keeps the server's record of when the last
     // round ended, and ends the round itself when it sends none, so a position sent earlier
     // that arrives late cannot bring a finished round back (second acceptance round, 15).
-    const prior=previous(), before=prior?.roundEnded;
+    const before=prior?.roundEnded;
     const ended=Math.max(count(before)?before:0, round===null && prior?.round ? at : 0);
     if (ended) kept.roundEnded=ended;
+    kept.replacedRev=revision;     // ops composed on an older base cannot move the round afterwards
     return kept;
   });
   // POST /api/practice/ops — {uid, revision, ops:[{id, t, type, ...}]}. The
@@ -141,7 +166,7 @@ export function practiceService(context) {
       for (const op of body.ops) {
         if (seen.get(uid,op.id)) { results[op.id]='duplicate'; continue; }
         if (at-op.t>ACCEPT_MS || op.t-at>86400e3) { results[op.id]='expired'; continue; }
-        results[op.id]=applyOp(current,op,reject);
+        results[op.id]=applyOp(current,op,reject,body.revision);
         remember.run(uid,op.id,at);
         changed=true;
       }
@@ -149,9 +174,10 @@ export function practiceService(context) {
       if (!changed) return {revision:prior,updated:row ? sql('SELECT updated FROM practice WHERE uid=?').get(uid).updated : 0,results,merged:body.revision!==prior};
       if (!valid(current)) reject(400,'练习备份格式无效，请检查备份');
       const next=prior+1;
-      const {stats,history,notes,daily,round,roundEnded,rankPending}=current;
+      const {stats,history,notes,daily,round,roundEnded,rankPending,replacedRev}=current;
       const kept={stats,history,notes,daily,round};
       if (count(roundEnded)) kept.roundEnded=roundEnded;
+      if (count(replacedRev)) kept.replacedRev=replacedRev;
       if (Array.isArray(rankPending) && rankPending.length) kept.rankPending=rankPending;
       const sealed=box.seal('practice:'+uid+':'+next,kept);
       storage?.require(uid,'practice',sealed.length,sql('SELECT length(CAST(payload AS BLOB)) AS n FROM practice WHERE uid=?').get(uid)?.n || 0);
@@ -159,7 +185,14 @@ export function practiceService(context) {
       return {revision:next,updated:at,results,merged:body.revision!==prior};
     });
   }
-  return {read,write,ops};
+  // replacedRev is bookkeeping for late ops; pages, exports and tests never see it.
+  function visible(uid) {
+    const doc=read(uid);
+    if (!doc.data || !('replacedRev' in doc.data)) return doc;
+    const {replacedRev,...data}=doc.data;
+    return {...doc,data};
+  }
+  return {read:visible,write,ops};
 }
 
 export function templateService(context) {

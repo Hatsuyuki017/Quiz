@@ -392,9 +392,12 @@
             });
           }).then(function () { return restorePractice(); }).then(function () { QL.quiz.restore(); go('home'); });
         }
-        // Guest: reload only when the browser really stored the import. Otherwise the
-        // original records are still in storage; keep the page and offer an export.
-        if (QL.store.importStored === false) { toast(t('import.notStored'), true); render(true); return; }
+        // Guest: reload only when the browser really stored the import. Otherwise the import
+        // was rolled back; show the original records (and round) again, in memory as on disk.
+        if (QL.store.importStored === false) {
+          toast(t('import.notStored'), true);
+          return Promise.resolve(restorePractice()).then(function () { QL.quiz.restore(); render(true); });
+        }
         root.location.reload();
       });
     });
@@ -791,7 +794,9 @@
     ui.semester = QL.catalog.semester(sem) ? sem : QL.catalog.defaultSemester;
     var saved = QL.store.pref('setup', null);
     if (saved) Object.keys(ui.setup).forEach(function (k) { if (k in saved) ui.setup[k] = saved[k]; });
-    if (!ui.setup.units || typeof ui.setup.units !== 'object') ui.setup.units = {};
+    if (!ui.setup.units || typeof ui.setup.units !== 'object' || Array.isArray(ui.setup.units)) ui.setup.units = {};
+    // A damaged saved setting falls back to "all" instead of stopping the page.
+    ['types', 'tags', 'difficulty'].forEach(function (k) { if (ui.setup[k] != null && !Array.isArray(ui.setup[k])) ui.setup[k] = null; });
     // Task 20: difficulty 0 now stands for "unrated". Lists saved before it always
     // included unrated questions, so keep that meaning for them.
     if (Array.isArray(ui.setup.difficulty) && !(saved && saved.diff0)) ui.setup.difficulty.push(0);

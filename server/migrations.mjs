@@ -124,6 +124,17 @@ export const migrations = [
     ) STRICT;
     ALTER TABLE tickets ADD COLUMN dedupe TEXT;
     CREATE INDEX IF NOT EXISTS tickets_dedupe ON tickets(dedupe, state);
+  `},
+  // Third acceptance round (R04, R11): one practice round on the page (its start time, kept
+  // across devices, reloads and backups) maps to at most one ranking round, whatever nonce a
+  // page sends. A separate table, so older code that inserts rounds positionally keeps working.
+  {version: 8, name: 'one ranking round per practice round', sql: `
+    CREATE TABLE IF NOT EXISTS ranking_practice (
+      uid INTEGER NOT NULL,
+      started INTEGER NOT NULL,
+      round_id TEXT NOT NULL REFERENCES ranking_rounds(id) ON DELETE CASCADE,
+      PRIMARY KEY(uid, started)
+    ) STRICT;
   `}
 ];
 

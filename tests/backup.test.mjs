@@ -129,14 +129,16 @@ test('a restore without a provably complete privacy journal alerts, keeps rankin
   assert.deepEqual(lines.map(l => JSON.parse(l).action), ['rankings-off', 'rankings-off', 'account-deleted']);
 
   const variant = (name, text) => { const f = join(root, name + '.jsonl'); writeFileSync(f, text); return f; };
+  // Third acceptance round: null means "no independent number given"; 0 is now a real, verified
+  // number (a database that never wrote a privacy event), so the cases without one pass null.
   const cases = [
-    ['missing', join(root, 'absent.jsonl'), 0, 'missing'],
-    ['gap', variant('gap', lines[0] + '\n' + lines[2] + '\n'), 0, 'truncated'],
-    ['cut-line', variant('cut', lines[0] + '\n' + lines[1] + '\n' + lines[2].slice(0, 12)), 0, 'truncated'],
-    ['behind-backup', variant('empty', ''), 0, 'behind'],
+    ['missing', join(root, 'absent.jsonl'), null, 'missing'],
+    ['gap', variant('gap', lines[0] + '\n' + lines[2] + '\n'), null, 'truncated'],
+    ['cut-line', variant('cut', lines[0] + '\n' + lines[1] + '\n' + lines[2].slice(0, 12)), null, 'truncated'],
+    ['behind-backup', variant('empty', ''), null, 'behind'],
     ['behind-expected', variant('short', lines[0] + '\n' + lines[1] + '\n'), 3, 'behind'],
     // Second acceptance round: a stale copy that ends cleanly looks complete on its own.
-    ['unanchored', variant('stale', lines[0] + '\n' + lines[1] + '\n'), 0, 'unanchored']
+    ['unanchored', variant('stale', lines[0] + '\n' + lines[1] + '\n'), null, 'unanchored']
   ];
   for (const [label, path, expectSeq, status] of cases) {
     const to = join(root, 'restore-' + label);
@@ -197,4 +199,94 @@ test('a restore without a provably complete privacy journal alerts, keeps rankin
   const legacy = JSON.stringify({uid: 9, action: 'rankings-off', version: 2, at: 1});
   assert.equal(readJournal(variant('legacy-first', legacy + '\n' + lines.join('\n') + '\n'), 1).status, 'complete');
   assert.equal(readJournal(variant('legacy-after', lines.join('\n') + '\n' + legacy + '\n'), 1).status, 'corrupt');
+});
+
+// Third acceptance round (02, 29, R15): a backup of a restore that skipped its replay claimed
+// the target number, writes made between restore and verify were missed, and a verified zero
+// was treated as "no number given".
+test('applied and target sequences are kept apart; verify compares again; a verified zero counts', async t => {
+  const root = mkdtempSync(join(tmpdir(), 'ql-backup-cycle-'));
+  t.after(() => rmSync(root, {recursive: true, force: true}));
+  const {mkdirSync} = await import('node:fs');
+  const live = join(root, 'live'), store = join(root, 'backups'), liveDb = join(live, 'ledger.sqlite');
+  mkdirSync(live);
+  const env = {DATA_KEY: token(), BACKUP_KEY: token()};
+  const journal = join(live, 'privacy.jsonl');
+  const config = {...readConfig({DATA_KEY: env.DATA_KEY, APP_ORIGIN: origin}), privacyJournal: journal};
+  const app = createApp(liveDb, config);
+  const call = async (target, path, cookie = '', data) => {
+    const res = await target.fetch(new Request(origin + '/api/' + path, {method: data === undefined ? 'GET' : 'POST',
+      headers: {origin, cookie, 'Content-Type': 'application/json'}, body: data === undefined ? undefined : JSON.stringify(data)}));
+    return {status: res.status, value: await res.json(), cookie: res.headers.get('set-cookie')?.split(';')[0] || cookie};
+  };
+  const q = JSON.parse(readFileSync('banks/sizheng/mao.json')).questions.find(x => x.type === 'single_choice');
+  const users = {};
+  for (const name of ['正常者', '已退出者', '已注销者']) {
+    users[name] = (await call(app, 'register', '', {username: name, password})).cookie;
+    await call(app, 'rankings/settings', users[name], {ack: true});
+    const round = (await call(app, 'rankings/rounds', users[name], {nonce: 'c' + token().slice(0, 12), items: ['mao:' + q.id]})).value;
+    await call(app, 'rankings/answers', users[name], {round: round.round, key: 'mao:' + q.id, response: q.answer});
+  }
+  const toggle = async (name, enabled) => {
+    const s = (await call(app, 'rankings/settings', users[name])).value;
+    assert.equal((await call(app, 'rankings/settings', users[name], {enabled, version: s.version})).status, 200);
+  };
+  const visible = async dir => {
+    const copy = createApp(join(dir, 'ledger.sqlite'), {...config, privacyJournal: join(dir, 'j.jsonl')});
+    try {
+      const signed = await call(copy, 'login', '', {username: '正常者', password});
+      if (signed.status !== 200) return signed.status;
+      return (await call(copy, 'rankings/volume', signed.cookie)).value.rows.map(r => r.username);
+    } finally { copy.close(); }
+  };
+
+  // A database that never wrote a privacy event: 0 from the live database or --expect-seq 0 is a
+  // real number, so the restore is complete; with no number at all it stays unanchored.
+  const zero = await createBackup({data: live, out: store, env});
+  assert.equal(zero.privacySeq, 0);
+  const empty = join(root, 'empty.jsonl'); writeFileSync(empty, '');
+  for (const [label, extra, status] of [['live', {liveDb}, 'complete'], ['explicit', {expectSeq: 0}, 'complete'], ['none', {}, 'unanchored']]) {
+    const to = join(root, 'zero-' + label);
+    assert.equal(restoreBackup({input: zero.file, to, journal: empty, env, ...extra}).replay.status, status, label);
+    assert.equal(verifyRestore({data: to, env}).ok, status === 'complete', label);
+  }
+
+  await toggle('正常者', false); await toggle('正常者', true);          // seq 1, 2
+  const snapshot = await createBackup({data: live, out: store, env});
+  assert.equal(snapshot.privacySeq, 2);
+  const stale = join(root, 'stale.jsonl'); writeFileSync(stale, readFileSync(journal));
+  await toggle('已退出者', false);                                        // seq 3
+  assert.equal((await call(app, 'account/delete', users.已注销者, {confirm: 'DELETE', password})).status, 200); // seq 4
+
+  // 1. A restore that could not replay stays at 2. Backing that copy up records 2, not 4, so a
+  //    later restore with the full journal still replays 3 and 4.
+  const blocked = join(root, 'blocked');
+  assert.equal(restoreBackup({input: snapshot.file, to: blocked, journal: stale, liveDb, env}).replay.status, 'behind');
+  const again = await createBackup({data: blocked, out: store, env});
+  assert.equal(again.privacySeq, 2, 'the backup of an unfinished restore claims only what it contains');
+  const second = join(root, 'second');
+  const report = restoreBackup({input: again.file, to: second, journal, liveDb, env});
+  assert.deepEqual([report.replay.status, report.replayed.off, report.replayed.deleted], ['complete', 1, 1]);
+  assert.equal(verifyRestore({data: second, env}).ok, true);
+  assert.deepEqual(await visible(second), ['正常者']);
+  app.close();
+
+  // 2. Writes reach the original after the restore read its number: verify reads it again and
+  //    keeps the copy closed; a restore after writes stopped opens with only the normal member.
+  const app2 = createApp(liveDb, config);
+  const early = join(root, 'early');
+  const rejoin = (await call(app2, 'login', '', {username: '已退出者', password})).cookie;
+  const before = restoreBackup({input: snapshot.file, to: early, journal, liveDb, env});
+  assert.equal(before.replay.status, 'complete');
+  const s = (await call(app2, 'rankings/settings', rejoin)).value;
+  await call(app2, 'rankings/settings', rejoin, {enabled: true, version: s.version});        // seq 5, after the restore
+  app2.close();
+  const late = verifyRestore({data: early, env});
+  assert.equal(late.ok, false, 'a write after the restore read its number keeps the copy closed');
+  assert.deepEqual([late.privacySeq, late.latestSeq], [4, 5]);
+  assert.equal(await visible(early), 503);
+  const quiet = join(root, 'quiet');
+  restoreBackup({input: snapshot.file, to: quiet, journal, liveDb, env});
+  assert.equal(verifyRestore({data: quiet, env}).ok, true);
+  assert.deepEqual(await visible(quiet), ['正常者', '已退出者']);
 });

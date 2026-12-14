@@ -48,7 +48,7 @@ export const window_online = site => site.listeners?.online?.forEach(fn => fn())
 export async function page(hash, cookie = '', mode = 'host', opts = {}) {
   const {document, window: dom} = parseHTML(html);
   Object.defineProperty(document, 'compatMode', {value: 'CSS1Compat'});
-  const calls = [], view = {cookie, session: opts.session, gate: opts.gate};
+  const calls = [], view = {cookie, session: opts.session, gate: opts.gate, fail: opts.fail};
   const location = {protocol: mode === 'disk' ? 'file:' : 'https:', origin, hash, href: origin + '/' + hash, search: '',
     replace(h) { this.hash = h; }, reload() { view.reload = true; }, assign(url) { view.assigned = url; }};
   const values = new Map();
@@ -62,13 +62,15 @@ export async function page(hash, cookie = '', mode = 'host', opts = {}) {
     async fetch(url, opts = {}) {
       const path = new URL(url, origin + '/').pathname + new URL(url, origin + '/').search;
       calls.push(path);
+      try { view.lastBody = opts.body ? JSON.parse(opts.body) : null; } catch { view.lastBody = null; }
       // Fault knobs for the acceptance scenarios: a slow registration, scoring outages,
       // rate limits and a practice store that refuses writes.
       if (view.lag && path === '/api/rankings/rounds') await wait(view.lag);
       // view.gate(path, phase) may return a promise that holds a request before the server sees
       // it ('before') or after the server answered but before the page gets the reply ('after').
       const held = view.gate && view.gate(path, 'before'); if (held) await held;
-      if (view.fail && view.fail(path)) return new Response(JSON.stringify({error: 'test outage'}), {status: 503});
+      if (view.fail && view.fail(path, opts.method || 'GET')) return new Response(JSON.stringify({error: 'test outage'}), {status: 503});
+      const forced = view.respond && view.respond(path, opts.method || 'GET'); if (forced) return forced;
       if (view.force503 && path === '/api/rankings/answers') return new Response(JSON.stringify({error: 'test outage'}), {status: 503});
       if (view.limit429 && path === '/api/rankings/answers') { view.limited = (view.limited || []).concat(Date.now()); return new Response(JSON.stringify({error: '请求过多', retryAfter: view.limit429}), {status: 429, headers: {'Retry-After': String(view.limit429)}}); }
       if (view.blockPractice && path.startsWith('/api/practice')) return new Response(JSON.stringify({error: 'test storage'}), {status: 413});

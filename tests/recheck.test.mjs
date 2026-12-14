@@ -68,7 +68,7 @@ test('a full write keeps the finished-round marker; a late page position stays s
 
 // Group 5: unconfirmed ranking answers are kept with the account copy, so a closed tab or
 // another device can still send them; an empty list removes them.
-test('pending ranking answers are stored with the practice copy and cleared by an empty list', async t => {
+test('pending ranking answers are stored with the practice copy and removed once reported finished', async t => {
   const api = setup(t)();
   const {user} = await api('register', {username: '待交甲', password});
   const list = [{n: 'nonce' + token().slice(0, 10), id: null, pv: 2, closed: false, q: {'mao:q1': 'A'}, fp: {}, res: {}}];
@@ -76,7 +76,11 @@ test('pending ranking answers are stored with the practice copy and cleared by a
   assert.deepEqual((await api('practice')).data.rankPending, list);
   rev = (await api('practice', {uid: user.uid, revision: rev, data: {...(await api('practice')).data}})).revision;
   assert.deepEqual((await api('practice')).data.rankPending, list, 'a full write keeps them');
-  await api('practice/ops', {uid: user.uid, revision: rev, ops: [{id: 'rp-0000002', t: Date.now(), type: 'rank-pending', list: []}]});
+  // Third acceptance round: lists are merged per round, so an empty list no longer clears
+  // another device's entries; a page reports the rounds it finished instead.
+  rev = (await api('practice/ops', {uid: user.uid, revision: rev, ops: [{id: 'rp-0000002', t: Date.now(), type: 'rank-pending', list: []}]})).revision;
+  assert.deepEqual((await api('practice')).data.rankPending, list, 'an empty list from another page keeps them');
+  await api('practice/ops', {uid: user.uid, revision: rev, ops: [{id: 'rp-0000003', t: Date.now(), type: 'rank-pending', list: [], drop: [list[0].n]}]});
   assert.equal((await api('practice')).data.rankPending, undefined);
 });
 

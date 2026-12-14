@@ -3,7 +3,7 @@
 //
 //   node tools/backup.mjs backup  --data DIR --out DIR [--keep-days 30]
 //   node tools/backup.mjs restore --in FILE --to EMPTY_DIR --journal FILE (--expect-seq N | --live-db FILE)
-//   node tools/backup.mjs verify  --data DIR
+//   node tools/backup.mjs verify  --data DIR [--live-db FILE | --expect-seq N]
 //
 // BACKUP_KEY (43 base64url characters, 32 bytes) encrypts backups. It must differ from
 // DATA_KEY and be stored separately: whoever holds both can read everything.
@@ -95,7 +95,7 @@ export function readBackup(file, env = process.env) {
 }
 
 // Reads the journal and decides whether it provably covers everything after the backup.
-export function readJournal(journal, base, expect = 0, created = Infinity) {
+export function readJournal(journal, base, expect = null, created = Infinity) {
   const result = {status: 'complete', path: journal || null, base, last: base, entries: [], problem: null};
   const fail = (status, problem) => Object.assign(result, {status, problem, entries: []});
   if (!Number.isSafeInteger(base)) return fail('unverifiable', 'This backup predates numbered privacy journals; take a new backup before relying on it');
@@ -121,7 +121,7 @@ export function readJournal(journal, base, expect = 0, created = Infinity) {
   }
   result.last = previous ?? 0;
   if (result.last < base) return fail('behind', 'Journal ends at ' + result.last + ' but the backup already contains ' + base);
-  if (expect && result.last < expect) return fail('behind', 'Journal ends at ' + result.last + ', expected at least ' + expect);
+  if (expect != null && result.last < expect) return fail('behind', 'Journal ends at ' + result.last + ', expected at least ' + expect);
   return result;
 }
 
@@ -132,12 +132,23 @@ export function latestSequence(liveDb) {
   finally { db.close(); }
 }
 
-export function restoreBackup({input, to, journal = null, expectSeq = 0, liveDb = null, env = process.env}) {
+// The latest sequence from a source independent of the journal: the original database
+// (read-only) or a number the operator took from monitoring. null means "not given", which is
+// different from a verified 0 (a database that never wrote a privacy event).
+function independentSequence({liveDb = null, expectSeq = null}) {
+  if (liveDb) return {seq: latestSequence(liveDb), source: resolve(liveDb)};
+  if (expectSeq === null || expectSeq === undefined || expectSeq === '') return {seq: null, source: null};
+  const seq = Number(expectSeq);
+  if (!Number.isSafeInteger(seq) || seq < 0) throw Error('--expect-seq must be a whole number');
+  return {seq, source: 'expect-seq'};
+}
+
+export function restoreBackup({input, to, journal = null, expectSeq = null, liveDb = null, env = process.env}) {
   const started = Date.now();
   const target = resolve(to);
   if (existsSync(target) && readdirSync(target).length) throw Error('Restore into an empty directory');
   const {header, plain} = readBackup(input, env);
-  const anchor = liveDb ? latestSequence(liveDb) : Number(expectSeq) || 0;
+  const {seq: anchor, source} = independentSequence({liveDb, expectSeq});
   mkdirSync(target, {recursive: true, mode: 0o700});
   const file = join(target, 'ledger.sqlite');
   const temp = join(target, '.restore-' + randomBytes(6).toString('hex') + '.sqlite');
@@ -155,8 +166,11 @@ export function restoreBackup({input, to, journal = null, expectSeq = 0, liveDb 
     try {
       // Nothing issued before the restore may be used afterwards.
       db.exec('DELETE FROM sessions; DELETE FROM challenges;');
-      replay = readJournal(journal, header.privacySeq, anchor, header.created);
-      if (replay.status === 'complete' && !anchor) {
+      // Nothing happened after the backup point: the copy is already current, with or without a journal file.
+      const quiet = anchor !== null && anchor === header.privacySeq && (!journal || !existsSync(journal));
+      replay = quiet ? {status: 'complete', path: journal, base: header.privacySeq, last: anchor, entries: [], problem: null}
+        : readJournal(journal, header.privacySeq, anchor, header.created);
+      if (replay.status === 'complete' && anchor === null) {
         Object.assign(replay, {status: 'unanchored', entries: [],
           problem: 'No latest sequence from an independent source (--live-db or --expect-seq); a stale journal copy would look complete'});
       }
@@ -181,7 +195,13 @@ export function restoreBackup({input, to, journal = null, expectSeq = 0, liveDb 
       const put = db.prepare("INSERT INTO metadata VALUES(?,?) ON CONFLICT(key) DO UPDATE SET value=excluded.value");
       put.run('restored_from', String(header.created));
       put.run('privacy_replay', replay.status);
-      put.run('privacy_seq', String(Math.max(replay.last, header.privacySeq || 0, anchor)));
+      // privacy_seq is what this copy really contains: the backup point plus what was replayed.
+      // The independent latest number is kept apart, so a backup of an unfinished restore never
+      // claims events it skipped, and verify can compare again before it opens anything.
+      const applied = replay.status === 'complete' ? replay.last : (header.privacySeq || 0);
+      put.run('privacy_seq', String(applied));
+      put.run('privacy_target', anchor === null ? '' : String(anchor));
+      put.run('privacy_source', source || '');
       put.run('login_hold', '1');
       db.exec('COMMIT');
     } catch (e) { db.exec('ROLLBACK'); throw e; }
@@ -192,7 +212,7 @@ export function restoreBackup({input, to, journal = null, expectSeq = 0, liveDb 
     const alert = replay.status === 'complete' ? null :
       'ALERT: privacy journal ' + replay.status + ' (' + replay.problem + '). Rankings stay closed and only the owner can sign in; restore again with the complete journal and an independent latest sequence.';
     return {file, backupCreated: header.created, schemaBefore: header.schema, migrationsApplied: applied, replayed,
-      replay: {status: replay.status, from: replay.base ?? null, to: replay.last, expected: anchor || null, problem: replay.problem}, alert,
+      replay: {status: replay.status, from: replay.base ?? null, to: replay.status === 'complete' ? replay.last : (header.privacySeq || 0), expected: anchor, problem: replay.problem}, alert,
       counts: after.counts, integrity: after.integrity, foreignKeyViolations: after.foreignKeyViolations, ms: Date.now() - started};
   } finally {
     if (db.isOpen) db.close();
@@ -201,7 +221,7 @@ export function restoreBackup({input, to, journal = null, expectSeq = 0, liveDb 
   }
 }
 
-export function verifyRestore({data, env = process.env, open = true}) {
+export function verifyRestore({data, env = process.env, open = true, liveDb = null, expectSeq = null}) {
   const file = join(resolve(data), 'ledger.sqlite');
   if (!existsSync(file)) throw Error('No restored database at ' + file);
   const db = new DatabaseSync(file);
@@ -219,13 +239,30 @@ export function verifyRestore({data, env = process.env, open = true}) {
     const orphans = db.prepare('SELECT count(*) AS n FROM ranking_facts WHERE uid NOT IN (SELECT uid FROM users)').get().n;
     // A restored copy must show a complete privacy replay; a database that was never restored has no marker.
     const replay = db.prepare("SELECT value FROM metadata WHERE key='privacy_replay'").get()?.value ?? null;
-    const replayOk = replay === null ? !db.prepare("SELECT 1 FROM metadata WHERE key='restored_from'").get() : replay === 'complete';
+    const restored = !!db.prepare("SELECT 1 FROM metadata WHERE key='restored_from'").get();
+    let replayOk = replay === null ? !restored : replay === 'complete';
+    // Compare once more just before opening: the original may have recorded opt-outs or
+    // deletions after the restore read its number (writes not stopped first).
+    let latest = null;
+    const meta = k => db.prepare('SELECT value FROM metadata WHERE key=?').get(k)?.value ?? null;
+    const applied = Number(meta('privacy_seq') || 0);
+    if (restored && replayOk) {
+      const stored = meta('privacy_source');
+      const fresh = independentSequence({liveDb, expectSeq});
+      if (fresh.seq !== null) latest = fresh.seq;
+      else if (stored && stored !== 'expect-seq') {
+        if (!existsSync(stored)) replayOk = false;   // the original is gone: give --expect-seq from monitoring
+        else latest = latestSequence(stored);
+      } else if (meta('privacy_target') !== null && meta('privacy_target') !== '') latest = Number(meta('privacy_target'));
+      else replayOk = false;
+      if (latest !== null && latest > applied) replayOk = false;
+    }
     const ok = facts.integrity === 'ok' && !facts.foreignKeyViolations && decrypted && totals === 0 && orphans === 0 && replayOk;
     if (ok && open) {
       db.prepare("INSERT INTO metadata VALUES('rankings_open','1') ON CONFLICT(key) DO UPDATE SET value='1'").run();
       db.prepare("INSERT INTO metadata VALUES('login_hold','0') ON CONFLICT(key) DO UPDATE SET value='0'").run();
     }
-    return {ok, keyMatches: true, privacyReplay: replay, integrity: facts.integrity, foreignKeyViolations: facts.foreignKeyViolations, decrypted, rankingDifferences: totals, orphans, counts: facts.counts};
+    return {ok, keyMatches: true, privacyReplay: replay, privacySeq: applied, latestSeq: latest, integrity: facts.integrity, foreignKeyViolations: facts.foreignKeyViolations, decrypted, rankingDifferences: totals, orphans, counts: facts.counts};
   } finally { db.close(); }
 }
 
@@ -235,8 +272,8 @@ if (import.meta.url === 'file://' + process.argv[1]) {
   for (let i = 0; i < rest.length; i += 2) args[rest[i].replace(/^--/, '')] = rest[i + 1];
   const run = {
     backup: () => createBackup({data: args.data, out: args.out, keepDays: Number(args['keep-days'] || 30)}),
-    restore: () => restoreBackup({input: args.in, to: args.to, journal: args.journal || null, expectSeq: Number(args['expect-seq'] || 0), liveDb: args['live-db'] || null}),
-    verify: () => verifyRestore({data: args.data})
+    restore: () => restoreBackup({input: args.in, to: args.to, journal: args.journal || null, expectSeq: args['expect-seq'] ?? null, liveDb: args['live-db'] || null}),
+    verify: () => verifyRestore({data: args.data, expectSeq: args['expect-seq'] ?? null, liveDb: args['live-db'] || null})
   }[command];
   if (!run) { console.error('Usage: node tools/backup.mjs backup|restore|verify …'); process.exit(2); }
   try {
