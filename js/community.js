@@ -592,7 +592,7 @@
       '<dl class="account-profile">'+entries.map(([k,v])=>`<div><dt>${k}</dt><dd>${h(v)}</dd></div>`).join('')+'</dl>',uid) +
       (user.owner ? panel(tr('投稿审核','Review queue')+' · '+queue.length,bankRows(queue,true)) : '') +
       panel(tr('我的私有题库','My private banks')+' · '+mine.length,bankRows(mine,false),btn('refresh-banks',tr('刷新','Refresh'),'','btn--sm')) +
-      uploadPanel() + panel(tr('练习同步','Practice sync'),'<div class="row"><span id="practiceStatus">'+h(sync.status())+'</span>'+btn('sync-now',tr('同步 / 获取更新','Sync / fetch latest'))+'</div>') + ticketsPanel() + accountTools() + '<p class="account-note">'+backupNote()+'</p>';
+      uploadPanel() + (QL.rankings ? QL.rankings.accountPanel() : '') + panel(tr('练习同步','Practice sync'),'<div class="row"><span id="practiceStatus">'+h(sync.status())+'</span>'+btn('sync-now',tr('同步 / 获取更新','Sync / fetch latest'))+'</div>') + ticketsPanel() + accountTools() + '<p class="account-note">'+backupNote()+'</p>';
   }
   function account() {
     const activate = location.hash === '#activate' && !user;
@@ -1114,5 +1114,7 @@
   }
   QL.views.account = account;
   QL.views.activate = account;
-  QL.community = {searchBar,matchesSearch,offeringLine,courseLabel,reportLink,unavailable, signedIn:()=>!!user, init, wire, mounted, tabs, homeNotice, loadHint, load, selectSemester, uploadPanel, templateLink, backupNote};
+  // The rankings module reuses this request layer: same-origin, credentials only on the account site.
+  const rankingApi=()=>({request,user:()=>user,hosted,enabled,origin,ask:(...a)=>api.ask(...a),toast:(...a)=>api.toast(...a)});
+  QL.community = {rankingApi,searchBar,matchesSearch,offeringLine,courseLabel,reportLink,unavailable, signedIn:()=>!!user, init, wire, mounted, tabs, homeNotice, loadHint, load, selectSemester, uploadPanel, templateLink, backupNote};
 })(window);

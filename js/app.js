@@ -2,7 +2,7 @@
 (function (root) {
   'use strict';
   var QL = root.QL, ui = QL.ui, t = QL.t, h = QL.esc, doc = root.document;
-  var NAV = QL.omni?.navigation || ['home', 'quiz', 'wrong', 'stats', 'history', 'palette', 'fonts', 'contribute', 'account'];
+  var NAV = QL.omni?.navigation || ['home', 'quiz', 'wrong', 'stats', 'history', 'rankings', 'palette', 'fonts', 'contribute', 'account'];
   var ROMAN = ['i', 'ii', 'iii', 'iv', 'v', 'vi', 'vii', 'viii', 'ix', 'x', 'xi', 'xii', 'xiii'];
   var ready = false, noteTimer = null, toastTimer = null;
 
@@ -556,6 +556,10 @@
     }
   };
   QL.actions = actions;
+  if (QL.rankings) {
+    QL.rankings.wire(actions);
+    actions['rank-open'] = function (id) { QL.rankings.open(id); };
+  }
   QL.community.wire({actions:actions, go:go, ask:ask, toast:toast, route:route, meter:meter, saveFile:saveFile});
 
   /* ---------- events ---------- */
@@ -722,6 +726,7 @@
     $('viewSub').textContent = t('ui.loading');
     QL.catalog.init().then(QL.community.init).then(restorePractice).then(function () {
       QL.quiz.restore();
+      if (QL.rankings) QL.rankings.start();
       ready = true;
       render();
     }).catch(fail);

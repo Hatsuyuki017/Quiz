@@ -206,6 +206,7 @@
       round.index = 0;
       quiz.round = round;
       quiz.summary = null;
+      if (QL.rankings) QL.rankings.attach(round);
       quiz.save();
       return round;
     },
@@ -259,6 +260,8 @@
       var g = grade(q, resp);
       quiz.round.answers[q.key] = g;
       if (g.ok !== null) QL.store.record(q, g.ua, answerText(q), g.ok, g.picks);
+      // Scoring for the rankings is separate from personal practice and never blocks it.
+      if (QL.rankings) QL.rankings.onAnswer(q, resp);
       quiz.save();
       return g;
     },
@@ -304,6 +307,7 @@
         if (a.ok) { sum.correct++; cell[1]++; } else sum.wrong.push(key);
       });
       quiz.summary = sum;
+      if (QL.rankings) QL.rankings.onFinish(r);
       quiz.round = null;
       QL.store.setRound(null);
       return sum;

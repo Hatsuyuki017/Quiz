@@ -6,7 +6,7 @@
   var zh = {
     'app.name': 'Quiz Ledger', 'app.tagline': '题目，逐一过手', 'ui.skip': '跳到正文',
     'nav.account': '个人主页', 'nav.home': '题库', 'nav.quiz': '作答', 'nav.wrong': '错题集', 'nav.stats': '统计', 'nav.history': '记录',
-    'nav.palette': '配色', 'nav.fonts': '字体', 'nav.contribute': '题库投稿',
+    'nav.rankings': '排行榜', 'nav.palette': '配色', 'nav.fonts': '字体', 'nav.contribute': '题库投稿',
     'ui.fonts': '字体', 'font.hint': '选择后立即应用到题目和界面，中英文分别记忆。', 'ui.settings': '备份与设置', 'ui.help': '帮助', 'ui.close': '关闭', 'ui.cancel': '取消', 'ui.confirm': '确定',
     'ui.copy': '复制', 'ui.copied': '已复制', 'ui.copyFail': '复制失败，请手动选择文本', 'ui.all': '全部', 'ui.back': '返回',
     'ui.loading': '正在加载题库…', 'ui.prev': '上一页', 'ui.next': '下一页', 'ui.page': '第 {a} / {b} 页',
@@ -77,7 +77,7 @@
   var en = {
     'app.name': 'Quiz Ledger', 'app.tagline': 'questions, kept', 'ui.skip': 'Skip to content',
     'nav.account': 'My account', 'nav.home': 'Banks', 'nav.quiz': 'Practice', 'nav.wrong': 'Mistakes', 'nav.stats': 'Statistics', 'nav.history': 'History',
-    'nav.palette': 'Palette', 'nav.fonts': 'Fonts', 'nav.contribute': 'Submit a bank',
+    'nav.rankings': 'Rankings', 'nav.palette': 'Palette', 'nav.fonts': 'Fonts', 'nav.contribute': 'Submit a bank',
     'ui.fonts': 'Fonts', 'font.hint': 'Changes apply to questions and controls immediately. Each language remembers its own choice.', 'ui.settings': 'Settings', 'ui.help': 'Help', 'ui.close': 'Close', 'ui.cancel': 'Cancel', 'ui.confirm': 'Confirm',
     'ui.copy': 'Copy', 'ui.copied': 'Copied', 'ui.copyFail': 'Copy failed; select the text by hand', 'ui.all': 'All', 'ui.back': 'Back',
     'ui.loading': 'Loading banks…', 'ui.prev': 'Previous', 'ui.next': 'Next', 'ui.page': 'Page {a} of {b}',

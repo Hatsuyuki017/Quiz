@@ -64,6 +64,7 @@ def main():
     run(sys.executable, '-B', '-m', 'unittest', 'discover', '-s', 'tests', '-p', 'test_*.py')
     run('node', '--test', *sorted(str(p) for p in (ROOT/'tests').glob('*.test.mjs')))
     run('node', 'tests/ui.mjs')
+    run('node', 'tests/rankings-ui.mjs')
     run('node', 'tools/preview.mjs')
     run('node', 'tests/preview.mjs')
     if args.site:
