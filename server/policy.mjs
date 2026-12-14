@@ -24,7 +24,8 @@ export const routes = [
   {name: 'auth', method: 'POST', pattern: /^\/api\/(?:register|login|activate)$/, access: 'public', hosts: 'account', origin: true, body: 8 * KB, cache: 'no-store', limit: 'address,signup,login'},
   {name: 'omni.callback', method: 'GET', pattern: /^\/api\/omni\/outlook\/callback$/, access: 'oauth', hosts: 'account', origin: false, body: 0, cache: 'no-store', limit: ''},
   {name: 'omni.certificate', method: 'GET', pattern: /^\/api\/omni\/outlook\/certificate\.cer$/, access: 'public', hosts: 'account', origin: false, body: 0, cache: 'no-store', limit: ''},
-  {name: 'auth.logout', method: 'POST', pattern: /^\/api\/logout$/, access: 'optional', hosts: 'account', origin: true, body: 0, cache: 'no-store', limit: ''},
+  // The web client posts an empty JSON object when signing out.
+  {name: 'auth.logout', method: 'POST', pattern: /^\/api\/logout$/, access: 'optional', hosts: 'account', origin: true, body: 2, cache: 'no-store', limit: ''},
   {name: 'account.me', method: 'GET', pattern: /^\/api\/me$/, access: 'optional', hosts: 'account', origin: true, body: 0, cache: 'no-store', limit: ''},
   {name: 'directory.request', method: 'POST', pattern: /^\/api\/directory\/request$/, access: 'optional', hosts: 'account', origin: true, body: 4 * KB, cache: 'no-store', limit: 'missing'},
   {name: 'account.avatar', method: 'POST', pattern: /^\/api\/account\/avatar$/, access: 'session', hosts: 'account', origin: true, body: 8 * KB, cache: 'no-store', limit: ''},

@@ -46,6 +46,11 @@ test('HTTP adapter handles assets, registration and cookie scope',async t=>{
   assert.match(me,/测试学生/);
   const guest = await send(http,'/api/me');
   assert.doesNotMatch(guest,/测试学生/);
+  // The browser sends JSON.stringify({}) with a two-byte Content-Length.
+  assert.match(await send(http,'/api/logout',{unexpected:1},cookie),/413/);
+  assert.match(await send(http,'/api/me',null,cookie),/测试学生/);
+  assert.match(await send(http,'/api/logout',{},cookie),/200 OK/);
+  assert.doesNotMatch(await send(http,'/api/me',null,cookie),/测试学生/);
 });
 
 test('Render separates private sessions, public API and provider health checks',async t=>{
