@@ -2,7 +2,7 @@
 (function (root) {
   'use strict';
   var QL = root.QL, ui = QL.ui, t = QL.t, h = QL.esc, doc = root.document;
-  var NAV = QL.omni?.navigation || ['home', 'quiz', 'wrong', 'stats', 'history', 'rankings', 'palette', 'fonts', 'contribute', 'account'];
+  var NAV = QL.omni?.navigation || ['home', 'search', 'quiz', 'wrong', 'stats', 'history', 'rankings', 'palette', 'fonts', 'contribute', 'account'];
   var ROMAN = ['i', 'ii', 'iii', 'iv', 'v', 'vi', 'vii', 'viii', 'ix', 'x', 'xi', 'xii', 'xiii'];
   var ready = false, noteTimer = null, toastTimer = null;
 
@@ -572,6 +572,8 @@
     }
   };
   QL.actions = actions;
+  if (QL.search && QL.search.enabled()) QL.search.wire(actions);
+  else NAV = NAV.filter(function (n) { return n !== 'search'; });
   if (QL.rankings) {
     QL.rankings.wire(actions);
     actions['rank-open'] = function (id) { QL.rankings.open(id); };

@@ -173,6 +173,7 @@
       if (!bank) return;
       var units = opts.units && opts.units[cid];
       bank.questions.forEach(function (q) {
+        if (opts.keys && opts.keys.indexOf(q.key) < 0) return;
         if (opts.types && opts.types.indexOf(q.type) < 0) return;
         if (units && units.indexOf(q.unit) < 0) return;
         if (opts.difficulty && q.difficulty && opts.difficulty.indexOf(q.difficulty) < 0) return;

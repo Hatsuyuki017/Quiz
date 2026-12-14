@@ -896,3 +896,8 @@ html.is-wiping::view-transition-new(root) {
 }
 
 #confirmText { white-space: pre-line; }
+.search-form { display: flex; gap: 10px; flex-wrap: wrap; margin: 6px 0 12px; }
+.search-form input { flex: 1; min-width: 200px; font: inherit; padding: 8px 10px; border: 1px solid var(--rule); border-radius: var(--radius); background: var(--surface); color: inherit; }
+.search-results { list-style: none; padding: 0; margin: 0; display: grid; gap: 10px; }
+.search-results li { border: 1px solid var(--rule); border-radius: var(--radius); padding: 10px 12px; }
+.search-results p { margin: 6px 0; overflow-wrap: anywhere; }

@@ -96,12 +96,24 @@ for (const device of [null, 'Pixel 7']) {
   await page.locator('[data-act="rank-toggle"]').last().click();
   await page.locator('#confirmYes').click();
   await page.getByText('当前：参与排行榜').waitFor();
+  // Item 19: search with the keyboard, open a hit and practise it. No answer is shown in results.
+  await page.evaluate(() => { window.QL.quiz.round = null; window.QL.store.setRound(null); location.hash = 'search'; });
+  const box = page.locator('#questionSearch');
+  await box.waitFor();
+  await box.fill('毛概 ' + mao[5].id);
+  await box.press('Enter');
+  await page.locator('.search-results li').first().waitFor();
+  assert.equal(await page.locator('.search-results li strong').first().innerText(), mao[5].id);
+  if (shots) await page.screenshot({path: shots + '/' + tag + '-search.png', fullPage: true});
+  await page.locator('[data-act="search-practice"]').first().click();
+  await page.waitForFunction(id => window.QL.quiz.current()?.id === id, mao[5].id);
+  await box.waitFor({state: 'detached'});
   // Narrow screens never scroll the whole page sideways.
   const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
   assert.ok(overflow <= 1, tag + ' horizontal overflow ' + overflow);
   assert.deepEqual(errors, []);
   await context.close();
-  console.log(tag + ': guest, notice, scoring, boards, opt-out and re-join passed');
+  console.log(tag + ': guest, notice, scoring, boards, opt-out, re-join and search passed');
 }
 await browser.close();
 app.close();
