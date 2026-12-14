@@ -12,6 +12,9 @@ import { ownerMfa } from './mfa.mjs';
 import { versionsService } from './versions.mjs';
 import { rankingsService } from './rankings.mjs';
 import { migrate } from './migrations.mjs';
+import { limiter, parseOverrides } from './limits.mjs';
+import { observer } from './observe.mjs';
+import { policyFor } from './policy.mjs';
 import validation from '../js/validation.js';
 
 const lifetime = 12 * 3600;
@@ -112,16 +115,12 @@ export function createApp(file, config) {
     const profile={...box.open(key,row.profile),...changes};
     sql('UPDATE users SET profile=? WHERE uid=?').run(box.seal(key,profile),uid);
   }
-  const limits = new Map();
+  const budgets = limiter({now:config.clock || Date.now, overrides:config.limits || parseOverrides(process.env.QL_LIMITS)});
   function throttle(key, max) {
-    const now = Date.now();
-    if (limits.size > 10000) {
-      for (const [k,v] of limits) if (v.until <= now) limits.delete(k);
-      if (limits.size > 10000) reject(429,'请求过多，请稍后重试');
-    }
-    if (!limits.has(key) || limits.get(key).until <= now) limits.set(key,{until: now + 600000, count:0});
-    if (++limits.get(key).count > max) reject(429,'请求过多，请十分钟后再试');
+    const wait = budgets.hit(key, max);
+    if (wait) throw json({error:'请求过多，请 '+(wait>=120?Math.ceil(wait/60)+' 分钟':wait+' 秒')+'后重试',retryAfter:wait},429,{'Retry-After':String(wait)});
   }
+  const watch = observer({file, log:config.accessLog || null, alert:config.alert || null, thresholds:config.thresholds});
   function transaction(fn) {
     db.exec('BEGIN IMMEDIATE');
     try { const result=fn(); db.exec('COMMIT'); return result; }
@@ -155,8 +154,9 @@ export function createApp(file, config) {
   context.rankings=rankings;
   async function authenticate(action, body, address, oldDigest) {
     const loginOnly = action === 'login', activate = action === 'activate';
-    throttle('address:'+address, 60);
-    if (!loginOnly) throttle('signup:'+address, 15);
+    // A classroom behind one campus address must not exhaust the site; each account keeps its own small budget.
+    throttle('address:'+address, 300);
+    if (!loginOnly) throttle('signup:'+address, 30);
     const username = typeof body.username === 'string' ? body.username.normalize('NFKC').trim() : '';
     if (!/^[\p{L}\p{N}_-]{2,32}$/u.test(username)) reject(400,'用户名限 2–32 个字，可用文字、数字、下划线和连字符');
     const login = box.login(username);
@@ -224,11 +224,18 @@ export function createApp(file, config) {
     } catch (err) { db.exec('ROLLBACK'); throw err; }
   }
 
-  async function route(req,address) {
+  async function route(req,address,policy) {
     const {pathname:path, origin:accountOrigin} = new URL(req.url);
     if (accountOrigin !== config.origin && accountOrigin !== config.renderOrigin) missing();
     const get = req.method === 'GET';
     if (!get && req.method !== 'POST') reject(405,'不支持的请求方式');
+    // Default deny: an undeclared route is unreachable, whatever the handlers below contain.
+    if (!policy) missing();
+    if (+req.headers.get('content-length') > policy.body && !get) reject(413,'文件或请求过大');
+    if (get && path === '/api/ready') {
+      const state=watch.readiness(db);
+      return json(state,state.ready?200:503);
+    }
     if (get && (path==='/omni' || path.startsWith('/omni/')))
       return omniAsset(path,respond,item=>asset(item,config,accountOrigin),missing);
     if (get && !path.startsWith('/api/')) return asset(path,config,accountOrigin);
@@ -274,6 +281,8 @@ export function createApp(file, config) {
     }
     const expected=req.headers.get('x-quiz-uid');
     if (expected && (!user || uidText(user.uid)!==expected)) reject(401,'账号已切换');
+    if ((policy.access==='session' || policy.access==='owner') && !user) reject(401,'请先登录');
+    if (policy.access==='owner' && user.uid!==1) reject(403,'无审核权限');
     if (!get && path === '/api/logout') {
       sql('DELETE FROM sessions WHERE digest=?').run(sessionDigest);
       return json({ok:true},200,setCookie('',0));
@@ -407,6 +416,7 @@ export function createApp(file, config) {
         rankings.takedown(takedown[1],restore?'':body.reason.trim(),restore);
         return json({ok:true,status:restore?'restored':'taken_down'});
       }
+      if (get && path==='/api/owner/metrics') return json(watch.snapshot(db,{limits:budgets.stats(),migrations:sql('SELECT version,name,applied FROM schema_migrations ORDER BY version').all()}));
       if (get && path==='/api/owner/rankings/verify') return json(rankings.verify());
       if (!get && path==='/api/owner/rankings/rebuild') { await input(1024); return json({rows:rankings.rebuild(),...rankings.verify()}); }
       const lookup = path.match(/^\/api\/owner\/users\/(\d{9})$/);
@@ -421,13 +431,26 @@ export function createApp(file, config) {
   }
   return {
     async fetch(req,address='local') {
-      try { return await route(req,address); }
+      const started=performance.now(), id=randomUUID().slice(0,8);
+      let path='/';
+      try { path=new URL(req.url).pathname; } catch {}
+      const policy=policyFor(req.method,path);
+      let response;
+      try { response = await route(req,address,policy); }
       catch (e) {
-        if (e instanceof Response) return e;
-        console.error('Request failed', e.code || e.name);
-        return json({error:'服务暂不可用'},500);
+        if (e instanceof Response) response = e;
+        else {
+          console.error('Request failed', id, e.code || e.name);
+          response = json({error:'服务暂不可用',requestId:id},500);
+        }
       }
+      const body=Buffer.from(await response.arrayBuffer());
+      const headers=new Headers(response.headers);
+      headers.set('X-Request-Id',id);
+      watch.record({id,method:req.method,route:policy?.name || 'unmatched',status:response.status,ms:performance.now()-started,bytes:body.length});
+      return new Response(response.status===204||response.status===304?null:body,{status:response.status,headers});
     },
-    close() { omni.outlook.close(); db.close(); }
+    metrics:()=>watch.snapshot(db),
+    close() { omni.outlook.close(); watch.close(); db.close(); }
   };
 }

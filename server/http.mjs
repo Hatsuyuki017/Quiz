@@ -14,7 +14,7 @@ export function httpServer(app,config) {
       if (config.secure && !accountOrigin) {
         const path = new URL(config.origin + req.url).pathname;
         const publicRead = host === publicHost && /^\/api\/public(?:\/|$)/.test(path);
-        if (req.method !== 'GET' || (path !== '/api/health' && !publicRead)) {
+        if (req.method !== 'GET' || (path !== '/api/health' && path !== '/api/ready' && !publicRead)) {
           res.writeHead(404,{'Cache-Control':'no-store'}); res.end(); return;
         }
         delete headers.cookie;
