@@ -113,6 +113,17 @@ export const migrations = [
   {version: 6, name: 'query plans for the public catalogue and review queue', sql: `
     CREATE INDEX IF NOT EXISTS published_order ON published(created DESC, id);
     CREATE INDEX IF NOT EXISTS tickets_pending_directory ON tickets(category, state, created);
+  `},
+  {version: 7, name: 'mail budget counters and directory request dedupe', sql: `
+    CREATE TABLE IF NOT EXISTS mail_budget (
+      day TEXT NOT NULL,
+      key TEXT NOT NULL,
+      count INTEGER NOT NULL,
+      last INTEGER NOT NULL,
+      PRIMARY KEY(day, key)
+    ) STRICT;
+    ALTER TABLE tickets ADD COLUMN dedupe TEXT;
+    CREATE INDEX IF NOT EXISTS tickets_dedupe ON tickets(dedupe, state);
   `}
 ];
 

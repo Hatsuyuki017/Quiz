@@ -390,8 +390,8 @@
   }
   function ticketsPanel() {
     function row(ticket,review) {
-      const title=ticket.category==='directory'?tr('目录补充','Directory'):ticket.category==='correction'?tr('纠错','Correction'):tr('举报','Report');
-      const state={pending:tr('待处理','Open'),resolved:tr('已处理','Resolved'),dismissed:tr('未采纳','Declined')}[ticket.state];
+      const title=ticket.category==='directory'?tr('目录补充','Directory'):ticket.category==='correction'?tr('纠错','Correction'):ticket.category==='appeal'?tr('下架申诉','Appeal'):tr('举报','Report');
+      const state={pending:tr('待处理','Open'),resolved:tr('已处理','Resolved'),dismissed:tr('未采纳','Declined'),expired:tr('已过期，可重新申请','Expired, you may ask again')}[ticket.state];
       return `<article class="account-bank"><div class="row"><span class="tag">${title}</span>
         <strong>${h(ticket.title)} · ${h(ticket.question)}</strong><span class="account-note">${state}</span>
         ${review?btn('review-ticket',tr('查看与处理','Review'),ticket.id):''}</div>
@@ -580,11 +580,13 @@
           btn('complete-offering',tr('补全课程信息','Complete course details'),b.id,'btn--solid');
         if (b.status==='private' && ready) actions += btn('preview',tr('投稿到公共题库','Submit for review'),b.id);
         if (b.status === 'pending') actions += btn('withdraw',tr('撤回投稿','Withdraw'),b.id);
+        if (b.takedown !== undefined) actions += btn('appeal',tr('对下架提出申诉','Appeal takedown'),b.publicId);
         actions += btn('remove-bank',tr('删除私有副本','Delete private copy'),b.id,'btn--ghost btn--danger');
       }
       return `<article class="account-bank">${offeringLine(b)}<div class="row"><span class="tag">${h(b.code)}</span><strong>${h(b.title)}</strong>
         <span class="account-note">${b.count} ${tr('题','questions')} · v${b.version} · ${status(b.status)}</span></div>
         ${b.feedback ? '<p class="account-note">'+tr('审核意见 · ','Feedback · ')+h(b.feedback)+'</p>' : ''}
+        ${b.takedown !== undefined ? '<p class="account-note" role="note">'+tr('公开版本已下架，不再出现在公共列表、详情、历史和排行榜中。已被他人下载的副本无法收回。','The public copy was taken down and no longer appears in lists, details, history or rankings. Copies others already downloaded cannot be recalled.')+(b.takedown ? ' '+tr('原因 · ','Reason · ')+h(b.takedown) : '')+'</p>' : ''}
         <div class="row">${actions}</div></article>`;
     }).join('');
   }
@@ -831,10 +833,20 @@
         field('department',tr('学院全称（仅新增学校时可留空）','Department (optional for a new school)'),'text','maxlength="100"')+
         field('message',tr('学校官网资料链接','Official source URL'),'url','required maxlength="1000"'),tr('提交申请','Submit request')));
     });
+    on('appeal',id=>{
+      sheet(tr('下架申诉','Appeal a takedown'),form('appeal','<input type="hidden" name="bank" value="'+h(id)+'"><p class="account-note">'+
+        tr('站长会重新审阅并在个人主页回复。申诉不会自动恢复公开。','The owner reviews it and replies on My account. An appeal does not restore the bank by itself.')+'</p>'+
+        '<label class="account-field"><span>'+tr('说明理由和依据，请勿填写个人信息','Reasons and evidence, without personal information')+'</span><textarea name="message" required maxlength="1000"></textarea></label>',tr('提交申诉','Submit appeal')));
+    });
+    tasks.appeal=async data=>{
+      await request('tickets',{category:'appeal',bank:data.bank,message:data.message});
+      $('sheet').close(); await personal(); QL.render(true); toast(tr('申诉已提交','Appeal submitted'));
+    };
     tasks['missing-school']=async data=>{
-      await request('directory/request',data);
+      const sent=await request('directory/request',data);
       if (user) {await personal(); QL.render(true);}
-      $('sheet').close(); toast(tr('申请已提交，审核后生效','Request sent for review'));
+      $('sheet').close();
+      toast(sent.duplicate ? tr('同一学校的申请已在处理中，无需重复提交','A request for this school is already being reviewed') : tr('申请已提交，审核后生效','Request sent for review'));
     };
     on('review-ticket',id=>{
       const ticket=inbox.open.find(t=>t.id===id);

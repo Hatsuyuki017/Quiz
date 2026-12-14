@@ -37,7 +37,7 @@ function respond(body, code = 200, extra = {}) {
   return new Response(body, {status:code, headers:{...headers,'Content-Type':'application/json; charset=utf-8',...extra}});
 }
 const json = (value, code, extra) => respond(JSON.stringify(value),code,extra);
-function reject(code, message) { throw json({error:message},code); }
+function reject(code, message, extra = {}, more = {}) { throw json({error:message,...more},code,extra); }
 const missing = () => reject(404,'未找到该资源');
 function asset(path, config, accountOrigin) {
   if (path === '/') path = '/index.html';
@@ -218,7 +218,9 @@ export function createApp(file, config) {
   const versions=versionsService(context,describe,original);
   function detail(row) {
     const context = row.uid + ':' + row.id;
+    const link=sql('SELECT l.public_id AS id,t.reason FROM publication_links l LEFT JOIN takedowns t ON t.public_id=l.public_id WHERE l.bank=?').get(row.id);
     return {id:row.id,author:versions.byline(row),school:versions.tag(row),...versions.current(row.id),...box.open('summary:'+context,row.summary),status:row.status,created:row.created,
+      ...(link ? {publicId:link.id,...(link.reason!==null ? {takedown:link.reason} : {})} : {}),
       feedback:row.feedback ? box.open('feedback:'+context,row.feedback) : ''};
   }
   function original(row) { return box.open('bank:'+row.uid+':'+row.id,row.payload); }
