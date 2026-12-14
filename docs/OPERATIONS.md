@@ -28,12 +28,17 @@ node -e "console.log(require('crypto').randomBytes(32).toString('base64url'))"
 # 在线一致性备份（SQLite backup API）→ AES-256-GCM 加密文件，写入 metadata.last_backup
 BACKUP_KEY=… node tools/backup.mjs backup --data /data --out /backups --keep-days 30
 # 在隔离目录恢复：完整性与外键检查、执行迁移、清空会话与验证码、重放备份之后的退出与注销请求，排行榜保持关闭
-BACKUP_KEY=… node tools/backup.mjs restore --in /backups/<file>.qlbak --to /restore --journal /data/privacy-journal.jsonl [--expect-seq N]
+BACKUP_KEY=… node tools/backup.mjs restore --in /backups/<file>.qlbak --to /restore --journal <异地日志副本> --live-db /data/ledger.sqlite   # 原库还在时
+BACKUP_KEY=… node tools/backup.mjs restore --in /backups/<file>.qlbak --to /restore --journal <异地日志副本> --expect-seq N            # 原库已失时，N 取自监控留存的 privacySeq
 # 核对 DATA_KEY、样本解密、排行榜汇总与事实一致、无孤儿记录、隐私日志重放完整；通过后才重开排行榜和普通登录
 DATA_KEY=… node tools/backup.mjs verify --data /restore
 ```
 
-隐私日志重放位置：服务端每写一行退出、重新参加或注销日志，都在同一事务里把 `metadata.privacy_seq` 加一并写进该行的 `seq`；备份文件头记录 `privacySeq`（备份已包含到第几条）。恢复时只有日志存在、从备份点之后连续无缺号、末条不早于备份点，且（给出 `--expect-seq` 时）不早于该值，才算完整重放。拿得到原库时，`--expect-seq` 用原库 `metadata.privacy_seq`；拿不到时用异地日志副本的末条 `seq`。日志缺失、缺号、末行截断或落后时，恢复仍会完成，但输出 `ALERT:` 并以退出码 3 结束，一条都不重放，排行榜保持关闭，除站长外暂停登录和注册（`metadata.login_hold=1`），以免备份后已注销的账号重新登录；`verify` 一律不通过。找到完整日志后，换一个空目录重新恢复。编号功能上线前做的备份没有 `privacySeq`，会判为 `unverifiable`，上线后请立即补做一次备份。隐私日志需与备份一起做异地副本。
+隐私日志重放位置：服务端每写一行退出、重新参加或注销日志，都在同一事务里把 `metadata.privacy_seq` 加一并写进该行的 `seq`；备份文件头记录 `privacySeq`（备份已包含到第几条）；`/api/owner/metrics` 返回当前 `privacySeq`，请让监控定时留存这个数（与日志副本分开存放）。恢复时必须给出与日志副本无关的最新编号：原库还在时用 `--live-db`（只读打开原库读取），否则用 `--expect-seq`，取监控留存的最近值。**不得用日志副本自己的末行编号**，否则过期副本会被当成完整日志。只有日志存在、从备份点之后连续无缺号、末条不早于该编号时才算完整重放；没有给出编号时判为 `unanchored`。备份后新注册的账号在快照里不存在，其日志行跳过并计入 `absent`。
+
+任何恢复完成后，除站长外的登录和注册都暂停（`metadata.login_hold=1`），排行榜保持关闭，直到 `verify` 通过。重放不完整时输出 `ALERT:`、退出码 3、一条都不重放，`verify` 一律不通过。恢复先写临时文件，整次成功才改名为 `ledger.sqlite`；中途失败不留下可打开或可核验的数据库。找到完整日志或可信编号后，换一个空目录重新恢复。
+
+新旧格式切换期：编号上线前做的备份没有 `privacySeq`，判为 `unverifiable`，只能用于人工取证，不能直接开放；上线后立即补做一次备份并开始留存 `privacySeq`。编号上线前写的日志行没有 `seq`，只允许出现在编号行之前，按时间重放。
 
 恢复前先关闭发信（`MAIL_PAUSED=1`）、Omni 的 Outlook 后台同步和其他外联。恢复后核对：登录、私有库、练习、Omni 文档、已消费的备用码、已撤销的第三方授权。异地加密存放与定时任务需在托管平台配置，待环境核验。`/api/owner/metrics` 中的 `backupAgeHours` 超过 26 小时会触发告警。演练记录（`tests/backup.test.mjs` 自动执行一次）包含用时与还原点。
 

@@ -54,10 +54,11 @@ test('backup, restore into an isolated directory, replay later privacy requests 
   assert.throws(() => readBackup(tampered, env));
   await assert.rejects(createBackup({data: live, out: store, env: {...env, BACKUP_KEY: env.DATA_KEY}}), /differ|must/);
 
-  const report = restoreBackup({input: result.file, to: restored, journal: config.privacyJournal, env});
+  // The latest journal number comes from the original database, not from the journal copy.
+  const report = restoreBackup({input: result.file, to: restored, journal: config.privacyJournal, liveDb: join(live, 'ledger.sqlite'), env});
   assert.equal(report.integrity, 'ok');
   assert.equal(report.foreignKeyViolations, 0);
-  assert.deepEqual(report.replayed, {off: 1, on: 0, deleted: 1});
+  assert.deepEqual(report.replayed, {off: 1, on: 0, deleted: 1, absent: 0});
   assert.equal(report.replay.status, 'complete');
   assert.equal(report.alert, null);
   assert.equal(report.counts.sessions, 0, 'every session is signed out');
@@ -70,11 +71,9 @@ test('backup, restore into an isolated directory, replay later privacy requests 
     const res = await copy.fetch(new Request(origin + '/api/login', {method: 'POST', headers: {origin, 'Content-Type': 'application/json'}, body: JSON.stringify({username: name, password})}));
     return {status: res.status, cookie: res.headers.get('set-cookie')?.split(';')[0]};
   })());
-  const stayer = await login('留下者');
-  assert.equal(stayer.status, 200);
+  // Second acceptance round: even a complete replay holds ordinary logins until verify.
+  assert.equal((await login('留下者')).status, 503, 'no ordinary login before verification');
   assert.equal((await login('注销者')).status, 401, 'a deletion after the backup is replayed');
-  const read = async path => { const r = await copy.fetch(new Request(origin + '/api/' + path, {headers: {origin, cookie: stayer.cookie}})); return {status: r.status, value: await r.json()}; };
-  assert.equal((await read('rankings/volume')).status, 503);
   copy.close();
   const verified = verifyRestore({data: restored, env});
   assert.equal(verified.ok, true, JSON.stringify(verified));
@@ -135,14 +134,16 @@ test('a restore without a provably complete privacy journal alerts, keeps rankin
     ['gap', variant('gap', lines[0] + '\n' + lines[2] + '\n'), 0, 'truncated'],
     ['cut-line', variant('cut', lines[0] + '\n' + lines[1] + '\n' + lines[2].slice(0, 12)), 0, 'truncated'],
     ['behind-backup', variant('empty', ''), 0, 'behind'],
-    ['behind-expected', variant('short', lines[0] + '\n' + lines[1] + '\n'), 3, 'behind']
+    ['behind-expected', variant('short', lines[0] + '\n' + lines[1] + '\n'), 3, 'behind'],
+    // Second acceptance round: a stale copy that ends cleanly looks complete on its own.
+    ['unanchored', variant('stale', lines[0] + '\n' + lines[1] + '\n'), 0, 'unanchored']
   ];
   for (const [label, path, expectSeq, status] of cases) {
     const to = join(root, 'restore-' + label);
     const report = restoreBackup({input: backup.file, to, journal: path, expectSeq, env});
     assert.equal(report.replay.status, status, label);
     assert.match(report.alert || '', /ALERT/, label + ' raises an alert');
-    assert.deepEqual(report.replayed, {off: 0, on: 0, deleted: 0}, label + ' replays nothing from an unproven journal');
+    assert.deepEqual(report.replayed, {off: 0, on: 0, deleted: 0, absent: 0}, label + ' replays nothing from an unproven journal');
     const verified = verifyRestore({data: to, env});
     assert.equal(verified.ok, false, label + ' never passes verification');
     assert.equal(verified.privacyReplay, status);
@@ -159,8 +160,11 @@ test('a restore without a provably complete privacy journal alerts, keeps rankin
   const to = join(root, 'restore-full');
   const report = restoreBackup({input: backup.file, to, journal, expectSeq: 3, env});
   assert.equal(report.replay.status, 'complete');
-  assert.deepEqual(report.replay, {status: 'complete', from: 1, to: 3, problem: null});
-  assert.deepEqual(report.replayed, {off: 1, on: 0, deleted: 1});
+  assert.deepEqual(report.replay, {status: 'complete', from: 1, to: 3, expected: 3, problem: null});
+  assert.deepEqual(report.replayed, {off: 1, on: 0, deleted: 1, absent: 0});
+  const held = createApp(join(to, 'ledger.sqlite'), config);
+  try { assert.equal((await call(held, 'login', '', {username: '正常者', password})).status, 503, 'held until verify'); }
+  finally { held.close(); }
   assert.equal(verifyRestore({data: to, env}).ok, true);
   const copy = createApp(join(to, 'ledger.sqlite'), config);
   try {
@@ -170,6 +174,22 @@ test('a restore without a provably complete privacy journal alerts, keeps rankin
     const board = await call(copy, 'rankings/volume', normal.cookie);
     assert.deepEqual(board.value.rows.map(r => r.username), ['正常者']);
   } finally { copy.close(); }
+
+  // Events of an account created after the backup are skipped, not a foreign-key failure.
+  const later = variant('later', lines.join('\n') + '\n' +
+    JSON.stringify({seq: 4, uid: 99, action: 'rankings-off', version: 1, at: Date.now()}) + '\n' +
+    JSON.stringify({seq: 5, uid: 99, action: 'account-deleted', at: Date.now()}) + '\n');
+  const after = restoreBackup({input: backup.file, to: join(root, 'restore-later'), journal: later, expectSeq: 5, env});
+  assert.equal(after.replay.status, 'complete');
+  assert.deepEqual(after.replayed, {off: 1, on: 0, deleted: 1, absent: 2});
+  assert.equal(verifyRestore({data: join(root, 'restore-later'), env}).ok, true);
+  // A restore that fails half-way leaves no database behind, so nothing can be verified as ready.
+  const broken = variant('broken', lines.join('\n') + '\n' +
+    JSON.stringify({seq: 4, uid: JSON.parse(lines[1]).uid, action: 'rankings-on', version: 'not a number', at: Date.now()}) + '\n');
+  const failed = join(root, 'restore-failed');
+  assert.throws(() => restoreBackup({input: backup.file, to: failed, journal: broken, expectSeq: 4, env}));
+  assert.deepEqual(readdirSync(failed), [], 'the failed copy is removed');
+  assert.throws(() => verifyRestore({data: failed, env}));
 
   // Backups taken before numbering cannot prove their replay position.
   assert.equal(readJournal(journal, undefined).status, 'unverifiable');

@@ -2,7 +2,7 @@
 // Encrypted, consistent backups and isolated restores for the Quiz/Omni database (item 02).
 //
 //   node tools/backup.mjs backup  --data DIR --out DIR [--keep-days 30]
-//   node tools/backup.mjs restore --in FILE --to EMPTY_DIR --journal FILE [--expect-seq N]
+//   node tools/backup.mjs restore --in FILE --to EMPTY_DIR --journal FILE (--expect-seq N | --live-db FILE)
 //   node tools/backup.mjs verify  --data DIR
 //
 // BACKUP_KEY (43 base64url characters, 32 bytes) encrypts backups. It must differ from
@@ -17,15 +17,21 @@
 //
 // The privacy journal is numbered (see journal() in server/rankings.mjs) and every backup
 // records the last number it already contains. A restore only counts the replay as
-// complete when the journal exists, has no gaps after that number, reaches at least that
-// number, and reaches --expect-seq when the operator knows a later one (for example the
-// live database's metadata privacy_seq or the off-site copy's last line). Otherwise the
-// restore still finishes but raises an alert, keeps the rankings closed and holds every
-// login except the owner's, because a deletion it could not replay would otherwise let a
-// deleted account sign in again. `verify` refuses until the replay is complete.
+// complete when the journal exists, has no gaps after that number, and reaches the latest
+// number taken from a source independent of the journal itself: --live-db reads the
+// original database's metadata privacy_seq read-only, --expect-seq takes the number from
+// monitoring (/api/owner/metrics reports privacySeq). The journal's own last line proves
+// nothing about lines lost after it, so without such an anchor the replay is "unanchored".
+// Any incomplete replay still finishes the copy but raises an alert and keeps the rankings
+// closed. Every restored copy holds all logins except the owner's until `verify` passes,
+// because a deletion it could not replay would otherwise let a deleted account sign in.
+// The copy is built in a temporary file and only renamed to ledger.sqlite when the whole
+// restore committed, so a failed restore never leaves a database that `verify` could open.
+// Events for accounts created after the backup point are skipped: those accounts do not
+// exist in the snapshot, so there is nothing of theirs to hide or delete.
 import { DatabaseSync, backup as sqliteBackup } from 'node:sqlite';
 import { createCipheriv, createDecipheriv, createHash, randomBytes } from 'node:crypto';
-import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync, readdirSync as list } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, readdirSync, renameSync, rmSync, statSync, writeFileSync, readdirSync as list } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { migrate, inspect } from '../server/migrations.mjs';
 import { vault } from '../server/secrets.mjs';
@@ -119,64 +125,85 @@ export function readJournal(journal, base, expect = 0, created = Infinity) {
   return result;
 }
 
-export function restoreBackup({input, to, journal = null, expectSeq = 0, env = process.env}) {
+export function latestSequence(liveDb) {
+  // Read-only: the original database is evidence, never a restore target.
+  const db = new DatabaseSync(liveDb, {readOnly: true});
+  try { return Number(db.prepare("SELECT value FROM metadata WHERE key='privacy_seq'").get()?.value || 0); }
+  finally { db.close(); }
+}
+
+export function restoreBackup({input, to, journal = null, expectSeq = 0, liveDb = null, env = process.env}) {
   const started = Date.now();
   const target = resolve(to);
   if (existsSync(target) && readdirSync(target).length) throw Error('Restore into an empty directory');
-  mkdirSync(target, {recursive: true, mode: 0o700});
   const {header, plain} = readBackup(input, env);
+  const anchor = liveDb ? latestSequence(liveDb) : Number(expectSeq) || 0;
+  mkdirSync(target, {recursive: true, mode: 0o700});
   const file = join(target, 'ledger.sqlite');
-  writeFileSync(file, plain, {mode: 0o600});
-  const db = new DatabaseSync(file);
+  const temp = join(target, '.restore-' + randomBytes(6).toString('hex') + '.sqlite');
+  writeFileSync(temp, plain, {mode: 0o600});
+  const db = new DatabaseSync(temp);
+  let done = false;
   try {
     db.exec('PRAGMA foreign_keys=ON');
     const before = inspect(db);
     if (before.integrity !== 'ok' || before.foreignKeyViolations) throw Error('Restored database is inconsistent');
     const {applied} = migrate(db);
     db.exec('BEGIN IMMEDIATE');
-    const replayed = {off: 0, on: 0, deleted: 0};
+    const replayed = {off: 0, on: 0, deleted: 0, absent: 0};
     let replay;
     try {
       // Nothing issued before the restore may be used afterwards.
       db.exec('DELETE FROM sessions; DELETE FROM challenges;');
-      replay = readJournal(journal, header.privacySeq, expectSeq, header.created);
-      {
-        for (const entry of replay.entries) {
-          if (!Number.isSafeInteger(entry.uid)) continue;
-          if (entry.action === 'account-deleted') {
-            db.prepare('DELETE FROM banks WHERE uid=?').run(entry.uid);
-            db.prepare('DELETE FROM users WHERE uid=? AND uid<>1').run(entry.uid);
-            replayed.deleted++;
-          } else if (entry.action === 'rankings-off' || entry.action === 'rankings-on') {
-            const on = entry.action === 'rankings-on' ? 1 : 0;
-            db.prepare(`INSERT INTO ranking_prefs VALUES(?,?,?,?,?) ON CONFLICT(uid) DO UPDATE SET enabled=excluded.enabled,
-              version=max(version,excluded.version), updated=excluded.updated`).run(entry.uid, on, entry.version || 1, entry.at, entry.at);
-            replayed[on ? 'on' : 'off']++;
-          }
+      replay = readJournal(journal, header.privacySeq, anchor, header.created);
+      if (replay.status === 'complete' && !anchor) {
+        Object.assign(replay, {status: 'unanchored', entries: [],
+          problem: 'No latest sequence from an independent source (--live-db or --expect-seq); a stale journal copy would look complete'});
+      }
+      const exists = db.prepare('SELECT 1 FROM users WHERE uid=?');
+      for (const entry of replay.entries) {
+        if (!Number.isSafeInteger(entry.uid)) continue;
+        if (!exists.get(entry.uid)) { replayed.absent++; continue; }   // created after the backup point
+        if (entry.action === 'account-deleted') {
+          db.prepare('DELETE FROM banks WHERE uid=?').run(entry.uid);
+          db.prepare('DELETE FROM users WHERE uid=? AND uid<>1').run(entry.uid);
+          replayed.deleted++;
+        } else if (entry.action === 'rankings-off' || entry.action === 'rankings-on') {
+          const on = entry.action === 'rankings-on' ? 1 : 0;
+          db.prepare(`INSERT INTO ranking_prefs VALUES(?,?,?,?,?) ON CONFLICT(uid) DO UPDATE SET enabled=excluded.enabled,
+            version=max(version,excluded.version), updated=excluded.updated`).run(entry.uid, on, entry.version || 1, entry.at, entry.at);
+          replayed[on ? 'on' : 'off']++;
         }
       }
-      // Keep the boards closed until `verify` has checked the restored data.
+      // Keep the boards closed and ordinary logins held until `verify` has checked the copy.
       db.prepare("INSERT INTO metadata VALUES('rankings_open','0') ON CONFLICT(key) DO UPDATE SET value='0'").run();
       db.prepare("INSERT INTO metadata VALUES('ranking_generation','1') ON CONFLICT(key) DO UPDATE SET value=CAST(value AS INTEGER)+1").run();
-      db.prepare("INSERT INTO metadata VALUES('restored_from',?) ON CONFLICT(key) DO UPDATE SET value=excluded.value").run(String(header.created));
-      // Where the replay stopped. Until it is complete, only the owner may sign in.
       const put = db.prepare("INSERT INTO metadata VALUES(?,?) ON CONFLICT(key) DO UPDATE SET value=excluded.value");
+      put.run('restored_from', String(header.created));
       put.run('privacy_replay', replay.status);
-      put.run('privacy_seq', String(Math.max(replay.last, header.privacySeq || 0)));
-      put.run('login_hold', replay.status === 'complete' ? '0' : '1');
+      put.run('privacy_seq', String(Math.max(replay.last, header.privacySeq || 0, anchor)));
+      put.run('login_hold', '1');
       db.exec('COMMIT');
     } catch (e) { db.exec('ROLLBACK'); throw e; }
     const after = inspect(db);
+    db.close();
+    renameSync(temp, file);
+    done = true;
     const alert = replay.status === 'complete' ? null :
-      'ALERT: privacy journal ' + replay.status + ' (' + replay.problem + '). Rankings stay closed and only the owner can sign in; restore again with the complete journal.';
+      'ALERT: privacy journal ' + replay.status + ' (' + replay.problem + '). Rankings stay closed and only the owner can sign in; restore again with the complete journal and an independent latest sequence.';
     return {file, backupCreated: header.created, schemaBefore: header.schema, migrationsApplied: applied, replayed,
-      replay: {status: replay.status, from: replay.base ?? null, to: replay.last, problem: replay.problem}, alert,
+      replay: {status: replay.status, from: replay.base ?? null, to: replay.last, expected: anchor || null, problem: replay.problem}, alert,
       counts: after.counts, integrity: after.integrity, foreignKeyViolations: after.foreignKeyViolations, ms: Date.now() - started};
-  } finally { db.close(); }
+  } finally {
+    if (db.isOpen) db.close();
+    // A failed restore leaves nothing behind that could be opened or verified.
+    if (!done) { for (const f of [temp, temp + '-wal', temp + '-shm', temp + '-journal']) rmSync(f, {force: true}); }
+  }
 }
 
 export function verifyRestore({data, env = process.env, open = true}) {
   const file = join(resolve(data), 'ledger.sqlite');
+  if (!existsSync(file)) throw Error('No restored database at ' + file);
   const db = new DatabaseSync(file);
   try {
     const facts = inspect(db);
@@ -208,7 +235,7 @@ if (import.meta.url === 'file://' + process.argv[1]) {
   for (let i = 0; i < rest.length; i += 2) args[rest[i].replace(/^--/, '')] = rest[i + 1];
   const run = {
     backup: () => createBackup({data: args.data, out: args.out, keepDays: Number(args['keep-days'] || 30)}),
-    restore: () => restoreBackup({input: args.in, to: args.to, journal: args.journal || null, expectSeq: Number(args['expect-seq'] || 0)}),
+    restore: () => restoreBackup({input: args.in, to: args.to, journal: args.journal || null, expectSeq: Number(args['expect-seq'] || 0), liveDb: args['live-db'] || null}),
     verify: () => verifyRestore({data: args.data})
   }[command];
   if (!run) { console.error('Usage: node tools/backup.mjs backup|restore|verify …'); process.exit(2); }

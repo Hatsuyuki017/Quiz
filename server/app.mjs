@@ -635,7 +635,9 @@ export function createApp(file, config) {
         audit(uid,restore?'public.restore':'public.takedown',takedown[1],restore?'':body.reason.trim());
         return json({ok:true,status:restore?'restored':'taken_down'});
       }
-      if (get && path==='/api/owner/metrics') return json(watch.snapshot(db,{limits:budgets.stats(),storage:storage.site(),migrations:sql('SELECT version,name,applied FROM schema_migrations ORDER BY version').all()}));
+      if (get && path==='/api/owner/metrics') return json(watch.snapshot(db,{limits:budgets.stats(),storage:storage.site(),migrations:sql('SELECT version,name,applied FROM schema_migrations ORDER BY version').all(),
+        // Latest privacy-journal number: record it off-site so a restore can prove its journal copy is current.
+        privacySeq:Number(sql("SELECT value FROM metadata WHERE key='privacy_seq'").get()?.value||0)}));
       if (get && path==='/api/owner/rankings/verify') return json(rankings.verify());
       if (!get && path==='/api/owner/rankings/rebuild') { await input(1024); return json({rows:rankings.rebuild(),...rankings.verify()}); }
       const originalMatch = path.match(/^\/api\/owner\/original\/(private-[a-f0-9-]{36})$/);
