@@ -55,98 +55,101 @@
     $('spineIcon').innerHTML = QL.icon(p);
     $('spineMotif').innerHTML = QL.icon(p);
     $('paletteRule').innerHTML = QL.paletteRule(p);
-    // Update the summary without replacing the card that receives the second tap.
-    var panel = $('palNow');
-    if (panel) panel.innerHTML = QL.paletteSummary(p, !!previewCard);
+    // Keep the focused card, filters and scroll position while changing themes.
+    var panel = $('palNow'), list = $('palList');
+    if (!panel || !list) return;
+    var top = list.getBoundingClientRect().top;
+    panel.innerHTML = QL.paletteSummary(p);
+    list.querySelectorAll('.pcard.is-on, .pcard[data-preview="' + p.id + '"]').forEach(function (card) {
+      var selected = card.dataset.preview === p.id;
+      card.classList.toggle('is-on', selected);
+      card.setAttribute('aria-pressed', String(selected));
+    });
+    var shift = list.getBoundingClientRect().top - top, view = $('view');
+    if (Math.abs(shift) >= 1 && (view.scrollTop || root.scrollY)) {
+      if (view.scrollHeight > view.clientHeight) view.scrollTop += shift;
+      else root.scrollTo(0, root.scrollY + shift);
+    }
   }
 
   function showPeek(card) {
-    var p = QL.palette(card.getAttribute('data-preview')), peek = $('peek'), box = card.getBoundingClientRect();
+    var p = QL.palette(card.dataset.preview), peek = $('peek'), box = card.getBoundingClientRect();
+    if (p.id === applied) { hidePeek(); return; }
     var w = 304, hgt = 190, gap = 12, right = box.right + gap + w <= root.innerWidth;
-    if (root.innerWidth < 720 || p.id === applied) { hidePeek(); return; }
+    var left = right ? box.right + gap : box.left - gap - w;
+    var top = box.top + (box.height - hgt) / 2;
+    if (left < 8) {
+      left = box.left + (box.width - w) / 2;
+      top = box.top > hgt + gap ? box.top - gap - hgt : box.bottom + gap;
+    }
     peek.setAttribute('style', QL.paletteVars(p));
     peek.setAttribute('data-palette', p.id);
     if (p.dark) peek.setAttribute('data-paper', 'dark'); else peek.removeAttribute('data-paper');
     peek.innerHTML = QL.palettePeek(p);
-    peek.style.left = Math.round(right ? box.right + gap : Math.max(8, box.left - gap - w)) + 'px';
-    peek.style.top = Math.round(Math.min(Math.max(8, box.top + box.height / 2 - hgt / 2), root.innerHeight - hgt - 8)) + 'px';
+    peek.style.left = Math.round(Math.min(Math.max(8, left), root.innerWidth - w - 8)) + 'px';
+    peek.style.top = Math.round(Math.min(Math.max(8, top), root.innerHeight - hgt - 8)) + 'px';
     peek.style.setProperty('--peek-origin', right ? 'left center' : 'right center');
     peek.classList.add('is-on');
   }
   function hidePeek() { $('peek').classList.remove('is-on'); }
 
-  // A preview paints the real page but leaves the saved preference and the
-  // card DOM intact. Mobile browsers do not all dispatch a native dblclick.
-  var previewCard = null, previewTime = 0;
-  function clearPreviewCard() {
-    if (!previewCard) return;
-    previewCard.classList.remove('is-preview');
-    previewCard.removeAttribute('data-hint');
-    previewCard = null;
-  }
-  function cancelPreview() {
-    if (!previewCard) return;
-    clearPreviewCard();
-    applyPalette(QL.store.pref('palette', 'warm'));
-    if ($('toast').textContent === t('pal.hint')) $('toast').classList.remove('is-on');
-  }
   function pickPalette(id, card, e) {
-    var now = Date.now(), keyed = !e || (e.detail === 0 && !e.pointerType);
-    var confirm = keyed || (previewCard === card && (e.detail === 2 || now - previewTime <= 380));
     hidePeek();
-    if (id === QL.store.pref('palette', 'warm')) { cancelPreview(); return; }
-    clearPreviewCard();
-    var box = card.getBoundingClientRect();
-    if (confirm) {
-      switchPalette(id, keyed ? box.left + box.width / 2 : e.clientX, keyed ? box.top + box.height / 2 : e.clientY);
-      toast(t('pal.saved'));
-      return;
-    }
-    previewCard = card;
-    previewTime = now;
-    card.classList.add('is-preview');
-    card.setAttribute('data-hint', t('pal.preview'));
-    applyPalette(id);
-    // Keep the same card under the pointer if the new description wraps differently.
-    var shift = card.getBoundingClientRect().top - box.top, view = $('view');
-    if (Math.abs(shift) >= 1) {
-      if (view.scrollHeight > view.clientHeight) view.scrollTop += shift;
-      else root.scrollTo(0, root.scrollY + shift);
-    }
-    toast(t('pal.hint'));
+    if (id === QL.store.pref('palette', 'warm')) return;
+    var keyed = !e || (!e.detail && !e.pointerType), box = card.getBoundingClientRect();
+    var x = keyed ? box.left + box.width / 2 : e.clientX;
+    var y = keyed ? box.top + box.height / 2 : e.clientY;
+    QL.store.setPref('palette', id);
+    switchPalette(QL.palette(id), x, y);
+    toast(t('pal.saved'));
   }
 
-  /* Keep the choice and repaint. Where the browser can, the new palette opens
-     as a circle from (x, y); elsewhere a disc of the new paper colour does the
-     same job; with reduced motion the change is immediate. */
-  var wiping = false;
-  function switchPalette(id, x, y) {
-    var p = QL.palette(id), el = doc.documentElement;
-    var commit = function () { QL.store.setPref('palette', p.id); applyPalette(p.id); render(true); };
+  // A new click supersedes even a transition whose snapshot is still pending.
+  var stopWipe = null;
+  function switchPalette(p, x, y) {
+    if (stopWipe) stopWipe();
+    if (p.id === applied) return;
+    function commit() {
+      if (p.id === QL.store.pref('palette', 'warm')) applyPalette(p.id);
+    }
     var still = root.matchMedia && root.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    var r = Math.ceil(Math.sqrt(Math.pow(Math.max(x, root.innerWidth - x), 2) + Math.pow(Math.max(y, root.innerHeight - y), 2)));
-    var from = 'circle(0px at ' + x + 'px ' + y + 'px)', to = 'circle(' + r + 'px at ' + x + 'px ' + y + 'px)';
-    hidePeek();
-    if (still || wiping || p.id === applied || !el.animate) { commit(); return; }
-    wiping = true;
+    if (still || (!doc.startViewTransition && !doc.documentElement.animate)) { commit(); return; }
+
+    var r = Math.ceil(Math.hypot(Math.max(x, root.innerWidth - x), Math.max(y, root.innerHeight - y)));
+    var at = 'px at ' + x + 'px ' + y + 'px)';
+    var from = 'circle(0' + at, to = 'circle(' + r + at;
     if (doc.startViewTransition) {
+      var el = doc.documentElement;
+      el.style.setProperty('--wipe-from', from);
+      el.style.setProperty('--wipe-to', to);
       el.classList.add('is-wiping');
-      var vt = doc.startViewTransition(commit), done = function () { el.classList.remove('is-wiping'); wiping = false; };
-      vt.ready.then(function () {
-        el.animate({ clipPath: [from, to] }, { duration: 760, easing: 'cubic-bezier(.3, .7, .2, 1)', pseudoElement: '::view-transition-new(root)' });
-      }).catch(function () {});
-      vt.finished.then(done, done);
+      var vt = doc.startViewTransition(commit);
+      function finish() {
+        if (stopWipe !== stop) return;
+        el.classList.remove('is-wiping');
+        el.style.removeProperty('--wipe-from');
+        el.style.removeProperty('--wipe-to');
+        stopWipe = null;
+      }
+      function stop() { vt.skipTransition(); finish(); }
+      stopWipe = stop;
+      vt.ready.catch(finish); // Superseded snapshots reject ready before the reveal starts.
+      vt.finished.then(finish, finish);
       return;
     }
+
+    // Older browsers expand a disc of the new paper colour before repainting.
     var disc = doc.createElement('div');
     disc.className = 'wipe';
     disc.style.background = p.bg;
     doc.body.appendChild(disc);
     var grow = disc.animate({ clipPath: [from, to] }, { duration: 520, easing: 'cubic-bezier(.3, .7, .2, 1)', fill: 'forwards' });
+    stopWipe = function () { grow.cancel(); disc.remove(); stopWipe = null; };
     grow.onfinish = function () {
+      if (!disc.isConnected) return;
       commit();
       disc.style.opacity = '0';
-      root.setTimeout(function () { disc.remove(); wiping = false; }, 280);
+      root.setTimeout(function () { if (disc.isConnected) stopWipe(); }, 280);
     };
   }
 
@@ -214,7 +217,6 @@
 
   function render(keep) {
     if (!QL.catalog.semesters.length) return;
-    cancelPreview();
     hidePeek();
     var name = route(), view = $('view');
     var top = keep ? view.scrollTop : 0, winTop = keep ? root.scrollY : 0;
@@ -521,8 +523,6 @@
       ask(t(QL.community.signedIn() ? 'history.cloudClearConfirm' : 'history.clearConfirm')).then(function (yes) { if (yes) { QL.store.clearHistory(); render(); } });
     },
     'palette': pickPalette,
-    'pal-apply': function () { if (previewCard) pickPalette(previewCard.dataset.arg, previewCard); },
-    'pal-cancel': cancelPreview,
     'pal-filter': function (v, el) { ui.pal[el.getAttribute('data-key')] = v; render(true); },
     'pal-reset': function () { ui.pal = { g: 'all', h: 'all', s: 'all', d: 'all', q: '' }; render(true); },
     'copy': function (id) { return copyText($(id).textContent, id === 'bankPrompt'); },
@@ -612,7 +612,7 @@
         ui.pick = ui.pick || [];
         ui.pick[Number(el.getAttribute('data-blank'))] = el.value;
       } else if (el.id === 'palSearch') {
-        cancelPreview();
+        hidePeek();
         ui.pal.q = el.value;
         var list = QL.paletteList();
         $('palList').innerHTML = list.html;
@@ -644,25 +644,29 @@
       }
     });
 
-    // a small sample of the palette beside the card under the pointer or the focus
+    // Touch browsers can report a synthetic mouse crossing after a tap or scroll.
+    var hover = root.matchMedia && root.matchMedia('(any-hover: hover)');
     var over = function (e) {
       var el = e.target.closest ? e.target.closest('[data-preview]') : null;
-      if (el) showPeek(el);
+      if (!el || (e.relatedTarget && el.contains(e.relatedTarget))) return;
+      if (e.type === 'pointerover' && (e.pointerType === 'touch' || (hover && !hover.matches))) return;
+      if (e.type === 'focusin' && !el.matches(':focus-visible')) return;
+      showPeek(el);
     };
     var out = function (e) {
       var el = e.target.closest ? e.target.closest('[data-preview]') : null;
       if (el && !(e.relatedTarget && el.contains(e.relatedTarget))) hidePeek();
     };
-    doc.addEventListener('mouseover', over);
+    doc.addEventListener('pointerover', over);
     doc.addEventListener('focusin', over);
-    doc.addEventListener('mouseout', out);
+    doc.addEventListener('pointerout', out);
     doc.addEventListener('focusout', out);
     $('view').addEventListener('scroll', hidePeek, { passive: true });
     root.addEventListener('scroll', hidePeek, { passive: true });
-    root.addEventListener('pagehide', cancelPreview);
+    root.addEventListener('pagehide', hidePeek);
 
     doc.addEventListener('keydown', function (e) {
-      if (e.key === 'Escape' && previewCard && !doc.querySelector('dialog[open]')) { cancelPreview(); return; }
+      if (e.key === 'Escape') hidePeek();
       var tag = e.target.tagName;
       if (e.key === 'Enter' && tag === 'TR' && e.target.hasAttribute('data-act')) { e.target.click(); return; }
       if (route() !== 'quiz' || !QL.quiz.round || doc.querySelector('dialog[open]') || e.ctrlKey || e.metaKey || e.altKey) return;

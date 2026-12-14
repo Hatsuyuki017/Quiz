@@ -549,7 +549,7 @@
     return '<button type="button" class="pcard' + (p.id === cur ? ' is-on' : '') + '" aria-pressed="' + (p.id === cur) + '" data-act="palette" data-arg="' + p.id + '" data-preview="' + p.id + '" title="' + h(p.src) +
       '"><span class="pcard__chips"><span class="pcard__plate" style="' + palVars(p) + '">' + QL.icon(p) + '</span>' + p.cats.map(function (c) { return '<i style="background:' + c + '"></i>'; }).join('') +
       '</span><span class="pcard__head"><span><span class="pcard__name">' + h(palName(p)) + '</span><span class="pcard__alt">' + h(palAlt(p)) + '</span></span>' +
-      (p.id === cur ? '<span class="pcard__tick">✓</span>' : '') + '</span><span class="pcard__bio">' + h(palNote(p)) + '</span>' + edition + '</button>';
+      '</span><span class="pcard__bio">' + h(palNote(p)) + '</span>' + edition + '</button>';
   }
   /* The filtered cards, grouped by collection unless one collection is chosen.
      Kept apart from the view so typing in the search box redraws only this. */
@@ -575,11 +575,9 @@
     return { html: html || '<p class="pal__empty">' + t('pal.empty') + '</p>', count: t('pal.count', { n: hit.length, total: QL.PALETTES.length }) };
   };
 
-  QL.paletteSummary = function (p, preview) {
-    var actions = preview ? '<span class="row"><button type="button" class="btn btn--sm btn--solid" data-act="pal-apply">' + t('pal.apply') +
-      '</button><button type="button" class="btn btn--sm" data-act="pal-cancel">' + t('ui.cancel') + '</button></span>' : '';
-    return '<div class="pal-now__plate">' + QL.icon(p) + '</div><div class="pal-now__head"><span class="eyebrow">' + t(preview ? 'pal.preview' : 'pal.current') +
-      '</span><h3 class="pal-now__name">' + h(palName(p)) + '</h3><span class="pal-now__alt">' + h(palAlt(p)) + (palAlt(p) !== p.src ? ' · ' + h(p.src) : '') + '</span>' + actions + '</div>' +
+  QL.paletteSummary = function (p) {
+    return '<div class="pal-now__plate">' + QL.icon(p) + '</div><div class="pal-now__head"><span class="eyebrow">' + t('pal.current') +
+      '</span><h3 class="pal-now__name">' + h(palName(p)) + '</h3><span class="pal-now__alt">' + h(palAlt(p)) + (palAlt(p) !== p.src ? ' · ' + h(p.src) : '') + '</span></div>' +
       '<div class="pal-now__body"><p class="pal-now__bio">' + h(palNote(p)) + '</p><div class="pal-now__meta"><span class="pal-now__sw"><i style="background:' + p.bg + '"></i>' +
       p.cats.map(function (c) { return '<i style="background:' + c + '"></i>'; }).join('') + '</span>' + deluxeTag(p) + '<span class="tag">' + t('pal.g.' + p.g) + '</span><span class="tag">' + t('pal.h.' + p.h) +
       '</span><span class="tag">' + t('pal.s.' + p.s) + '</span><span class="tag">' + t(p.dark ? 'pal.dark' : 'pal.light') + '</span></div></div>';
@@ -595,7 +593,7 @@
       }).join('');
     }
     var active = f.g !== 'all' || f.h !== 'all' || f.s !== 'all' || f.d !== 'all' || f.q;
-    var now = '<section class="panel pal-now" id="palNow" aria-live="polite">' + QL.paletteSummary(p, false) + '</section>';
+    var now = '<section class="panel pal-now" id="palNow" aria-live="polite">' + QL.paletteSummary(p) + '</section>';
     var filters = '<section class="panel pfilter">' +
       '<span class="pfilter__k">' + t('pal.group') + '</span><div class="pfilter__v">' + chips('g', ['deluxe'].concat(QL.PALETTE_GROUPS), function (v) { return t('pal.g.' + v); }) + '</div>' +
       '<span class="pfilter__k">' + t('pal.hue') + '</span><div class="pfilter__v">' + chips('h', HUES, function (v) { return t('pal.h.' + v); }, HUE_DOT) + '</div>' +
@@ -605,7 +603,8 @@
       '" autocomplete="off" spellcheck="false"><span class="pfilter__count num" id="palCount">' + list.count + '</span>' +
       (active ? '<button type="button" class="linkbtn" data-act="pal-reset">' + t('pal.reset') + '</button>' : '') + '</div></section>';
     var body = '<div class="pad"><div class="pal">' + now + filters + '<div id="palList">' + list.html + '</div></div></div>';
-    return { title: t('nav.palette'), sub: t('palette.sub', { n: QL.PALETTES.length }), right: '<a class="btn" href="#fonts">' + t('nav.fonts') + '</a>', body: body };
+    var touch = root.matchMedia && root.matchMedia('(hover: none)').matches;
+    return { title: t('nav.palette'), sub: t(touch ? 'palette.touchSub' : 'palette.sub', { n: QL.PALETTES.length }), right: '<a class="btn" href="#fonts">' + t('nav.fonts') + '</a>', body: body };
   }
 
   QL.languageButtons = function () {

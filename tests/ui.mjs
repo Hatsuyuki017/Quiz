@@ -290,14 +290,15 @@ clipboard.writeText=async text=>{copiedPrompt=text;};
 copyPrompt();
 await until(()=>submission.$('copyFeedback').textContent.trim()==='复制成功');
 assert(!submission.$('toast').classList.contains('is-on'));
-// Fake the responsive breakpoint, clock and window events without sleeping.
+// Fake the responsive breakpoint, idle timer and window events without sleeping.
 {
   const mobile=new EventTarget(), events=new EventTarget(), timers=new Set();
+  const hover={matches:true}, reduced={matches:true};
   mobile.matches=true;
-  let now=1000;
   const view=await page('#palette','','disk',undefined,undefined,{
-    Date:class extends Date { static now(){return now;} },
-    matchMedia:query=>query.includes('max-width')?mobile:{matches:true},
+    innerWidth:1280,innerHeight:800,
+    matchMedia:query=>query.includes('max-width')?mobile:query.includes('reduced-motion')?reduced:
+      query.includes('any-hover')?hover:{matches:!hover.matches},
     addEventListener:events.addEventListener.bind(events),
     setTimeout(fn,ms){
       if(ms!==3000) return setTimeout(fn,ms).unref();
@@ -328,17 +329,17 @@ assert(!submission.$('toast').classList.contains('is-on'));
   assert(!idle());
   assert.equal(timers.size,0);
 
-  const saved=()=>view.QL.store.pref('palette','warm');
-  const displayed=()=>view.document.documentElement.dataset.palette;
-  const checkSummary=(id,preview=false)=>{
-    const panel=view.$('palNow'), p=view.QL.palette(id), zh=view.QL.lang==='zh';
-    assert.equal(displayed(),id);
-    assert.equal(panel.querySelector('.eyebrow').textContent,view.QL.t(preview?'pal.preview':'pal.current'));
+  const checkSummary=(id,ctx=view)=>{
+    const panel=ctx.$('palNow'), p=ctx.QL.palette(id), zh=ctx.QL.lang==='zh';
+    assert.equal(ctx.QL.store.pref('palette','warm'),id);
+    assert.equal(ctx.document.documentElement.dataset.palette,id);
+    assert.equal(panel.querySelector('.eyebrow').textContent,ctx.QL.t('pal.current'));
     assert.equal(panel.querySelector('.pal-now__name').textContent,zh?p.z:p.n);
     assert.equal(panel.querySelector('.pal-now__bio').textContent,zh?p.bio:p.be);
-    assert.equal(!!panel.querySelector('.deluxe-tag'),view.QL.isDeluxe(p));
-    assert.equal(!!panel.querySelector('[data-act="pal-apply"]'),preview);
-    assert.equal(!!panel.querySelector('[data-act="pal-cancel"]'),preview);
+    assert.equal(!!panel.querySelector('.deluxe-tag'),ctx.QL.isDeluxe(p));
+    assert(!panel.querySelector('[data-act="pal-apply"],[data-act="pal-cancel"]'));
+    assert.deepEqual([...panel.querySelectorAll('.tag')].map(el=>el.textContent),
+      ['pal.g.'+p.g,'pal.h.'+p.h,'pal.s.'+p.s,p.dark?'pal.dark':'pal.light'].map(key=>ctx.QL.t(key)));
     assert.deepEqual([...panel.querySelectorAll('.pal-now__sw i')].map(i=>i.style.background),[p.bg,...p.cats]);
   };
   checkSummary('warm');
@@ -380,85 +381,104 @@ assert(!submission.$('toast').classList.contains('is-on'));
   assert.equal(listed().length,view.QL.PALETTES.filter(p=>p.g==='film').length);
   filter('g','all');
   assert.deepEqual(listed(),all);
-  const options=()=>[...view.document.querySelectorAll('.pcard:not(.is-on)')];
-  const tap=(card,detail=1)=>card.dispatchEvent(Object.assign(event('click'),{detail,clientX:90,clientY:210}));
-  const [a,b]=options();
-  tap(a);
-  assert.equal(saved(),'warm');
-  checkSummary(a.dataset.arg,true);
+  const card=id=>view.$('palList').querySelector('[data-preview="'+id+'"]');
+  const peek=view.$('peek'), visible=()=>peek.classList.contains('is-on');
+  const pointer=(id,type='pointerover',pointerType='mouse')=>
+    card(id).querySelector('.pcard__name').dispatchEvent(Object.assign(event(type),{pointerType}));
+  const selectPalette=(id,pointerType='mouse',detail=1)=>{
+    card(id).dispatchEvent(Object.assign(event('click'),{pointerType,detail,clientX:90,clientY:210}));
+    assert(!visible());
+    checkSummary(id);
+    assert.equal(card(id).getAttribute('aria-pressed'),'true');
+    assert.equal(view.$('palList').querySelectorAll('.pcard.is-on').length,1);
+  };
+
+  // Hover affects only the floating sample. Leaving, Escape or scrolling dismisses it.
+  pointer('zima-blue');
+  assert(visible());
+  assert.equal(peek.dataset.palette,'zima-blue');
+  checkSummary('warm');
+  assert.equal(rule.innerHTML,initialRule);
+  pointer('zima-blue','pointerout');
+  assert(!visible());
+  pointer('attack-on-titan');
+  assert(visible());
+  assert(peek.querySelector('.peek__mark .ico--attack-on-titan'));
+  view.document.dispatchEvent(Object.assign(event('keydown'),{key:'Escape'}));
+  assert(!visible());
+  pointer('slam-dunk');
+  assert(visible());
+  view.$('view').dispatchEvent(event('scroll'));
+  assert(!visible());
+  checkSummary('warm');
+
+  pointer('zima-blue');
+  selectPalette('zima-blue');
   assert.notEqual(rule.innerHTML,initialRule);
   assert.equal(rule.querySelectorAll('svg').length,1);
   assert(!rule.querySelector('.ico'));
-  const zimaIcon=a.querySelector('.pcard__plate svg').innerHTML;
+  const zimaIcon=card('zima-blue').querySelector('.pcard__plate svg').innerHTML;
   assert.equal(rule.querySelector('.zima-portrait').innerHTML,zimaIcon);
-  assert.equal(a.querySelector('.pcard__art .zima-portrait').innerHTML,zimaIcon);
-  assert(a.classList.contains('is-preview'));
-  now+=900;
-  tap(a);
-  assert.equal(saved(),'warm');
-  tap(b);
-  assert.equal(saved(),'warm');
-  checkSummary(b.dataset.arg,true);
-  assert(!a.classList.contains('is-preview'));
-  view.document.dispatchEvent(Object.assign(event('keydown'),{key:'Escape'}));
-  checkSummary('warm');
-  assert.equal(rule.innerHTML,initialRule);
-  a.dispatchEvent(Object.assign(event('click'),{detail:0,pointerType:'touch'}));
-  assert.equal(saved(),'warm');
-  assert.equal(displayed(),a.dataset.arg);
-  events.dispatchEvent(new Event('pagehide'));
-  checkSummary('warm');
-  tap(a);
-  now+=200;
-  tap(a); // two touch clicks, even on browsers reporting a count of 1
-  assert.equal(saved(),a.dataset.arg);
-  checkSummary(saved());
+  assert.equal(card('zima-blue').querySelector('.pcard__art .zima-portrait').innerHTML,zimaIcon);
   assert.equal(view.document.querySelector('.pal-now .deluxe-tag').textContent,'Deluxe');
-  assert.equal(view.document.querySelector('.pcard[aria-pressed="true"]').dataset.arg,saved());
-  const [other]=options();
-  tap(other);
-  view.location.hash='#fonts';
-  view.QL.render();
-  assert.equal(displayed(),a.dataset.arg);
-  view.location.hash='#palette';
-  view.QL.render();
-  const [mouse]=options();
-  tap(mouse);
-  tap(mouse,2);
-  assert.equal(saved(),mouse.dataset.arg);
-  const [key]=options();
-  tap(key,0);
-  assert.equal(saved(),key.dataset.arg);
-  assert.equal(displayed(),saved());
+  selectPalette('zima-blue');
 
-  // Start from a saved Cyberpunk theme and preview several others without saving.
-  const card=id=>view.$('palList').querySelector('[data-preview="'+id+'"]');
+  // Keyboard activation and a single touch click both persist, even at detail 0.
   const cyber='cyberpunk-edgerunners';
-  tap(card(cyber),0);
+  selectPalette(cyber,'',0);
+  pointer('slam-dunk','pointerover','touch');
+  assert(!visible());
+  hover.matches=false;
+  pointer('slam-dunk'); // compatibility mouse event on a touch-only device
+  assert(!visible());
+  hover.matches=true;
   checkSummary(cyber);
-  tap(card('slam-dunk'));
-  checkSummary('slam-dunk',true);
+  selectPalette('slam-dunk','touch',0);
   assert(view.$('palNow').querySelector('.ico--slam-dunk'));
-  tap(card('warm'));
-  checkSummary('warm',true);
-  assert.equal(saved(),cyber);
-  view.$('palNow').querySelector('[data-act="pal-cancel"]').click();
-  checkSummary(cyber);
-  tap(card('attack-on-titan'));
+  selectPalette('warm');
+  pointer('attack-on-titan');
+  assert(visible());
   inputValue(view,'palSearch','kanagawa');
-  checkSummary(cyber);
-  tap(card('kanagawa'));
-  checkSummary('kanagawa',true);
-  view.$('palNow').querySelector('[data-act="pal-apply"]').click();
-  assert.equal(saved(),'kanagawa');
-  checkSummary('kanagawa');
-  assert.equal(card('kanagawa').getAttribute('aria-pressed'),'true');
+  assert(!visible());
+  checkSummary('warm');
+  selectPalette('kanagawa','touch');
   view.QL.actions.lang('en');
   inputValue(view,'palSearch','');
-  tap(card('warm'));
-  checkSummary('warm',true);
-  tap(card('kanagawa'));
   checkSummary('kanagawa');
+  pointer('warm');
+  assert(visible());
+  view.location.hash='#fonts';
+  view.QL.render();
+  assert(!visible());
+  assert.equal(view.document.documentElement.dataset.palette,'kanagawa');
+  view.location.hash='#palette';
+  view.QL.render();
+  checkSummary('kanagawa');
+  const reloaded=await page('#palette','','disk',undefined,view.values);
+  checkSummary('kanagawa',reloaded);
+  assert.equal(reloaded.document.querySelector('.pcard[aria-pressed="true"]').dataset.arg,'kanagawa');
+
+  // A second tap may arrive before the browser captures the first transition.
+  reduced.matches=false;
+  const snapshots=[], html=view.document.documentElement;
+  view.document.startViewTransition=commit=>{
+    let finish;
+    const finished=new Promise(resolve=>{finish=resolve;});
+    snapshots.push({commit,finish});
+    return {ready:Promise.resolve(),finished,skipTransition:finish};
+  };
+  const tap=(id,x,y)=>card(id).dispatchEvent(Object.assign(event('click'),{pointerType:'touch',detail:0,clientX:x,clientY:y}));
+  tap('slam-dunk',90,210);
+  assert.equal(view.QL.store.pref('palette'),'slam-dunk');
+  assert.equal(html.style.getPropertyValue('--wipe-from'),'circle(0px at 90px 210px)');
+  assert.equal(html.style.getPropertyValue('--wipe-to'),'circle('+Math.ceil(Math.hypot(1190,590))+'px at 90px 210px)');
+  tap(cyber,700,320);
+  snapshots[1].commit();
+  snapshots[0].commit();
+  checkSummary(cyber);
+  snapshots[1].finish();
+  await Promise.resolve();
+  assert(!html.classList.contains('is-wiping'));
 }
 const appearance=await page('#fonts','','disk');
 assert(appearance.document.querySelector('[data-view="palette"] + [data-view="fonts"]'));
