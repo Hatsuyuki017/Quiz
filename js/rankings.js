@@ -375,7 +375,8 @@
     var pages = Math.max(1, Math.ceil(data.total / data.size));
     return '<div class="row pager"><button type="button" class="btn btn--sm" data-act="rank-page" data-arg="' + (data.page - 1) + '"' + (data.page <= 0 ? ' disabled' : '') + '>' + tr('上一页', 'Previous') + '</button>' +
       '<span class="num">' + (data.page + 1) + ' / ' + pages + ' · ' + tr('共 ', '') + data.total + tr(' 人', ' people') + '</span>' +
-      '<button type="button" class="btn btn--sm" data-act="rank-page" data-arg="' + (data.page + 1) + '"' + (data.page + 1 >= pages ? ' disabled' : '') + '>' + tr('下一页', 'Next') + '</button></div>';
+      '<button type="button" class="btn btn--sm" data-act="rank-page" data-arg="' + (data.page + 1) + '"' + (data.page + 1 >= pages ? ' disabled' : '') + '>' + tr('下一页', 'Next') + '</button></div>' +
+      (data.reset ? '<p class="muted rank-reset" role="status">' + tr('名次已变化，已回到第一页重新读取。', 'The order changed, so the board restarted from page one.') + '</p>' : '');
   }
   async function refresh() {
     var s = service();

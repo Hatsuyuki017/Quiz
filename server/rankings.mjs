@@ -258,8 +258,15 @@ export function rankingsService({sql, box, transaction, reject, missing, config}
   function page(uid, rows, query, kind) {
     const size = Math.min(PAGE_MAX, Math.max(1, Number.parseInt(query.get('size'), 10) || 20));
     let index = Math.max(0, Number.parseInt(query.get('page'), 10) || 0);
-    const gen = generation(), asked = query.get('generation');
-    const reset = asked !== null && asked !== '' && Number(asked) !== gen;
+    // The cursor names the exact ordering the first page was cut from: the global generation
+    // (opt-outs, deletions, takedowns, restores) plus every participant's position. A new result
+    // that moves anybody changes it, so a later page from the old order would repeat or skip
+    // people; the client is told to start again from page one (acceptance 30). Results that leave
+    // the order alone keep the cursor, so busy boards can still be paged.
+    const order = rows.map(r => r.uid + ':' + r.rank).join(',');
+    const gen = generation() + '.' + createHash('sha256').update(kind + '\0' + (query.get('bankId') || '') + '\0' + order).digest('hex').slice(0, 16);
+    const asked = query.get('generation');
+    const reset = asked !== null && asked !== '' && asked !== gen;
     if (reset) index = 0;
     const slice = rows.slice(index * size, index * size + size);
     return {kind, generation: gen, reset, page: index, size, total: rows.length,

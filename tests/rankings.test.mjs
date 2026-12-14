@@ -541,3 +541,47 @@ test('R15 rebuilding totals from facts is exact; legacy history never grants res
   await newcomer('practice', {uid, revision: 0, data: {stats: {[A + ':q1']: {a: 1, c: 1, oc: {}}}, history, notes: {}, daily: {}, round: null}});
   assert.equal((await newcomer('rankings/volume')).me.status, 'no_records');
 });
+
+// Acceptance 30: with one row per page, A was shown on page one, B then scored twice and
+// page two (same cursor) showed A again while B was never seen; the cursor stayed 0.
+test('paging restarts when a new result changes the order, and keeps going when it does not', async t => {
+  const s = setup(t);
+  const q = JSON.parse(readFileSync('banks/sizheng/mao.json')).questions.find(x => x.type === 'single_choice');
+  const key = 'mao:' + q.id;
+  const score = async who => {
+    const {round} = await who('rankings/rounds', {nonce: nonce(), items: [key]});
+    assert.equal((await who('rankings/answers', {round, key, response: q.answer})).status, 'counted');
+  };
+  const a = await s.member('翻页甲'), b = await s.member('翻页乙'), c = await s.member('翻页丙');
+  await score(a); await score(a); await score(a); await score(b); await score(c);
+  const first = await a('rankings/volume?size=1&page=0');
+  assert.deepEqual(board(first.rows), [[1, '翻页甲', 3, 3]]);
+  // B overtakes A between the two page requests.
+  await score(b); await score(b); await score(b);
+  const stale = await a('rankings/volume?size=1&page=1&generation=' + first.generation);
+  assert.equal(stale.reset, true, 'a cursor from the old order is not reused');
+  assert.equal(stale.page, 0);
+  assert.deepEqual(board(stale.rows), [[1, '翻页乙', 4, 4]]);
+  // Paging through the new order shows everyone exactly once.
+  const seen = [...stale.rows];
+  for (let page = 1; page < stale.total; page++) {
+    const next = await a('rankings/volume?size=1&page=' + page + '&generation=' + stale.generation);
+    assert.equal(next.reset, false);
+    seen.push(...next.rows);
+  }
+  assert.deepEqual(board(seen), [[1, '翻页乙', 4, 4], [2, '翻页甲', 3, 3], [3, '翻页丙', 1, 1]]);
+  // A result that moves nobody keeps the cursor valid: B extends the lead.
+  await score(b);
+  const steady = await a('rankings/volume?size=1&page=1&generation=' + stale.generation);
+  assert.equal(steady.reset, false);
+  assert.deepEqual(board(steady.rows), [[2, '翻页甲', 3, 3]]);
+  // A tie changes the shared rank, which is an order change too.
+  await score(c); await score(c);
+  const tied = await a('rankings/volume?size=1&page=2&generation=' + steady.generation);
+  assert.equal(tied.reset, true);
+  const all = await a('rankings/volume?size=10');
+  assert.deepEqual(board(all.rows), [[1, '翻页乙', 5, 5], [2, '翻页甲', 3, 3], [2, '翻页丙', 3, 3]]);
+  // The cursor belongs to one board: the accuracy board never accepts the volume cursor.
+  const acc = await a('rankings/accuracy?bankId=mao&size=1&page=1&generation=' + all.generation);
+  assert.equal(acc.reset, true);
+});
