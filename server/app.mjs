@@ -415,6 +415,7 @@ export function createApp(file, config) {
       if (!get && close) { await input(1024); return json(rankings.finish(uid,close[1])); }
       missing();
     }
+    if (path==='/api/practice/ops' && !get) { throttle('practice-ops:'+uid,1200); return json(practice.ops(uid,await input(1024*1024))); }
     if (path==='/api/practice') return json(get ? practice.read(uid) : practice.write(uid,await input(8*1024*1024)));
     if (path.startsWith('/api/omni/')) return json(await omni(path.slice('/api/omni/'.length),uid,get,input,expected,{origin:accountOrigin,session:sessionDigest}));
     if (path==='/api/tickets') return get ? json(tickets.list(uid)) : json(tickets.create(uid,await input()),201);

@@ -41,10 +41,16 @@
     try {
       const endpoint = open && !hosted && cfg.publicOrigin ? cfg.publicOrigin : origin;
       const response = await fetch(endpoint + '/api/' + path, {...options,signal:controller.signal});
-      const value = await response.json();
+      const value = await response.json().catch(()=>({}));
       if (response.status === 401 && user) reset();
       if (!response.ok) {
-        const error = Error(value.error || 'HTTP ' + response.status);
+        // Keep what the sync layer and forms need to choose a recovery path.
+        const wait = Number(value.retryAfter || response.headers.get('retry-after')) || 0;
+        const error = Error(value.error || (response.status === 429 && wait ? tr('请求过多，请 '+wait+' 秒后重试','Too many requests. Retry in '+wait+' s') : 'HTTP ' + response.status));
+        error.status = response.status;
+        error.retryAfter = wait;
+        error.requestId = response.headers.get('x-request-id') || '';
+        error.details = value;
         if (path==='login' && response.status===403 && value.mfaRequired===true) error.mfaRequired=true;
         throw error;
       }
@@ -1117,5 +1123,5 @@
   QL.views.activate = account;
   // The rankings module reuses this request layer: same-origin, credentials only on the account site.
   const rankingApi=()=>({request,user:()=>user,hosted,enabled,origin,ask:(...a)=>api.ask(...a),toast:(...a)=>api.toast(...a)});
-  QL.community = {rankingApi,searchBar,matchesSearch,offeringLine,courseLabel,reportLink,unavailable, signedIn:()=>!!user, init, wire, mounted, tabs, homeNotice, loadHint, load, selectSemester, uploadPanel, templateLink, backupNote};
+  QL.community = {rankingApi,syncStatus:()=>sync ? sync.status() : '',searchBar,matchesSearch,offeringLine,courseLabel,reportLink,unavailable, signedIn:()=>!!user, init, wire, mounted, tabs, homeNotice, loadHint, load, selectSemester, uploadPanel, templateLink, backupNote};
 })(window);

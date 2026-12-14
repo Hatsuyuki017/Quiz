@@ -732,6 +732,6 @@
     }).catch(fail);
   }
 
-  QL.app = { init: init, applyPalette: applyPalette, isReady: function () { return ready; } };
+  QL.app = { init: init, applyPalette: applyPalette, isReady: function () { return ready; }, refresh: function () { if (ready) render(); } };
   if (doc.readyState === 'loading') doc.addEventListener('DOMContentLoaded', init); else init();
 })(window);

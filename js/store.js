@@ -88,8 +88,14 @@
     return { app: 'quiz-ledger', version: 1, data: { stats: stats, history: history, notes: notes, daily: daily, round: null, prefs: read('prefs') } };
   }
 
+  /* Account sync listens here for small operations (answer, note, round,
+   * clear-history) instead of re-sending every record. 'replace' means the
+   * whole data set changed (import, clear all) and needs a full write. */
+  function emit(op) { if (store.journal) store.journal(op); }
+
   var store = {
     backend: local,
+    journal: null,
     // Keep authenticated practice data and notes out of this origin's shared localStorage.
     privateSession: function (data,changed) {
       var prefs = read('prefs');
@@ -115,7 +121,8 @@
       write('stats', stats);
 
       var history = read('history');
-      history.unshift({ t: Date.now(), k: q.key, c: q.bank, id: q.id, ty: q.type, ua: ua, ca: ca, ok: !!ok });
+      var entry = { t: Date.now(), k: q.key, c: q.bank, id: q.id, ty: q.type, ua: ua, ca: ca, ok: !!ok };
+      history.unshift(entry);
       if (history.length > HISTORY_CAP) history.length = HISTORY_CAP;
       write('history', history);
 
@@ -126,10 +133,11 @@
       cell[0] += 1;
       if (ok) cell[1] += 1;
       write('daily', daily);
+      emit({ type: 'answer', entry: entry, picks: (picks || []).slice(), day: day });
     },
 
     history: function () { return read('history'); },
-    clearHistory: function () { write('history', []); },
+    clearHistory: function () { write('history', []); emit({ type: 'clear-history' }); },
     daily: function () { return read('daily'); },
 
     note: function (key) { return read('notes')[key] || ''; },
@@ -137,6 +145,7 @@
       var notes = read('notes'), v = String(textValue || '').trim();
       if (v) notes[key] = v; else delete notes[key];
       write('notes', notes);
+      emit({ type: 'note', k: key, text: v });
     },
 
     pref: function (key, fallback) { var p = read('prefs'); return key in p ? p[key] : fallback; },
@@ -157,7 +166,7 @@
     },
 
     round: function () { return read('round'); },
-    setRound: function (r) { write('round', r); },
+    setRound: function (r) { write('round', r); emit({ type: 'round', round: r == null ? null : JSON.parse(JSON.stringify(r)) }); },
 
     exportAll: function () {
       var data = {};
@@ -180,12 +189,14 @@
         }
         write(n, value);
       });
+      emit({ type: 'replace' });
       return true;
     },
     clearAll: function () {
       var prefs = read('prefs');
       NAMES.forEach(function (n) { write(n, blank(n)); });
       write('prefs', prefs);            // keep palette and language
+      emit({ type: 'replace' });
     }
   };
 

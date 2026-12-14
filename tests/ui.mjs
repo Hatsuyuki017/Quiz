@@ -836,15 +836,36 @@ checkMeter(reloaded,'1 / 4','25%');
 const unavailable=await page('#account',signup.cookie,'host',new Set(['/api/banks']));
 assert.equal(unavailable.QL.store.round().courses[0],id);
 assert.equal(unavailable.calls.filter(path=>path==='/api/practice').length,1);
-p.unavailable.add('/api/practice');
+// Contract change (item 14/15): practice now syncs as small operations on
+// /api/practice/ops. A network failure is retried automatically and shows
+// "待同步" instead of an immediate error toast; the change is never shown as
+// synced until the server confirms it.
+const saved=async ()=>(await page('#account',signup.cookie)).QL.store.note(id+':TF01');
+const before=await saved();
+p.unavailable.add('/api/practice/ops');
 QL.store.setNote(id+':TF01','断线时的笔记');
-await until(()=>$('toast').textContent.includes('测试断网'));
+await until(()=>p.calls.includes('/api/practice/ops'));
+await until(()=>/待同步/.test(QL.community.syncStatus()));
+assert.equal(await saved(),before,'not saved while offline');
 p.unavailable.clear();
 await QL.actions['sync-now']();
-const saved=async ()=>(await page('#account',signup.cookie)).QL.store.note(id+':TF01');
 assert.equal(await saved(),'断线时的笔记');
-// Another device has an older revision. Cancel the first overwrite, then explicitly accept.
+assert.equal(QL.community.syncStatus(),'已同步');
+// Another device edits the same note from an older copy. Old contract: 409 and
+// an overwrite prompt. New contract: both texts are kept and that page adopts
+// the merged copy, so neither edit is silently lost.
 resumed.QL.store.setNote(id+':TF01','另一个设备的笔记');
+await until(()=>resumed.$('toast').textContent.includes('已合并其他设备的更新'));
+const merged='断线时的笔记\n\n— 另一设备的笔记 / Note from another device —\n另一个设备的笔记';
+assert.equal(await saved(),merged);
+assert.equal(resumed.QL.store.note(id+':TF01'),merged);
+// A whole-backup import is still a full write guarded by the revision: a newer
+// cloud copy asks before overwriting. Cancel first, then explicitly accept.
+QL.store.setNote(id+':TF02','这一页的新笔记');
+await until(()=>QL.community.syncStatus()==='已同步');
+const backup=resumed.QL.store.exportAll();
+backup.data.notes={[id+':TF01']:'导入的笔记'};
+resumed.QL.store.importAll(backup);
 await until(()=>resumed.$('toast').textContent.includes('其他设备已更新'));
 for(const choice of ['confirmNo','confirmYes']) {
   const retry=resumed.QL.actions['sync-now']();
@@ -852,7 +873,7 @@ for(const choice of ['confirmNo','confirmYes']) {
   assert.match(resumed.$('confirmText').textContent,/覆盖云端/);
   resumed.$(choice).onclick();
   await retry;
-  assert.equal(await saved(),choice==='confirmNo'?'断线时的笔记':'另一个设备的笔记');
+  assert.equal(await saved(),choice==='confirmNo'?merged:'导入的笔记');
 }
 await QL.actions['report-question']('mao:single-mao-15');
 await submitFeature(p,'report',{category:'correction',message:'请核对答案'});
