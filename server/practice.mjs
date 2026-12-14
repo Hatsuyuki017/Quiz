@@ -41,6 +41,88 @@ function keepMarks(round,prior) {
   return {...round,rk:{...(round.rk && typeof round.rk==='object'?round.rk:{}),off:true,...(was.imported?{imported:true}:{}),res:round.rk?.res || was.res || {}}};
 }
 
+// Merge two snapshots of the SAME active round (sixth acceptance round, active).
+// Per-question answers and ranking state (confirmed results and queued pending answers) are
+// union-merged so concurrent devices answering different questions never overwrite each other;
+// navigation position and unanswered drafts follow the newer timestamp separately.
+function mergeActiveRk(incoming, existing, rankAcked) {
+  const e = record(existing) ? existing : null;
+  const i = record(incoming) ? incoming : null;
+  if (!e && !i) return undefined;
+  const off = !!(e?.off || i?.off || e?.imported || i?.imported);
+  const imported = !!(e?.imported || i?.imported);
+  const res = {...(record(e?.res) ? e.res : {})};
+  for (const [k, v] of Object.entries(record(i?.res) ? i.res : {})) {
+    if (finalResult(v) || !res[k]) res[k] = v;
+  }
+  if (off) {
+    const out = {off: true, res};
+    if (imported) out.imported = true;
+    for (const f of ['s', 'r']) {
+      if (e && e[f] !== undefined) out[f] = e[f];
+      else if (i && i[f] !== undefined) out[f] = i[f];
+    }
+    return out;
+  }
+  const n = (typeof e?.n === 'string' && e.n) || (typeof i?.n === 'string' && i.n) || undefined;
+  const id = e?.id || i?.id || null;
+  const out = {...(i || {}), ...(e || {}), id, res};
+  if (n !== undefined) out.n = n;
+  for (const f of ['pv', 's', 'r']) {
+    if (e && e[f] !== undefined) out[f] = e[f];
+    else if (i && i[f] !== undefined) out[f] = i[f];
+  }
+  if (e?.closed || i?.closed) out.closed = true;
+  if (id) delete out.it;
+  else if (Array.isArray(e?.it) && e.it.length) out.it = e.it.slice();
+  else if (Array.isArray(i?.it) && i.it.length) out.it = i.it.slice();
+  const acked = new Set(Array.isArray(rankAcked) ? rankAcked : []);
+  const q = {...(record(e?.q) ? e.q : {})};
+  const fp = {...(record(e?.fp) ? e.fp : {})};
+  for (const [k, v] of Object.entries(record(i?.q) ? i.q : {})) {
+    if (finalResult(res[k])) continue;
+    if (!(k in q)) q[k] = v;
+    if (record(i?.fp) && typeof i.fp[k] === 'string' && !fp[k]) fp[k] = i.fp[k];
+  }
+  for (const k of Object.keys(q)) {
+    if (finalResult(res[k]) || (n && acked.has(n + ' ' + k))) {
+      delete q[k];
+      delete fp[k];
+    }
+  }
+  out.q = q;
+  if (Object.keys(fp).length) out.fp = fp; else delete out.fp;
+  if (id) delete out.err;
+  return out;
+}
+
+function mergeActiveRound(incoming, existing, opTime, rankAcked) {
+  const newer = !count(existing.at) || opTime >= existing.at;
+  const base = newer ? incoming : existing;
+  const answers = {...(record(existing.answers) ? existing.answers : {})};
+  for (const [k, v] of Object.entries(record(incoming.answers) ? incoming.answers : {})) {
+    const prev = answers[k];
+    if (!prev || (prev.ok === null && !prev.versionChanged && (v.ok !== null || v.versionChanged))) {
+      answers[k] = v;
+    }
+  }
+  const merged = {...base, answers, at: Math.max(count(existing.at) ? existing.at : 0, opTime)};
+  if (record(base.drafts)) {
+    const drafts = {...base.drafts};
+    for (const k of Object.keys(answers)) delete drafts[k];
+    merged.drafts = drafts;
+  }
+  if (record(base.dm)) {
+    const dm = {...base.dm};
+    for (const k of Object.keys(answers)) delete dm[k];
+    merged.dm = dm;
+  }
+  if (merged.reviewing === true && record(merged.drafts) && Object.keys(merged.drafts).length) delete merged.reviewing;
+  const rk = mergeActiveRk(incoming.rk, existing.rk, rankAcked);
+  if (rk !== undefined) merged.rk = rk;
+  return {round: merged, newer};
+}
+
 function applyOp(data, op, reject, base = Infinity) {
   if (op.type==='answer') {
     const e=op.entry;
@@ -77,17 +159,22 @@ function applyOp(data, op, reject, base = Infinity) {
     return outcome;
   }
   if (op.type==='round') {
-    // Conflict rule: the most recent position wins. Answers already recorded are
-    // never lost because they travel as their own answer ops.
+    // Conflict rule: for the same active round, per-question answers and ranking state are merged
+    // while navigation position follows the newer timestamp. Different rounds keep latest position.
     if (op.round!==null && !record(op.round)) reject(400,'轮次格式无效');
     // Composed before a whole-record replacement (import, clear) that another page confirmed:
     // a late position must not bring the replaced round back (third acceptance round, 13).
     if (count(data.replacedRev) && base<data.replacedRev) return 'stale';
+    if (op.round && sameRound(op.round,data.round)) {
+      const {round,newer}=mergeActiveRound(op.round,data.round,op.t,data.rankAcked);
+      data.round=round;
+      return newer ? 'applied' : 'merged';
+    }
     if (count(data.round?.at) && data.round.at>op.t) return 'stale';
     // A position sent before the round was finished must not bring it back when it
     // arrives late. The finish time is kept as a tombstone next to the round.
     if (count(data.roundEnded) && data.roundEnded>=op.t && op.round) return 'stale';
-    if (op.round) data.round={...(sameRound(op.round,data.round)?keepMarks(op.round,data.round):op.round),at:op.t};
+    if (op.round) data.round={...op.round,at:op.t};
     else { data.round=null; data.roundEnded=Math.max(count(data.roundEnded)?data.roundEnded:0,op.t); }
     return 'applied';
   }
@@ -133,14 +220,16 @@ export function mergePending(prior,list,drop=[],ack=[],acked=[]) {
   const nonce=/^[A-Za-z0-9_-]{8,64}$/, ackPattern=/^([A-Za-z0-9_-]{8,64}) (\S{3,200})$/;
   if (!Array.isArray(list) || !Array.isArray(drop || []) || (drop || []).length>50 || !(drop || []).every(n=>typeof n==='string' && nonce.test(n))) return null;
   if (!Array.isArray(ack || []) || (ack || []).length>ACKED_KEEP || !(ack || []).every(a=>typeof a==='string' && ackPattern.test(a))) return null;
-  for (const x of list) if (!x || typeof x !== 'object' || typeof x.n!=='string' || !nonce.test(x.n) || !x.q || typeof x.q!=='object' || Array.isArray(x.q)) return null;
+  for (const x of list) if (!x || typeof x !== 'object' || typeof x.n!=='string' || !nonce.test(x.n) || !x.q || typeof x.q!=='object' || Array.isArray(x.q) ||
+      (x.it !== undefined && !(Array.isArray(x.it) && x.it.length > 0 && x.it.length <= 5000 && x.it.every(key) && new Set(x.it).size === x.it.length))) return null;
   const done=new Set(Array.isArray(acked)?acked:[]);
   for (const a of ack || []) done.add(a);
-  const copy=x=>({...x,q:{...(x.q||{})},res:{...(x.res||{})},...(x.fp?{fp:{...x.fp}}:{})});
+  const copy=x=>({...x,q:{...(x.q||{})},res:{...(x.res||{})},...(x.fp?{fp:{...x.fp}}:{}),...(!x.id && Array.isArray(x.it) && x.it.length ? {it:x.it.slice()} : {})});
   const merge=(rounds,x)=>{
     const cur=rounds.get(x.n);
     if (!cur) { rounds.set(x.n,copy(x)); return; }
-    if (!cur.id && x.id) cur.id=x.id;
+    if (!cur.id && x.id) { cur.id=x.id; delete cur.it; }
+    if (!cur.id && !cur.it && Array.isArray(x.it) && x.it.length) cur.it=x.it.slice();
     for (const f of ['pv','s','r']) if (cur[f]===undefined && x[f]!==undefined) cur[f]=x[f];
     if (x.closed) cur.closed=true;
     for (const [k,v] of Object.entries(x.res||{})) if (finalResult(v) || !cur.res[k]) cur.res[k]=v;
@@ -259,8 +348,9 @@ export function practiceService(context,templates=null) {
         remember.run(uid,op.id,at);
         changed=true;
       }
+      const replaced=count(current.replacedRev) && (body.revision<current.replacedRev || body.ops.some(op=>count(op.base) && op.base<current.replacedRev));
       sql('DELETE FROM practice_ops WHERE uid=? AND created<?').run(uid,at-RETAIN_MS);
-      if (!changed) return {revision:prior,updated:row ? sql('SELECT updated FROM practice WHERE uid=?').get(uid).updated : 0,results,merged:body.revision!==prior};
+      if (!changed) return {revision:prior,updated:row ? sql('SELECT updated FROM practice WHERE uid=?').get(uid).updated : 0,results,merged:body.revision!==prior,...(replaced?{replaced:true}:{})};
       if (!valid(current)) reject(400,'练习备份格式无效，请检查备份');
       const next=prior+1;
       const {stats,history,notes,daily,round,roundEnded,rankPending,rankAcked,replacedRev,unscored}=current;
@@ -274,7 +364,7 @@ export function practiceService(context,templates=null) {
       const sealed=box.seal('practice:'+uid+':'+next,kept);
       storage?.require(uid,'practice',sealed.length,sql('SELECT length(CAST(payload AS BLOB)) AS n FROM practice WHERE uid=?').get(uid)?.n || 0);
       sql('INSERT OR REPLACE INTO practice VALUES(?,?,?,?)').run(uid,next,sealed,at);
-      return {revision:next,updated:at,results,merged:body.revision!==prior};
+      return {revision:next,updated:at,results,merged:body.revision!==prior,...(replaced?{replaced:true}:{})};
     });
   }
   // Legacy rounds stored before this release (e.g. a guest backup imported on 923b714) lack
@@ -339,7 +429,7 @@ export function practiceService(context,templates=null) {
     const doc=checkLegacyRow(uid,row,!config.writesPaused);
     if (!doc.data || !('replacedRev' in doc.data || 'rankAcked' in doc.data || 'roundChecked' in doc.data)) return doc;
     const {replacedRev,rankAcked,roundChecked,...data}=doc.data;
-    return {...doc,data};
+    return {...doc,data,...(count(replacedRev)?{replacedRev}:{})};
   }
   // An import that brings question templates saves them in the same transaction as its practice
   // records: both are kept or neither (fourth acceptance round, refuse-template). A refusal of the

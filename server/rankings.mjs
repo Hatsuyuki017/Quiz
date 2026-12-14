@@ -227,6 +227,13 @@ export function rankingsService({sql, box, transaction, reject, missing, config,
       // still counts immediately (R01). Even when prefVersion matches, a measured age placing the
       // round before the current version took effect is refused (backfilled version).
       const begun = age !== undefined ? now() - age : started;
+      // Legacy pre-PR#6 pages (e.g. 923b714) send only {nonce, items} without prefVersion, started
+      // or age, and auto-retry indefinitely on `{stale: true}` (sixth acceptance round, rollover).
+      // For accounts with pref.version > 0, return 426 Upgrade Required so an open old page stops
+      // after one attempt, preserves personal practice, and asks to reload without relaxing opt-out checks.
+      if (pref.version > 0 && body.prefVersion === undefined && started === undefined && age === undefined) {
+        reject(426, '页面版本较旧，请刷新页面后再参与排行榜计分；当前个人练习不受影响', {}, {reason: 'client_refresh_required', refreshRequired: true});
+      }
       if ((pref.version > 0 && body.prefVersion !== pref.version) ||
           (body.prefVersion !== undefined && body.prefVersion !== pref.version)) {
         return {stale: true, reason: 'participation_changed', prefVersion: pref.version};

@@ -33,8 +33,11 @@
   // registering holds round nonces with a request in flight on this page. It is never saved with the
   // round, so a round resumed on another device (or after a reload) registers again under the same nonce.
   var sending = new WeakMap(), finished = new WeakSet(), tried = new WeakSet(), checking = new WeakSet(), retried = new WeakSet(), registering = new Set();
-  function untouched(round, rk) {
-    return !!round && !Object.keys(round.answers || {}).length && !Object.keys(round.drafts || {}).length &&
+  // No submitted answers yet (local option picks / drafts have not been handed in). Used to
+  // decide whether a brand-new round whose cached setting was stale may refresh eligibility
+  // against the server's clock before the first submission (sixth round, slow-pref).
+  function unsubmitted(round, rk) {
+    return !!round && !Object.keys(round.answers || {}).length &&
       (!rk || (!rk.id && !Object.keys(rk.q || {}).length));
   }
 
@@ -156,14 +159,15 @@
     if (rk && rk.off) return;
     if (!st.enabled) {
       // A cached "off" setting must not disable a brand-new round without checking whether another
-      // device has rejoined (fifth acceptance round, cached-off). Refresh first while untouched.
-      if (!rk && untouched(round, null)) {
+      // device has rejoined (fifth/sixth rounds, cached-off, slow-pref). Refresh while unsubmitted.
+      if (!rk && unsubmitted(round, null)) {
         if (checking.has(round)) return;
         checking.add(round);
+        rerenderQuiz();
         loadSettings(true).then(function (loaded) {
           checking.delete(round);
           if (QL.quiz.round !== round || round.rk) return;
-          if (!loaded || !loaded.enabled || !untouched(round, null)) {
+          if (!loaded || !loaded.enabled || !unsubmitted(round, null)) {
             round.rk = { off: true, s: round.started, r: round.rid, res: {} };
             QL.quiz.save();
             rerenderQuiz();
@@ -185,13 +189,17 @@
     // counted under that version; one that changed meanwhile (on any device) ends counting.
     // s, r: when the learner started this practice round and its own identity; the server keeps
     // one ranking round per practice round (s alone for rounds begun on older pages).
-    if (fresh) rk = round.rk = { n: nonce(), id: null, pv: st.version, s: round.started, r: round.rid, res: {}, q: {} };
+    // it: the fixed item list of this round until registration succeeds, so cross-device recovery
+    // after a registration outage registers the full list instead of one device's subset.
+    if (fresh) rk = round.rk = { n: nonce(), id: null, pv: st.version, s: round.started, r: round.rid, it: Array.isArray(round.items) ? round.items.slice() : [], res: {}, q: {} };
     if (rk.s === undefined && Number.isSafeInteger(round.started)) rk.s = round.started;
     if (rk.r === undefined && typeof round.rid === 'string') rk.r = round.rid;
+    if (!rk.id && !Array.isArray(rk.it) && Array.isArray(round.items)) rk.it = round.items.slice();
     delete rk.registering;          // written by older pages; meaningless after a reload or on another device
     if (rk.id || rk.closed || registering.has(rk.n)) { if (rk.id) flush(); return; }
     // Only unanswered questions can still earn a result in a newly registered round.
-    var items = round.items.filter(function (k) { return !round.answers[k] || rk.q[k] !== undefined; });
+    var items = (Array.isArray(rk.it) && rk.it.length) ? rk.it.slice()
+      : round.items.filter(function (k) { return !round.answers[k] || rk.q[k] !== undefined; });
     if (!items.length) return;
     // Registration honours the server's Retry-After like every other request; the timer
     // registers the round once the wait is over.
@@ -241,14 +249,17 @@
     }
     return service().request('rankings/rounds', body).then(function (r) {
       delete rk.err;
-      if (r.round) rk.id = r.round;
+      if (r.round) { rk.id = r.round; delete rk.it; }
       var known = state.settings && state.settings.version;
       var canRetry = !!(r.stale && r.reason === 'participation_changed' && !r.round &&
-        opts && opts.round && !retried.has(rk) && !finished.has(opts.round) && untouched(opts.round, rk));
+        opts && opts.round && !retried.has(rk) && !finished.has(opts.round) && unsubmitted(opts.round, rk));
       if (canRetry) {
         retried.add(rk);
+        checking.add(opts.round);
+        rerenderQuiz();
         return loadSettings(true).then(function (loaded) {
-          if (opts.round.rk !== rk || finished.has(opts.round) || !loaded || !loaded.enabled || !untouched(opts.round, rk)) {
+          checking.delete(opts.round);
+          if (opts.round.rk !== rk || finished.has(opts.round) || !loaded || !loaded.enabled || !unsubmitted(opts.round, rk)) {
             if (loaded && !loaded.enabled) rk.off = true;
             rk.closed = true;
             Object.keys(rk.q || {}).forEach(function (k) { rk.res[k] = { s: 'not_counted', r: 'participation_changed' }; delete rk.q[k]; });
@@ -313,7 +324,11 @@
   var outbox = [], retryAt = 0, retryTimer = null, backoff = 0, outboxOwner = '', retryHard = false;
   function account() { var s = service(), u = s && s.user(); return u ? u.uid : ''; }
   function outboxKey() { return 'quiz-ledger.rank-outbox.' + outboxOwner; }
-  function serial(o) { return { n: o.rk.n, id: o.rk.id || null, pv: o.rk.pv, s: o.rk.s, r: o.rk.r, closed: !!o.rk.closed, q: o.rk.q, fp: o.rk.fp || {}, res: o.rk.res }; }
+  function serial(o) {
+    var out = { n: o.rk.n, id: o.rk.id || null, pv: o.rk.pv, s: o.rk.s, r: o.rk.r, closed: !!o.rk.closed, q: o.rk.q, fp: o.rk.fp || {}, res: o.rk.res };
+    if (!out.id && Array.isArray(o.rk.it) && o.rk.it.length) out.it = o.rk.it.slice();
+    return out;
+  }
   function pendingList() {
     return outboxOwner && outboxOwner === account() ? outbox.filter(function (o) { return pendingKeys(o.rk).length; }).map(serial) : [];
   }
@@ -355,12 +370,15 @@
       if (!x || typeof x.n !== 'string' || !x.q || typeof x.q !== 'object') return;
       var have = outbox.filter(function (o) { return o.rk.n === x.n; })[0];
       if (!have) {
-        outbox.push({ rk: { n: x.n, id: x.id || null, pv: x.pv, s: x.s, r: x.r, closed: !!x.closed, q: x.q || {}, fp: x.fp || {}, res: x.res || {} } });
+        var entry = { n: x.n, id: x.id || null, pv: x.pv, s: x.s, r: x.r, closed: !!x.closed, q: x.q || {}, fp: x.fp || {}, res: x.res || {} };
+        if (!entry.id && Array.isArray(x.it) && x.it.length) entry.it = x.it.slice();
+        outbox.push({ rk: entry });
         added++;
         return;
       }
       var rk = have.rk;
-      if (!rk.id && x.id) rk.id = x.id;
+      if (!rk.id && x.id) { rk.id = x.id; delete rk.it; }
+      if (!rk.id && !rk.it && Array.isArray(x.it) && x.it.length) rk.it = x.it.slice();
       Object.keys(x.q).forEach(function (k) {
         if (rk.q[k] !== undefined || (rk.res[k] && rk.res[k].s !== 'pending')) return;
         rk.q[k] = x.q[k];
@@ -466,8 +484,11 @@
         if (Date.now() < retryAt) { arm(); break; }
         if (registering.has(entry.rk.n)) continue;     // the page's own request is still on its way
         // Registration had not finished before a reload; the same nonce finds the server round.
+        // Preserve the original fixed item list so another device's answers are never rejected as not_in_round.
         try {
-          var reg = await register(entry.rk, Object.keys(entry.rk.q));
+          var regItems = (Array.isArray(entry.rk.it) && entry.rk.it.length) ? entry.rk.it.slice() : Object.keys(entry.rk.q);
+          Object.keys(entry.rk.q).forEach(function (k) { if (regItems.indexOf(k) < 0) regItems.push(k); });
+          var reg = await register(entry.rk, regItems);
           if (!reg.round) { Object.keys(entry.rk.q).forEach(function (k) { entry.rk.res[k] = { s: 'not_counted', r: reg.reason || 'round_closed' }; }); entry.rk.q = {}; }
         } catch (e) { if (transient(e)) { wait(e); break; } entry.rk.q = {}; }
       }
@@ -533,6 +554,7 @@
     if (!rk || rk.off || !signedIn()) return;
     finished.add(round);
     if (!rk.id && !Object.keys(rk.q || {}).length) return;
+    if (!rk.id && !Array.isArray(rk.it) && Array.isArray(round.items)) rk.it = round.items.slice();
     if (outboxOwner !== account()) loadOutbox();
     outbox.push({ rk: rk });
     saveOutbox();
@@ -585,7 +607,15 @@
     return '<p class="' + cls + '" role="status">' + h(text).replace('\u0000', '<span class="rank-personal">' + h(personal()) + '</span>') + '</p>';
   }
   function quizBanner() {
-    return noticeBanner();
+    var out = noticeBanner();
+    var round = QL.quiz && QL.quiz.round;
+    if (round && checking.has(round)) {
+      out += '<div class="banner banner--note ranking-checking" role="status"><p>' +
+        h(tr('正在核对最新参榜状态；现在直接提交将仅计个人练习，稍候片刻即可按最新参榜状态计分。',
+          'Checking your latest ranking setting. Submitting now counts for personal practice only; wait a moment to score under your current setting.')) +
+        '</p></div>';
+    }
+    return out;
   }
 
   /* ---------- the rankings page ---------- */

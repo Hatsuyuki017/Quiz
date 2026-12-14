@@ -235,6 +235,7 @@
           typeof x.n === 'string' && /^[A-Za-z0-9_-]{8,64}$/.test(x.n) && (x.id === null || x.id === undefined || /^rr-[a-f0-9-]{36}$/.test(x.id)) &&
           (x.pv === undefined || x.pv === null || count(x.pv)) && (x.s === undefined || x.s === null || count(x.s)) &&
           (x.r === undefined || x.r === null || (typeof x.r === 'string' && /^[A-Za-z0-9_-]{8,64}$/.test(x.r))) && record(x.q) && Object.keys(x.q).every(key) &&
+          (x.it === undefined || (Array.isArray(x.it) && x.it.length > 0 && x.it.length <= 5000 && x.it.every(key) && new Set(x.it).size === x.it.length)) &&
           (x.fp === undefined || (record(x.fp) && Object.values(x.fp).every(v => typeof v === 'string'))) &&
           (x.res === undefined || record(x.res)))) return 'rankPending';
     }

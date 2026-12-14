@@ -364,13 +364,16 @@
     if (pf.errors.length) { toast(t('import.err.' + pf.errors[0], { n: pf.badEntries || 0, field: pf.problem || '' }), true); return; }
     var cloud = QL.community.signedIn();
     // Do not confirm an import (or export an incomplete safety copy) before cloud practice and
-    // templates have both finished loading (fifth acceptance round, initial-failure).
+    // templates have both finished loading and any refused/unadopted state has been restored
+    // (fifth/sixth rounds, initial-failure, preflight-retry, template-second).
     if (cloud && QL.community.syncReady && !QL.community.syncReady()) {
       var loaded = QL.community.ensureLoaded ? await QL.community.ensureLoaded() : false;
       if (!loaded || !QL.community.syncReady()) {
         toast(t('import.err.notLoaded'), true);
         return;
       }
+      pf = QL.store.preflight(obj, text);
+      if (pf.errors.length) { toast(t('import.err.' + pf.errors[0], { n: pf.badEntries || 0, field: pf.problem || '' }), true); return; }
     }
     var lines = [t(cloud ? 'import.targetAccount' : 'import.targetGuest', { name: QL.community.username ? QL.community.username() : '' })];
     lines.push(t('import.history', { cur: pf.history.current, inc: pf.history.incoming, kept: pf.history.kept }));
@@ -844,14 +847,20 @@
   }
 
   async function syncAdopted() {
+    var prev = QL.quiz.round;
     var round = QL.store.round();
     if (round && Array.isArray(round.courses)) {
       var missing = round.courses.filter(function (id) { return QL.catalog.courses[id] && !QL.catalog.banks[id]; });
       if (missing.length) await QL.catalog.loadMany(missing);
     }
-    QL.quiz.restore();
-    ui.pick = null;
-    if (ready) render(true);
+    if (round !== prev) {
+      QL.quiz.restore();
+      ui.pick = null;
+      if (ready) render(true);
+    } else if (ready) {
+      if (route() === 'quiz' && prev) meter();
+      else render(true);
+    }
   }
 
   QL.app = { init: init, startRound: startRound, applyPalette: applyPalette, isReady: function () { return ready; }, refresh: function () { if (ready) render(); }, syncAdopted: syncAdopted };
