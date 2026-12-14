@@ -55,6 +55,9 @@
     $('spineIcon').innerHTML = QL.icon(p);
     $('spineMotif').innerHTML = QL.icon(p);
     $('paletteRule').innerHTML = QL.paletteRule(p);
+    // Update the summary without replacing the card that receives the second tap.
+    var panel = $('palNow');
+    if (panel) panel.innerHTML = QL.paletteSummary(p, !!previewCard);
   }
 
   function showPeek(card) {
@@ -75,11 +78,15 @@
   // A preview paints the real page but leaves the saved preference and the
   // card DOM intact. Mobile browsers do not all dispatch a native dblclick.
   var previewCard = null, previewTime = 0;
-  function cancelPreview() {
+  function clearPreviewCard() {
     if (!previewCard) return;
     previewCard.classList.remove('is-preview');
     previewCard.removeAttribute('data-hint');
     previewCard = null;
+  }
+  function cancelPreview() {
+    if (!previewCard) return;
+    clearPreviewCard();
     applyPalette(QL.store.pref('palette', 'warm'));
     if ($('toast').textContent === t('pal.hint')) $('toast').classList.remove('is-on');
   }
@@ -88,19 +95,24 @@
     var confirm = keyed || (previewCard === card && (e.detail === 2 || now - previewTime <= 380));
     hidePeek();
     if (id === QL.store.pref('palette', 'warm')) { cancelPreview(); return; }
+    clearPreviewCard();
+    var box = card.getBoundingClientRect();
     if (confirm) {
-      previewCard = null;
-      var box = card.getBoundingClientRect();
       switchPalette(id, keyed ? box.left + box.width / 2 : e.clientX, keyed ? box.top + box.height / 2 : e.clientY);
       toast(t('pal.saved'));
       return;
     }
-    if (previewCard && previewCard !== card) cancelPreview();
     previewCard = card;
     previewTime = now;
     card.classList.add('is-preview');
     card.setAttribute('data-hint', t('pal.preview'));
     applyPalette(id);
+    // Keep the same card under the pointer if the new description wraps differently.
+    var shift = card.getBoundingClientRect().top - box.top, view = $('view');
+    if (Math.abs(shift) >= 1) {
+      if (view.scrollHeight > view.clientHeight) view.scrollTop += shift;
+      else root.scrollTo(0, root.scrollY + shift);
+    }
     toast(t('pal.hint'));
   }
 
@@ -509,6 +521,8 @@
       ask(t(QL.community.signedIn() ? 'history.cloudClearConfirm' : 'history.clearConfirm')).then(function (yes) { if (yes) { QL.store.clearHistory(); render(); } });
     },
     'palette': pickPalette,
+    'pal-apply': function () { if (previewCard) pickPalette(previewCard.dataset.arg, previewCard); },
+    'pal-cancel': cancelPreview,
     'pal-filter': function (v, el) { ui.pal[el.getAttribute('data-key')] = v; render(true); },
     'pal-reset': function () { ui.pal = { g: 'all', h: 'all', s: 'all', d: 'all', q: '' }; render(true); },
     'copy': function (id) { return copyText($(id).textContent, id === 'bankPrompt'); },

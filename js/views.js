@@ -575,6 +575,16 @@
     return { html: html || '<p class="pal__empty">' + t('pal.empty') + '</p>', count: t('pal.count', { n: hit.length, total: QL.PALETTES.length }) };
   };
 
+  QL.paletteSummary = function (p, preview) {
+    var actions = preview ? '<span class="row"><button type="button" class="btn btn--sm btn--solid" data-act="pal-apply">' + t('pal.apply') +
+      '</button><button type="button" class="btn btn--sm" data-act="pal-cancel">' + t('ui.cancel') + '</button></span>' : '';
+    return '<div class="pal-now__plate">' + QL.icon(p) + '</div><div class="pal-now__head"><span class="eyebrow">' + t(preview ? 'pal.preview' : 'pal.current') +
+      '</span><h3 class="pal-now__name">' + h(palName(p)) + '</h3><span class="pal-now__alt">' + h(palAlt(p)) + (palAlt(p) !== p.src ? ' · ' + h(p.src) : '') + '</span>' + actions + '</div>' +
+      '<div class="pal-now__body"><p class="pal-now__bio">' + h(palNote(p)) + '</p><div class="pal-now__meta"><span class="pal-now__sw"><i style="background:' + p.bg + '"></i>' +
+      p.cats.map(function (c) { return '<i style="background:' + c + '"></i>'; }).join('') + '</span>' + deluxeTag(p) + '<span class="tag">' + t('pal.g.' + p.g) + '</span><span class="tag">' + t('pal.h.' + p.h) +
+      '</span><span class="tag">' + t('pal.s.' + p.s) + '</span><span class="tag">' + t(p.dark ? 'pal.dark' : 'pal.light') + '</span></div></div>';
+  };
+
   function palette() {
     var p = QL.palette(QL.store.pref('palette', 'warm')), f = ui.pal, list = QL.paletteList();
     function chips(key, values, label, dot) {
@@ -585,11 +595,7 @@
       }).join('');
     }
     var active = f.g !== 'all' || f.h !== 'all' || f.s !== 'all' || f.d !== 'all' || f.q;
-    var now = '<section class="panel pal-now"><div class="pal-now__plate">' + QL.icon(p) + '</div><div class="pal-now__head"><span class="eyebrow">' + t('pal.current') +
-      '</span><h3 class="pal-now__name">' + h(palName(p)) + '</h3><span class="pal-now__alt">' + h(palAlt(p)) + (palAlt(p) !== p.src ? ' · ' + h(p.src) : '') + '</span></div>' +
-      '<div class="pal-now__body"><p class="pal-now__bio">' + h(palNote(p)) + '</p><div class="pal-now__meta"><span class="pal-now__sw"><i style="background:' + p.bg + '"></i>' +
-      p.cats.map(function (c) { return '<i style="background:' + c + '"></i>'; }).join('') + '</span>' + deluxeTag(p) + '<span class="tag">' + t('pal.g.' + p.g) + '</span><span class="tag">' + t('pal.h.' + p.h) +
-      '</span><span class="tag">' + t('pal.s.' + p.s) + '</span><span class="tag">' + t(p.dark ? 'pal.dark' : 'pal.light') + '</span></div></div></section>';
+    var now = '<section class="panel pal-now" id="palNow" aria-live="polite">' + QL.paletteSummary(p, false) + '</section>';
     var filters = '<section class="panel pfilter">' +
       '<span class="pfilter__k">' + t('pal.group') + '</span><div class="pfilter__v">' + chips('g', ['deluxe'].concat(QL.PALETTE_GROUPS), function (v) { return t('pal.g.' + v); }) + '</div>' +
       '<span class="pfilter__k">' + t('pal.hue') + '</span><div class="pfilter__v">' + chips('h', HUES, function (v) { return t('pal.h.' + v); }, HUE_DOT) + '</div>' +
