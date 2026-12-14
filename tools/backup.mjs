@@ -107,7 +107,7 @@ function entryProblem(entry) {
 
 // Reads the journal and decides whether it provably covers everything after the backup.
 export function readJournal(journal, base, expect = null, created = Infinity) {
-  const result = {status: 'complete', path: journal || null, base, last: base, entries: [], problem: null};
+  const result = {status: 'complete', path: journal || null, base, last: base, entries: [], maxUid: 0, problem: null};
   const fail = (status, problem) => Object.assign(result, {status, problem, entries: []});
   if (!Number.isSafeInteger(base)) return fail('unverifiable', 'This backup predates numbered privacy journals; take a new backup before relying on it');
   if (!journal || !existsSync(journal)) return fail('missing', 'Privacy journal not found: ' + (journal || '(not given)'));
@@ -117,6 +117,9 @@ export function readJournal(journal, base, expect = null, created = Infinity) {
     if (!line.trim()) continue;
     let entry;
     try { entry = JSON.parse(line); } catch { return fail(i === lines.length - 1 ? 'truncated' : 'corrupt', 'Unreadable journal line ' + (i + 1)); }
+    if (entry && typeof entry === 'object' && Number.isSafeInteger(entry.uid) && entry.uid >= 1 && entry.uid <= 999999999 && entry.uid > result.maxUid) {
+      result.maxUid = entry.uid;
+    }
     if (entry.seq === undefined) {
       // Lines written before numbering. They may only come before the first numbered line.
       if (previous !== null) return fail('corrupt', 'Unnumbered journal line ' + (i + 1) + ' after numbered lines');
@@ -146,6 +149,15 @@ export function latestSequence(liveDb) {
   finally { db.close(); }
 }
 
+export function latestIssuedUid(liveDb) {
+  const db = new DatabaseSync(liveDb, {readOnly: true});
+  try {
+    const seq = Number(db.prepare("SELECT seq FROM sqlite_sequence WHERE name='users'").get()?.seq || 0);
+    const top = Number(db.prepare('SELECT coalesce(max(uid),0) AS m FROM users').get()?.m || 0);
+    return Math.max(seq, top);
+  } finally { db.close(); }
+}
+
 // The latest sequence from a source independent of the journal: the original database
 // (read-only) or a number the operator took from monitoring. null means "not given", which is
 // different from a verified 0 (a database that never wrote a privacy event).
@@ -157,12 +169,21 @@ function independentSequence({liveDb = null, expectSeq = null}) {
   return {seq, source: 'expect-seq'};
 }
 
-export function restoreBackup({input, to, journal = null, expectSeq = null, liveDb = null, env = process.env}) {
+function parseExpectUid(expectUid) {
+  if (expectUid === null || expectUid === undefined || expectUid === '') return 0;
+  const uid = Number(expectUid);
+  if (!Number.isSafeInteger(uid) || uid < 0 || uid > 999999999) throw Error('--expect-uid must be a valid account number');
+  return uid;
+}
+
+export function restoreBackup({input, to, journal = null, expectSeq = null, expectUid = null, liveDb = null, env = process.env}) {
   const started = Date.now();
   const target = resolve(to);
   if (existsSync(target) && readdirSync(target).length) throw Error('Restore into an empty directory');
   const {header, plain} = readBackup(input, env);
   const {seq: anchor, source} = independentSequence({liveDb, expectSeq});
+  const liveUid = liveDb ? latestIssuedUid(liveDb) : 0;
+  const explicitUid = parseExpectUid(expectUid);
   mkdirSync(target, {recursive: true, mode: 0o700});
   const file = join(target, 'ledger.sqlite');
   const temp = join(target, '.restore-' + randomBytes(6).toString('hex') + '.sqlite');
@@ -192,14 +213,24 @@ export function restoreBackup({input, to, journal = null, expectSeq = null, live
       // Account numbers only grow (AUTOINCREMENT): an account created after the backup point has a
       // number above the highest one the snapshot ever issued. A missing account at or below it
       // was deleted before the backup, so a later line for it means the copy is damaged.
-      const issued = Number(db.prepare("SELECT seq FROM sqlite_sequence WHERE name='users'").get()?.seq || 0);
+      const seqRow = db.prepare("SELECT seq FROM sqlite_sequence WHERE name='users'").get();
+      const issued = Math.max(Number(seqRow?.seq || 0), Number(db.prepare('SELECT coalesce(max(uid),0) AS m FROM users').get()?.m || 0));
       const unknown = replay.entries.find(entry => !exists.get(entry.uid) && entry.uid <= issued);
       if (unknown) Object.assign(replay, {status: 'corrupt', entries: [],
         problem: 'Journal sequence ' + (unknown.seq ?? '?') + ' names account ' + unknown.uid + ', which the backup does not contain although it was issued before it'});
       for (const entry of replay.entries) {
-        if (!exists.get(entry.uid)) { replayed.absent++; continue; }   // created after the backup point
+        if (!exists.get(entry.uid)) {
+          if (entry.action === 'account-deleted') {
+            const padded = String(entry.uid).padStart(9, '0');
+            db.prepare('INSERT OR REPLACE INTO metadata(key,value) VALUES(?,?)').run('research-retire:' + padded, padded);
+          }
+          replayed.absent++;
+          continue;   // created after the backup point
+        }
         if (entry.action === 'account-deleted') {
+          const padded = String(entry.uid).padStart(9, '0');
           db.prepare('DELETE FROM banks WHERE uid=?').run(entry.uid);
+          db.prepare('INSERT OR REPLACE INTO metadata(key,value) VALUES(?,?)').run('research-retire:' + padded, padded);
           db.prepare('DELETE FROM users WHERE uid=? AND uid<>1').run(entry.uid);
           replayed.deleted++;
         } else if (entry.action === 'rankings-off' || entry.action === 'rankings-on') {
@@ -208,6 +239,13 @@ export function restoreBackup({input, to, journal = null, expectSeq = null, live
             version=max(version,excluded.version), updated=excluded.updated`).run(entry.uid, on, entry.version || 1, entry.at, entry.at);
           replayed[on ? 'on' : 'off']++;
         }
+      }
+      // Never reuse account numbers that the original database or privacy journal already issued
+      // (fifth acceptance round, issued-users; protects research libraries and audit/journal identity).
+      const highestUid = Math.max(issued, replay.maxUid || 0, liveUid, explicitUid);
+      if (highestUid > Number(seqRow?.seq || 0)) {
+        if (seqRow) db.prepare("UPDATE sqlite_sequence SET seq=? WHERE name='users'").run(highestUid);
+        else db.prepare("INSERT INTO sqlite_sequence(name,seq) VALUES('users',?)").run(highestUid);
       }
       // Keep the boards closed and ordinary logins held until `verify` has checked the copy.
       db.prepare("INSERT INTO metadata VALUES('rankings_open','0') ON CONFLICT(key) DO UPDATE SET value='0'").run();
@@ -245,53 +283,78 @@ export function verifyRestore({data, env = process.env, open = true, liveDb = nu
   const file = join(resolve(data), 'ledger.sqlite');
   if (!existsSync(file)) throw Error('No restored database at ' + file);
   const db = new DatabaseSync(file);
+  let restored = false;
+  const lock = () => {
+    if (!restored) return;
+    db.prepare("INSERT INTO metadata VALUES('rankings_open','0') ON CONFLICT(key) DO UPDATE SET value='0'").run();
+    db.prepare("INSERT INTO metadata VALUES('login_hold','1') ON CONFLICT(key) DO UPDATE SET value='1'").run();
+  };
   try {
+    restored = !!db.prepare("SELECT 1 FROM metadata WHERE key='restored_from'").get();
+    // Hold ordinary sign-in and rankings up front while verifying a candidate copy: any error,
+    // unreadable original database or unexpected throw keeps the copy safely closed (fifth round).
+    if (restored && open) lock();
     const facts = inspect(db);
     const box = vault(env.DATA_KEY);
     if (db.prepare("SELECT value FROM metadata WHERE key='key'").get()?.value !== box.fingerprint) {
-      if (db.prepare("SELECT 1 FROM metadata WHERE key='restored_from'").get()) {
-        db.prepare("INSERT INTO metadata VALUES('rankings_open','0') ON CONFLICT(key) DO UPDATE SET value='0'").run();
-        db.prepare("INSERT INTO metadata VALUES('login_hold','1') ON CONFLICT(key) DO UPDATE SET value='1'").run();
-      }
+      lock();
       return {ok: false, keyMatches: false, integrity: facts.integrity, foreignKeyViolations: facts.foreignKeyViolations, counts: facts.counts};
     }
     const sample = db.prepare('SELECT login,profile FROM users WHERE login IS NOT NULL ORDER BY uid LIMIT 1').get();
-    const decrypted = sample ? typeof box.open('user:' + sample.login, sample.profile).username === 'string' : true;
+    let decrypted = true;
+    if (sample) {
+      try { decrypted = typeof box.open('user:' + sample.login, sample.profile).username === 'string'; }
+      catch { decrypted = false; }
+    }
     const totals = db.prepare(`SELECT count(*) AS n FROM ranking_totals t FULL OUTER JOIN
       (SELECT uid,bank_id,count(*) AS attempts,sum(correct) AS correct FROM ranking_facts GROUP BY uid,bank_id) f
       ON f.uid=t.uid AND f.bank_id=t.bank_id WHERE t.attempts IS NOT f.attempts OR t.correct IS NOT f.correct`).get().n;
     const orphans = db.prepare('SELECT count(*) AS n FROM ranking_facts WHERE uid NOT IN (SELECT uid FROM users)').get().n;
     // A restored copy must show a complete privacy replay; a database that was never restored has no marker.
     const replay = db.prepare("SELECT value FROM metadata WHERE key='privacy_replay'").get()?.value ?? null;
-    const restored = !!db.prepare("SELECT 1 FROM metadata WHERE key='restored_from'").get();
     let replayOk = replay === null ? !restored : replay === 'complete';
     // Compare once more just before opening: the original may have recorded opt-outs or
-    // deletions after the restore read its number (writes not stopped first).
+    // deletions after the restore read its number (writes not stopped first). Persist the
+    // highest trusted sequence ever observed so a later default or lower verify never downgrades
+    // the requirement and reopens a stale copy (fifth acceptance round, repeat-verify).
     let latest = null;
     const meta = k => db.prepare('SELECT value FROM metadata WHERE key=?').get(k)?.value ?? null;
     const applied = Number(meta('privacy_seq') || 0);
     if (restored && replayOk) {
       const stored = meta('privacy_source');
+      const storedTargetRaw = meta('privacy_target');
+      const storedTarget = storedTargetRaw !== null && storedTargetRaw !== '' && Number.isSafeInteger(Number(storedTargetRaw)) ? Number(storedTargetRaw) : null;
       const fresh = independentSequence({liveDb, expectSeq});
-      if (fresh.seq !== null) latest = fresh.seq;
+      let observed = null;
+      if (fresh.seq !== null) observed = fresh.seq;
       else if (stored && stored !== 'expect-seq') {
         if (!existsSync(stored)) replayOk = false;   // the original is gone: give --expect-seq from monitoring
-        else latest = latestSequence(stored);
-      } else if (meta('privacy_target') !== null && meta('privacy_target') !== '') latest = Number(meta('privacy_target'));
+        else observed = latestSequence(stored);
+      } else if (storedTarget !== null) observed = storedTarget;
       else replayOk = false;
+      if (observed !== null) {
+        latest = storedTarget !== null ? Math.max(storedTarget, observed) : observed;
+        if (storedTarget === null || latest > storedTarget) {
+          db.prepare("INSERT INTO metadata VALUES('privacy_target',?) ON CONFLICT(key) DO UPDATE SET value=excluded.value").run(String(latest));
+        }
+      } else if (storedTarget !== null) {
+        latest = storedTarget;
+      }
       if (latest !== null && latest > applied) replayOk = false;
     }
     const ok = facts.integrity === 'ok' && !facts.foreignKeyViolations && decrypted && totals === 0 && orphans === 0 && replayOk;
     if (ok && open) {
       db.prepare("INSERT INTO metadata VALUES('rankings_open','1') ON CONFLICT(key) DO UPDATE SET value='1'").run();
       db.prepare("INSERT INTO metadata VALUES('login_hold','0') ON CONFLICT(key) DO UPDATE SET value='0'").run();
-    } else if (!ok && restored) {
+    } else if (!ok) {
       // A copy that passed once and fails now (the original wrote opt-outs or deletions after
       // the first check) closes again: rankings off and ordinary sign-in held (fourth round).
-      db.prepare("INSERT INTO metadata VALUES('rankings_open','0') ON CONFLICT(key) DO UPDATE SET value='0'").run();
-      db.prepare("INSERT INTO metadata VALUES('login_hold','1') ON CONFLICT(key) DO UPDATE SET value='1'").run();
+      lock();
     }
     return {ok, keyMatches: true, privacyReplay: replay, privacySeq: applied, latestSeq: latest, integrity: facts.integrity, foreignKeyViolations: facts.foreignKeyViolations, decrypted, rankingDifferences: totals, orphans, counts: facts.counts};
+  } catch (e) {
+    try { lock(); } catch {}
+    throw e;
   } finally { db.close(); }
 }
 
@@ -301,7 +364,7 @@ if (import.meta.url === 'file://' + process.argv[1]) {
   for (let i = 0; i < rest.length; i += 2) args[rest[i].replace(/^--/, '')] = rest[i + 1];
   const run = {
     backup: () => createBackup({data: args.data, out: args.out, keepDays: Number(args['keep-days'] || 30)}),
-    restore: () => restoreBackup({input: args.in, to: args.to, journal: args.journal || null, expectSeq: args['expect-seq'] ?? null, liveDb: args['live-db'] || null}),
+    restore: () => restoreBackup({input: args.in, to: args.to, journal: args.journal || null, expectSeq: args['expect-seq'] ?? null, expectUid: args['expect-uid'] ?? null, liveDb: args['live-db'] || null}),
     verify: () => verifyRestore({data: args.data, expectSeq: args['expect-seq'] ?? null, liveDb: args['live-db'] || null})
   }[command];
   if (!run) { console.error('Usage: node tools/backup.mjs backup|restore|verify …'); process.exit(2); }

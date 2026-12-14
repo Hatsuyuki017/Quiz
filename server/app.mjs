@@ -193,6 +193,8 @@ export function createApp(file, config) {
   context.storage=storage;
   const templates=templateService(context);
   const practice=practiceService(context,templates);
+  practice.checkLegacy();
+  context.practice=practice;
   const omni=omniService(context);
   const research=researchService(config);
   // Retry pending file deletions after an interruption. Account IDs are never reused.
@@ -642,8 +644,9 @@ export function createApp(file, config) {
         return json({ok:true,status:restore?'restored':'taken_down'});
       }
       if (get && path==='/api/owner/metrics') return json(watch.snapshot(db,{limits:budgets.stats(),storage:storage.site(),migrations:sql('SELECT version,name,applied FROM schema_migrations ORDER BY version').all(),
-        // Latest privacy-journal number: record it off-site so a restore can prove its journal copy is current.
-        privacySeq:Number(sql("SELECT value FROM metadata WHERE key='privacy_seq'").get()?.value||0)}));
+        // Latest privacy-journal number and highest issued account number: record off-site so an offline restore stays anchored.
+        privacySeq:Number(sql("SELECT value FROM metadata WHERE key='privacy_seq'").get()?.value||0),
+        issuedUid:Math.max(Number(sql("SELECT seq FROM sqlite_sequence WHERE name='users'").get()?.seq||0),Number(sql('SELECT coalesce(max(uid),0) AS m FROM users').get()?.m||0))}));
       if (get && path==='/api/owner/rankings/verify') return json(rankings.verify());
       if (!get && path==='/api/owner/rankings/rebuild') { await input(1024); return json({rows:rankings.rebuild(),...rankings.verify()}); }
       const originalMatch = path.match(/^\/api\/owner\/original\/(private-[a-f0-9-]{36})$/);

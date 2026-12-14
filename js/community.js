@@ -1273,5 +1273,7 @@
     flushPractice:()=>sync ? sync.flush() : Promise.resolve(true),
     practiceRefused:()=>!!(sync && sync.blocked()),
     discardPractice:()=>sync ? sync.discard() : Promise.resolve(false),
+    syncReady:()=>!sync || sync.ready(),
+    ensureLoaded:()=>sync && sync.ensureLoaded ? sync.ensureLoaded() : Promise.resolve(true),
     rankingApi,username:()=>user ? user.username : '',syncStatus:()=>sync ? sync.status() : '',rankPending:()=>sync && sync.rankPending ? sync.rankPending() : [],searchBar,matchesSearch,offeringLine,courseLabel,reportLink,unavailable, signedIn:()=>!!user, init, wire, mounted, tabs, homeNotice, loadHint, load, selectSemester, uploadPanel, templateLink, backupNote};
 })(window);

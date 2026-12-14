@@ -178,19 +178,25 @@ test('a setting read late does not vouch for a round begun while away (delayed, 
   assert.equal((await api('rankings/accuracy?bankId=mao')).me.attempts, 0);
 });
 
-test('a page with an old cached setting counts the rounds it starts after the change (cached)', async t => {
+test('a page with an old cached setting refreshes its version before counting new rounds (cached, latency-control)', async t => {
   const {api} = await member(t, '缓存设置');
   const v0 = (await api('rankings/settings')).version;
   const off = await api('rankings/settings', {enabled: false, version: v0});
   const on = await api('rankings/settings', {enabled: true, version: off.version});
   await settle(5);
+  // Fifth acceptance round: an expired prefVersion is refused even with age 0, because an
+  // in-flight registration from while participation was off looks identical on arrival.
+  // The reply carries the current prefVersion so an untouched new round refreshes and retries.
+  const stale = await api('rankings/rounds', {nonce: nonce(), items: ['mao:' + singles[0].id], started: Date.now(), practice: practiceId(), prefVersion: v0, age: 0});
+  assert.equal(stale.stale, true, 'expired version cannot vouch for a new round');
+  assert.equal(stale.reason, 'participation_changed');
+  assert.equal(stale.prefVersion, on.version, 'the reply carries the current version so the page refreshes');
   let counted = 0;
   for (let i = 0; i < 2; i++) {
     const q = singles[i], key = 'mao:' + q.id;
-    // The page still holds v0 but begins the round now, after the change.
-    const r = await api('rankings/rounds', {nonce: nonce(), items: [key], started: Date.now(), practice: practiceId(), prefVersion: v0, age: 0});
-    assert.equal(r.stale, false, 'a round begun after the change counts');
-    assert.equal(r.prefVersion, on.version, 'the reply carries the current version so the page refreshes');
+    const r = await api('rankings/rounds', {nonce: nonce(), items: [key], started: Date.now(), practice: practiceId(), prefVersion: on.version, age: 0});
+    assert.equal(r.stale, false, 'a round registered with the verified current version counts');
+    assert.equal(r.prefVersion, on.version);
     if ((await api('rankings/answers', {round: r.round, key, response: q.answer})).status === 'counted') counted++;
   }
   assert.equal(counted, 2);

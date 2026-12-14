@@ -227,6 +227,7 @@ export function practiceService(context,templates=null) {
     const ended=Math.max(count(before)?before:0, round===null && prior?.round ? at : 0);
     if (ended) kept.roundEnded=ended;
     kept.replacedRev=revision;     // ops composed on an older base cannot move the round afterwards
+    kept.roundChecked=true;
     return kept;
   });
   // POST /api/practice/ops — {uid, revision, ops:[{id, t, type, ...}]}. The
@@ -269,17 +270,75 @@ export function practiceService(context,templates=null) {
       if (Array.isArray(rankPending) && rankPending.length) kept.rankPending=rankPending;
       if (Array.isArray(rankAcked) && rankAcked.length) kept.rankAcked=rankAcked;
       if (Array.isArray(unscored) && unscored.length) kept.unscored=unscored;
+      kept.roundChecked=true;
       const sealed=box.seal('practice:'+uid+':'+next,kept);
       storage?.require(uid,'practice',sealed.length,sql('SELECT length(CAST(payload AS BLOB)) AS n FROM practice WHERE uid=?').get(uid)?.n || 0);
       sql('INSERT OR REPLACE INTO practice VALUES(?,?,?,?)').run(uid,next,sealed,at);
       return {revision:next,updated:at,results,merged:body.revision!==prior};
     });
   }
-  // replacedRev and rankAcked are bookkeeping for late ops; pages, exports and tests never see them.
+  // Legacy rounds stored before this release (e.g. a guest backup imported on 923b714) lack
+  // roundChecked. A round that matches an existing server ranking_rounds row keeps continuing
+  // normally (user-rollout); any round whose origin cannot be verified is marked personal-only
+  // so upgrading a real database never scores pre-existing imported drafts (fifth round, guest-rollout).
+  function verifiedRoundId(uid,round) {
+    const rk=round && typeof round==='object' ? round.rk : null;
+    if (!rk || typeof rk!=='object') return null;
+    if (typeof rk.id==='string') {
+      const hit=sql('SELECT id FROM ranking_rounds WHERE uid=? AND id=?').get(uid,rk.id);
+      if (hit) return hit.id;
+    }
+    if (typeof rk.n==='string') {
+      const hit=sql('SELECT id FROM ranking_rounds WHERE uid=? AND nonce=?').get(uid,rk.n);
+      if (hit) return hit.id;
+    }
+    return null;
+  }
+  function checkLegacyRow(uid,row,persist=true) {
+    const data=box.open('practice:'+uid+':'+row.revision,row.payload);
+    if (!data || typeof data!=='object' || data.roundChecked) return {revision:row.revision,updated:row.updated,data};
+    let round=data.round;
+    if (round && typeof round==='object' && !round.rk?.off) {
+      const rid=verifiedRoundId(uid,round);
+      if (rid) {
+        if (persist && count(round.started)) {
+          sql('INSERT INTO ranking_practice VALUES(?,?,?,?) ON CONFLICT DO NOTHING')
+            .run(uid,round.started,typeof round.rid==='string' ? round.rid : '',rid);
+        }
+      } else {
+        round=personalOnly(round);
+      }
+    }
+    const next={...data,round,roundChecked:true};
+    if (persist) {
+      const sealed=box.seal('practice:'+uid+':'+row.revision,next);
+      sql('UPDATE practice SET payload=? WHERE uid=? AND revision=?').run(sealed,uid,row.revision);
+    }
+    return {revision:row.revision,updated:row.updated,data:next};
+  }
+  function checkLegacy() {
+    if (config.writesPaused) return;
+    transaction(()=>{
+      const mark=sql("SELECT value FROM metadata WHERE key='legacy_rounds_checked'").get()?.value;
+      const since=mark!==undefined && /^\d+$/.test(mark) ? Number(mark) : null;
+      const rows=since===null
+        ? sql('SELECT uid,revision,payload,updated FROM practice').all()
+        : sql('SELECT uid,revision,payload,updated FROM practice WHERE updated>=?').all(since);
+      let top=since || 0;
+      for (const row of rows) {
+        checkLegacyRow(row.uid,row,true);
+        if (row.updated>top) top=row.updated;
+      }
+      sql("INSERT INTO metadata VALUES('legacy_rounds_checked',?) ON CONFLICT(key) DO UPDATE SET value=excluded.value").run(String(top));
+    });
+  }
+  // replacedRev, rankAcked and roundChecked are server bookkeeping; pages, exports and tests never see them.
   function visible(uid) {
-    const doc=read(uid);
-    if (!doc.data || !('replacedRev' in doc.data || 'rankAcked' in doc.data)) return doc;
-    const {replacedRev,rankAcked,...data}=doc.data;
+    const row=sql('SELECT * FROM practice WHERE uid=?').get(uid);
+    if (!row) return {revision:0,data:null};
+    const doc=checkLegacyRow(uid,row,!config.writesPaused);
+    if (!doc.data || !('replacedRev' in doc.data || 'rankAcked' in doc.data || 'roundChecked' in doc.data)) return doc;
+    const {replacedRev,rankAcked,roundChecked,...data}=doc.data;
     return {...doc,data};
   }
   // An import that brings question templates saves them in the same transaction as its practice
@@ -302,7 +361,7 @@ export function practiceService(context,templates=null) {
     }
     return rankFull ? {...saved,rankFull:true} : saved;
   }
-  return {read:visible,write:save,ops};
+  return {read:visible,write:save,ops,checkLegacy};
 }
 
 export function templateService(context) {

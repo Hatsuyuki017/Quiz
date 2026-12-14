@@ -107,8 +107,10 @@ test('a page that never read its setting cannot backfill a round begun before a 
   assert.equal(late.reason, 'participation_changed');
   assert.equal(late.round ?? null, null);
   assert.equal((await api('rankings/accuracy?bankId=mao')).me.attempts, 0, 'stays 0/0');
-  // A round started after rejoining counts, with or without a version.
-  const fresh = await api('rankings/rounds', {nonce: nonce(), items: [key], started: Date.now()});
+  // Fifth acceptance round (latency-control): once participation has ever changed, a new round
+  // must carry the current prefVersion (a round without one is refused as participation_changed).
+  const on = await api('rankings/settings');
+  const fresh = await api('rankings/rounds', {nonce: nonce(), items: [key], started: Date.now(), prefVersion: on.version});
   assert.equal((await api('rankings/answers', {round: fresh.round, key, response: q.answer})).status, 'counted');
 });
 

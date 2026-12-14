@@ -365,7 +365,8 @@
     counts: function () {
       var r = quiz.round, keys = Object.keys(r.answers), drafts = Object.keys(r.drafts).length;
       var pending = keys.filter(function (key) { return r.answers[key].ok === null && !r.answers[key].versionChanged; }).length;
-      return { graded: keys.length - pending, pending: pending, drafts: drafts,
+      var ungraded = keys.filter(function (key) { return r.answers[key].ok === null && !!r.answers[key].versionChanged; }).length;
+      return { graded: keys.length - pending - ungraded, pending: pending, ungraded: ungraded, drafts: drafts,
         answered: keys.length + drafts, blank: r.items.length - keys.length - drafts };
     },
     answeredCount: function () { return quiz.counts().graded; },
@@ -435,7 +436,7 @@
 
     go: function (index) {
       var r = quiz.round;
-      if (index < 0 || index >= r.items.length) return false;
+      if (!r || index < 0 || index >= r.items.length) return false;
       r.pos[r.tab] = r.index;
       r.index = index;
       r.tab = QL.catalog.question(r.items[index]).type;
@@ -443,10 +444,10 @@
       quiz.save();
       return true;
     },
-    next: function () { return quiz.go(quiz.round.index + 1); },
-    prev: function () { return quiz.go(quiz.round.index - 1); },
+    next: function () { return quiz.round ? quiz.go(quiz.round.index + 1) : false; },
+    prev: function () { return quiz.round ? quiz.go(quiz.round.index - 1) : false; },
     jumpTab: function (ty) {
-      var r = quiz.round, range = r.ranges[ty];
+      var r = quiz.round, range = r && r.ranges[ty];
       if (!range || r.tab === ty) return;
       var p = r.pos[ty];
       quiz.go(p >= range[0] && p < range[1] ? p : range[0]);

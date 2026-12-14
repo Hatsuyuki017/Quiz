@@ -125,7 +125,12 @@
             gen = fullGen;
             // An import that brings templates saves them with its practice records in one request:
             // the account takes both or neither, so a refusal of either half replaces nothing.
-            var withTemplates = templates.dirty && templates.withImport === gen && !templates.restore && templates.revision !== undefined;
+            // If templates never finished loading (initial-failure), refuse instead of stripping them.
+            var wantsTemplates = templates.dirty && templates.withImport === gen && !templates.restore;
+            if (wantsTemplates && templates.revision === undefined) {
+              throw Object.assign(Error(tr('尚未读完云端模板，无法保存含模板的备份，请先重试加载', 'Cloud templates have not loaded; cannot save an import with templates')), { status: 400, details: { part: 'templates' } });
+            }
+            var withTemplates = wantsTemplates && templates.revision !== undefined;
             if (withTemplates) await templates.sending;
             var data = snapshot(), had = queue.length, request0 = { uid: uid, revision: rev, data: data }, edits = templates.edits;
             if (withTemplates) request0.templates = { revision: templates.revision, data: QL.store.pref('questionTemplates', []) };
@@ -188,7 +193,13 @@
         cloudPending = (latest.data && latest.data.rankPending) || [];
         if (QL.rankings && QL.rankings.adoptPending) QL.rankings.adoptPending(cloudPending);
         QL.store.privateSession(latest.data, changed, QL.store.pref('questionTemplates', []));
-        if (QL.app && QL.app.refresh) QL.app.refresh();
+        // Align the active round in memory with the adopted account copy so navigating on a
+        // replaced or cleared round cannot re-save old drafts (fifth acceptance round, late-next).
+        if (QL.app && QL.app.syncAdopted) await QL.app.syncAdopted();
+        else {
+          if (QL.quiz && QL.quiz.restore) QL.quiz.restore();
+          if (QL.app && QL.app.refresh) QL.app.refresh();
+        }
         if (!quiet) toast(tr('已合并其他设备的更新', 'Merged updates from another device'));
         return true;
       } catch (e) { stale = true; return false; }
@@ -350,8 +361,38 @@
         if (!stopped && unsaved()) { event.preventDefault(); event.returnValue = ''; }
       });
     }
+    async function ensureLoaded() {
+      if (loaded()) return true;
+      if (stopped) return false;
+      try {
+        if (!ready) {
+          if (pending()) return false;
+          var p = await request('practice');
+          if (stopped) return false;
+          rev = p.revision;
+          known = Object.assign({}, p.data?.notes || {});
+          cloudPending = p.data?.rankPending || [];
+          QL.store.privateSession(p.data, changed, templates.revision !== undefined ? QL.store.pref('questionTemplates', []) : undefined);
+          QL.store.journal = journal;
+          ready = true;
+          if (QL.rankings && QL.rankings.adoptPending) QL.rankings.adoptPending(cloudPending);
+        }
+        if (templates.revision === undefined) {
+          var lib = await request(templates.path);
+          if (stopped) return false;
+          templates.revision = lib.revision;
+          if (!templates.dirty) QL.store.replaceTemplates(lib.data || []);
+        }
+        paint();
+        return loaded();
+      } catch (e) {
+        paint();
+        return false;
+      }
+    }
     return {
       start: begin, flush: flush, retry: retry, unsaved: unsaved, status: status, discard: discard,
+      ensureLoaded: ensureLoaded,
       rankPending: function () { return cloudPending; },
       blocked: function () { return blocked; },
       ready: loaded,

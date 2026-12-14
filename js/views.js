@@ -63,10 +63,31 @@
 
   function agg(ids) {
     var a = { total: 0, attempted: 0, attempts: 0, correct: 0, wrong: 0 };
+    var unloaded = {};
     ids.forEach(function (id) {
       var entry = course(id);
-      if (entry && (entry.remote || entry.lazy) && !QL.catalog.banks[id]) a.total += entry.count;
+      if (entry && (entry.remote || entry.lazy) && !QL.catalog.banks[id]) {
+        var size = Number(entry.count) || 0;
+        a.total += size;
+        unloaded[id] = { size: size, attempted: 0 };
+      }
     });
+    if (Object.keys(unloaded).length) {
+      var stats = QL.store.stats();
+      Object.keys(stats).forEach(function (key) {
+        var s = stats[key], split = key.indexOf(':');
+        if (!s || !(s.a > 0) || split < 1) return;
+        var slot = unloaded[key.slice(0, split)];
+        if (!slot) return;
+        slot.attempted++;
+        a.attempts += s.a;
+        a.correct += s.c;
+        if (QL.store.isWrong(s)) a.wrong++;
+      });
+      Object.keys(unloaded).forEach(function (id) {
+        a.attempted += unloaded[id].size > 0 ? Math.min(unloaded[id].attempted, unloaded[id].size) : unloaded[id].attempted;
+      });
+    }
     loaded(ids).forEach(function (id) {
       QL.catalog.banks[id].questions.forEach(function (q) {
         var s = QL.store.stat(q.key);
@@ -146,9 +167,14 @@
   function oldAnswers(key) {
     var list = QL.store.unscored ? QL.store.unscored(key) : [];
     if (!list.length) return '';
-    return '<div class="explain" id="oldAnswers"><span class="eyebrow">' + t('quiz.oldAnswers') + '</span>' + list.map(function (e) {
-      return '<p class="account-note"><span class="num">' + h(new Date(e.t).toISOString().slice(0, 10)) + '</span> ' + h(e.ua) + '</p>';
-    }).join('') + '</div>';
+    var rows = list.filter(function (e) { return e && typeof e === 'object'; }).map(function (e) {
+      var d = Number.isFinite(e.t) ? new Date(e.t) : null;
+      var stamp = d && !isNaN(d.getTime()) ? d.toISOString().slice(0, 10) : '';
+      var text = e.ua == null ? '' : String(e.ua);
+      return '<p class="account-note">' + (stamp ? '<span class="num">' + h(stamp) + '</span> ' : '') + h(text) + '</p>';
+    });
+    if (!rows.length) return '';
+    return '<div class="explain" id="oldAnswers"><span class="eyebrow">' + t('quiz.oldAnswers') + '</span>' + rows.join('') + '</div>';
   }
 
   function qTable(rows, withErr) {

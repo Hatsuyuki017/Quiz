@@ -169,6 +169,7 @@
     if (!report.errors.length && check) {
       var probe = {};
       ['stats', 'notes', 'daily', 'history', 'round'].forEach(function (n) { probe[n] = n in d ? d[n] : blank(n); });
+      if ('unscored' in d) probe.unscored = d.unscored;
       if (Array.isArray(probe.history) && probe.history.length > HISTORY_CAP) probe.history = probe.history.slice(0, HISTORY_CAP);
       report.problem = check(probe);
       if (report.problem) report.errors.push('invalid');
@@ -329,6 +330,8 @@
       if (!obj || obj.app !== 'quiz-ledger' || !obj.data || typeof obj.data !== 'object') return false;
       if (obj.data.stats && typeof obj.data.stats !== 'object') return false;
       if (obj.data.history && !Array.isArray(obj.data.history)) return false;
+      if ('unscored' in obj.data && QL.validation && QL.validation.practiceProblem &&
+          QL.validation.practiceProblem({ stats: {}, notes: {}, daily: {}, history: [], round: null, unscored: obj.data.unscored })) return false;
       // Account imports restore practice. Keep device appearance in sync
       // with the active page and the settings saved for the next visit.
       var prefs = read('prefs');

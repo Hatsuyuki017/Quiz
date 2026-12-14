@@ -43,7 +43,7 @@ export function normalise(q) {
     prompts: q.prompts, tolerance: q.tolerance, partialCredit: q.partialCredit};
 }
 
-export function rankingsService({sql, box, transaction, reject, missing, config}, builtins) {
+export function rankingsService({sql, box, transaction, reject, missing, config, practice}, builtins) {
   const builtin = new Map();
   for (const {id, bank} of builtins) {
     const raw = JSON.parse(readFileSync(new URL('../banks/' + bank, import.meta.url)));
@@ -219,19 +219,19 @@ export function rankingsService({sql, box, transaction, reject, missing, config}
             reason: linked.pref_version !== pref.version ? 'participation_changed' : 'round_closed'};
         }
       }
-      // Which participation setting governed this round. The version the page read before the
-      // round began, if it is still current, settles it. Otherwise (no version: the setting was
-      // unread; an older one: a cached page) the round counts only if it began after the last
-      // change, by the server's clock, so the current setting held for all of it. A setting read
-      // later never vouches for answers given earlier (fourth acceptance round, R05, R10).
+      // Which participation setting governed this round (fifth acceptance round, R05, R10).
+      // Once an account has ever changed participation (pref.version > 0), only a request carrying
+      // the current prefVersion proves the page saw that setting before registering: `age` omits
+      // network transit delay and cannot rescue an expired or missing version across a leave/rejoin
+      // cycle. When pref.version === 0 (never changed), a slow initial load without prefVersion
+      // still counts immediately (R01). Even when prefVersion matches, a measured age placing the
+      // round before the current version took effect is refused (backfilled version).
       const begun = age !== undefined ? now() - age : started;
-      if (body.prefVersion !== pref.version) {
-        if (begun === undefined) { if (body.prefVersion !== undefined) return {stale: true, reason: 'participation_changed', prefVersion: pref.version}; }
-        else if (pref.changed && begun < pref.changed) return {stale: true, reason: 'participation_changed', prefVersion: pref.version};
-      } else if (age !== undefined && pref.changed && begun < pref.changed) {
-        // The current version, for a round that began before that version existed: the page
-        // cannot have read it before the round began, so it was filled in afterwards (an older
-        // page did this). The measured age, not the device clock, shows it.
+      if ((pref.version > 0 && body.prefVersion !== pref.version) ||
+          (body.prefVersion !== undefined && body.prefVersion !== pref.version)) {
+        return {stale: true, reason: 'participation_changed', prefVersion: pref.version};
+      }
+      if (age !== undefined && pref.changed && begun < pref.changed) {
         return {stale: true, reason: 'participation_changed', prefVersion: pref.version};
       }
       if (Math.random() < 0.05) purge();
@@ -292,9 +292,40 @@ export function rankingsService({sql, box, transaction, reject, missing, config}
 
   function finish(uid, round) {
     if (typeof round !== 'string' || !roundPattern.test(round)) reject(400, '轮次无效');
-    const result = sql('UPDATE ranking_rounds SET finished=coalesce(finished,?) WHERE id=? AND uid=?').run(now(), round, uid);
-    if (!result.changes) missing();
-    return {ok: true};
+    return transaction(() => {
+      const row = sql('SELECT id, nonce, finished FROM ranking_rounds WHERE id=? AND uid=?').get(round, uid);
+      if (!row) missing();
+      if (row.finished) return {ok: true};
+      // Check whether the account copy already holds confirmed pending answers for this round
+      // that have not been scored yet (another device answered other questions while scoring was
+      // down; fifth acceptance round, first-back). Do not close the round until they are delivered.
+      if (practice) {
+        const stored = practice.read(uid).data?.rankPending;
+        if (Array.isArray(stored) && stored.length) {
+          const links = sql('SELECT started, practice FROM ranking_practice WHERE uid=? AND round_id=?').all(uid, round);
+          const samePractice = x => links.some(l => l.started === x.s && (l.practice === '' || l.practice === (x.r || '')));
+          const matching = stored.filter(x => x && typeof x === 'object' && x.q && typeof x.q === 'object' &&
+            (x.id === round || x.n === row.nonce || samePractice(x)));
+          const remaining = [];
+          for (const entry of matching) {
+            const q = {}, fp = {};
+            for (const [k, val] of Object.entries(entry.q)) {
+              const res = entry.res && entry.res[k];
+              if (res && typeof res === 'object' && res.s !== 'pending') continue;
+              const m = k.match(keyPattern);
+              if (!m) continue;
+              if (sql('SELECT 1 FROM ranking_facts WHERE uid=? AND round_id=? AND bank_id=? AND question_id=?').get(uid, round, m[1], m[2])) continue;
+              q[k] = val;
+              if (entry.fp && entry.fp[k]) fp[k] = entry.fp[k];
+            }
+            if (Object.keys(q).length) remaining.push({...entry, id: round, q, fp});
+          }
+          if (remaining.length) return {ok: false, pending: remaining};
+        }
+      }
+      sql('UPDATE ranking_rounds SET finished=coalesce(finished,?) WHERE id=? AND uid=?').run(now(), round, uid);
+      return {ok: true};
+    });
   }
 
   // Aggregates are built only from server-accepted facts of participating, existing accounts.

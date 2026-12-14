@@ -83,6 +83,7 @@ def main():
     run('node', 'tests/recheck-ui.mjs')
     run('node', 'tests/acceptance3-ui.mjs')
     run('node', 'tests/acceptance4-ui.mjs')
+    run('node', 'tests/acceptance5-ui.mjs')
     run('node', 'tests/browser/rankings.e2e.mjs')
     run('node', 'tools/preview.mjs')
     run('node', 'tests/preview.mjs')

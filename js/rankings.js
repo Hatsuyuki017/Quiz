@@ -32,7 +32,11 @@
   var state = { tab: 'accuracy', bank: '', page: 0, size: 20, data: null, error: '', loading: false, banks: null, settings: null, generation: null, busy: false };
   // registering holds round nonces with a request in flight on this page. It is never saved with the
   // round, so a round resumed on another device (or after a reload) registers again under the same nonce.
-  var sending = new WeakMap(), finished = new WeakSet(), tried = new WeakSet(), registering = new Set();
+  var sending = new WeakMap(), finished = new WeakSet(), tried = new WeakSet(), checking = new WeakSet(), retried = new WeakSet(), registering = new Set();
+  function untouched(round, rk) {
+    return !!round && !Object.keys(round.answers || {}).length && !Object.keys(round.drafts || {}).length &&
+      (!rk || (!rk.id && !Object.keys(rk.q || {}).length));
+  }
 
   function service() { return QL.community && QL.community.rankingApi ? QL.community.rankingApi() : null; }
   function signedIn() { var s = service(); return !!(s && s.user()); }
@@ -149,8 +153,31 @@
     var rk = round.rk;
     // A round that was out of the rankings at any point stays out: answers from while
     // participation was off are never added later, and rejoining does not make it a new round.
-    if (!st.enabled) { if (!rk) round.rk = { off: true, s: round.started, r: round.rid, res: {} }; else rk.off = true; return; }
     if (rk && rk.off) return;
+    if (!st.enabled) {
+      // A cached "off" setting must not disable a brand-new round without checking whether another
+      // device has rejoined (fifth acceptance round, cached-off). Refresh first while untouched.
+      if (!rk && untouched(round, null)) {
+        if (checking.has(round)) return;
+        checking.add(round);
+        loadSettings(true).then(function (loaded) {
+          checking.delete(round);
+          if (QL.quiz.round !== round || round.rk) return;
+          if (!loaded || !loaded.enabled || !untouched(round, null)) {
+            round.rk = { off: true, s: round.started, r: round.rid, res: {} };
+            QL.quiz.save();
+            rerenderQuiz();
+            return;
+          }
+          attach(round);
+          rerenderQuiz();
+        });
+        return;
+      }
+      if (!rk) round.rk = { off: true, s: round.started, r: round.rid, res: {} };
+      else rk.off = true;
+      return;
+    }
     // Taking part is the default: scoring does not wait for "Got it". The notice and the
     // opt-out button are shown on the quiz page before the first answer instead.
     var fresh = !rk;
@@ -171,8 +198,9 @@
     if (Date.now() < retryAt) { arm(); return; }
     var n = rk.n;
     registering.add(n);
-    register(rk, items).then(function (r) {
+    register(rk, items, { round: round }).then(function (r) {
       registering.delete(n);
+      registering.delete(rk.n);
       if (round.rk !== rk) return;
       // Settings may still be loading on a slow connection (R01); the reply then only updates what is known.
       var st = state.settings || {};
@@ -186,6 +214,7 @@
       if (QL.quiz.round === round) { if (fresh || rk.closed) QL.quiz.save(); flush(); rerenderQuiz(); }
     }, function (e) {
       registering.delete(n);
+      registering.delete(rk.n);
       rk.err = e.message;
       // A brief outage: try again within the same round instead of waiting for the summary.
       // The wait applies even when the round has just ended: its queued copy retries after it.
@@ -197,7 +226,9 @@
   // ever registered once: a stale reply (finished elsewhere, expired, or participation changed
   // since it began) never leads to a new nonce. Its answers then only fetch results the server
   // already holds, and nothing new counts until the user starts another round themselves.
-  function register(rk, items) {
+  // One exception: a brand-new round with zero answers or drafts whose cached setting version
+  // was stale refreshes the setting and verifies against the server's clock once (cached, R05).
+  function register(rk, items, opts) {
     var body = { nonce: rk.n, items: items };
     if (Number.isSafeInteger(rk.pv)) body.prefVersion = rk.pv;
     if (Number.isSafeInteger(rk.s) && rk.s > 0) {
@@ -211,9 +242,27 @@
     return service().request('rankings/rounds', body).then(function (r) {
       delete rk.err;
       if (r.round) rk.id = r.round;
+      var known = state.settings && state.settings.version;
+      var canRetry = !!(r.stale && r.reason === 'participation_changed' && !r.round &&
+        opts && opts.round && !retried.has(rk) && !finished.has(opts.round) && untouched(opts.round, rk));
+      if (canRetry) {
+        retried.add(rk);
+        return loadSettings(true).then(function (loaded) {
+          if (opts.round.rk !== rk || finished.has(opts.round) || !loaded || !loaded.enabled || !untouched(opts.round, rk)) {
+            if (loaded && !loaded.enabled) rk.off = true;
+            rk.closed = true;
+            Object.keys(rk.q || {}).forEach(function (k) { rk.res[k] = { s: 'not_counted', r: 'participation_changed' }; delete rk.q[k]; });
+            rerender();
+            return r;
+          }
+          rk.pv = loaded.version;
+          rk.n = nonce();
+          registering.add(rk.n);
+          return register(rk, items, opts);
+        });
+      }
       // A cached setting that another device changed: read it again, so the switch and the next
       // round use the current one without a visit to the account page (R05).
-      var known = state.settings && state.settings.version;
       if (Number.isSafeInteger(r.prefVersion) && r.prefVersion !== known) loadSettings(true).then(function () { rerender(); });
       if (r.stale) {
         rk.closed = true;
@@ -423,12 +472,38 @@
         } catch (e) { if (transient(e)) { wait(e); break; } entry.rk.q = {}; }
       }
       if (entry.rk.id && !await deliver(entry.rk, null)) { if (pendingKeys(entry.rk).length) break; }
-      if (entry.rk.id && !pendingKeys(entry.rk).length) {
-        if (Date.now() < retryAt) break;
-        try { await service().request('rankings/rounds/' + entry.rk.id + '/finish', {}); }
-        catch (e) { if (transient(e)) { wait(e); break; } }
+      var closed = !entry.rk.id;
+      for (var tries = 0; !closed && tries < 4; tries++) {
+        if (pendingKeys(entry.rk).length) {
+          if (!await deliver(entry.rk, null) && pendingKeys(entry.rk).length) break;
+        }
+        if (pendingKeys(entry.rk).length || Date.now() < retryAt) break;
+        var fin;
+        try { fin = await service().request('rankings/rounds/' + entry.rk.id + '/finish', {}); }
+        catch (e) { if (transient(e)) { wait(e); break; } closed = true; break; }
+        if (fin && fin.ok === false && Array.isArray(fin.pending) && fin.pending.length) {
+          // Account copy holds confirmed answers from another device for this round: merge and
+          // deliver them before closing, and sync our confirmations so non-scored items clear.
+          var got = 0;
+          fin.pending.forEach(function (x) {
+            if (!x || !x.q) return;
+            Object.keys(x.q).forEach(function (k) {
+              if (entry.rk.q[k] !== undefined || (entry.rk.res[k] && entry.rk.res[k].s !== 'pending')) return;
+              entry.rk.q[k] = x.q[k];
+              if (x.fp && x.fp[k]) (entry.rk.fp || (entry.rk.fp = {}))[k] = x.fp[k];
+              got++;
+            });
+          });
+          if (!got) {
+            confirmEntry(entry.rk);
+            saveOutbox();
+            if (QL.community && QL.community.flushPractice) await QL.community.flushPractice();
+          }
+          continue;
+        }
+        closed = true;
       }
-      if (!pendingKeys(entry.rk).length) {
+      if (closed && !pendingKeys(entry.rk).length) {
         var at = outbox.indexOf(entry);
         if (at >= 0) outbox.splice(at, 1);
         confirmEntry(entry.rk);
