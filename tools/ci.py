@@ -27,6 +27,11 @@ def integrate(source):
         raise ValueError('Expected the full Omni revision')
     if subprocess.check_output(['git', 'status', '--porcelain'], cwd=source):
         raise ValueError('Use a clean Omni checkout for the release build')
+    # Research assets sit outside the four-file workspace sync. A changed
+    # Python worker or browser module requires a matching account-host commit.
+    research = source/'cloud/research/prepare.py'
+    if research.exists():
+        run(sys.executable, '-B', str(research), '--check', str(ROOT/'server/research'))
     run(sys.executable, 'tools/summary.py', '--check')
     run(sys.executable, 'tools/coverage.py')
     run(sys.executable, 'tools/check_workflows.py')

@@ -17,6 +17,8 @@ const form = {password: 'Q7' + token().slice(0, 16), school: '北京大学', dep
 const zero = '00000000-0000-4000-8000-000000000000';
 // One representative path per declared route.
 const samples = {
+  'research.get':'/api/research/items', 'research.post':'/api/research/collect',
+  'research.put':'/api/research/items/doc-sample', 'research.delete':'/api/research/items/doc-sample',
   'asset': '/index.html', 'health': '/api/health', 'health.ready': '/api/ready', 'directory': '/api/directory',
   'public.list': '/api/public', 'public.detail': '/api/public/public-' + zero, 'public.versions': '/api/public/public-' + zero + '/versions',
   'reset': '/api/reset/request', 'auth': '/api/login', 'omni.callback': '/api/omni/outlook/callback', 'omni.certificate': '/api/omni/outlook/certificate.cer',

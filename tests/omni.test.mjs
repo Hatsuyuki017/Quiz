@@ -41,6 +41,12 @@ test('Omni uses the Quiz shell and a script-pinned, isolated calendar',async t=>
   assert.equal(root.status,200);
   const html=await root.text();
   assert.match(html,/<title>Omni<\/title>/);
+  assert.equal((await fetch('/research/index.js')).status,200);
+  assert.equal((await fetch('/api/research/items')).status,401);
+  const icons = [...html.matchAll(/<link rel="icon"[^>]*href="([^"]+)"/g)];
+  assert.equal(icons.length, 1);
+  assert.match(icons[0][1], /^data:image\/svg\+xml;base64,/);
+  assert.match(Buffer.from(icons[0][1].split(',')[1], 'base64').toString(), /<title>Omni/);
   assert.match(html,/omni\.js.*js\/app\.js/);
   assert.doesNotMatch(await (await fetch('/')).text(),/omni\.js/);
   for(const [,file] of html.matchAll(/(?:src|href)="((?:js|css|banks|vendor)\/[^"]+|omni\.(?:css|js))"/g)){

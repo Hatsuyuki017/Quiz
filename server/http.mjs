@@ -23,7 +23,7 @@ export function httpServer(app,config) {
       const address = process.env.TRUST_PROXY === '1'
         ? req.headers['x-real-ip'] || req.socket.remoteAddress : req.socket.remoteAddress;
       const opts = {method:req.method,headers};
-      if (req.method === 'POST') Object.assign(opts,{body:req,duplex:'half'});
+      if (req.method === 'POST' || req.method === 'PUT') Object.assign(opts,{body:req,duplex:'half'});
       const request = new Request((accountOrigin || config.origin) + req.url,opts);
       const response = await app.fetch(request,address);
       res.writeHead(response.status,Object.fromEntries(response.headers));

@@ -729,7 +729,14 @@ const cloud=await page('#overview',signup.cookie,'omni');
 assert.deepEqual(currentLook(cloud),updatedLook);
 await until(()=>cloud.document.querySelectorAll('.om-day').length===7);
 assert.match(cloud.$('viewRight').textContent,/已同步/);
-assert.equal(cloud.$('nav').querySelectorAll('a').length,12);
+assert.deepEqual([...cloud.$('nav').querySelectorAll('a')].map(a=>a.dataset.view),
+  ['overview','calendar','learning','research','practice','customize','account']);
+for (const [section,page] of [['practice','home'],['customize','palette']]) {
+  cloud.location.hash='#'+section;
+  cloud.QL.render();
+  assert.equal(cloud.$('nav').querySelector('[aria-current="page"]').dataset.view,section);
+  assert.equal(cloud.document.querySelector('.om-sections [aria-current="page"]').dataset.page,page);
+}
 cloud.location.hash='#learning/blog/new';
 cloud.QL.render();
 await until(()=>cloud.$('omniEditor')?.querySelector('textarea'));

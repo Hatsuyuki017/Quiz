@@ -6,11 +6,102 @@
   const kinds=['calendar','blog','conference'];
   let identity,request,ask,generation=0,selection,homepage;
   const books=new Map();
+  let researchModule;
+  async function openResearch(ticket,root) {
+    if (!identity()) {
+      root.innerHTML='<section class="panel"><p>'+tr('登录后即可使用文献库、笔记和 Notebook。','Sign in to use your library, notes and notebooks.')+'</p>'+
+        link('#account',tr('登录 / 注册','Sign in / Register'),'btn btn--solid')+'</section>';
+      return;
+    }
+    try {
+      const account = identity().uid;
+      const mod = await import('/research/index.js');
+      if (ticket!==generation || !root.isConnected || account!==identity()?.uid) return;
+      researchModule=mod;
+      window.omniUser={id:account};
+      await mod.research(paths());
+    } catch {
+      if (root.isConnected) root.textContent=tr('科研工作区加载失败，请刷新重试。','Reload to retry the research workspace.');
+    }
+  }
   const labels={
-    zh:{'app.tagline':'学习与记录','nav.overview':'总览','nav.profile':'个人主页','nav.calendar':'日历','nav.learning':'学习记录','nav.account':'我的账户','nav.home':'刷题平台'},
-    en:{'app.tagline':'Study & reflection','nav.overview':'Overview','nav.profile':'Homepage','nav.calendar':'Calendar','nav.learning':'Learning log','nav.account':'My account','nav.home':'Practice'}
+    zh:{'app.tagline':'学习与记录','nav.research':'科研','nav.overview':'总览','nav.profile':'个人主页','nav.calendar':'日历','nav.learning':'学习记录','nav.account':'我的账户','nav.practice':'练习','nav.customize':'自定义','nav.history':'练习记录'},
+    en:{'app.tagline':'Study & reflection','nav.research':'Research','nav.overview':'Overview','nav.profile':'Homepage','nav.calendar':'Calendar','nav.learning':'Learning log','nav.account':'My account','nav.practice':'Practice','nav.customize':'Customize','nav.quiz':'Answer'}
   };
   for (const lang of ['zh','en']) Object.assign(QL.langs[lang].dict,labels[lang]);
+
+  const sections = {
+    practice:['home','search','quiz','wrong','stats','history','rankings','contribute'],
+    customize:['palette','fonts']
+  };
+  const sectionBars = new Map();
+  function parentPage(page) {
+    if (page==='profile' || page==='activate') return 'account';
+    return Object.keys(sections).find(group=>sections[group].includes(page)) || page;
+  }
+  function installSections() {
+    // The Quiz meter updates these two badges even on non-practice pages.
+    // Create them before the first render and retain them when changing views.
+    for (const [group,pages] of Object.entries(sections)) {
+      const bar=document.createElement('nav');
+      bar.className='om-sections';
+      bar.dataset.section=group;
+      bar.hidden=true;
+      for (const page of pages) {
+        if (page==='search' && !QL.search?.enabled()) continue;
+        if (page==='rankings' && !QL.rankings) continue;
+        const tab=document.createElement('a');
+        tab.href='#'+page;
+        tab.dataset.page=page;
+        tab.append(document.createElement('span'));
+        if (page==='quiz' || page==='wrong') {
+          const count=document.createElement('span');
+          count.className='om-count num';
+          count.id='badge-'+page;
+          tab.append(count);
+        }
+        bar.append(tab);
+      }
+      $('view').before(bar);
+      sectionBars.set(group,bar);
+    }
+  }
+  function selectSection(name) {
+    const page=name==='detail' ? QL.ui.detail?.from || 'home' : name;
+    const parent=parentPage(page);
+    const nav=$('nav');
+    for (const item of nav.children) {
+      const active=item.dataset.view===parent;
+      item.classList.toggle('is-on',active);
+      if (!active) { item.removeAttribute('aria-current');continue; }
+      item.setAttribute('aria-current','page');
+      // Keep the current section visible on small screens without moving the page.
+      if (nav.scrollWidth>nav.clientWidth) {
+        const left=item.offsetLeft;
+        if (left<nav.scrollLeft || left+item.offsetWidth>nav.scrollLeft+nav.clientWidth)
+          nav.scrollLeft=left-(nav.clientWidth-item.offsetWidth)/2;
+      }
+    }
+    for (const [group,bar] of sectionBars) {
+      bar.hidden=group!==parent;
+      if (bar.hidden) {
+        bar.querySelector('[aria-current]')?.removeAttribute('aria-current');
+        continue;
+      }
+      const title=QL.t('nav.'+group);
+      bar.setAttribute('aria-label',title);
+      if (name!=='detail') $('viewTitle').textContent=title;
+      for (const tab of bar.children) {
+        const key=tab.dataset.page;
+        const label=QL.t('nav.'+key);
+        if (tab.firstChild.textContent!==label) tab.firstChild.textContent=label;
+        if (key===page) tab.setAttribute('aria-current','page');
+        else tab.removeAttribute('aria-current');
+      }
+    }
+    // The two appearance pages used to link to each other in the header.
+    if (parent==='customize') $('viewRight').querySelector('a[href="#fonts"],a[href="#palette"]')?.remove();
+  }
 
   // Blog uses the same Markdown renderer, KaTeX and paper styles as Quiz Ledger.
 // Drafts are separate so reopening a post never replaces its last saved text.
@@ -472,6 +563,7 @@ function createHomepage({ t, uid, route, read, write }) {
     return item.saving;
   }
   async function flush() {
+    if (researchModule && !await researchModule.flushResearch()) return false;
     await Promise.all(pending().map(save));
     return !pending().length;
   }
@@ -723,7 +815,7 @@ function createHomepage({ t, uid, route, read, write }) {
 
   function stage(name) {
     const me=identity();
-    const sub=name==='profile'?me.username:name==='overview'?fmtDate(new Date(),{dateStyle:'full'}):name==='calendar'?
+    const sub=name==='research'?tr('文献、阅读与实验','Papers, reading and experiments'):name==='profile'?me.username:name==='overview'?fmtDate(new Date(),{dateStyle:'full'}):name==='calendar'?
       tr('日程、热力图与时间统计','Schedule, heatmap and time reports'):tr('随笔与会议笔记','Blog and conference notes');
     return {title:QL.t('nav.'+name),sub:h(sub),
       right:`<span id="omniSync" role="status" class="panel__note"></span>`+
@@ -834,9 +926,15 @@ function createHomepage({ t, uid, route, read, write }) {
   }
   async function mounted(name) {
     const ticket=++generation;
+    selectSection(name);
+    if (name!=='research') {
+      $('view').classList.remove('rs-view');
+      if (researchModule) void researchModule.exitResearch();
+    }
     closeMail();
     if (calendarListener) { removeEventListener('message',calendarListener); calendarListener=null; }
     document.title=QL.t('nav.'+name)+' · Omni';
+    if (name==='detail') document.title=QL.t('detail.title')+' · Omni';
     if (identity()) {
       homepage ||= setupHomepage();
       homepage.links();
@@ -869,6 +967,7 @@ function createHomepage({ t, uid, route, read, write }) {
     }
     const root=$('omniContent');
     if (!root) { showStatus();return; }
+    if (name==='research') return openResearch(ticket,root);
     if (name==='profile') {
       root.classList.add('account');
       root.innerHTML='<section class="panel" id="homepage-panel"></section>';
@@ -890,13 +989,18 @@ function createHomepage({ t, uid, route, read, write }) {
       root.querySelector('button').onclick=()=>QL.render(true);
     }
   }
-  for (const name of ['overview','profile','calendar','learning']) QL.views[name]=()=>stage(name);
+  for (const name of ['overview','profile','calendar','learning','research']) QL.views[name]=()=>stage(name);
   QL.omni={
-    navigation:['overview','calendar','learning','home','quiz','wrong','stats','history','contribute','palette','fonts','account'],
-    connect(getUser,api,confirmAction) {identity=getUser;request=api;ask=confirmAction||((message)=>window.confirm(message));},
+    navigation:['overview','calendar','learning','research','practice','customize','account'],
+    parentPage,
+    connect(getUser,api,confirmAction) {
+      identity=getUser;request=api;ask=confirmAction||((message)=>window.confirm(message));
+      installSections();
+    },
     route(hash) {
       if (hash==='/quiz' || hash.startsWith('/quiz/')) return 'home';
       const page=hash.replace(/^\//,'').split('/')[0]||'overview';
+      if (Object.hasOwn(sections,page)) return sections[page][0];
       if (page==='profile' && !identity?.()) return 'account';
       return page;
     },

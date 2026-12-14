@@ -15,6 +15,7 @@ import { rankingsService } from './rankings.mjs';
 import { migrate } from './migrations.mjs';
 import { limiter, parseOverrides } from './limits.mjs';
 import { observer } from './observe.mjs';
+import { researchService } from './research/service.mjs';
 import { policyFor } from './policy.mjs';
 import validation from '../js/validation.js';
 
@@ -193,6 +194,29 @@ export function createApp(file, config) {
   const practice=practiceService(context);
   const templates=templateService(context);
   const omni=omniService(context);
+  const research=researchService(config);
+  // Retry pending file deletions after an interruption. Account IDs are never reused.
+  let closing=false;
+  const clearing=new Map();
+  async function clearLibrary(uid) {
+    if (clearing.has(uid)) return clearing.get(uid);
+    const done=research.purge(uid).then(ok=>{
+      if (ok && !closing) sql('DELETE FROM metadata WHERE key=?').run('research-retire:'+uid);
+      if (!ok) console.error('Research library cleanup pending');
+    }).catch(()=>console.error('Research library cleanup pending')).finally(()=>clearing.delete(uid));
+    clearing.set(uid,done);
+    return done;
+  }
+  function retryLibraries() {
+    for (const row of sql("SELECT value FROM metadata WHERE key GLOB 'research-retire:*' LIMIT 8").all())
+      if (/^[0-9]{9}$/.test(row.value)) void clearLibrary(row.value);
+  }
+  let cleanup;
+  if (config.researchDir) {
+    retryLibraries();
+    cleanup=setInterval(retryLibraries,60000);
+    cleanup.unref();
+  }
   const mail=mailService(context);
   const tickets=ticketService(context);
   const rankings=rankingsService(context,builtins);
@@ -283,13 +307,17 @@ export function createApp(file, config) {
     const {pathname:path, origin:accountOrigin} = new URL(req.url);
     if (accountOrigin !== config.origin && accountOrigin !== config.renderOrigin) missing();
     const get = req.method === 'GET';
-    if (!get && req.method !== 'POST') reject(405,'不支持的请求方式');
+    if (!get && req.method !== 'POST' && !policy?.name.startsWith('research.')) reject(405,'不支持的请求方式');
     // Default deny: an undeclared route is unreachable, whatever the handlers below contain.
     if (!policy) missing();
     if (+req.headers.get('content-length') > policy.body && !get) reject(413,'文件或请求过大');
     if (get && path === '/api/ready') {
       const state=watch.readiness(db);
       return json(state,state.ready?200:503);
+    }
+    if (get) {
+      const file=research.asset(accountOrigin,path);
+      if (file) return file;
     }
     if (get && (path==='/omni' || path.startsWith('/omni/')))
       return omniAsset(path,respond,item=>asset(item,config,accountOrigin),missing);
@@ -479,11 +507,20 @@ export function createApp(file, config) {
       transaction(()=>{
         checkSession(uid,sessionDigest);
         sql('DELETE FROM banks WHERE uid=?').run(uid);
+        if (config.researchDir) sql('INSERT OR REPLACE INTO metadata(key,value) VALUES(?,?)')
+          .run('research-retire:'+uidText(uid),uidText(uid));
         sql('DELETE FROM users WHERE uid=?').run(uid);
         rankings.forget(uid);
       });
       omni.outlook.cancel(uid);
+      if (config.researchDir) await clearLibrary(uidText(uid));
       return json({ok:true},200,setCookie('',0));
+    }
+    if (policy.name.startsWith('research.')) {
+      throttle('research:'+uid,1500);
+      if (path.endsWith('/metadata') || path.endsWith('/fetch-pdf')) throttle('research-public:'+uid,40);
+      if (path.endsWith('/import') || path.endsWith('/export')) throttle('research-archive:'+uid,30);
+      return research.handle(req,uidText(uid),()=>checkSession(uid,sessionDigest));
     }
     if (path.startsWith('/api/rankings/')) {
       const name=path.slice('/api/rankings/'.length), query=new URL(req.url).searchParams;
@@ -640,6 +677,6 @@ export function createApp(file, config) {
       return new Response(response.status===204||response.status===304?null:body,{status:response.status,headers});
     },
     metrics:()=>watch.snapshot(db),
-    close() { omni.outlook.close(); watch.close(); db.close(); }
+    close() { closing=true; clearInterval(cleanup); omni.outlook.close(); watch.close(); db.close(); }
   };
 }

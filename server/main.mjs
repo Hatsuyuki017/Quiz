@@ -16,6 +16,7 @@ mkdirSync(folder,{recursive:true,mode:0o700});
 const outside = relative(realpathSync(fileURLToPath(new URL('../',import.meta.url))),realpathSync(folder));
 if (!outside.startsWith('..' + sep)) throw Error('Keep DATA_DIR outside the website and repository');
 // Opt-outs and deletions are also appended here so a restore from an older backup can replay them.
+config.researchDir = join(folder,'research');
 config.privacyJournal = join(folder,'privacy-journal.jsonl');
 // One JSON line per request on stdout: route template, status, duration and size only.
 if (process.env.ACCESS_LOG === '1') config.accessLog = line => console.log(line);
