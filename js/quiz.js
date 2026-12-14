@@ -141,7 +141,23 @@
     return fnv(canonical({ t: q.type, q: q.question, o: options, a: answer, x: q.accept || null }));
   }
 
-  var grading = { grade: grade, strictGrade: strictGrade, fingerprint: fingerprint, answerText: answerText, blankMatches: blankMatches, RULES: 'r1' };
+  /* Task 16: a two-part mark kept in each round, "content.answer". Spacing-only
+   * edits keep the same mark; a changed stem/options or a changed answer differ. */
+  function squash(v) { return String(v == null ? '' : v).replace(/\s+/g, ' ').trim(); }
+  function versionMark(q) {
+    var answer = q.type === 'multiple_choice' && Array.isArray(q.answer) ? q.answer.slice().sort() : q.answer;
+    var options = Array.isArray(q.options) ? q.options.map(function (o) { return [o && o.label, squash(o && o.text)]; }) : null;
+    return fnv(canonical({ t: q.type, q: squash(q.question), o: options })).slice(0, 8) + '.' +
+      fnv(canonical({ a: answer, x: q.accept || null })).slice(0, 8);
+  }
+  function compareMark(before, q) {
+    if (!before) return null;
+    var now = versionMark(q);
+    if (now === before) return null;
+    return now.split('.')[1] !== String(before).split('.')[1] ? 'answer' : 'text';
+  }
+
+  var grading = { grade: grade, strictGrade: strictGrade, fingerprint: fingerprint, versionMark: versionMark, answerText: answerText, blankMatches: blankMatches, RULES: 'r1' };
   QL.grading = grading;
 
   /* ---------- pools and rounds ---------- */
@@ -202,6 +218,11 @@
       if (opts.limit > 0) list = list.slice(0, opts.limit);
       var round = { v: 1, started: Date.now(), scope: opts.scope || 'all', order: opts.order || 'seq', courses: opts.courses.slice(), answers: {} };
       layout(round, list);
+      // Pin what each question looked like when the round began (task 16).
+      round.marks = {};
+      list.forEach(function (q) { round.marks[q.key] = versionMark(q); });
+      round.bv = {};
+      opts.courses.forEach(function (id) { var c = QL.catalog.courses && QL.catalog.courses[id]; round.bv[id] = c && c.version != null ? c.version : null; });
       round.tab = TYPES.filter(function (ty) { return round.ranges[ty]; })[0];
       round.index = 0;
       quiz.round = round;
@@ -221,6 +242,11 @@
       })) { quiz.round=null; return null; }
       var cur = r.items[r.index];
       var list = r.items.map(QL.catalog.question).filter(Boolean);
+      // Note questions changed or removed since the round began. Answers given
+      // earlier keep their original result; nothing is graded again.
+      r.changes = {};
+      if (r.marks) list.forEach(function (q) { var c = compareMark(r.marks[q.key], q); if (c) r.changes[q.key] = c; });
+      r.dropped = r.items.length - list.length;
       if (!list.length) { quiz.round = null; QL.store.setRound(null); return null; }
       if (list.length !== r.items.length || list.some(function(q,i) {
         var range = r.ranges && r.ranges[q.type];
@@ -237,6 +263,8 @@
     },
 
     save: function () { QL.store.setRound(quiz.round); },
+    /** 'answer' or 'text' when the question changed after this round began. */
+    change: function (key) { var r = quiz.round; return r && r.changes && r.changes[key] || null; },
     current: function () { return quiz.round ? QL.catalog.question(quiz.round.items[quiz.round.index]) : null; },
     state: function (key) { return quiz.round.answers[key] || null; },
     isDone: function (key) { var a = quiz.round.answers[key]; return !!a && a.ok !== null; },
@@ -258,6 +286,7 @@
       var q = quiz.current();
       if (!q || quiz.state(q.key)) return null;
       var g = grade(q, resp);
+      g.ca = answerText(q);
       quiz.round.answers[q.key] = g;
       if (g.ok !== null) QL.store.record(q, g.ua, answerText(q), g.ok, g.picks);
       // Scoring for the rankings is separate from personal practice and never blocks it.

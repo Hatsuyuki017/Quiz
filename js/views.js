@@ -305,11 +305,14 @@
     var answered = QL.quiz.answeredCount(), total = r.items.length, range = r.ranges[q.type], last = r.index === total - 1;
 
     var main = '<div class="qhead">' + qTags(q) + '<span class="qhead__count num">' + (r.index - range[0] + 1) + ' / ' + (range[1] - range[0]) + '</span></div>';
+    var changed = QL.quiz.change(q.key);
+    if (changed) main += '<p class="banner banner--note" role="note">' + t(st ? 'quiz.changedAfter' : changed === 'answer' ? 'quiz.changedAnswer' : 'quiz.changedText') + '</p>';
+    if (r.dropped && r.index === 0) main += '<p class="banner banner--note" role="note">' + t('quiz.dropped', { n: r.dropped }) + '</p>';
     main += '<div class="qtext rich">' + rich(q.question) + '</div>' + figureHTML(q);
     main += q.type === 'fill_blank' ? fillsHTML(q, st, ui.pick) : optionsHTML(q, st, ui.pick);
     if (done) {
       main += st.ok ? '<div class="fb fb--ok">✓ ' + t('quiz.correct') + '</div>'
-        : '<div class="fb fb--bad">✗ ' + (q.type === 'fill_blank' ? t('quiz.judgeBad') : t('quiz.wrong') + '<strong>' + h(QL.quiz.answerText(q)) + '</strong>') + '</div>';
+        : '<div class="fb fb--bad">✗ ' + (q.type === 'fill_blank' ? t('quiz.judgeBad') : t('quiz.wrong') + '<strong>' + h(changed === 'answer' && st.ca ? st.ca : QL.quiz.answerText(q)) + '</strong>') + '</div>';
     } else if (pending) {
       main += '<div class="fb fb--ask"><p>' + t('quiz.judge') + '</p><button type="button" class="btn" data-act="judge" data-arg="1">✓ ' + t('quiz.judgeOk') +
         '</button><button type="button" class="btn" data-act="judge" data-arg="0" id="judgeBad">✗ ' + t('quiz.judgeBad') + '</button></div>';
