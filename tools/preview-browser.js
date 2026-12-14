@@ -48,6 +48,7 @@
     const {bank,note}=versions.at(-1);
     return {id:isPublic?row.publicId:row.id,code:bank.course.code,title:bank.course.title,count:bank.questions.length,
       author:isPublic?row.publicAuthor:row.author,school:isPublic?row.publicSchool:bank.course.institution,term:bank.course.term,
+      scope:bank.course.scope,year:bank.course.year,
       submitted:row.submitted,feedback:row.feedback,version:versions.length,change:note,status:row.status};
   }
   function look({avatar,avatarFavorites=[],avatarColor},avatarRevision=0) {
@@ -76,6 +77,7 @@
     if (path==='banks') {
       if (!data) return list.filter(r=>r.role===role).map(r=>describe(r));
       const bank=JSON.parse(data);
+      root.QL.validation.offering(bank.course);
       root.QL.validation.publishable(bank);
       return {id:add(role,bank).id};
     }
@@ -115,6 +117,8 @@
     if (op==='preview') return root.QL.validation.publishable(latest(row).bank,latest(row).bank.course.institution);
     if (op==='versions') {
       if (data) {
+        const offering=root.QL.validation.offering(data.bank.course);
+        if (!root.QL.validation.sameOffering(describe(row),offering)) throw Error('请保留原题库范围、名称、学校和日期');
         root.QL.validation.publishable(data.bank);
         if (data.bank.id!==latest(row).bank.id) throw Error('请保留原题库 ID');
         versions.push({bank:data.bank,note:data.note,created:Date.now()});

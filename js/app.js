@@ -206,7 +206,7 @@
       '<div class="meter__row" title="' + h(hint) + '"><span class="meter__k">' + t('meter.acc') + '</span><span class="meter__v num">' + h(rate) + '</span></div>' +
       '<div class="meter__bar"><i style="width:' + (a.total ? a.attempted / a.total * 100 : 0).toFixed(1) + '%"></i></div><div class="meter__note">' + t('meter.note', { n: a.wrong }) + '</div>';
     $('badge-wrong').textContent = a.wrong || '';
-    $('badge-quiz').textContent = QL.quiz.round ? QL.quiz.answeredCount() + '/' + QL.quiz.round.items.length : '';
+    $('badge-quiz').textContent = QL.quiz.round ? QL.quiz.counts().answered + '/' + QL.quiz.round.items.length : '';
   }
 
   function render(keep) {
@@ -348,9 +348,16 @@
     });
   }
 
-  function importBackup(text) {
+  async function importBackup(text) {
     var obj = null;
     try { obj = JSON.parse(text); } catch (e) { obj = null; }
+    var legacy = obj && !obj.app && obj.stats && Array.isArray(obj.history);   // 旧版 习思想刷题.html 的备份
+    if (!obj || (obj.app !== 'quiz-ledger' && !legacy)) { toast(t('set.badFile'), true); return; }
+    if (legacy) {
+      try { obj = await QL.legacy.migrate(obj); }
+      catch (err) { toast(err.message || t('set.badFile'), true); return; }
+      if (!obj) return;
+    }
     // Task 13: check structure, size and version, and show what would change before anything is replaced.
     var pf = QL.store.preflight(obj, text);
     if (pf.errors.length) { toast(t('import.err.' + pf.errors[0], { n: pf.badEntries || 0 }), true); return; }
@@ -382,57 +389,102 @@
 
   /* ---------- quiz helpers ---------- */
 
+  // Update only the status indicators. Replacing the form would interrupt typing and IME.
+  function saveDraft() {
+    var q = QL.quiz.current();
+    if (!q || QL.quiz.state(q.key)) return;
+    var previous = !!QL.quiz.draft(q.key), saved = QL.quiz.setDraft(q.key, ui.pick);
+    if ($('draftStatus')) $('draftStatus').textContent = QL.quiz.draftStatus(saved);
+    if (previous === saved) return;
+    var current = doc.querySelector('.card .is-cur'), counts = QL.quiz.counts(), total = QL.quiz.round.items.length;
+    if (current) {
+      current.classList.toggle('is-draft', saved);
+      current.title = t(saved ? 'quiz.draft' : 'quiz.empty');
+    }
+    if ($('draftCount')) $('draftCount').textContent = counts.drafts;
+    if ($('quizCount')) $('quizCount').textContent = t('quiz.answered', { a: counts.answered, n: total });
+    if ($('cardCount')) $('cardCount').textContent = counts.answered + ' / ' + total;
+    $('badge-quiz').textContent = counts.answered + '/' + total;
+    var progress = doc.querySelector('.progress i'), tab = doc.querySelector('.tab.is-on');
+    if (progress) progress.style.width = (counts.answered / total * 100).toFixed(1) + '%';
+    if (tab) {
+      var p = QL.quiz.typeProgress(q.type);
+      tab.querySelector('.tab__num').textContent = p.answered + '/' + p.total;
+      tab.querySelector('.tab__bar i').style.width = (p.answered / p.total * 100).toFixed(1) + '%';
+    }
+  }
+
+  function editDraft(el) {
+    if (route() !== 'quiz' || !QL.quiz.round) return;
+    var index = Number(el.getAttribute('data-blank'));
+    ui.pick = ui.pick || [];
+    if (ui.pick[index] === el.value) return;
+    ui.pick[index] = el.value;
+    saveDraft();
+  }
+
   function submit() {
     var q = QL.quiz.current();
     if (!q || QL.quiz.state(q.key)) return;
-    var resp;
-    if (q.type === 'fill_blank') {
-      resp = q.answer.map(function (_, i) { var el = $('blank-' + i); return el ? el.value : ''; });
-    } else if (q.type === 'multiple_choice') {
-      resp = ui.pick || [];
-      if (!resp.length) { toast(t('quiz.pickMulti')); return; }
-    } else {
-      if (!ui.pick || !ui.pick.length) { toast(t('quiz.pickFirst')); return; }
-      resp = q.type === 'true_false' ? ui.pick[0] === 'T' : ui.pick[0];
+    var mode = QL.types.get(q.type).mode, values = ui.pick || [];
+    if (['blanks','text','matching','compound'].includes(mode)) {
+      values = q.answer.map(function (_, i) { var el = $('blank-' + i); return el ? el.value : ''; });
+    } else if (!values.length && ['boolean', 'single', 'multiple', 'ordering'].includes(mode)) {
+      toast(t(mode === 'multiple' ? 'quiz.pickMulti' : 'quiz.pickFirst'));
+      return;
     }
-    QL.quiz.answer(resp);
+    QL.quiz.answer(QL.quiz.response(q, values));
     ui.pick = null;
     render(true);
   }
 
   function pick(label) {
     var q = QL.quiz.current();
-    if (route() !== 'quiz' || !q || q.type === 'fill_blank' || QL.quiz.state(q.key)) return;
-    if (q.type === 'multiple_choice') {
+    if (route() !== 'quiz' || !q || QL.quiz.state(q.key)) return;
+    var mode = QL.types.get(q.type).mode;
+    if (mode === 'multiple' || mode === 'ordering') {
       ui.pick = ui.pick || [];
       var i = ui.pick.indexOf(label);
       if (i >= 0) ui.pick.splice(i, 1); else ui.pick.push(label);
-    } else ui.pick = [label];
+    } else if (mode === 'single' || mode === 'boolean') ui.pick = [label];
+    else return;
+    saveDraft();
+    if (mode === 'ordering') { render(true); return; }
     Array.prototype.forEach.call(doc.querySelectorAll('#view .opt'), function (el) {
-      el.classList.toggle('is-sel', ui.pick.indexOf(el.getAttribute('data-arg')) >= 0);
+      var selected = ui.pick.indexOf(el.getAttribute('data-arg')) >= 0;
+      el.classList.toggle('is-sel', selected);
+      el.setAttribute('aria-pressed', String(selected));
     });
   }
 
-  function move(fn) { ui.pick = null; if (fn() !== false) render(); }
+  function move(fn) { if (fn() !== false) render(); }
+
+  function settle() {
+    QL.quiz.finish();
+    ui.pick = null;
+    go('quiz');
+  }
 
   function endRound() {
     var r = QL.quiz.round;
     if (!r) return;
-    var left = r.items.length - QL.quiz.answeredCount();
-    (left > 0 ? ask(t('quiz.endConfirm', { n: left })) : Promise.resolve(true)).then(function (yes) {
-      if (!yes) return;
-      QL.quiz.finish();
-      ui.pick = null;
-      go('quiz');
+    var counts = QL.quiz.counts();
+    if (!counts.drafts && !counts.blank && !counts.pending) { settle(); return; }
+    ask(t('quiz.endConfirm', counts)).then(function (yes) {
+      if (yes && r === QL.quiz.round) settle();
     });
   }
 
+  function judge(v) {
+    QL.quiz.judge(v === '1');
+    if (QL.quiz.round.reviewing) settle();
+    else render(true);
+  }
+
   function startRound(opts) {
-    var r = QL.quiz.round, n = r ? QL.quiz.answeredCount() : 0;
-    (r && n ? ask(t('setup.replace', { a: n })) : Promise.resolve(true)).then(function (yes) {
-      if (!yes) return;
-      if (r) QL.quiz.finish();
-      if (!QL.quiz.start(opts)) return;
+    var r = QL.quiz.round, counts = r && QL.quiz.counts();
+    (counts && counts.answered ? ask(t('setup.replace', counts)) : Promise.resolve(true)).then(function (yes) {
+      if (!yes || r !== QL.quiz.round || !QL.quiz.start(opts)) return;
       ui.pick = null;
       go('quiz');
     });
@@ -515,7 +567,7 @@
     },
     'pick': pick,
     'submit': submit,
-    'judge': function (v) { QL.quiz.judge(v === '1'); render(true); },
+    'judge': judge,
     'next': function () { move(QL.quiz.next); },
     'prev': function () { move(QL.quiz.prev); },
     'goto': function (i) { move(function () { return QL.quiz.go(Number(i)); }); },
@@ -629,8 +681,7 @@
     doc.addEventListener('input', function (e) {
       var el = e.target;
       if (el.hasAttribute('data-blank')) {
-        ui.pick = ui.pick || [];
-        ui.pick[Number(el.getAttribute('data-blank'))] = el.value;
+        editDraft(el);
       } else if (el.id === 'palSearch') {
         hidePeek();
         ui.pal.q = el.value;
@@ -647,7 +698,9 @@
 
     doc.addEventListener('change', function (e) {
       var el = e.target;
-      if (el.id === 'semSelect') {
+      if (el.hasAttribute('data-blank')) {
+        editDraft(el);
+      } else if (el.id === 'semSelect') {
         QL.community.selectSemester(el.value);
         ui.semester = el.value;
         QL.store.setPref('semester', ui.semester);
@@ -699,11 +752,11 @@
         if (tag === 'BUTTON' || tag === 'A') return;          // the focused control handles it
         e.preventDefault();
         if (!st) submit(); else if (st.ok !== null) actions.next();
-      } else if (!st && q.type !== 'fill_blank') {
-        var key = e.key.toLowerCase();
-        if (q.type === 'true_false') {
+      } else if (!st) {
+        var key = e.key.toLowerCase(), mode = QL.types.get(q.type).mode;
+        if (mode === 'boolean') {
           if (key === 't' || key === '1') pick('T'); else if (key === 'f' || key === '2') pick('F');
-        } else if (key >= '1' && key <= '9' && q.options[Number(key) - 1]) pick(q.options[Number(key) - 1].label);
+        } else if (['single','multiple','ordering'].includes(mode) && key >= '1' && key <= '9' && q.options[Number(key) - 1]) pick(q.options[Number(key) - 1].label);
       }
     });
 

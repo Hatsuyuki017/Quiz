@@ -145,6 +145,10 @@ test('owner reservation, concurrent registration, encrypted storage, cookies and
   }
   assert.equal((await fetch('/')).status,200);
   assert.equal((await fetch('/templates/quickstart.zh.json')).status,200);
+  const allTypes=await fetch('/templates/all-types.zh.json');
+  assert.equal(allTypes.status,200);
+  assert.deepEqual(await allTypes.json(),JSON.parse(readFileSync('templates/all-types.zh.json')));
+  assert.equal((await fetch('/banks/coverage.json')).status,404);
   assert.equal((await fetch('/banks/sizheng/mao.json')).status,200);
   assert.match(await (await fetch('/js/config.js')).text(),/accountHost/);
   const form={...fields,username:'测试同学A',email:'alice@example.com',uid:1,owner:true};

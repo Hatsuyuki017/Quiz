@@ -74,6 +74,9 @@ function code(path) {
     source=source.replace("root.fetch('templates/bank.template.json')","Promise.resolve({ok:true,text:()=>JSON.stringify(root.demoAssets.template,null,2)})");
     source=source.replace('QL.community.mounted(name);','QL.community.mounted(name);root.preview.mark();');
   }
+  if(path==='js/views.js') {
+    source=source.replace('href="templates/all-types.zh.json"','href="data:application/json;base64,'+Buffer.from(read('templates/all-types.zh.json')).toString('base64')+'"');
+  }
   if(path==='js/community.js') {
     source=splice(source,'  function reset()','  function addEntries(',bridge);
     source=splice(source,'  async function init() {\n    if (!enabled)','  function selectSemester(','');

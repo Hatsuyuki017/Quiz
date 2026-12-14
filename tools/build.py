@@ -21,12 +21,8 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 BANKS = ROOT / "banks"
-BANK_SCHEMA = "quiz-ledger/bank@1"
 CATALOG_SCHEMA = "quiz-ledger/catalog@1"
-TYPES = ("true_false", "single_choice", "multiple_choice", "fill_blank")
-ID_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]*$")
 SLUG_RE = re.compile(r"^[a-z0-9][a-z0-9-]*$")
-BLANK_RE = re.compile(r"_{4,}")
 DEFAULT_PREAMBLE = (
     "\\documentclass[tikz,border=4pt]{standalone}\n"
     "\\usepackage{amsmath,amssymb}\n"
@@ -58,19 +54,6 @@ def is_text(v):
     return isinstance(v, str) and v.strip() != ""
 
 
-def dollars_balanced(text):
-    return text.replace("\\$", "").count("$") % 2 == 0
-
-
-def check_text(where, field, value, rep, required=True):
-    if value is None and not required:
-        return
-    if not is_text(value):
-        rep.err(where, f"`{field}` must be a non-empty string")
-    elif not dollars_balanced(value):
-        rep.err(where, f"`{field}` has an unpaired $")
-
-
 def figure_key(q):
     fig = q.get("figure") or {}
     return fig.get("id") or q.get("id")
@@ -78,118 +61,29 @@ def figure_key(q):
 
 def validate_bank(path, bank, rep, expect_id=None):
     name = str(path.relative_to(ROOT))
-    if bank.get("schema") != BANK_SCHEMA:
-        rep.err(name, f'`schema` must be "{BANK_SCHEMA}"')
-    bid = bank.get("id")
-    if not (isinstance(bid, str) and SLUG_RE.match(bid)):
-        rep.err(name, "`id` must be a lowercase slug such as statx303-2026s2")
-    elif expect_id and bid != expect_id:
-        rep.err(name, f"`id` is {bid!r} but the catalog lists it as {expect_id!r}")
-    course = bank.get("course")
-    if not isinstance(course, dict) or not is_text(course.get("code")) or not is_text(course.get("title")):
-        rep.err(name, "`course.code` and `course.title` are required")
-    elif not is_text(course.get("institution")) or not re.fullmatch(
-            r"[1-9][0-9]{3}-(?:spring|summer|autumn|winter|s[123])", str(course.get("term", ""))):
-        rep.err(name, "set course.institution and course.term (for example 2026-spring)")
-    units = bank.get("units")
-    unit_ids = set()
-    if not isinstance(units, list) or not units:
-        rep.err(name, "`units` must be a non-empty array")
-    else:
-        for i, u in enumerate(units):
-            uid = u.get("id") if isinstance(u, dict) else None
-            if not (isinstance(uid, str) and ID_RE.match(uid)) or not is_text(u.get("title")):
-                rep.err(name, f"units[{i}] needs an `id` and a `title`")
-            elif uid in unit_ids:
-                rep.err(name, f"duplicate unit id {uid!r}")
-            else:
-                unit_ids.add(uid)
-    questions = bank.get("questions")
-    if not isinstance(questions, list) or not questions:
-        rep.err(name, "`questions` must be a non-empty array")
+    if not isinstance(bank, dict):
+        rep.err(name, "expected a JSON object")
         return
-    seen = set()
-    figures = {}
-    for i, q in enumerate(questions):
-        if not isinstance(q, dict):
-            rep.err(name, f"questions[{i}] must be an object")
-            continue
-        qid = q.get("id")
-        where = f"{name} [{qid if isinstance(qid, str) else i}]"
-        if not (isinstance(qid, str) and ID_RE.match(qid)):
-            rep.err(where, "`id` must match [A-Za-z0-9._-]+")
-        elif qid in seen:
-            rep.err(where, "duplicate question id")
-        seen.add(qid)
-        qtype = q.get("type")
-        if qtype not in TYPES:
-            rep.err(where, f"`type` must be one of {', '.join(TYPES)}")
-            continue
-        if q.get("unit") not in unit_ids:
-            rep.err(where, f"`unit` {q.get('unit')!r} is not declared in `units`")
-        if "difficulty" in q and q["difficulty"] not in (1, 2, 3):
-            rep.err(where, "`difficulty` must be 1, 2 or 3")
-        check_text(where, "question", q.get("question"), rep)
-        check_text(where, "explanation", q.get("explanation"), rep, required=False)
-        check_text(where, "topic", q.get("topic"), rep, required=False)
-        tags = q.get("tags")
-        if tags is not None:
-            if not (isinstance(tags, list) and all(is_text(x) for x in tags)):
-                rep.err(where, "`tags` must be an array of non-empty strings")
-            elif len(set(tags)) != len(tags):
-                rep.err(where, "`tags` contains duplicates")
-        answer = q.get("answer")
-        if qtype in ("single_choice", "multiple_choice"):
-            opts = q.get("options")
-            labels = []
-            if not isinstance(opts, list) or len(opts) < 2:
-                rep.err(where, "`options` must list at least two {label, text} objects")
-            else:
-                for o in opts:
-                    if not isinstance(o, dict) or not is_text(o.get("label")):
-                        rep.err(where, "every option needs a `label` and a `text`")
-                        continue
-                    check_text(where, f"options[{o['label']}].text", o.get("text"), rep)
-                    labels.append(o["label"])
-                if len(set(labels)) != len(labels):
-                    rep.err(where, "option labels must be unique")
-            if qtype == "single_choice":
-                if not isinstance(answer, str) or answer not in labels:
-                    rep.err(where, "`answer` must be the label of one option")
-            else:
-                ok = isinstance(answer, list) and answer and all(a in labels for a in answer)
-                if not ok or len(set(answer)) != len(answer):
-                    rep.err(where, "`answer` must be an array of distinct option labels")
-        elif qtype == "true_false":
-            if not isinstance(answer, bool):
-                rep.err(where, "`answer` must be true or false")
-            if "options" in q:
-                rep.warn(where, "`options` is ignored for true_false")
-        else:  # fill_blank
-            if not isinstance(answer, list) or not answer or not all(is_text(a) for a in answer):
-                rep.err(where, "`answer` must be an array with one string per blank")
-            else:
-                n = len(BLANK_RE.findall(q.get("question") or ""))
-                if n != len(answer):
-                    rep.err(where, f"{n} blank marker(s) ____ in the question but {len(answer)} answer(s)")
-                for a in answer:
-                    if not dollars_balanced(a):
-                        rep.err(where, "an answer has an unpaired $")
-                accept = q.get("accept")
-                if accept is not None:
-                    ok = isinstance(accept, list) and len(accept) == len(answer) and all(
-                        isinstance(alts, list) and all(is_text(x) for x in alts) for alts in accept)
-                    if not ok:
-                        rep.err(where, "`accept` must hold one array of alternative strings per blank")
-        fig = q.get("figure")
-        if fig is not None:
-            if not isinstance(fig, dict) or not is_text(fig.get("latex")):
-                rep.err(where, "`figure` must be null or an object with a `latex` string")
-            else:
-                key = figure_key(q)
-                if key in figures and figures[key] != fig["latex"]:
-                    rep.err(where, f"figure id {key!r} is reused with different LaTeX")
-                figures[key] = fig["latex"]
+    if expect_id and bank.get("id") != expect_id:
+        rep.err(name, f"bank ID does not match {expect_id!r} in the catalog")
+    try:
+        result = subprocess.run(["node", str(ROOT / "tools/validate.mjs")],
+                                input=json.dumps(bank), capture_output=True,
+                                text=True, encoding="utf-8", check=False)
+    except FileNotFoundError:
+        rep.err(name, "Node.js 24 is required to run the shared bank validator")
+        return
+    if result.returncode:
+        rep.err(name, result.stderr.strip() or "bank validation failed")
+
+
+def check_catalog_course(entry, course, rep):
+    # Old school banks omit scope. General banks may also omit blank school/term fields.
+    absent = object()
+    for key, field, default in (("scope", "scope", "school"), ("school", "institution", ""),
+                                ("term", "term", ""), ("title", "title", absent), ("year", "year", absent)):
+        if entry.get(key, default) != course.get(field, default):
+            rep.err("banks/catalog.json", f"{entry['id']}.{key} must match course.{field}")
 
 
 def render_svg(tex, timeout=120):
@@ -283,19 +177,18 @@ def main():
             continue
         before = len(rep.errors)
         validate_bank(path, bank, rep, expect_id=cid)
+        if not isinstance(bank, dict):
+            continue
         course = bank.get("course")
         if isinstance(course, dict):
-            for key, field in (("school", "institution"), ("title", "title"), ("term", "term")):
-                if entry.get(key) != course.get(field):
-                    rep.err("banks/catalog.json", f"{cid}.{key} must match course.{field}")
-        n = len(bank.get("questions") or [])
+            check_catalog_course(entry, course, rep)
+        n = len(bank["questions"]) if isinstance(bank.get("questions"), list) else 0
         line = f"  {path.relative_to(ROOT)}: {n} questions"
         if len(rep.errors) == before and not args.check and tex_ok:
             total, compiled = build_figures(path, bank, rep, force=args.force)
             line += f", {total} figures ({compiled} compiled)"
         print(line)
-    template = ROOT / "templates" / "bank.template.json"
-    if template.exists():
+    for template in sorted((ROOT / "templates").glob("*.json")):
         tpl = load_json(template, rep)
         if tpl is not None:
             validate_bank(template, tpl, rep)

@@ -23,14 +23,14 @@
     round_closed: ['本轮已结束', 'This round has ended'],
     unknown_round: ['轮次无效', 'Unknown round'],
     not_in_round: ['不在本轮题单中', 'Not part of this round'],
-    self_assessed: ['需要自评的填空不计排名', 'Self-assessed blanks do not count'],
+    self_assessed: ['需要自评的题目不计排名', 'Self-assessed answers do not count'],
     empty: ['空答案不计', 'Empty answers do not count'],
     invalid: ['答案格式无效', 'Invalid answer'],
     unavailable: ['排行榜暂时不可用', 'Rankings are temporarily unavailable']
   };
   var reason = function (code) { var r = REASONS[code]; return r ? tr(r[0], r[1]) : tr('本题不计排名', 'Not counted'); };
   var state = { tab: 'accuracy', bank: '', page: 0, size: 20, data: null, error: '', loading: false, banks: null, settings: null, generation: null, busy: false };
-  var queue = [], sending = false, tried = new WeakSet();
+  var sending = new WeakMap(), finished = new WeakSet(), tried = new WeakSet();
 
   function service() { return QL.community && QL.community.rankingApi ? QL.community.rankingApi() : null; }
   function signedIn() { var s = service(); return !!(s && s.user()); }
@@ -141,9 +141,8 @@
       if (r.stale) { round.rk = { n: nonce(), id: null, res: rk.res, q: rk.q }; attach(round); return; }
       rk.id = r.round;
       Object.keys(r.ineligible || {}).forEach(function (k) { if (!rk.res[k]) rk.res[k] = { s: 'not_counted', r: r.ineligible[k] }; });
-      QL.quiz.save();
-      flush();
-      rerender();
+      if (finished.has(round)) { onFinish(round); return; }
+      if (QL.quiz.round === round) { QL.quiz.save(); flush(); rerender(); }
     }, function (e) {
       rk.registering = false;
       rk.err = e.message;
@@ -156,40 +155,47 @@
     var rk = round.rk;
     if (!rk || rk.off) return;
     if (rk.res[q.key]) return;
+    if (QL.types.get(q.type).mode === 'text') {
+      rk.res[q.key] = { s: 'not_counted', r: 'self_assessed' };
+      return;
+    }
     rk.q[q.key] = resp;
-    queue.push(q.key);
-    flush();
+    flush(round);
   }
-  async function flush() {
-    var round = QL.quiz.round, rk = round && round.rk;
-    if (sending || !rk || !rk.id) return;
-    var pending = Object.keys(rk.q || {}).filter(function (k) { return !rk.res[k] || rk.res[k].s === 'pending'; });
-    if (!pending.length) return;
-    sending = true;
-    try {
-      for (var i = 0; i < pending.length; i++) {
-        var key = pending[i];
-        if (QL.quiz.round !== round) break;
+  // A single submission can settle many drafts. Drain every queued answer
+  // for that round before closing it, even after the summary is displayed.
+  function flush(round) {
+    round = round || QL.quiz.round;
+    var rk = round && round.rk;
+    if (!rk || !rk.id || !signedIn()) return Promise.resolve();
+    if (sending.has(rk)) return sending.get(rk);
+    var task = Promise.resolve().then(async function () {
+      while (round.rk === rk && signedIn()) {
+        var key = Object.keys(rk.q || {}).find(function (k) { return !rk.res[k] || rk.res[k].s === 'pending'; });
+        if (!key) break;
         try {
           var r = await service().request('rankings/answers', { round: rk.id, key: key, response: rk.q[key] });
           rk.res[key] = r.counted ? { s: 'counted', c: r.correct } : { s: 'not_counted', r: r.reason };
           delete rk.q[key];
           if (r.reason === 'participation_changed' || r.reason === 'ranking_disabled') await loadSettings(true);
         } catch (e) {
-          // Keep the answer for a later retry; the server counts it at most once.
           rk.res[key] = { s: 'pending', e: e.message };
           break;
         }
       }
-      QL.quiz.save();
-    } finally { sending = false; rerender(); }
+    }).finally(function () {
+      sending.delete(rk);
+      if (QL.quiz.round === round) { QL.quiz.save(); rerender(); }
+    });
+    sending.set(rk, task);
+    return task;
   }
   function onFinish(round) {
     var rk = round && round.rk;
-    if (!rk || !rk.id || !signedIn()) return;
-    var id = rk.id;
-    var finishing = Object.keys(rk.q || {}).length ? flush() : Promise.resolve();
-    finishing.then(function () { return service().request('rankings/rounds/' + id + '/finish', {}); }).catch(function () {});
+    if (!rk || !signedIn()) return;
+    finished.add(round);
+    if (!rk.id) return;
+    flush(round).then(function () { return service().request('rankings/rounds/' + rk.id + '/finish', {}); }).catch(function () {});
   }
   function badge(key) {
     var round = QL.quiz.round;

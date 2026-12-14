@@ -4,15 +4,25 @@
 
 ## 课程分类
 
-每份新题库必须注明开课学校、课程名称、开设学期。示例中的学校从 `GET /api/directory` 的 `schools` 里选择。
+所有题库都要填写 `course.code` 和 `course.title`。用 `course.scope` 区分学校课程与通用题库。
+
+**学校课程**可省略 `scope`，或填 `"school"`。从 `GET /api/directory` 的 `schools` 中选择学校，并填写开设学期。
 
 ```json
 {"course":{"institution":"中国海洋大学","title":"习近平新时代中国特色社会主义思想概论","code":"习概","term":"2026-spring"}}
 ```
 
-`term` 采用四位年份和学期代码。春夏秋冬分别用 `spring`、`summer`、`autumn`、`winter`，第一至第三学期用 `s1`、`s2`、`s3`。同名课程在不同学校或学期使用独立的题库 ID，避免混合作答与版本记录。已完整分类的题库不能通过上传新版切换课程。旧题库可照常读取，缺少分类的私有题库可在个人主页补全并保存为私有新版。旧公共版本保留原有信息。
+`term` 采用四位年份和学期代码。春夏秋冬分别用 `spring`、`summer`、`autumn`、`winter`，第一至第三学期用 `s1`、`s2`、`s3`。学校课程不填 `year`。
 
-私有列表、待审队列与公开列表分别返回 `school`、`title`、`term`。新公开副本与版本下载使用题库原有的 `course.institution`、`course.title` 和 `course.term` 字段。
+**通用题库**适合考研真题等不对应具体学校的资料。填写 `"scope":"general"`，省略 `institution` 和 `term`，也可将这两项设为空字符串。可选的考试年份 `year` 必须是 1000 至 9999 之间的整数。
+
+```json
+{"course":{"scope":"general","title":"考研数学真题","code":"MATH","year":2026}}
+```
+
+私有列表、待审队列与公开列表中，学校课程用 `school`、`title`、`term` 标识，通用题库用 `scope`、`title` 和可选的 `year` 标识。通用题库在首页选择“通用题库”后可按年份筛选。静态目录的对应条目也须写入 `scope` 和题库已填写的 `year`。
+
+已分类的题库不能通过修订切换范围、名称、学校、学期或考试年份，变更这些字段请另建题库。旧题库可照常读取，未分类的私有题库可在个人主页补全学校信息或选择通用题库，保存为私有新版。旧公共版本保留原有信息。
 
 兼容 Quizzz 的 `quiz-ledger/bank@1` 原文件。仅当文件未提供 `course.term` 且题库 ID、开课学校、课程代码及全名均与内置目录相符时，才从目录补全学期。三份阿德莱德大学原文件对应 `2026-s2`。已填写的学期优先，格式错误的值会被拒绝。其他文件仍需补齐字段后保存。
 
@@ -63,7 +73,7 @@ async function uploadBank(file) {
 | `GET /api/owner/audit` | 站长查看最近 200 条审计记录（授权读取、审核、下架、申诉、查询）。 |
 | `GET /api/owner/metrics` | 站长查看按路由组的请求数、p50/p95、状态码分布、事件循环延迟、内存、数据库与 WAL 大小、剩余空间、备份年龄、限流命中、存储总量与迁移版本。 |
 
-投稿时须明确提交与开课学校完全一致的 `school`，建议传入预览时的 `version`。公开副本包含开课学校、课程名称和开设学期。用户资料中的学校不会自动公开。只有 `signed:true` 才会公开用户名。原始 `meta`、导言区及其他未声明字段不会公开。请核对题目、解析、图形和更新说明。撤回及删除可提交 `{}`。
+投稿时建议传入预览时的 `version`。学校课程须明确提交与开课学校完全一致的 `school`，公开副本保留开课学校、课程名称和开设学期。通用题库可提交 `{"version":1,"signed":false}`，公开副本保留通用分类、题库名称和已填写的考试年份，不附带学校。用户资料中的学校不会自动公开。只有 `signed:true` 才会公开用户名。原始 `meta`、导言区及其他未声明字段不会公开。请核对题目、解析、图形和更新说明。撤回及删除可提交 `{}`。
 
 ## 版本与更新
 
@@ -88,9 +98,9 @@ async function uploadBank(file) {
 | `/api/owner/mfa/disable` | 站长传 `password` 和动态码或一次性备用码 `otp`。启用与关闭都会撤销其他站长会话。 |
 | `/api/account/password` | 登录后传当前 `password`、新密码 `next`（站长另传 `otp`）。成功后撤销其他设备的会话和未用的重置码。 |
 | `GET /api/account/sessions`、`POST /api/account/sessions/revoke` | 查看本人设备会话（设备标签、创建与最近活动时间、当前设备标记）。撤销传 `{handle}`、`{scope:"others"}` 或 `{scope:"all"}`。服务端空闲 4 小时的会话失效。 |
-| `GET /api/account/export` | 导出本人可携带数据：资料（不含站长与双重验证字段）、私有原件与版本列表、署名、练习、工单、排行榜设置与汇总，附 SHA-256 校验值。 |
-| `GET /api/account/storage` | 本人已用存储字节（题库、版本、练习、工单、Omni）及配额。 |
-| `/api/account/delete` | 普通用户传当前 `password` 和 `confirm:"DELETE"`。注销并清除私人数据、署名和会话。公共版本及学校标签保留，UID 不复用。 |
+| `GET /api/account/export` | 导出本人可携带数据：资料（不含站长与双重验证字段）、私有原件与版本列表、署名、题目模板、练习、工单、排行榜设置与汇总，附 SHA-256 校验值。 |
+| `GET /api/account/storage` | 本人已用存储字节（题库、版本、题目模板、练习、工单、Omni）及配额。 |
+| `/api/account/delete` | 普通用户传当前 `password` 和 `confirm:"DELETE"`。注销并清除私有题库和历史、题目模板、练习进度与草稿、其他私人数据、署名和会话。公共版本及学校标签保留，UID 不复用。 |
 
 邮箱验证码 15 分钟内可用一次。同一用户同一用途只保留最新验证码。未配置发件服务时，申请发信和找回密码返回 503。所有验证与重置邮件共用一份预算：同一收件地址 60 秒冷却，并按收件地址、账号、来源和全站设每日上限（`QL_MAIL` 可调，`MAIL_PAUSED=1` 或元数据 `mail_paused='1'` 可暂停发信）。登录状态下被冷却或超额时返回 429 和 `retryAfter`，暂停时返回 503；找回密码无论是否匹配、是否超额，都统一返回 `{"ok":true}`。
 
@@ -122,6 +132,33 @@ async function uploadBank(file) {
 服务端以 UID 和操作 `id` 去重（保留 8 天，超过 7 天的操作返回 `expired`，不会补记），在同一事务内合并并返回 `{revision,results,merged}`。`results` 对每个操作给出 `applied`、`duplicate`、`merged`、`stale` 或 `expired`。`revision` 只是客户端看到的基础版本，不同也会合并，`merged:true` 时页面应重新读取。冲突规则：同一笔记若另一设备已改动（`prev` 不符），两份文字都保留并以分隔线连接；轮次位置以操作时间较新者为准，已记入的作答不受影响。格式错误的批次整体回滚。旧客户端的整份写入与新接口互不覆盖。
 
 客户端同一页面只保留一个在途请求：断网与 5xx 按 1、2、4…最长 60 秒退避，最多 8 次；429 按 `Retry-After` 等待；413 提示导出或清理；409（仅整份写入）提示先导出再选择保留哪份；状态分为“已同步”“同步中”“待同步”“保存失败”。存储超出配额返回 507，练习另有 16 MiB 预留。
+
+练习中的 `round.drafts` 按 `题库ID:题号` 存储尚未提交的输入。例如 `{"math:q1":["B"],"math:q2":["1/2",""]}` 表示第一题选了 B，第二题只填了第一空。每条草稿都是字符串数组，至少一个元素有非空内容，键必须在 `round.items` 内，不能同时出现在 `round.answers`。旧快照省略 `drafts` 时按空对象恢复。切题会保留草稿，提交前不计入历史或正确率。
+
+已提交的回答进入 `round.answers`。每项保留 `picks`，文字输入可存放在 `inputs`，`ok` 为布尔值或等待自评时的 `null`，可选 `score` 为 0 到 1 的分数或 `null`。布尔值 `round.reviewing` 用于恢复交卷后等待自评的状态。
+
+## 题目模板同步
+
+`GET /api/question-templates` 仅返回当前账号的模板。首次响应为 `{"revision":0,"data":null}`。保存、删除或导入带模板的备份时，用 `POST /api/question-templates` 提交完整列表。模板和练习分别加密保存，各自维护 `revision`。普通答题请求不携带模板。
+
+```json
+{
+  "uid": "000000002",
+  "revision": 0,
+  "data": [
+    {
+      "schema": "quiz-ledger/template@1",
+      "name": "数学习题",
+      "defaults": {"id":"Q1","unit":"U1","type":"true_false","question":"1/2 等于 0.5。","answer":true},
+      "required": ["topic"]
+    }
+  ]
+}
+```
+
+模板列表最多 8 MiB，名称为 1–100 个字符且不能重复。`defaults` 须通过单题校验。`required` 可为空数组，也可列出创建题目时必须补齐的字段，限 `topic`、`section`、`difficulty`、`tags`、`explanation`，不得重复。提交 `data: []` 可清空列表。成功后返回新 `revision` 和 `updated`，版本冲突返回 409，处理方式同练习同步。
+
+访客模板保存在当前浏览器中。登录后只加载当前账号的私有模板，不自动上传访客数据。导出的个人备份包含 `prefs.questionTemplates`，导入缺少该字段的旧备份会保留已有模板。删除私有题库不会删除独立保存的模板。
 
 ## 纠错、举报和目录补充
 

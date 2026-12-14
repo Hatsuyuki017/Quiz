@@ -19,13 +19,13 @@ test('every built-in bank passes the same upload rules', () => {
 
 test('over-budget or unsafe formulas fail as a unit and name the question and field', () => {
   const cases = [
-    [tf({question: '$\\href{javascript:alert(1)}{x}$'}), /第 2 题 · question · 不支持的公式命令 \\href/],
-    [tf({explanation: '\\def\\x{1}'}), /第 2 题 · explanation · 不支持的公式命令 \\def/],
+    [tf({question: '$\\href{javascript:alert(1)}{x}$'}), /第 2 题 \[q2\] · question · 不支持的公式命令 \\href/],
+    [tf({explanation: '\\def\\x{1}'}), /第 2 题 \[q2\] · explanation · 不支持的公式命令 \\def/],
     [tf({question: '$' + 'x'.repeat(5000) + '$'}), /单段公式过长/],
     [tf({question: '$a$ '.repeat(201)}), /公式过多/],
     [tf({question: '$' + '{'.repeat(41) + '}'.repeat(41) + '$'}), /嵌套过深/],
     [{id: 'q2', type: 'single_choice', unit: 'u1', question: '单选', answer: 'A',
-      options: [{label: 'A', text: '甲'}, {label: 'B', text: '\\newcommand{\\a}{b}'}]}, /第 2 题 · options\[1\]\.text/]
+      options: [{label: 'A', text: '甲'}, {label: 'B', text: '\\newcommand{\\a}{b}'}]}, /第 2 题 \[q2\] · options\[1\]\.text/]
   ];
   for (const [q, pattern] of cases) assert.throws(() => validation.publishable(base(q)), pattern);
   // Ordinary maths, Markdown and long plain text are fine.

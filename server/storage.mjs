@@ -21,14 +21,16 @@ export function storageService({sql, reject, config = {}, space = () => ({state:
       banks: one('SELECT coalesce(sum(length(CAST(payload AS BLOB))+length(CAST(summary AS BLOB))),0) AS n FROM banks WHERE uid=?', uid),
       versions: one('SELECT coalesce(sum(length(CAST(v.payload AS BLOB))+length(CAST(v.note AS BLOB))),0) AS n FROM bank_versions v JOIN banks b ON b.id=v.bank WHERE b.uid=?', uid),
       practice: one('SELECT coalesce(sum(length(CAST(payload AS BLOB))),0) AS n FROM practice WHERE uid=?', uid),
+      templates: one('SELECT coalesce(sum(length(CAST(payload AS BLOB))),0) AS n FROM question_templates WHERE uid=?', uid),
       tickets: one('SELECT coalesce(sum(length(CAST(content AS BLOB))),0) AS n FROM tickets WHERE uid=?', uid),
       omni: hasOmni() ? one('SELECT coalesce(sum(length(CAST(payload AS BLOB))),0) AS n FROM omni_documents WHERE uid=?', uid) : 0
     };
-    const files = parts.banks + parts.versions + parts.tickets + parts.omni;
+    const files = parts.banks + parts.versions + parts.templates + parts.tickets + parts.omni;
     return {...parts, total: files + parts.practice, files, quota, practiceReserve: PRACTICE_RESERVE};
   }
   function site() {
     return {
+      templates: one('SELECT coalesce(sum(length(CAST(payload AS BLOB))),0) AS n FROM question_templates'),
       private: one('SELECT coalesce(sum(length(CAST(payload AS BLOB))),0) AS n FROM banks') + one('SELECT coalesce(sum(length(CAST(payload AS BLOB))),0) AS n FROM bank_versions'),
       // Public copies stay after their author leaves, so they count for the site, not a person.
       public: one('SELECT coalesce(sum(length(CAST(payload AS BLOB))),0) AS n FROM published') + one('SELECT coalesce(sum(length(CAST(payload AS BLOB))),0) AS n FROM public_versions'),

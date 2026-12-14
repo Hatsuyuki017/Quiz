@@ -1,4 +1,4 @@
-/* Account-scoped, encrypted on the server. Only one outstanding request per page.
+/* Account-scoped, encrypted on the server. Practice and question templates each have an independent revision and queue.
  *
  * Practice changes travel as small operations (answer, note, round position,
  * clear history) with an id each; the server applies an id once, so a resend
@@ -15,12 +15,15 @@
     var rev, queue = [], full = false, sending = null, blocked = false, failure = '', waiting = '';
     var ready = false, stopped = false, tries = 0, timer = null, roundTimer = null, known = {}, stale = false, counter = 0;
     var seed = Math.random().toString(36).slice(2, 10);
+    const templates = { path: 'question-templates', dirty: false, failure: '', sending: null };
+    function loaded() { return ready && templates.revision !== undefined; }
     function pending() { return full || queue.length > 0; }
     function status() {
-      if (!ready) return tr('尚未读取云端进度，请刷新重试', 'Cloud data unavailable. Reload to retry.');
+      if (!loaded()) return tr('尚未读完云端数据，请重试', 'Some cloud data is unavailable. Retry to load it.');
+      if (templates.failure) return templates.failure;
       if (blocked) return tr('保存失败：', 'Not saved: ') + failure;
       if (waiting) return tr('待同步 · ', 'Waiting to sync · ') + waiting;
-      return pending() || sending ? tr('同步中…', 'Syncing…') : tr('已同步', 'Synced');
+      return unsaved() ? tr('同步中…', 'Syncing…') : tr('已同步', 'Synced');
     }
     function paint() {
       var el = typeof document !== 'undefined' && document.getElementById('practiceStatus');
@@ -62,7 +65,7 @@
       timer = setTimeout(function () { timer = null; start(); }, ms);
     }
     function start() {
-      if (!sending && pending() && !blocked && !stopped) {
+      if (ready && !sending && pending() && !blocked && !stopped) {
         sending = Promise.resolve().then(drain).finally(function () { sending = null; paint(); });
       }
       return sending;
@@ -113,7 +116,7 @@
         if (pending() || stopped) { stale = true; return; }
         rev = latest.revision;
         known = Object.assign({}, (latest.data && latest.data.notes) || {});
-        QL.store.privateSession(latest.data, changed);
+        QL.store.privateSession(latest.data, changed, QL.store.pref('questionTemplates', []));
         if (QL.app && QL.app.refresh) QL.app.refresh();
         toast(tr('已合并其他设备的更新', 'Merged updates from another device'));
       } catch (e) { stale = true; }
@@ -144,38 +147,82 @@
       toast(failure + tr(' · 请到个人主页处理', ' · Open My account'), true);
       paint();
     }
+    async function drainTemplates() {
+      while (templates.dirty && !templates.failure && !stopped) {
+        templates.dirty = false;
+        try {
+          const saved = await request(templates.path, {
+            uid, revision: templates.revision, data: QL.store.pref('questionTemplates', [])
+          });
+          templates.revision = saved.revision;
+        } catch (error) {
+          if (stopped) return;
+          templates.dirty = true;
+          templates.failure = tr('题目模板 · ', 'Question templates · ') + error.message;
+          toast(templates.failure + tr(' · 请到个人主页处理', ' · Open My account'), true);
+        }
+      }
+    }
+    function sendTemplates() {
+      if (templates.dirty && !templates.sending && !templates.failure && templates.revision !== undefined) {
+        templates.sending = Promise.resolve().then(drainTemplates).finally(() => {
+          templates.sending = null;
+          paint();
+        });
+      }
+      return templates.sending;
+    }
     async function flush() {
-      if (!ready || blocked) return false;
       if (timer) { clearTimeout(timer); timer = null; }
       if (roundTimer) { clearTimeout(roundTimer); roundTimer = null; }
-      await start();
-      return !blocked && !pending();
+      await Promise.all([start(), sendTemplates()]);
+      return loaded() && !blocked && !unsaved();
     }
-    function changed() {
+    function changed(key) {
       if (stopped) return;
-      if (!ready) toast(status(), true);
+      if (key === 'questionTemplates') {
+        templates.dirty = true;
+        if (templates.revision === undefined) toast(status(), true);
+        sendTemplates();
+      } else if (!ready) {
+        // Keep unsaved edits if only the initial practice read failed.
+        full = true;
+        toast(status(), true);
+      }
       paint();
     }
     async function begin() {
       QL.store.journal = null;
       QL.store.privateSession(null, changed);
-      var latest = await request('practice');
-      rev = latest.revision;
-      known = Object.assign({}, (latest.data && latest.data.notes) || {});
-      QL.store.privateSession(latest.data, changed);
+      const [practice, library] = await Promise.allSettled([request('practice'), request(templates.path)]);
+      if (stopped) return;
+      if (library.status === 'fulfilled') templates.revision = library.value.revision;
+      QL.store.privateSession(practice.value?.data, changed, library.value?.data);
+      if (practice.status === 'rejected') throw practice.reason;
+      rev = practice.value.revision;
+      known = Object.assign({}, practice.value.data?.notes || {});
       QL.store.journal = journal;
       ready = true;
+      if (library.status === 'rejected') throw library.reason;
     }
-    function unsaved() { return !!(pending() || sending); }
+    function unsaved() { return !!(pending() || sending || templates.dirty || templates.sending); }
     async function retry(ask) {
-      if (!ready) { location.reload(); return; }
-      await sending;
-      var latest = await request('practice');
+      await Promise.all([sending, templates.sending]);
+      const [latest, library] = await Promise.all([request('practice'), request(templates.path)]);
+      if (stopped) return;
+      if (library.revision !== templates.revision) {
+        if (templates.dirty && !await ask(tr('云端模板有更新。确定用本页全部模板覆盖云端？取消后可先导出模板。', 'Replace newer cloud templates with this page’s templates? Cancel to export first.'))) return;
+        if (!templates.dirty) QL.store.replaceTemplates(library.data || []);
+        templates.revision = library.revision;
+      }
+      templates.failure = '';
       if (latest.revision !== rev) {
-        if (!unsaved()) { blocked = false; failure = ''; stale = true; await adopt(); paint(); return; }
         if (full && !await ask(tr('云端有新进度。确定用本页全部记录覆盖云端？取消后可先导出备份，刷新读取云端。', 'Overwrite newer cloud progress with this page? Cancel to export first, then reload.'))) return;
         if (full) rev = latest.revision;
+        else if (!pending()) await adopt();
       }
+      QL.store.journal = journal;
+      ready = true;
       blocked = false; failure = ''; tries = 0;
       if (await flush()) toast(tr('已同步', 'Synced'));
     }
@@ -187,8 +234,8 @@
     }
     return {
       start: begin, flush: flush, retry: retry, unsaved: unsaved, status: status,
-      ready: function () { return ready; },
-      stop: function () { stopped = true; if (QL.store.journal === journal) QL.store.journal = null; if (timer) clearTimeout(timer); if (roundTimer) clearTimeout(roundTimer); }
+      ready: loaded,
+      stop: function () { stopped = true; if (QL.store.journal === journal) { QL.store.journal = null; QL.store.privateSession(null); } if (timer) clearTimeout(timer); if (roundTimer) clearTimeout(roundTimer); }
     };
   };
 })(window.QL);

@@ -50,6 +50,28 @@ test('a resent operation is applied once; stats, history and daily totals agree'
   assert.deepEqual(data.daily['2026-12-14'].mao.single_choice, [2, 1]);
 });
 
+test('a batch of graded drafts retains partial credit, written answers and retry IDs', async t => {
+  const api = setup(t)();
+  const {user} = await api('register', {username: '草稿练习', password});
+  const {QL, run} = browser();
+  const sync = QL.cloudPractice(api, user.uid, () => {}, zh => zh);
+  await sync.start();
+  const partial = {key:'mao:q1', bank:'mao', id:'q1', type:'partial_choice'};
+  const essay = {key:'mao:q2', bank:'mao', id:'q2', type:'essay'};
+  QL.store.recordMany([
+    {q:partial, ua:'A', ca:'A, B', ok:false, picks:['A'], score:0.5},
+    {q:essay, ua:'写'.repeat(4500), ca:'参考', ok:true, picks:[], score:1}
+  ]);
+  await run();
+  assert.equal(sync.unsaved(), false);
+  const {data} = await api('practice');
+  assert.equal(data.history.length, 2);
+  assert.equal(data.history.find(e => e.ty === 'partial_choice').score, 0.5);
+  assert.equal(data.history.find(e => e.ty === 'essay').ua.length, 4500);
+  assert.deepEqual(data.stats[partial.key], {a:1, c:0, oc:{A:1}});
+  assert.deepEqual(data.stats[essay.key], {a:1, c:1, oc:{}});
+});
+
 test('an old client full write and a new client op merge instead of overwriting; the reply says so', async t => {
   const api = setup(t)();
   const {user} = await api('register', {username: '新旧端', password});
@@ -96,7 +118,7 @@ test('late round positions do not move a newer one back; finished rounds stay fi
 test('bad or expired operations never write a partial result', async t => {
   const api = setup(t)();
   const {user} = await api('register', {username: '校验者', password});
-  await api('practice/ops', {uid: user.uid, revision: 0, ops: [answer('ok-0000001', 1), {id: 'bad-000001', t: Date.now(), type: 'answer', entry: {...entry(2), ty: 'essay'}, day: '2026-12-14'}]}, 400);
+  await api('practice/ops', {uid: user.uid, revision: 0, ops: [answer('ok-0000001', 1), {id: 'bad-000001', t: Date.now(), type: 'answer', entry: {...entry(2), ty: 'unsupported'}, day: '2026-12-14'}]}, 400);
   assert.equal((await api('practice')).revision, 0, 'the valid op in the same batch was rolled back');
   await api('practice/ops', {uid: user.uid, revision: 0, ops: [answer('dup-000001', 1), answer('dup-000001', 2)]}, 400);
   await api('practice/ops', {uid: user.uid, revision: 0, ops: [{id: 'x-0000001', t: Date.now(), type: 'teleport'}]}, 400);

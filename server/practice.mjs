@@ -1,8 +1,10 @@
+import questionTypes from '../js/types.js';
+import validation from '../js/validation.js';
 const record = v => v !== null && typeof v==='object' && !Array.isArray(v);
 const strings = v => Array.isArray(v) && v.every(x=>typeof x==='string');
 const key = k => typeof k==='string' && /^[a-z0-9-]+:[\w.-]+$/.test(k);
 const count = n => Number.isSafeInteger(n) && n>=0;
-const types=['true_false','single_choice','multiple_choice','fill_blank'];
+const types=questionTypes.ids;
 function valid(data) {
   if (!record(data) || !record(data.stats) || !record(data.notes) || !record(data.daily) ||
       !Array.isArray(data.history) || data.history.length>5000) return false;
@@ -12,6 +14,7 @@ function valid(data) {
   for (const [k,n] of Object.entries(data.notes)) if (!key(k)||typeof n!=='string') return false;
   for (const e of data.history) {
     if (!record(e)||!key(e.k)||e.k!==e.c+':'+e.id||!types.includes(e.ty)||!count(e.t)||
+        (e.score!==undefined && !(Number.isFinite(e.score) && e.score > 0 && e.score < 1 && e.ok===false))||
         typeof e.ok!=='boolean'||typeof e.ua!=='string'||typeof e.ca!=='string') return false;
   }
   for (const [date,banks] of Object.entries(data.daily)) {
@@ -25,9 +28,17 @@ function valid(data) {
   }
   const r=data.round;
   if (r===null) return true;
-  return record(r)&&r.v===1&&strings(r.items)&&r.items.every(key)&&strings(r.courses)&&
+  if (!record(r) || !strings(r.items) || !record(r.answers)) return false;
+  if (r.reviewing!==undefined && typeof r.reviewing!=='boolean') return false;
+  if (r.drafts!==undefined) {
+    const items=new Set(r.items);
+    if (!record(r.drafts) || !Object.entries(r.drafts).every(([k,values])=>
+      items.has(k) && !Object.hasOwn(r.answers,k) && strings(values) && values.some(v=>v.trim()))) return false;
+  }
+  return r.v===1&&r.items.every(key)&&strings(r.courses)&&
     r.courses.every(id=>/^[a-z0-9-]+$/.test(id))&&count(r.index)&&r.index<r.items.length&&
-    record(r.answers)&&Object.entries(r.answers).every(([k,a])=>key(k)&&record(a)&&strings(a.picks)&&
+    Object.entries(r.answers).every(([k,a])=>key(k)&&record(a)&&strings(a.picks)&&
+      (a.score===undefined||a.score===null||(Number.isFinite(a.score)&&a.score>=0&&a.score<=1))&&
       (a.inputs===undefined||strings(a.inputs))&&[true,false,null].includes(a.ok))&&
     record(r.ranges)&&record(r.pos)&&types.includes(r.tab)&&Object.hasOwn(r.ranges,r.tab)&&
     Object.entries(r.ranges).every(([ty,p])=>types.includes(ty)&&Array.isArray(p)&&p.length===2&&p.every(count)&&p[0]<p[1]&&p[1]<=r.items.length);
@@ -45,9 +56,13 @@ export const CONFLICT_MARK = '\n\n— 另一设备的笔记 / Note from another 
 function applyOp(data, op, reject) {
   if (op.type==='answer') {
     const e=op.entry;
-    if (!record(e) || !day(op.day) || !(op.picks===undefined || strings(op.picks)) || (op.picks||[]).length>26) reject(400,'练习记录格式无效');
+    if (!record(e) || !day(op.day) || !(op.picks===undefined || strings(op.picks)) || (op.picks||[]).length>50) reject(400,'练习记录格式无效');
     const entry={t:e.t,k:e.k,c:e.c,id:e.id,ty:e.ty,ua:e.ua,ca:e.ca,ok:e.ok};
-    if (typeof entry.ua!=='string' || typeof entry.ca!=='string' || entry.ua.length>4000 || entry.ca.length>4000) reject(400,'练习记录格式无效');
+    if (e.score!==undefined) entry.score=e.score;
+    if (!key(entry.k) || entry.k!==entry.c+':'+entry.id || !types.includes(entry.ty)
+        || !/^[a-z0-9-]+$/.test(entry.c) || entry.c in Object.prototype
+        || (op.picks||[]).some(p=>p in Object.prototype)) reject(400,'练习记录格式无效');
+    if (typeof entry.ua!=='string' || typeof entry.ca!=='string' || entry.ua.length>32000 || entry.ca.length>32000) reject(400,'练习记录格式无效');
     const s=data.stats[entry.k] || (data.stats[entry.k]={a:0,c:0,oc:{}});
     s.a+=1; if (entry.ok===true) s.c+=1;
     for (const p of op.picks||[]) s.oc[p]=(s.oc[p]||0)+1;
@@ -85,28 +100,40 @@ function applyOp(data, op, reject) {
   reject(400,'未知的练习操作');
 }
 
-export function practiceService({sql,box,transaction,reject,config={},storage}) {
-  const now=()=>config.clock?.() ?? Date.now();
+// Independent revisions keep template edits out of routine answer writes.
+// Table names are module constants, never supplied by a request.
+function privateDocument({sql,box,transaction,reject,storage},table,project) {
   function read(uid) {
-    const row=sql('SELECT * FROM practice WHERE uid=?').get(uid);
+    const row=sql('SELECT * FROM '+table+' WHERE uid=?').get(uid);
     if (!row) return {revision:0,data:null};
-    return {revision:row.revision,updated:row.updated,data:box.open('practice:'+uid+':'+row.revision,row.payload)};
+    return {revision:row.revision,updated:row.updated,data:box.open(table+':'+uid+':'+row.revision,row.payload)};
   }
   function write(uid,body) {
     const {revision,data}=body;
     if (body.uid!==String(uid).padStart(9,'0')) reject(403,'账号已切换');
-    if (!count(revision)||!valid(data)) reject(400,'练习备份格式无效，请检查备份');
-    const {stats,history,notes,daily,round}=data;
+    if (!count(revision)) reject(400,'版本号无效');
     const next=revision+1, updated=Date.now();
-    const payload=box.seal('practice:'+uid+':'+next,{stats,history,notes,daily,round});
+    const payload=box.seal(table+':'+uid+':'+next,project(data));
     transaction(()=>{
-      const prior=sql('SELECT revision FROM practice WHERE uid=?').get(uid)?.revision || 0;
+      const prior=sql('SELECT revision FROM '+table+' WHERE uid=?').get(uid)?.revision || 0;
       if (revision!==prior) reject(409,'其他设备已更新，请选择保留的记录');
-      storage?.require(uid,'practice',payload.length,sql('SELECT length(CAST(payload AS BLOB)) AS n FROM practice WHERE uid=?').get(uid)?.n || 0);
-      sql('INSERT OR REPLACE INTO practice VALUES(?,?,?,?)').run(uid,next,payload,updated);
+      storage?.require(uid,table==='practice'?'practice':'bank',payload.length,
+        sql('SELECT length(CAST(payload AS BLOB)) AS n FROM '+table+' WHERE uid=?').get(uid)?.n || 0);
+      sql('INSERT OR REPLACE INTO '+table+' VALUES(?,?,?,?)').run(uid,next,payload,updated);
     });
     return {revision:next,updated};
   }
+  return {read,write};
+}
+
+export function practiceService(context) {
+  const {sql,box,transaction,reject,config={},storage}=context;
+  const now=()=>config.clock?.() ?? Date.now();
+  const {read,write}=privateDocument(context,'practice',data=>{
+    if (!valid(data)) context.reject(400,'练习备份格式无效，请检查备份');
+    const {stats,history,notes,daily,round}=data;
+    return {stats,history,notes,daily,round};
+  });
   // POST /api/practice/ops — {uid, revision, ops:[{id, t, type, ...}]}. The
   // revision is the base the client last saw. A different base is merged, and
   // the reply says so, so the page can fetch the latest copy.
@@ -146,4 +173,11 @@ export function practiceService({sql,box,transaction,reject,config={},storage}) 
     });
   }
   return {read,write,ops};
+}
+
+export function templateService(context) {
+  return privateDocument(context,'question_templates',data=>{
+    try { return validation.questionTemplates(data); }
+    catch (error) { context.reject(400,error.message); }
+  });
 }

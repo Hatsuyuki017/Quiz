@@ -160,6 +160,14 @@ assert.equal(newcomer.QL.quiz.round.rk, undefined, 'no scoring round before the 
 newcomer.click('[data-act="rank-ack"]');
 await until(() => newcomer.QL.quiz.round.rk?.id, 'round after acknowledgement');
 
+// Submit an entire sheet of drafts at once, without waiting for the round registration.
+const sheet = await page('#quiz', fresh);
+const current = sheet.QL.quiz.start({courses: ['mao'], types: ['single_choice'], limit: 3});
+for (const key of current.items) sheet.QL.quiz.setDraft(key, [sheet.QL.catalog.question(key).answer]);
+assert.equal(sheet.QL.quiz.finish().correct, 3);
+await until(() => sheet.calls.some(path => /rankings\/rounds\/[^/]+\/finish$/.test(path)), 'finish after scoring');
+assert.equal((await api('rankings/accuracy?bankId=mao', fresh)).value.me.attempts, 3);
+
 // 7. Signing out reloads the page and clears the board.
 viewer.location.hash = '#account'; viewer.QL.render();
 assert.match(viewer.text(), /当前：已退出排行榜/, 'the account page shows the same switch');

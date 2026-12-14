@@ -6,7 +6,7 @@ import { token, digest, equal, verifier, vault } from './secrets.mjs';
 import { studyDirectory } from './directory.mjs';
 import { mailService } from './mail.mjs';
 import { ticketService } from './tickets.mjs';
-import { practiceService } from './practice.mjs';
+import { practiceService, templateService } from './practice.mjs';
 import { storageService } from './storage.mjs';
 import { omniService, omniAsset } from './omni/service.mjs';
 import { ownerMfa } from './mfa.mjs';
@@ -20,7 +20,7 @@ import validation from '../js/validation.js';
 
 const lifetime = 12 * 3600;
 const root = new URL('../', import.meta.url);
-const safePath = /^\/(?:index\.html|(?:js|css)\/[\w.-]+\.(?:js|css)|css\/icons\/(?:gnr|aladdin-sane|unknown-pleasures|cyberpunk-edgerunners|kanagawa|attack-on-titan|ghost-of-tsushima|slam-dunk)\.png|vendor\/typography\/(?:[\w-]+\.woff2|LICENSE-[\w-]+\.txt)|vendor\/katex\/(?:fonts\/[\w.-]+\.(?:woff2?|ttf)|katex\.min\.(?:js|css))|banks\/(?:bundle\.js|(?:[\w-]+\/)*[\w.-]+\.json)|templates\/(?:bank\.template|quickstart\.zh)\.json)$/;
+const safePath = /^\/(?:index\.html|(?:js|css)\/[\w.-]+\.(?:js|css)|css\/icons\/(?:gnr|aladdin-sane|unknown-pleasures|cyberpunk-edgerunners|kanagawa|attack-on-titan|ghost-of-tsushima|slam-dunk)\.png|vendor\/typography\/(?:[\w-]+\.woff2|LICENSE-[\w-]+\.txt)|vendor\/katex\/(?:fonts\/[\w.-]+\.(?:woff2?|ttf)|katex\.min\.(?:js|css))|banks\/(?:bundle\.js|(?:[\w-]+\/)*[\w.-]+\.json)|templates\/(?:bank\.template|quickstart\.zh|all-types\.zh)\.json)$/;
 const publicFiles = new Set(['/banks/catalog.json','/banks/bundle.js','/banks/summary.json']);
 const builtins = JSON.parse(readFileSync(new URL('banks/catalog.json',root))).semesters.flatMap(s=>s.courses);
 for (const {bank} of builtins) {
@@ -92,7 +92,8 @@ function profileFields(body, username, validStudy) {
   return {username,school,department,major,grade,email,...avatars,avatarRevision:0};
 }
 function describe(bank) {
-  const {title,code,term, institution}=bank.course;
+  const {title,code,term,institution,scope,year}=bank.course;
+  if (scope==='general') return {title,code,count:bank.questions.length,scope,...(year ? {year} : {})};
   return {title,code,count:bank.questions.length,...(term?{term}:{}),...(institution?{school:institution}:{})};
 }
 const uidText = n => String(n).padStart(9,'0');
@@ -181,7 +182,7 @@ export function createApp(file, config) {
   function classify(course) {
     let info;
     try { info=validation.offering(course); } catch (err) { reject(400,err.message); }
-    if (!schools.has(info.school)) reject(400,'请从学校目录选择开课学校');
+    if (info.scope!=='general' && !schools.has(info.school)) reject(400,'请从学校目录选择开课学校');
     return info;
   }
   const context={schools,config,db,sql,box,readProfile,updateProfile,requireNewPassword,throttle,reject,transaction,reauth,missing,classify};
@@ -190,6 +191,7 @@ export function createApp(file, config) {
   const storage=storageService({sql,reject,config,space:config.space || (()=>watch.space())});
   context.storage=storage;
   const practice=practiceService(context);
+  const templates=templateService(context);
   const omni=omniService(context);
   const mail=mailService(context);
   const tickets=ticketService(context);
@@ -462,7 +464,7 @@ export function createApp(file, config) {
       const banks=sql('SELECT * FROM banks WHERE uid=? ORDER BY created').all(uid).map(row=>({...detail(row),
         original:original(row),versions:versions.history(row.id,uid).map(v=>({number:v.number,note:v.note,created:v.created}))}));
       const credits=sql('SELECT public_id,name FROM credits WHERE uid=?').all(uid);
-      const data={profile,banks,published:credits,practice:practice.read(uid),tickets:tickets.list(uid).own,
+      const data={profile,banks,published:credits,practice:practice.read(uid),questionTemplates:templates.read(uid),tickets:tickets.list(uid).own,
         rankings:{settings:rankings.settings(uid),totals:sql('SELECT bank_id,attempts,correct FROM ranking_totals WHERE uid=?').all(uid)},
         sessions:sql('SELECT count(*) AS n FROM sessions WHERE uid=? AND expires>?').get(uid,Date.now()).n};
       const body=JSON.stringify(data);
@@ -497,6 +499,8 @@ export function createApp(file, config) {
     }
     if (path==='/api/practice/ops' && !get) { throttle('practice-ops:'+uid,1200); return json(practice.ops(uid,await input(1024*1024))); }
     if (path==='/api/practice') return json(get ? practice.read(uid) : practice.write(uid,await input(8*1024*1024)));
+    if (path==='/api/question-templates')
+      return json(get ? templates.read(uid) : templates.write(uid,await input(validation.templateLimit+1024)));
     if (path.startsWith('/api/omni/')) return json(await omni(path.slice('/api/omni/'.length),uid,get,input,expected,{origin:accountOrigin,session:sessionDigest}));
     if (path==='/api/tickets') return get ? json(tickets.list(uid)) : json(tickets.create(uid,await input()),201);
     if (path==='/api/owner/tickets' && !get) return json(tickets.decide(uid,await input()));
@@ -555,7 +559,7 @@ export function createApp(file, config) {
         const school=options.school ?? '';
         if (submit) {
           const info=classify(original(row).course);
-          if (school!==info.school) reject(400,'请在投稿前确认公开该课程的开课学校');
+          if (school!==info.school) reject(400,info.scope==='general' ? '通用题库不能指定学校' : '请在投稿前确认公开该课程的开课学校');
         }
         transaction(()=>{
           if (submit && !Number.isSafeInteger(options.version)) reject(400,'请先预览当前版本再投稿');

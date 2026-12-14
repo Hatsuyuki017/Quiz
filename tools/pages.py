@@ -14,7 +14,7 @@ PUBLIC = ('index.html', 'js/*.js', 'css/*.css', 'css/icons/gnr.png', 'css/icons/
           'vendor/typography/*.woff2', 'vendor/typography/LICENSE-*.txt',
           'vendor/katex/fonts/*.woff*', 'vendor/katex/fonts/*.ttf',
           'vendor/katex/LICENSE', 'banks/bundle.js', 'banks/catalog.json', 'banks/summary.json',
-          'templates/bank.template.json', 'templates/quickstart.zh.json', 'LICENSE')
+          'templates/bank.template.json', 'templates/quickstart.zh.json', 'templates/all-types.zh.json', 'LICENSE')
 
 
 def stage(target):

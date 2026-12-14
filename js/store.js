@@ -114,7 +114,7 @@
     if (report.bytes > IMPORT_LIMIT) report.errors.push('size');
     var history = Array.isArray(d.history) ? d.history : [];
     report.badEntries = history.filter(function (e) {
-      return !e || typeof e !== 'object' || !KEY_RE.test(e.k || '') || TYPES.indexOf(e.ty) < 0 || typeof e.ok !== 'boolean';
+      return !e || typeof e !== 'object' || !KEY_RE.test(e.k || '') || (QL.types?.ids || TYPES).indexOf(e.ty) < 0 || typeof e.ok !== 'boolean';
     }).length;
     if (report.badEntries) report.errors.push('entries');
     if (report.errors.length) return report;
@@ -142,13 +142,22 @@
     /** False after a guest write could not reach this browser's storage (private mode, quota). */
     persisted: true,
     // Keep authenticated practice data and notes out of this origin's shared localStorage.
-    privateSession: function (data,changed) {
+    privateSession: function (data,changed,templates) {
       var prefs = read('prefs');
       cache = {prefs:{lang:prefs.lang || 'zh', fonts:prefs.fonts || {}}};
       if (prefs.palette) cache.prefs.palette = prefs.palette;
       if (data) ['stats','daily','notes','history','round'].forEach(function (key) { cache[key]=data[key]; });
+      // Never seed account templates from the guest's local preferences.
+      // Standalone previews pass a saved, role-specific export instead.
+      var savedTemplates = templates ?? data?.prefs?.questionTemplates;
+      if (Array.isArray(savedTemplates)) cache.prefs.questionTemplates = savedTemplates;
       function update(key) { if (changed && key!=='prefs.v1') changed(); return true; }
-      store.backend = {get:function () { return null; }, set:update, remove:update};
+      store.backend = {get:function () { return null; }, set:update, remove:update,
+        templatesChanged:function () { if (changed) changed('questionTemplates'); }};
+    },
+    // Adopt only the account library, without writing the practice journal or guest storage.
+    replaceTemplates: function (templates) {
+      if (store.backend !== local) read('prefs').questionTemplates = templates;
     },
     WRONG_RATE: WRONG_RATE,
 
@@ -158,27 +167,33 @@
 
     /** Record one graded attempt. picks: the option labels chosen (for the frequency bars). */
     record: function (q, ua, ca, ok, picks) {
-      var stats = read('stats');
-      var s = stats[q.key] || (stats[q.key] = { a: 0, c: 0, oc: {} });
-      s.a += 1;
-      if (ok) s.c += 1;
-      (picks || []).forEach(function (p) { s.oc[p] = (s.oc[p] || 0) + 1; });
-      write('stats', stats);
+      store.recordMany([{ q: q, ua: ua, ca: ca, ok: ok, picks: picks }]);
+    },
 
-      var history = read('history');
-      var entry = { t: Date.now(), k: q.key, c: q.bank, id: q.id, ty: q.type, ua: ua, ca: ca, ok: !!ok };
-      history.unshift(entry);
-      if (history.length > HISTORY_CAP) history.length = HISTORY_CAP;
-      write('history', history);
-
-      var daily = read('daily'), day = today();
+    /** Write each collection once, even when an entire round is submitted at once. */
+    recordMany: function (records) {
+      if (!records.length) return;
+      var stats = read('stats'), history = read('history'), daily = read('daily'), day = today();
       var d = daily[day] || (daily[day] = {});
-      var c = d[q.bank] || (d[q.bank] = {});
-      var cell = c[q.type] || (c[q.type] = [0, 0]);
-      cell[0] += 1;
-      if (ok) cell[1] += 1;
+      var entries = records.map(function (entry) {
+        var q = entry.q, ok = !!entry.ok;
+        var s = stats[q.key] || (stats[q.key] = { a: 0, c: 0, oc: {} });
+        s.a += 1;
+        if (ok) s.c += 1;
+        (entry.picks || []).forEach(function (p) { s.oc[p] = (s.oc[p] || 0) + 1; });
+        var c = d[q.bank] || (d[q.bank] = {});
+        var cell = c[q.type] || (c[q.type] = [0, 0]);
+        cell[0] += 1;
+        if (ok) cell[1] += 1;
+        return { t: Date.now(), k: q.key, c: q.bank, id: q.id, ty: q.type, ua: entry.ua, ca: entry.ca, ok: ok,
+          ...(entry.score > 0 && entry.score < 1 ? {score: entry.score} : {}) };
+      });
+      write('stats', stats);
+      write('history', entries.slice().reverse().concat(history).slice(0, HISTORY_CAP));
       write('daily', daily);
-      emit({ type: 'answer', entry: entry, picks: (picks || []).slice(), day: day });
+      entries.forEach(function (entry, index) {
+        emit({ type: 'answer', entry: entry, picks: (records[index].picks || []).slice(), day: day });
+      });
     },
 
     history: function () { return read('history'); },
@@ -195,7 +210,18 @@
 
     pref: function (key, fallback) { var p = read('prefs'); return key in p ? p[key] : fallback; },
     setPref: function (key, value) {
-      var p = read('prefs'); p[key] = value; write('prefs', p);
+      const prefs = read('prefs');
+      if (key === 'questionTemplates') {
+        const next = {...prefs, questionTemplates: QL.validation.questionTemplates(value)};
+        if (!write('prefs', next)) {
+          cache.prefs = prefs;
+          throw Error(QL.lang === 'zh' ? '模板未保存，请检查存储空间或导出文件。' : 'Could not save. Check available storage or export the template.');
+        }
+        store.backend.templatesChanged?.();
+        return;
+      }
+      prefs[key] = value;
+      write('prefs', prefs);
       // Only device appearance crosses sessions. Never persist private selections or practice.
       if (store.backend === local || !['fonts','lang','palette'].includes(key)) return;
       var saved;
@@ -211,7 +237,11 @@
     },
 
     round: function () { return read('round'); },
-    setRound: function (r) { write('round', r); emit({ type: 'round', round: r == null ? null : JSON.parse(JSON.stringify(r)) }); },
+    setRound: function (r) {
+      var ok = write('round', r);
+      if (store.journal) emit({ type: 'round', round: r == null ? null : JSON.parse(JSON.stringify(r)) });
+      return ok;
+    },
 
     exportAll: function () {
       var data = {};
@@ -220,22 +250,30 @@
     },
     /** Replace everything with a backup. Returns false when the object is not a backup. */
     importAll: function (obj) {
-      if (obj && !obj.app && obj.stats && Array.isArray(obj.history)) obj = fromLegacy(obj);
       if (!obj || obj.app !== 'quiz-ledger' || !obj.data || typeof obj.data !== 'object') return false;
       if (obj.data.stats && typeof obj.data.stats !== 'object') return false;
       if (obj.data.history && !Array.isArray(obj.data.history)) return false;
       // Account imports restore practice. Keep device appearance in sync
       // with the active page and the settings saved for the next visit.
       var prefs = read('prefs');
+      var templates = prefs.questionTemplates;
+      var includesTemplates = Object.hasOwn(obj.data.prefs || {}, 'questionTemplates');
+      if (includesTemplates) {
+        try { templates = QL.validation.questionTemplates(obj.data.prefs.questionTemplates); }
+        catch { return false; }
+      }
       NAMES.forEach(function (n) {
         var value = n in obj.data ? obj.data[n] : blank(n);
         if (n === 'history' && Array.isArray(value) && value.length > HISTORY_CAP) value = value.slice(0, HISTORY_CAP);
         if (n === 'prefs' && store.backend !== local) {
           value = { ...value, lang: prefs.lang, palette: prefs.palette, fonts: prefs.fonts };
         }
+        // A backup from before templates existed must not erase the library.
+        if (n === 'prefs' && templates) value = { ...value, questionTemplates: templates };
         write(n, value);
       });
       emit({ type: 'replace' });
+      if (includesTemplates) store.backend.templatesChanged?.();
       return true;
     },
     clearAll: function () {

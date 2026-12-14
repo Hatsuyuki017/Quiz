@@ -82,7 +82,7 @@ class ReleaseTests(unittest.TestCase):
             site = Path(tmp)
             pages.stage(site)
             names = {f.relative_to(site).as_posix() for f in site.rglob('*') if f.is_file()}
-            self.assertTrue({'index.html','banks/catalog.json','CNAME','js/app.js'} <= names)
+            self.assertTrue({'index.html','banks/catalog.json','CNAME','js/app.js','templates/all-types.zh.json'} <= names)
             artwork = {'gnr', 'aladdin-sane', 'unknown-pleasures', 'cyberpunk-edgerunners', 'kanagawa',
                        'attack-on-titan', 'ghost-of-tsushima', 'slam-dunk'}
             self.assertEqual({f'css/icons/{name}.png' for name in artwork},

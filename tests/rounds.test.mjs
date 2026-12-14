@@ -15,7 +15,7 @@ async function browser() {
   const env = createContext({QL_BUNDLE: bundle, location: {protocol: 'file:'}, document: {getElementById: () => null},
     localStorage: {getItem: k => values.get(k) ?? null, setItem: (k, v) => values.set(k, v), removeItem: k => values.delete(k)}});
   env.window = env;
-  for (const path of ['js/store.js', 'js/bank.js', 'js/quiz.js']) runInContext(readFileSync(path, 'utf8'), env, {filename: path});
+  for (const path of ['js/types.js', 'js/validation.js', 'js/store.js', 'js/bank.js', 'js/quiz.js']) runInContext(readFileSync(path, 'utf8'), env, {filename: path});
   await env.QL.catalog.init();
   await env.QL.catalog.loadMany(courses.map(c => c.id));
   return env.QL;

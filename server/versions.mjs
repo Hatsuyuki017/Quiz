@@ -55,9 +55,8 @@ export function versionsService(context,describe,original) {
       const previous=original(row);
       if (previous.id!==bank.id) reject(400,'更新须保留原文件中的题库 id');
       const summary=box.open('summary:'+uid+':'+id,row.summary);
-      if (summary.school && summary.term &&
-          (summary.school!==offering.school || summary.title!==offering.title || summary.term!==offering.term))
-        reject(400,'学校、课程名称或开设学期不同，请另存为新题库');
+      if ((summary.scope==='general' || (summary.school && summary.term)) && !validation.sameOffering(summary,offering))
+        reject(400,'题库范围、名称、考试年份、学校或开设学期不同，请另存为新题库');
       const types=new Map(previous.questions.map(q=>[q.id,q.type]));
       for (const q of bank.questions) {
         if (types.has(q.id) && types.get(q.id)!==q.type) reject(400,'更改题型时请使用新的题号');

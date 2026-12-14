@@ -1,9 +1,10 @@
 /* Shared by the account service and the local file preview. Never execute uploaded TeX. */
 (function (root) {
   'use strict';
+  const types = typeof module !== "undefined" && module.exports ? require("./types.js") : root.QL.types;
   const limit = 2 * 1024 * 1024;
   const object = v => v && typeof v === 'object' && !Array.isArray(v);
-  const text = (v, n = 16000) => typeof v === 'string' && v.trim() && v.length <= n;
+  const text = (v, n = 16000) => typeof v === 'string' && v.trim() && [...v].length <= n;
   const safeKey = v => text(v, 100) && !(v in Object.prototype);
   const id = v => safeKey(v) && /^[A-Za-z0-9][A-Za-z0-9._-]*$/.test(v);
   const unique = a => new Set(a).size === a.length;
@@ -11,24 +12,45 @@
   // Quizzz stores the term in its catalog. Only recover it from a known exact match.
   function withCatalogTerm(raw, entries) {
     const course = raw?.course;
-    if (!object(course) || Object.hasOwn(course,'term')) return raw;
-    const match = entries.find(c => !c.remote && c.bank && c.id === raw.id &&
+    if (!object(course) || course.scope==='general' || Object.hasOwn(course,'term')) return raw;
+    const match = entries.find(c => !c.remote && c.scope!=='general' && c.bank && c.id === raw.id &&
       c.school === course.institution && c.code === course.code && c.title === course.title);
     return validTerm(match?.term) ? {...raw,course:{...course,term:match.term}} : raw;
   }
+  // Only an explicit general bank can omit both institution and term on write.
+  function scopeFields(course) {
+    const {scope,year,institution,term}=course;
+    if (scope==='general') {
+      if ((institution!==undefined && institution!=='') || (term!==undefined && term!==''))
+        throw Error('通用题库请留空学校和学期');
+      if (year!==undefined && (!Number.isInteger(year) || year<1000 || year>9999))
+        throw Error('考试年份应为四位整数');
+      return year===undefined ? {scope} : {scope,year};
+    }
+    if (scope!==undefined && scope!=='school') throw Error('题库范围应为 school 或 general');
+    if (year!==undefined) throw Error('仅通用题库可设置考试年份');
+    return scope ? {scope} : {};
+  }
   // Required on writes. Older banks remain readable, even before their first classified revision.
   function offering(course) {
-    if (!object(course) || !text(course.institution, 300)) throw Error('请填写开课学校');
-    if (!text(course.title, 160)) throw Error('请填写课程名称，最多 160 字');
+    if (!object(course) || !text(course.title, 160)) throw Error('请填写课程名称，最多 160 字');
+    const fields=scopeFields(course);
+    if (fields.scope==='general') return {...fields,school:'',title:course.title};
+    if (!text(course.institution, 300)) throw Error('请填写开课学校或选择通用题库');
     if (!validTerm(course.term)) throw Error('请填写开设学期，例如 2026-spring');
     return {school:course.institution, title:course.title, term:course.term};
+  }
+  function sameOffering(a,b) {
+    if (a.title!==b.title) return false;
+    if (a.scope==='general' || b.scope==='general') return a.scope===b.scope && a.year===b.year;
+    return a.school===b.school && a.term===b.term;
   }
   const list = (a, n) => Array.isArray(a) && a.length > 0 && a.length <= n;
   function fields(raw, names, n = 16000) {
     const out = {};
     for (const name of names) {
       if (!Object.hasOwn(raw, name)) continue;
-      if (typeof raw[name] !== 'string' || raw[name].length > n) throw Error(name + ' · 字段无效或过长');
+      if (typeof raw[name] !== 'string' || [...raw[name]].length > n) throw Error(name + ' · 字段无效或过长');
       out[name] = raw[name];
     }
     return out;
@@ -61,16 +83,19 @@
     if (!list(raw.units, 500) || !list(raw.questions, 3000)) throw Error('需 1–500 个章节、1–3000 道题');
     const units = new Set(), questions = new Set(), figures = new Map();
     const clean = {schema: raw.schema, id: raw.id, course: fields(raw.course, ['code','title'])};
-    if (validTerm(raw.course.term)) clean.course.term = raw.course.term;
-    // Never copy a private institution or an account's school into a public bank by default.
-    if (confirmedSchool) clean.course.institution = confirmedSchool;
+    Object.assign(clean.course,scopeFields(raw.course));
+    if (clean.course.scope!=='general') {
+      if (validTerm(raw.course.term)) clean.course.term = raw.course.term;
+      // Never copy a private institution or an account's school into a public bank by default.
+      if (confirmedSchool) clean.course.institution = confirmedSchool;
+    }
     clean.units = raw.units.map((u, index) => {
       if (!object(u) || !id(u.id) || units.has(u.id) || !text(u.title, 300)) throw Error('章节 ' + (index + 1) + ' · ID 重复或格式不正确');
       units.add(u.id);
       return fields(u, ['id','title','group'], 300);
     });
     clean.questions = raw.questions.map((q, index) => {
-      function fail(reason) { throw Error('第 ' + (index + 1) + ' 题 · ' + reason); }
+      function fail(reason) { throw Error('第 ' + (index + 1) + ' 题' + (id(q?.id) ? ' [' + q.id + ']' : '') + ' · ' + reason); }
       if (!object(q) || !id(q.id) || questions.has(q.id)) fail('ID 重复或格式不正确');
       questions.add(q.id);
       if (!units.has(q.unit) || !text(q.question)) fail('章节不存在或题干无效');
@@ -91,29 +116,19 @@
         figures.set(key,q.figure.latex);
         out.figure = fields(q.figure, ['id','latex','caption']);
       }
-      const a = q.answer;
-      if (q.type === 'true_false') {
-        if (typeof a !== 'boolean') fail('判断题答案必须是 true 或 false');
-      } else if (q.type === 'fill_blank') {
-        if (!list(a, 100) || !a.every(x => text(x)) || a.length !== (q.question.match(/_{4,}/g) || []).length) fail('空数与答案不符');
-        if (q.accept !== undefined) {
-          if (!Array.isArray(q.accept) || q.accept.length !== a.length ||
-              !q.accept.every(arr => Array.isArray(arr) && arr.length <= 100 && arr.every(x => text(x)))) fail('备选答案格式错误');
-          out.accept = q.accept;
-        }
-      } else if (q.type === 'single_choice' || q.type === 'multiple_choice') {
-        if (!list(q.options, 50) || q.options.length < 2) fail('选项数量应为 2–50');
-        const labels = new Set();
-        out.options = q.options.map(o => {
-          if (!object(o) || !safeKey(o.label) || o.label.includes('|') || labels.has(o.label) || !text(o.text)) fail('选项格式错误或标签重复');
-          labels.add(o.label);
-          return fields(o, ['label','text']);
-        });
-        if (q.type === 'single_choice' ? !labels.has(a) : !list(a, 50) || !unique(a) || !a.every(x => labels.has(x))) fail('答案必须对应选项标签');
-      } else fail('题型不受支持');
-      out.answer = a;
+      const issue = types.check(q);
+      if (issue) fail(issue);
+      // Only registered, checked fields may be copied to the public bank.
+      for (const key of Object.keys(types.get(q.type).fields)) {
+        if (Object.hasOwn(q,key)) out[key] = key === 'options'
+          ? q.options.map(o => fields(o, ['label','text'])) : q[key];
+      }
       // Report the first over-budget field with its question number and name.
       const texts = [['question', q.question], ['explanation', q.explanation], ['figure.latex', q.figure && q.figure.latex],
+        ['rubric', q.rubric], ['topic', q.topic], ['figure.caption', q.figure?.caption],
+        ...(q.prompts || []).map((v, i) => ['prompts[' + i + ']', v]),
+        ...(Array.isArray(q.answer) ? q.answer.map((v, i) => ['answer[' + i + ']', v]) : []),
+        ...(q.accept || []).flatMap((refs,i) => refs.map((v,j) => ['accept[' + i + '][' + j + ']', v])),
         ...(Array.isArray(q.options) ? q.options.map((o, i) => ['options[' + i + '].text', o && o.text]) : [])];
       for (const [name, value] of texts) {
         const problem = complexity(value);
@@ -122,6 +137,29 @@
       return out;
     });
     return clean;
+  }
+  // Template defaults must be usable as a question. Extra required fields
+  // can still be blank until the editor adds a specific question to a bank.
+  const templateLimit = 8 * 1024 * 1024;
+  const templateFields = ['topic','section','difficulty','tags','explanation'];
+  function questionTemplate(item) {
+    const {schema,name,defaults:q,required}=item || {};
+    if (schema!=='quiz-ledger/template@1' || !text(name,100) || !object(q) ||
+        !Array.isArray(required) || !unique(required) || !required.every(k=>templateFields.includes(k)))
+      throw Error('请使用带名称和有效必填项的题目模板');
+    const clean=publishable({schema:'quiz-ledger/bank@1',id:'template',
+      course:{scope:'general',code:'T',title:'Template'},
+      units:[{id:q.unit,title:q.unit}],questions:[q]});
+    return {schema,name:name.trim(),defaults:clean.questions[0],required:[...required]};
+  }
+  function questionTemplates(items) {
+    if (!Array.isArray(items)) throw Error('题目模板列表格式无效');
+    const result=items.map(questionTemplate);
+    if (!unique(result.map(t=>t.name))) throw Error('题目模板名称不能重复');
+    const json=JSON.stringify(result);
+    if (json.length>templateLimit/3 && new TextEncoder().encode(json).length>templateLimit)
+      throw Error('题目模板总大小超过 8 MiB，请先导出并删除部分模板');
+    return result;
   }
   // Shared with the native input pattern. Count Unicode code points, and
   // only apply this rule when setting a password, never when verifying one.
@@ -160,7 +198,7 @@
     }
     return true;
   }
-  const validation = {limit, publishable, complexity, BUDGET, offering, validTerm, withCatalogTerm,
+  const validation = {limit, publishable, complexity, BUDGET, offering, sameOffering, templateLimit, questionTemplate, questionTemplates, validTerm, withCatalogTerm,
     defaultAvatar, validAvatar, avatarFavoriteLimit, validAvatarFavorites, passwordPattern, validNewPassword};
   if (typeof module !== 'undefined' && module.exports) module.exports = validation;
   else (root.QL = root.QL || {}).validation = validation;

@@ -39,7 +39,8 @@ function normalise(q) {
   let options = q.options;
   if (options && !Array.isArray(options) && typeof options === 'object') options = Object.keys(options).map(label => ({label, text: options[label]}));
   const answer = q.type === 'multiple_choice' && Array.isArray(q.answer) ? q.answer.slice().sort() : q.answer;
-  return {id: q.id, type: q.type, question: q.question, options: options || null, answer, accept: q.accept || null};
+  return {id: q.id, type: q.type, question: q.question, options: options || null, answer, accept: q.accept || null,
+    prompts: q.prompts, tolerance: q.tolerance, partialCredit: q.partialCredit};
 }
 
 export function rankingsService({sql, box, transaction, reject, missing, config}, builtins) {

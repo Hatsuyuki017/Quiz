@@ -38,6 +38,8 @@ export const routes = [
   {name: 'owner.mfa', method: 'POST', pattern: /^\/api\/owner\/mfa\/(?:begin|enable|disable)$/, access: 'owner', hosts: 'account', origin: true, body: 8 * KB, cache: 'no-store', limit: 'mfa'},
   {name: 'practice', method: 'GET', pattern: /^\/api\/practice$/, access: 'session', hosts: 'account', origin: true, body: 0, cache: 'no-store', limit: ''},
   {name: 'practice.write', method: 'POST', pattern: /^\/api\/practice$/, access: 'session', hosts: 'account', origin: true, body: 8 * MB, cache: 'no-store', limit: 'practice'},
+  {name: 'templates', method: 'GET', pattern: /^\/api\/question-templates$/, access: 'session', hosts: 'account', origin: true, body: 0, cache: 'no-store', limit: ''},
+  {name: 'templates.write', method: 'POST', pattern: /^\/api\/question-templates$/, access: 'session', hosts: 'account', origin: true, body: 8 * MB + 1024, cache: 'no-store', limit: 'practice'},
   {name: 'practice.ops', method: 'POST', pattern: /^\/api\/practice\/ops$/, access: 'session', hosts: 'account', origin: true, body: 1 * MB, cache: 'no-store', limit: 'practice'},
   {name: 'rankings.settings', method: 'GET', pattern: /^\/api\/rankings\/settings$/, access: 'session', hosts: 'account', origin: true, body: 0, cache: 'no-store', limit: ''},
   {name: 'rankings.settings.write', method: 'POST', pattern: /^\/api\/rankings\/settings$/, access: 'session', hosts: 'account', origin: true, body: 1 * KB, cache: 'no-store', limit: ''},
