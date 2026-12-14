@@ -32,12 +32,13 @@
     }
   };
 
+  function blank(name) { return name === 'history' ? [] : (name === 'round' ? null : {}); }
+  // Kept after blank(): tools/preview.mjs replaces everything from `var local` up to blank().
   function withoutRanking(round) {
     var copy = {};
     Object.keys(round).forEach(function (k) { if (k !== 'rk') copy[k] = round[k]; });
     return copy;
   }
-  function blank(name) { return name === 'history' ? [] : (name === 'round' ? null : {}); }
 
   function read(name) {
     if (name in cache) return cache[name];
