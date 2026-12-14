@@ -669,17 +669,27 @@
     reveal();
   }
 
+  // Omni mounts other workspaces, such as research, inside this document. Their controls
+  // reuse names like export, copy, prev and next, so the delegated practice handlers
+  // ignore everything inside an element whose data-scope names another module.
+  function foreign(node) {
+    var scope = node && node.closest ? node.closest('[data-scope]') : null;
+    return !!scope && scope.getAttribute('data-scope') !== 'quiz';
+  }
+  QL.foreignScope = foreign;
+
   function wire() {
     wireMobileMenu();
     doc.addEventListener('click', function (e) {
       var el = e.target.closest ? e.target.closest('[data-act]') : null;
-      if (!el || el.disabled) return;
+      if (!el || el.disabled || foreign(el)) return;
       var fn = actions[el.getAttribute('data-act')];
       if (fn) fn(el.getAttribute('data-arg'), el, e);
     });
 
     doc.addEventListener('input', function (e) {
       var el = e.target;
+      if (foreign(el)) return;
       if (el.hasAttribute('data-blank')) {
         editDraft(el);
       } else if (el.id === 'palSearch') {
@@ -698,6 +708,7 @@
 
     doc.addEventListener('change', function (e) {
       var el = e.target;
+      if (foreign(el)) return;
       if (el.hasAttribute('data-blank')) {
         editDraft(el);
       } else if (el.id === 'semSelect') {
@@ -721,7 +732,7 @@
     var hover = root.matchMedia && root.matchMedia('(any-hover: hover)');
     var over = function (e) {
       var el = e.target.closest ? e.target.closest('[data-preview]') : null;
-      if (!el || (e.relatedTarget && el.contains(e.relatedTarget))) return;
+      if (!el || foreign(el) || (e.relatedTarget && el.contains(e.relatedTarget))) return;
       if (e.type === 'pointerover' && (e.pointerType === 'touch' || (hover && !hover.matches))) return;
       if (e.type === 'focusin' && !el.matches(':focus-visible')) return;
       showPeek(el);
@@ -740,6 +751,7 @@
 
     doc.addEventListener('keydown', function (e) {
       if (e.key === 'Escape') hidePeek();
+      if (foreign(e.target)) return;
       var tag = e.target.tagName;
       if (e.key === 'Enter' && tag === 'TR' && e.target.hasAttribute('data-act')) { e.target.click(); return; }
       if (route() !== 'quiz' || !QL.quiz.round || doc.querySelector('dialog[open]') || e.ctrlKey || e.metaKey || e.altKey) return;
