@@ -4,11 +4,11 @@
   const $=id=>document.getElementById(id), h=QL.esc;
   const tr=(zh,en)=>QL.lang==='en'?en:zh;
   const kinds=['calendar','blog','conference'];
-  let identity,request,ask,generation=0,selection;
+  let identity,request,ask,generation=0,selection,homepage;
   const books=new Map();
   const labels={
-    zh:{'app.tagline':'学习与记录','nav.overview':'总览','nav.calendar':'日历','nav.learning':'学习记录','nav.account':'我的账户','nav.home':'刷题平台'},
-    en:{'app.tagline':'Study & reflection','nav.overview':'Overview','nav.calendar':'Calendar','nav.learning':'Learning log','nav.account':'My account','nav.home':'Practice'}
+    zh:{'app.tagline':'学习与记录','nav.overview':'总览','nav.profile':'个人主页','nav.calendar':'日历','nav.learning':'学习记录','nav.account':'我的账户','nav.home':'刷题平台'},
+    en:{'app.tagline':'Study & reflection','nav.overview':'Overview','nav.profile':'Homepage','nav.calendar':'Calendar','nav.learning':'Learning log','nav.account':'My account','nav.home':'Practice'}
   };
   for (const lang of ['zh','en']) Object.assign(QL.langs[lang].dict,labels[lang]);
 
@@ -266,6 +266,171 @@ function renderBlog(container, { lang = 'zh', id = '', adapter = null }) {
   else edit();
 }
 
+  // Shared by both browsers and the cloud API. An empty value removes the link.
+function validHomepageUrl(value) {
+  if (value === '') return true;
+  if (typeof value !== 'string' || value.length > 2048 ||
+      /[\s\\\x00-\x1f\x7f-\x9f\ud800-\udfff]/u.test(value)) return false;
+  const authority = /^https?:\/\/([^/?#]+)/i.exec(value)?.[1];
+  if (!authority || /[@%]|:$/.test(authority)) return false;
+  try {
+    const {hostname} = new URL(value);
+    if (hostname.startsWith('[')) return true; // URL has parsed an IPv6 literal.
+    const host = hostname.replace(/\.$/, '');
+    // Browsers expand abbreviated, octal and hexadecimal IPv4 literals.
+    if (/^[\d.]+$/.test(host) && authority.split(':')[0].replace(/\.$/, '') !== host) return false;
+    return host.length <= 253 && host.split('.').every(label =>
+      /^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$/i.test(label));
+  } catch { return false; }
+}
+
+
+// Keep the confirmed link in memory for this session only.
+function createHomepage({ t, uid, route, read, write }) {
+  const accountId = uid();
+  let record, reading, saving = false;
+  const current = () => accountId && accountId === uid();
+  const panel = () => document.getElementById('homepage-panel');
+
+  function links() {
+    const url = current() && record?.url;
+    for (const link of document.querySelectorAll('[data-homepage-link]')) {
+      link.setAttribute('href', url || route);
+      if (url) {
+        link.target = '_blank';
+        link.rel = 'noopener noreferrer';
+        link.title = t('在新标签页打开个人主页','Open homepage in a new tab');
+      } else {
+        for (const attr of ['target','rel','title']) link.removeAttribute(attr);
+      }
+    }
+  }
+
+  function render(message = '') {
+    const host = panel();
+    if (!host || !current()) return;
+    if (!record) {
+      host.innerHTML = `<p class="hint account-note" role="status">${t('正在读取主页链接…','Loading homepage…')}</p>`;
+      return;
+    }
+    host.innerHTML = `<div class="panel__head">
+      <h3 class="panel__title">${t('个人主页链接','Homepage link')}</h3>
+      ${record.url ? `<a class="linkbtn" data-homepage-link>${t('打开主页','Open homepage')} ↗</a>` : ''}
+      </div>
+      <form id="homepage" class="account-form stack" novalidate autocomplete="off">
+        <label class="account-field">${t('网址（选填）','URL (optional)')}
+          <input type="url" name="url" placeholder="https://example.com" maxlength="2048"
+            autocomplete="off" autocapitalize="none" spellcheck="false" dir="ltr" aria-describedby="homepage-note"></label>
+        <p id="homepage-note" class="hint account-note">${t('链接仅自己可见。保存后，点击「个人主页」即可在新标签页打开。','Only you can see this link. Once saved, select Homepage to open it in a new tab.')}</p>
+        <div class="row">
+          <button type="submit" class="btn btn--solid">${t('保存链接','Save link')}</button>
+          ${record.url ? `<button type="button" data-clear-homepage class="btn">${t('清除链接','Clear link')}</button>` : ''}
+          <span class="account-note" role="status"></span>
+        </div>
+      </form>`;
+    const form = host.querySelector('form');
+    const input = form.querySelector('input');
+    const status = form.querySelector('[role=status]');
+    const {version} = record;
+    input.value = record.url;
+    status.textContent = message;
+    const disable = flag => {
+      for (const el of form.querySelectorAll('input,button')) el.disabled = flag;
+    };
+    disable(saving);
+    input.oninput = () => {
+      status.textContent = '';
+      input.removeAttribute('aria-invalid');
+    };
+    form.onsubmit = event => {
+      event.preventDefault();
+      save(input.value.trim());
+    };
+    const clear = form.querySelector('[data-clear-homepage]');
+    if (clear) clear.onclick = () => save('');
+    async function save(url) {
+      if (saving || !current() || !form.isConnected) return;
+      if (!validHomepageUrl(url)) {
+        status.textContent = t('请输入以 https:// 或 http:// 开头且不含用户名或密码的完整网址。','Enter a full https:// or http:// URL without a username or password.');
+        input.setAttribute('aria-invalid','true');
+        input.focus();
+        return;
+      }
+      saving = true;
+      disable(true);
+      status.textContent = t('保存中…','Saving…');
+      let failure;
+      try {
+        const nextVersion = await write(url, version);
+        if (!current()) return;
+        record = {url, version:nextVersion};
+      } catch (error) {
+        failure = error.message === 'conflict'
+          ? t('其他窗口已更新链接，请刷新后重试。','The link changed in another window. Reload and try again.')
+          : t('链接未保存，请检查网址和网络连接后重试。','Could not save the link. Check the URL and connection and try again.');
+      } finally {
+        saving = false;
+        disable(false);
+      }
+      if (!current()) return;
+      if (failure && form.isConnected) {
+        status.textContent = failure;
+        return;
+      }
+      // Navigation during the write may have mounted a different copy of the form.
+      render(failure || (url ? t('已保存','Saved') : t('已清除','Cleared')));
+      links();
+    }
+  }
+
+  async function refresh() {
+    if (!current() || reading || saving) return;
+    reading = true;
+    try {
+      const next = await read();
+      if (!current() || saving || (record && record.version >= next.version)) return;
+      if (!validHomepageUrl(next.url) || !Number.isSafeInteger(next.version)) throw Error();
+      const input = panel()?.querySelector('input');
+      const editing = input && input.value !== record?.url;
+      record = next;
+      // Leave a draft and its original version intact, but update the navigation.
+      if (!editing) render();
+      links();
+    } catch {
+      const host = panel();
+      if (current() && host && !record) {
+        host.innerHTML = `<div class="row"><span role="alert">${t('无法读取主页链接。','Could not load your homepage.')}</span>
+          <button class="btn" type="button">${t('重试','Retry')}</button></div>`;
+        host.querySelector('button').onclick = mount;
+      }
+    } finally { reading = false; }
+  }
+
+  function mount() {
+    render();
+    links();
+    refresh();
+  }
+  document.addEventListener('visibilitychange', () => {
+    if (!document.hidden) refresh();
+  });
+  refresh();
+  return { links, mount };
+}
+
+
+  function setupHomepage() {
+    return createHomepage({
+      t:tr, uid:()=>identity()?.uid, route:'#profile',
+      async read() {
+        const {revision,data}=await request('homepage');
+        return {version:revision,url:data?.url||''};
+      },
+      async write(url,revision) {
+        return (await request('homepage',{revision,data:{url}})).revision;
+      }
+    });
+  }
 
   const pending=()=>[...books.values()].filter(item=>item.dirty);
   function showStatus() {
@@ -558,10 +723,11 @@ function renderBlog(container, { lang = 'zh', id = '', adapter = null }) {
 
   function stage(name) {
     const me=identity();
-    const sub=name==='overview'?fmtDate(new Date(),{dateStyle:'full'}):name==='calendar'?
+    const sub=name==='profile'?me.username:name==='overview'?fmtDate(new Date(),{dateStyle:'full'}):name==='calendar'?
       tr('日程、热力图与时间统计','Schedule, heatmap and time reports'):tr('随笔与会议笔记','Blog and conference notes');
     return {title:QL.t('nav.'+name),sub:h(sub),
       right:`<span id="omniSync" role="status" class="panel__note"></span>`+
+        (me && name!=='profile'?`<a class="btn" data-homepage-link href="#profile">${QL.t('nav.profile')}</a>`:'')+
         link('#account',me?me.username:tr('登录 / 注册','Sign in / Register'),me?'btn':'btn btn--solid'),
       body:`<div id="omniContent" class="pad stack"><p class="account-note">${tr('正在读取…','Loading…')}</p></div>`};
   }
@@ -612,7 +778,7 @@ function renderBlog(container, { lang = 'zh', id = '', adapter = null }) {
        <p class="account-note">${h(QL.ui.semester==='private'?tr('私有题库','Private banks'):tr('公共题库','Public banks'))} · ${courses.length}${tr(' 门课程',' courses')} · ${summary.total}${tr(' 道题',' questions')}</p>
        <div class="row">${link('#quiz',tr('本轮作答','Current round'),'btn btn--sm')+link('#wrong',tr('复习错题','Mistakes'),'btn btn--sm')+link('#stats',tr('统计','Stats'),'btn btn--sm')}</div></section>
      </div>
-     <div class="row om-links">${outside('https://jzshang.dev/',tr('学术主页','Academic profile'))}${outside('https://outlook.office.com/mail/','Outlook')}${link('/#home','Quiz Ledger ↗','linkbtn')}
+     <div class="row om-links">${outside('https://outlook.office.com/mail/','Outlook')}${link('/#home','Quiz Ledger ↗','linkbtn')}
      <span class="account-note">${identity()?tr('日历与学习记录仅自己可见。','Your calendar and writing are private.'):tr('使用 Quiz Ledger 账号登录后，可跨设备同步。','Sign in with Quiz Ledger to sync across devices.')}</span></div>`;
     mountMail(root.querySelector('.om-panels'),true);
     root.onclick=event=>{
@@ -671,6 +837,10 @@ function renderBlog(container, { lang = 'zh', id = '', adapter = null }) {
     closeMail();
     if (calendarListener) { removeEventListener('message',calendarListener); calendarListener=null; }
     document.title=QL.t('nav.'+name)+' · Omni';
+    if (identity()) {
+      homepage ||= setupHomepage();
+      homepage.links();
+    }
     if (name==='account') {
       const host=document.querySelector('#view .account');
       if (host) {
@@ -686,11 +856,26 @@ function renderBlog(container, { lang = 'zh', id = '', adapter = null }) {
           warning.textContent=message;
           note.after(warning);
         }
-        mountMail(host.querySelector('.panel')||note,false);
+        const anchor=host.querySelector('.panel')||note;
+        mountMail(anchor,false);
+        if (identity()) {
+          const panel=document.createElement('section');
+          panel.className='panel';
+          panel.id='homepage-panel';
+          anchor.after(panel);
+          homepage.mount();
+        }
       }
     }
     const root=$('omniContent');
     if (!root) { showStatus();return; }
+    if (name==='profile') {
+      root.classList.add('account');
+      root.innerHTML='<section class="panel" id="homepage-panel"></section>';
+      homepage.mount();
+      showStatus();
+      return;
+    }
     const kind=paths()[1]==='conference'?'conference':'blog';
     try {
       const items=await Promise.all((name==='overview'?kinds:[name==='calendar'?'calendar':kind]).map(load));
@@ -705,14 +890,14 @@ function renderBlog(container, { lang = 'zh', id = '', adapter = null }) {
       root.querySelector('button').onclick=()=>QL.render(true);
     }
   }
-  for (const name of ['overview','calendar','learning']) QL.views[name]=()=>stage(name);
+  for (const name of ['overview','profile','calendar','learning']) QL.views[name]=()=>stage(name);
   QL.omni={
     navigation:['overview','calendar','learning','home','quiz','wrong','stats','history','contribute','palette','fonts','account'],
     connect(getUser,api,confirmAction) {identity=getUser;request=api;ask=confirmAction||((message)=>window.confirm(message));},
     route(hash) {
       if (hash==='/quiz' || hash.startsWith('/quiz/')) return 'home';
       const page=hash.replace(/^\//,'').split('/')[0]||'overview';
-      if (page==='profile') return 'overview';
+      if (page==='profile' && !identity?.()) return 'account';
       return page;
     },
     flush,mounted

@@ -4,13 +4,14 @@ import {gunzipSync} from 'node:zlib';
 import {createHash} from 'node:crypto';
 const read = file => readFileSync(new URL(file, import.meta.url));
 const MiB = 1024*1024;
-const limits = {calendar:2*MiB, blog:2*MiB, conference:MiB};
+const limits = {calendar:2*MiB, blog:2*MiB, conference:MiB, homepage:8192};
 const budget = 128*MiB; // encrypted bytes on the shared volume, not preallocated
 const record = o=>o!==null && typeof o==='object' && !Array.isArray(o);
 const exact = (o,...keys)=>record(o) && Object.keys(o).length===keys.length && keys.every(k=>Object.hasOwn(o,k));
 const bookItem = p=>record(p) && typeof p.title==='string' && typeof p.body==='string' &&
   typeof p.id==='string' && /^[a-z0-9-]{1,80}$/i.test(p.id);
 function validate(kind, value) {
+  if (kind==='homepage') return exact(value,'url') && validHomepageUrl(value.url);
   if (!record(value)) return false;
   if (kind==='calendar') {
     return value.v===2 && record(value.settings) && Array.isArray(value.categories) &&
@@ -33,9 +34,16 @@ export function omniService(context) {
     "kind TEXT NOT NULL CHECK(kind IN ('calendar','blog','conference')),"+
     "revision INTEGER NOT NULL CHECK(revision>0),payload TEXT NOT NULL,updated INTEGER NOT NULL,"+
     "PRIMARY KEY(uid,kind)) STRICT");
+  // Existing document tables restrict kind. Keep the private URL out of the
+  // shared Quiz profile, which can also be read by the site owner.
+  db.exec("CREATE TABLE IF NOT EXISTS omni_homepages ("+
+    "uid INTEGER PRIMARY KEY REFERENCES users(uid) ON DELETE CASCADE,"+
+    "revision INTEGER NOT NULL CHECK(revision>0),payload TEXT NOT NULL,updated INTEGER NOT NULL) STRICT");
   const outlook=outlookService(context,checkSize);
   const query=sql('SELECT revision,updated,payload FROM omni_documents WHERE uid=? AND kind=?');
+  const homepage=sql('SELECT revision,updated,payload FROM omni_homepages WHERE uid=?');
   const size=sql(`SELECT (SELECT COALESCE(sum(length(CAST(payload AS BLOB))),0) FROM omni_documents)
+    + (SELECT COALESCE(sum(length(CAST(payload AS BLOB))),0) FROM omni_homepages)
     + (SELECT COALESCE(sum(length(CAST(payload AS BLOB))),0) FROM omni_mail)
     + (SELECT COALESCE(sum(COALESCE(length(CAST(credential AS BLOB)),0)+COALESCE(length(CAST(payload AS BLOB)),0)),0) FROM omni_outlook) AS bytes`);
   function checkSize(previous,payload) {
@@ -43,28 +51,32 @@ export function omniService(context) {
   }
   const put=sql('INSERT INTO omni_documents (uid,kind,revision,payload,updated) VALUES (?,?,?,?,?) '+
     'ON CONFLICT(uid,kind) DO UPDATE SET revision=excluded.revision,payload=excluded.payload,updated=excluded.updated');
+  const putHomepage=sql('INSERT INTO omni_homepages (uid,revision,payload,updated) VALUES (?,?,?,?) '+
+    'ON CONFLICT(uid) DO UPDATE SET revision=excluded.revision,payload=excluded.payload,updated=excluded.updated');
   async function document(kind,uid,get,input,expected,browser) {
     if (kind!=='mail' && !Object.hasOwn(limits,kind)) missing();
     if (expected!==String(uid).padStart(9,'0')) reject(403,'请刷新后确认当前账号');
     if (kind==='mail') return outlook.handle(uid,get,input,browser);
     const context='omni:v1:'+uid+':'+kind+':';
+    const current=()=>kind==='homepage'?homepage.get(uid):query.get(uid,kind);
     if (get) {
-      const row=query.get(uid,kind);
+      const row=current();
       return row ? {revision:row.revision,updated:row.updated,data:box.open(context+row.revision,row.payload)}
         : {revision:0,data:null};
     }
     throttle('omni:'+uid,600);
     const body=await input(limits[kind]+1024);
-    if (Object.keys(body).some(k=>!['data','revision'].includes(k)) || !Number.isSafeInteger(body.revision) ||
-        body.revision<0 || !validate(kind,body.data)) reject(400,'记录格式无效');
+    if (!exact(body,'data','revision') || !Number.isSafeInteger(body.revision) ||
+        body.revision<0 || !validate(kind,body.data)) reject(400,kind==='homepage'?'invalid_homepage':'记录格式无效');
     if (Buffer.byteLength(JSON.stringify(body.data))>limits[kind]) reject(413,'此类记录已超过容量上限');
     return transaction(()=>{
-      const prev=query.get(uid,kind);
-      if ((prev?.revision||0)!==body.revision) reject(409,'其他窗口或设备已保存新版本，请先导出当前内容');
+      const prev=current();
+      if ((prev?.revision||0)!==body.revision) reject(409,kind==='homepage'?'conflict':'其他窗口或设备已保存新版本，请先导出当前内容');
       const revision=body.revision+1,updated=Date.now();
       const payload=box.seal(context+revision,body.data);
       checkSize(prev?.payload.length||0,payload);
-      put.run(uid,kind,revision,payload,updated);
+      if (kind==='homepage') putHomepage.run(uid,revision,payload,updated);
+      else put.run(uid,kind,revision,payload,updated);
       return {revision,updated};
     });
   }
@@ -575,4 +587,22 @@ export async function outlookDelta({accessToken,previous,now=Date.now(),fetchImp
     link=graphLink(page['@odata.nextLink']);
   }
   throw graphFailure();
+}
+
+// Shared by both browsers and the cloud API. An empty value removes the link.
+export function validHomepageUrl(value) {
+  if (value === '') return true;
+  if (typeof value !== 'string' || value.length > 2048 ||
+      /[\s\\\x00-\x1f\x7f-\x9f\ud800-\udfff]/u.test(value)) return false;
+  const authority = /^https?:\/\/([^/?#]+)/i.exec(value)?.[1];
+  if (!authority || /[@%]|:$/.test(authority)) return false;
+  try {
+    const {hostname} = new URL(value);
+    if (hostname.startsWith('[')) return true; // URL has parsed an IPv6 literal.
+    const host = hostname.replace(/\.$/, '');
+    // Browsers expand abbreviated, octal and hexadecimal IPv4 literals.
+    if (/^[\d.]+$/.test(host) && authority.split(':')[0].replace(/\.$/, '') !== host) return false;
+    return host.length <= 253 && host.split('.').every(label =>
+      /^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$/i.test(label));
+  } catch { return false; }
 }
