@@ -30,6 +30,7 @@
     function paint() {
       var el = typeof document !== 'undefined' && document.getElementById('practiceStatus');
       if (el) el.textContent = status();
+      if (QL.rankings && QL.rankings.paintPersonal && typeof document !== 'undefined') QL.rankings.paintPersonal();
     }
     function snapshot() {
       var d = QL.store.exportAll().data;

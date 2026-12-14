@@ -230,6 +230,7 @@
     });
     meter();
     QL.community.mounted(name);
+    if (QL.rankings && QL.rankings.mounted) QL.rankings.mounted(name);
     if (QL.omni && ready) QL.omni.mounted(name);
     if (name === 'contribute' && ui.template == null) {
       ui.template = '';

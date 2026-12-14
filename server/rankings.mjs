@@ -34,7 +34,7 @@ export function rank(rows, compare) {
   return sorted;
 }
 
-function normalise(q) {
+export function normalise(q) {
   if (!q || typeof q !== 'object') return null;
   let options = q.options;
   if (options && !Array.isArray(options) && typeof options === 'object') options = Object.keys(options).map(label => ({label, text: options[label]}));
@@ -164,8 +164,10 @@ export function rankingsService({sql, box, transaction, reject, missing, config}
         !items.every(k => typeof k === 'string' && keyPattern.test(k))) reject(400, '题目列表无效');
     const pref = prefs(uid);
     if (!pref.enabled) return {enabled: false};
-    if (!pref.noticed) return {notice: NOTICE};
-    return transaction(() => {
+    // Taking part is the default and does not wait for an acknowledgement (task book 26). The
+    // reply carries the notice until it has been acknowledged, so the page keeps showing it.
+    const extra = pref.noticed ? {} : {notice: NOTICE};
+    return {...transaction(() => {
       const old = sql('SELECT * FROM ranking_rounds WHERE uid=? AND nonce=?').get(uid, nonce);
       if (old) {
         const rows = sql('SELECT * FROM ranking_round_items WHERE round_id=?').all(old.id);
@@ -184,7 +186,7 @@ export function rankingsService({sql, box, transaction, reject, missing, config}
         return row;
       });
       return {...describeRound({id, expires}, rows), stale: false};
-    });
+    }), ...extra};
   }
 
   function answer(uid, body) {
@@ -206,6 +208,9 @@ export function rankingsService({sql, box, transaction, reject, missing, config}
       const item = sql('SELECT * FROM ranking_round_items WHERE round_id=? AND bank_id=? AND question_id=?').get(round, bankId, questionId);
       if (!item) return skip('not_in_round');
       if (!item.eligible) return skip(item.reason);
+      // The page says which version it showed. If that is not the version registered for the
+      // round, the learner answered a different question from the one the server would grade.
+      if (typeof body.fingerprint === 'string' && body.fingerprint !== item.fingerprint) return skip('version_changed');
       const pref = prefs(uid);
       if (!pref.enabled) return skip('ranking_disabled');
       if (pref.version !== row.pref_version) return skip('participation_changed');

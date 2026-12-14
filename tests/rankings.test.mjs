@@ -154,8 +154,19 @@ test('R01 default participation, migrated accounts and explicit opt-out survive 
   assert.equal(settings.enabled, true);
   assert.equal(settings.noticed, false);
   assert.match(settings.notice.zh, /默认参与排行榜，其他登录用户可以看到你的账号用户名和榜单成绩，可随时在个人设置关闭/);
-  // No scoring before the notice has been shown and acknowledged.
-  assert.deepEqual(Object.keys(await fresh('rankings/rounds', {nonce: nonce(), items: ['mao:' + 'x']})), ['notice']);
+  // Changed after independent acceptance (blocker 26): the task book says taking part needs no
+  // acknowledgement ("无需用户先主动勾选才能上榜"). The old assertion here required one and so
+  // lost the first answers of every new account. Now a round registers at once and the reply
+  // carries the notice until it is acknowledged, so the page keeps showing it with the opt-out.
+  const mao = JSON.parse(readFileSync('banks/sizheng/mao.json', 'utf8')).questions.find(q => q.type === 'single_choice');
+  const first = await fresh('rankings/rounds', {nonce: nonce(), items: ['mao:' + mao.id]});
+  assert.ok(first.round, 'scoring starts without an acknowledgement');
+  assert.match(first.notice.zh, /默认参与排行榜/);
+  const scored = await fresh('rankings/answers', {round: first.round, key: 'mao:' + mao.id, response: mao.answer});
+  assert.equal(scored.status, 'counted');
+  assert.equal((await fresh('rankings/accuracy?bankId=mao')).me.attempts, 1);
+  await fresh('rankings/settings', {ack: true});
+  assert.equal((await fresh('rankings/rounds', {nonce: nonce(), items: ['mao:' + mao.id]})).notice, undefined);
   const quitter = await s.member('退出者');
   const before = await quitter('rankings/settings');
   await quitter('rankings/settings', {enabled: false, version: before.version});
@@ -424,6 +435,33 @@ test('R12 only built-in and approved public banks count; versions and takedowns 
   assert.equal(late.ineligible[A + ':q1'], 'bank_unavailable');
   await owner('owner/public/' + A + '/restore', {});
   assert.equal((await user('rankings/volume')).me.attempts, 8, 'restoring neither loses nor duplicates results');
+});
+
+// Acceptance rework (blocker 16/27/28): v1 answer A, round registered, v2 changes it to B. A page
+// that shows v2 sends v2's fingerprint; the server graded v1 before, so "B" was recorded as wrong
+// while the page said correct. Now a page showing another version is told the answer does not count.
+test('a page showing a newer version than the registered one never records a result', async t => {
+  const s = setup(t);
+  const owner = await s.owner(), author = await s.member('换版作者', false);
+  const v1 = sampleBank('V', '换版题库');
+  v1.questions[1].answer = 'A';
+  const {publicId: V, privateId} = await s.publish(owner, author, v1);
+  const user = await s.member('换版用户');
+  const round = await user('rankings/rounds', {nonce: nonce(), items: [V + ':q2']});
+  const v2 = sampleBank('V', '换版题库');
+  v2.questions[1].answer = 'B';
+  await author('banks/' + privateId + '/versions', {bank: v2, note: '改答案', base: 1}, 201);
+  await author('banks/' + privateId + '/submit', {school: '北京大学', signed: false, version: 2});
+  const item = (await owner('owner/queue')).find(q => q.id === privateId);
+  await owner('owner/review/' + privateId, {decision: 'approved', submitted: item.submitted, version: item.version});
+  const shown = {...v2.questions[1], options: v2.questions[1].options};
+  const reply = await user('rankings/answers', {round: round.round, key: V + ':q2', response: 'B', fingerprint: grading.fingerprint(shown)});
+  assert.deepEqual([reply.counted, reply.reason], [false, 'version_changed']);
+  assert.equal((await user('rankings/accuracy?bankId=' + V)).me.attempts, 0, 'nothing recorded against v1');
+  // The page that still shows v1 (matching fingerprint) is graded as before.
+  const again = await user('rankings/rounds', {nonce: nonce(), items: [V + ':q2']});
+  const shownV2 = await user('rankings/answers', {round: again.round, key: V + ':q2', response: 'B', fingerprint: grading.fingerprint(shown)});
+  assert.equal(shownV2.correct, true, 'a round registered after v2 grades v2');
 });
 
 test('R13 restart, switching accounts, expired sessions and account deletion', async t => {

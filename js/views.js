@@ -287,6 +287,7 @@
     var rows = s.wrong.map(function (k) { var q = QL.catalog.question(k); return q ? { q: q, s: QL.store.stat(k) } : null; }).filter(Boolean);
     body += '<section class="panel"><div class="panel__head"><h3 class="panel__title">' + t('sum.wrongList') + '</h3></div>' +
       (rows.length ? qTable(rows, true) : '<p class="muted">' + t(s.answered ? 'sum.allRight' : 'sum.none') + '</p>') + '</section>';
+    if (QL.rankings && QL.rankings.summaryNote) body += QL.rankings.summaryNote();
     body += '<div class="row"><a class="btn btn--solid" href="#home">' + t('sum.again') + '</a>' + (QL.rankings && QL.community.signedIn() ? '<a class="btn" href="#rankings" data-act="rank-open" data-arg="' + h(s.courses[0] || '') + '">' + t('nav.rankings') + '</a>' : '') + '<a class="btn" href="#wrong">' + t('nav.wrong') + '</a><a class="btn" href="#stats">' + t('nav.stats') + '</a></div></div>';
     return { title: t('sum.title'), sub: fmtTime(s.ended), right: '', body: body };
   }

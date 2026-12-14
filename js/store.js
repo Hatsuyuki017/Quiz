@@ -32,6 +32,11 @@
     }
   };
 
+  function withoutRanking(round) {
+    var copy = {};
+    Object.keys(round).forEach(function (k) { if (k !== 'rk') copy[k] = round[k]; });
+    return copy;
+  }
   function blank(name) { return name === 'history' ? [] : (name === 'round' ? null : {}); }
 
   function read(name) {
@@ -256,6 +261,9 @@
     exportAll: function () {
       var data = {};
       NAMES.forEach(function (n) { data[n] = read(n); });
+      // Ranking state (round id, queued answers) never goes into a backup: a backup is
+      // personal data, and importing it must not be able to submit or replay ranked answers.
+      if (data.round && data.round.rk) data.round = withoutRanking(data.round);
       return { app: 'quiz-ledger', version: 1, exportedAt: new Date().toISOString(), data: data };
     },
     /** Replace everything with a backup. Returns false when the object is not a backup. */
@@ -280,6 +288,7 @@
       });
       NAMES.forEach(function (n) {
         var value = n in obj.data ? obj.data[n] : blank(n);
+        if (n === 'round' && value && value.rk) value = withoutRanking(value);   // backups made before this rule
         if (n === 'history' && Array.isArray(value) && value.length > HISTORY_CAP) value = value.slice(0, HISTORY_CAP);
         if (n === 'prefs' && store.backend !== local) {
           value = { ...value, lang: prefs.lang, palette: prefs.palette, fonts: prefs.fonts };

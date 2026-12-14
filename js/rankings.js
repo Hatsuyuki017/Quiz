@@ -30,7 +30,9 @@
   };
   var reason = function (code) { var r = REASONS[code]; return r ? tr(r[0], r[1]) : tr('本题不计排名', 'Not counted'); };
   var state = { tab: 'accuracy', bank: '', page: 0, size: 20, data: null, error: '', loading: false, banks: null, settings: null, generation: null, busy: false };
-  var sending = new WeakMap(), finished = new WeakSet(), tried = new WeakSet();
+  // registering holds round nonces with a request in flight on this page. It is never saved with the
+  // round, so a round resumed on another device (or after a reload) registers again under the same nonce.
+  var sending = new WeakMap(), finished = new WeakSet(), tried = new WeakSet(), registering = new Set();
 
   function service() { return QL.community && QL.community.rankingApi ? QL.community.rankingApi() : null; }
   function signedIn() { var s = service(); return !!(s && s.user()); }
@@ -126,25 +128,30 @@
       return;
     }
     if (!st.enabled) { round.rk = { off: true, res: round.rk && round.rk.res || {} }; return; }
-    if (!st.noticed) return;
+    // Taking part is the default: scoring does not wait for "Got it". The notice and the
+    // opt-out button are shown on the quiz page before the first answer instead.
     var rk = round.rk;
     if (!rk || rk.off) rk = round.rk = { n: nonce(), id: null, res: rk && rk.res || {}, q: rk && rk.q || {} };
-    if (rk.id || rk.registering) { flush(); return; }
+    delete rk.registering;          // written by older pages; meaningless after a reload or on another device
+    if (rk.id || registering.has(rk.n)) { flush(); return; }
     // Only unanswered questions can still earn a result in a newly registered round.
     var items = round.items.filter(function (k) { return !round.answers[k] || rk.q[k] !== undefined; });
     if (!items.length) return;
-    rk.registering = true;
-    service().request('rankings/rounds', { nonce: rk.n, items: items }).then(function (r) {
-      rk.registering = false;
-      if (r.notice) { state.settings.noticed = false; rerender(); return; }
+    var n = rk.n;
+    registering.add(n);
+    service().request('rankings/rounds', { nonce: n, items: items }).then(function (r) {
+      registering.delete(n);
+      if (round.rk !== rk) return;
+      if (r.notice && !r.round) { state.settings.noticed = false; rerender(); return; }
+      if (r.notice) state.settings.noticed = false;
       if (r.enabled === false) { state.settings.enabled = false; round.rk = { off: true, res: rk.res }; QL.quiz.save(); rerender(); return; }
       if (r.stale) { round.rk = { n: nonce(), id: null, res: rk.res, q: rk.q }; attach(round); return; }
       rk.id = r.round;
       Object.keys(r.ineligible || {}).forEach(function (k) { if (!rk.res[k]) rk.res[k] = { s: 'not_counted', r: r.ineligible[k] }; });
-      if (finished.has(round)) { onFinish(round); return; }
+      if (finished.has(round)) { drainOutbox(); return; }
       if (QL.quiz.round === round) { QL.quiz.save(); flush(); rerender(); }
     }, function (e) {
-      rk.registering = false;
+      registering.delete(n);
       rk.err = e.message;
       rerender();
     });
@@ -159,54 +166,160 @@
       rk.res[q.key] = { s: 'not_counted', r: 'self_assessed' };
       return;
     }
+    // The page shows a newer wording or answer than the one registered for this round.
+    // The server would grade the registered version, so this answer stays personal only.
+    var change = QL.quiz.change && QL.quiz.change(q.key);
+    if (change === 'answer' || change === 'text') {
+      rk.res[q.key] = { s: 'not_counted', r: 'version_changed' };
+      return;
+    }
     rk.q[q.key] = resp;
+    if (QL.grading && QL.grading.fingerprint) (rk.fp || (rk.fp = {}))[q.key] = QL.grading.fingerprint(q);
     flush(round);
   }
-  // A single submission can settle many drafts. Drain every queued answer
-  // for that round before closing it, even after the summary is displayed.
-  function flush(round) {
-    round = round || QL.quiz.round;
-    var rk = round && round.rk;
-    if (!rk || !rk.id || !signedIn()) return Promise.resolve();
+
+  /* ---------- delivery: retries, Retry-After and unconfirmed answers after a round ends ---------- */
+
+  // Rounds that ended on this page while answers or the closing request were still
+  // unconfirmed. They keep retrying after the summary is left, and survive a reload of
+  // this tab (sessionStorage, per account), so a temporary outage never loses a result.
+  var outbox = [], retryAt = 0, retryTimer = null, backoff = 0, outboxOwner = '', retryHard = false;
+  function account() { var s = service(), u = s && s.user(); return u ? u.uid : ''; }
+  function outboxKey() { return 'quiz-ledger.rank-outbox.' + outboxOwner; }
+  function saveOutbox() {
+    try {
+      var list = outbox.map(function (o) { return { n: o.rk.n, id: o.rk.id, q: o.rk.q, fp: o.rk.fp || {}, res: o.rk.res }; });
+      if (list.length) root.sessionStorage.setItem(outboxKey(), JSON.stringify(list));
+      else root.sessionStorage.removeItem(outboxKey());
+    } catch (e) { /* storage blocked: the page keeps retrying while it is open */ }
+  }
+  function loadOutbox() {
+    outboxOwner = account();
+    outbox = [];
+    try {
+      var raw = root.sessionStorage.getItem(outboxKey());
+      (raw ? JSON.parse(raw) : []).forEach(function (x) {
+        if (x && typeof x.n === 'string') outbox.push({ rk: { n: x.n, id: x.id || null, q: x.q || {}, fp: x.fp || {}, res: x.res || {} } });
+      });
+    } catch (e) { outbox = []; }
+  }
+  function pendingKeys(rk) {
+    return Object.keys(rk.q || {}).filter(function (k) { return !rk.res[k] || rk.res[k].s === 'pending'; });
+  }
+  function transient(e) { return !e.status || e.status === 429 || e.status >= 500; }
+  function wait(e) {
+    var ms = e && e.status === 429 ? Math.max(1, Number(e.retryAfter) || 30) * 1000 : Math.min(60000, 1000 * Math.pow(2, backoff++));
+    retryAt = Date.now() + ms;
+    retryHard = !!(e && e.status === 429);
+    if (retryTimer) clearTimeout(retryTimer);
+    retryTimer = setTimeout(function () { retryTimer = null; flush(); }, ms);
+  }
+  // Send every queued answer of one round, in order. Returns true when none is left pending.
+  function deliver(rk, owner) {
+    if (!rk || !rk.id || !signedIn()) return Promise.resolve(false);
     if (sending.has(rk)) return sending.get(rk);
     var task = Promise.resolve().then(async function () {
-      while (round.rk === rk && signedIn()) {
-        var key = Object.keys(rk.q || {}).find(function (k) { return !rk.res[k] || rk.res[k].s === 'pending'; });
-        if (!key) break;
+      while (signedIn() && account() === outboxOwner && (!owner || owner.rk === rk)) {
+        var key = pendingKeys(rk)[0];
+        if (!key) return true;
+        if (Date.now() < retryAt) return false;      // honour Retry-After and backoff for every request
         try {
-          var r = await service().request('rankings/answers', { round: rk.id, key: key, response: rk.q[key] });
+          var body = { round: rk.id, key: key, response: rk.q[key] };
+          if (rk.fp && rk.fp[key]) body.fingerprint = rk.fp[key];
+          var r = await service().request('rankings/answers', body);
+          backoff = 0;
           rk.res[key] = r.counted ? { s: 'counted', c: r.correct } : { s: 'not_counted', r: r.reason };
           delete rk.q[key];
+          if (rk.fp) delete rk.fp[key];
           if (r.reason === 'participation_changed' || r.reason === 'ranking_disabled') await loadSettings(true);
         } catch (e) {
-          rk.res[key] = { s: 'pending', e: e.message };
-          break;
+          if (transient(e)) { rk.res[key] = { s: 'pending', e: e.message }; wait(e); return false; }
+          // A definite refusal (for example an invalid answer) is final; nothing is retried.
+          rk.res[key] = { s: 'not_counted', r: e.status === 413 ? 'invalid' : 'unavailable' };
+          delete rk.q[key];
         }
       }
-    }).finally(function () {
-      sending.delete(rk);
-      if (QL.quiz.round === round) { QL.quiz.save(); rerender(); }
-    });
+      return false;
+    }).finally(function () { sending.delete(rk); });
     sending.set(rk, task);
     return task;
   }
+  async function drainOutbox() {
+    if (!signedIn() || account() !== outboxOwner) return;
+    for (var i = 0; i < outbox.length; i++) {
+      var entry = outbox[i];
+      if (!entry.rk.id) {
+        // Registration had not finished before a reload; the same nonce finds the server round.
+        try {
+          var reg = await service().request('rankings/rounds', { nonce: entry.rk.n, items: Object.keys(entry.rk.q) });
+          if (!reg.round || reg.stale) { Object.keys(entry.rk.q).forEach(function (k) { entry.rk.res[k] = { s: 'not_counted', r: 'round_closed' }; }); entry.rk.q = {}; }
+          else entry.rk.id = reg.round;
+        } catch (e) { if (transient(e)) { wait(e); break; } entry.rk.q = {}; }
+      }
+      if (entry.rk.id && !await deliver(entry.rk, null)) { if (pendingKeys(entry.rk).length) break; }
+      if (entry.rk.id && !pendingKeys(entry.rk).length) {
+        if (Date.now() < retryAt) break;
+        try { await service().request('rankings/rounds/' + entry.rk.id + '/finish', {}); }
+        catch (e) { if (transient(e)) { wait(e); break; } }
+      }
+      if (!pendingKeys(entry.rk).length) { outbox.splice(i, 1); i--; }
+    }
+    saveOutbox();
+  }
+  // Without a round: retry everything this page still owes the server.
+  function flush(round) {
+    if (!round) {
+      // An explicit retry may cut a network backoff short, never a server's Retry-After.
+      if (!retryHard && retryAt > Date.now()) retryAt = 0;
+      var current = QL.quiz.round;
+      return Promise.all([current ? flush(current) : null, drainOutbox()]).then(function () { if (QL.quiz.summary) rerender(); });
+    }
+    var rk = round.rk;
+    if (!rk || !rk.id || !signedIn()) return Promise.resolve();
+    return deliver(rk, round).then(function () {
+      if (QL.quiz.round === round) { QL.quiz.save(); rerender(); }
+    });
+  }
   function onFinish(round) {
     var rk = round && round.rk;
-    if (!rk || !signedIn()) return;
+    if (!rk || rk.off || !signedIn()) return;
     finished.add(round);
-    if (!rk.id) return;
-    flush(round).then(function () { return service().request('rankings/rounds/' + rk.id + '/finish', {}); }).catch(function () {});
+    if (!rk.id && !Object.keys(rk.q || {}).length) return;
+    if (outboxOwner !== account()) loadOutbox();
+    outbox.push({ rk: rk });
+    saveOutbox();
+    drainOutbox().then(function () { if (QL.quiz.summary) rerender(); });
+  }
+  // Shown on the summary page: answers whose ranking result is still unconfirmed.
+  function summaryNote() {
+    if (!signedIn()) return '';
+    var n = outbox.reduce(function (sum, o) { return sum + pendingKeys(o.rk).length; }, 0);
+    if (!n) return '';
+    return '<p class="rank-status" role="status">' + h(tr(n + ' 题的排名待确认：个人记录已保存，网络恢复后会自动提交，可以离开本页。',
+      n + ' answers are waiting for ranking confirmation. Your practice is saved; they are sent automatically when the service is back. You may leave this page.')) + '</p>';
+  }
+  // Called by the practice sync whenever its state changes, so the badge never says "saved" after a refusal.
+  function paintPersonal() {
+    var els = root.document.querySelectorAll ? root.document.querySelectorAll('.rank-personal') : [];
+    Array.prototype.forEach.call(els, function (el) { el.textContent = personal(); });
+  }
+  function personal() {
+    var status = QL.community && QL.community.syncStatus ? QL.community.syncStatus() : '';
+    if (/^保存失败|^Not saved/.test(status)) return tr('个人记录保存失败', 'Practice not saved');
+    if (/^待同步|^同步中|^Waiting|^Syncing/.test(status)) return tr('个人记录待同步', 'Practice waiting to sync');
+    return tr('个人已保存', 'Saved');
   }
   function badge(key) {
     var round = QL.quiz.round;
     if (!round || !signedIn() || !round.answers[key]) return '';
     var rk = round.rk, res = rk && rk.res && rk.res[key], text, cls = 'rank-status';
-    if (!rk || rk.off) text = tr('未参与排行榜，个人练习已保存', 'Not in the rankings; practice saved');
+    var mine = '\u0000';   // replaced by the live personal-save state below
+    if (!rk || rk.off) text = tr('未参与排行榜 · ', 'Not in the rankings · ') + mine;
     else if (res && res.s === 'counted') { text = tr('已计入排名', 'Counted for the rankings'); cls += ' is-ok'; }
     else if (res && res.s === 'not_counted') text = tr('本题不计排名 · ', 'Not counted · ') + reason(res.r);
-    else text = tr('个人已保存 · 排名待确认', 'Saved · ranking pending');
+    else text = mine + tr(' · 排名待确认', ' · ranking pending');
     if (round.answers[key].ok === null && (!res || res.s !== 'counted')) text += tr('（个人自评不影响榜单）', ' (self-assessment never changes rankings)');
-    return '<p class="' + cls + '" role="status">' + h(text) + '</p>';
+    return '<p class="' + cls + '" role="status">' + h(text).replace('\u0000', '<span class="rank-personal">' + h(personal()) + '</span>') + '</p>';
   }
   function quizBanner() {
     return noticeBanner();
@@ -286,8 +399,20 @@
     } finally { state.loading = false; }
     if (location.hash === '#rankings') QL.render(true);
   }
+  // Entering the page (from another view, after the tab was hidden, or when the browser
+  // restores it) always reads the boards again. Old names are hidden until the new reply
+  // arrives, so somebody who left the rankings never reappears from a cached view.
+  function invalidate() { state.data = null; state.generation = null; state.error = ''; state.page = 0; }
+  function mounted(name) { if (name !== 'rankings') state.active = false; }
+  function revisit() {
+    if (!signedIn() || location.hash !== '#rankings') return;
+    invalidate();
+    refresh();
+    QL.render(true);
+  }
   function view() {
     var s = service();
+    if (!state.active) { state.active = true; invalidate(); }
     var title = tr('排行榜', 'Rankings');
     var hosted = s && s.hosted;
     if (!hosted || !s.user()) {
@@ -333,7 +458,10 @@
     root.document.addEventListener('change', function (e) {
       if (e.target.id === 'rankBank') { state.bank = e.target.value; state.page = 0; state.data = null; refresh(); }
     });
-    root.addEventListener('online', function () { flush(); });
+    root.addEventListener('online', function () { retryAt = 0; backoff = 0; flush(); });
+    root.addEventListener('pageshow', function (e) { if (e && e.persisted) revisit(); });
+    root.addEventListener('focus', revisit);
+    if (root.document.addEventListener) root.document.addEventListener('visibilitychange', function () { if (root.document.visibilityState === 'visible') revisit(); });
   }
   function boardLink(courseId) {
     if (!signedIn()) return '';
@@ -345,11 +473,13 @@
   }
   async function start() {
     if (!signedIn()) return;
+    loadOutbox();
     await loadSettings();
     if (QL.quiz.round) attach(QL.quiz.round);
+    if (outbox.length) drainOutbox();
   }
 
-  QL.rankings = { view: view, wire: wire, start: start, attach: attach, onAnswer: onAnswer, onFinish: onFinish, flush: flush,
+  QL.rankings = { view: view, wire: wire, start: start, attach: attach, onAnswer: onAnswer, onFinish: onFinish, flush: flush, summaryNote: summaryNote, mounted: mounted, paintPersonal: paintPersonal,
     badge: badge, quizBanner: quizBanner, accountPanel: accountPanel, boardLink: boardLink, open: open, state: state, percent: percent };
   QL.views.rankings = view;
 })(window);
