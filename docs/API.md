@@ -40,23 +40,28 @@ async function uploadBank(file) {
 
 | 方法与路径 | 访问者与作用 |
 |---|---|
-| `GET /api/public`、`GET /api/public/{publicId}` | 公开目录与题库允许跨域读取。目录含课程名 `title`、代码 `code`、`author`（匿名为 `null`）、可选 `school`、版本及题量。前端组合搜索，无须传递账号信息。内置题库由静态文件提供。 |
+| `GET /api/public`、`GET /api/public/{publicId}` | 公开目录与题库允许跨域读取。目录含课程名 `title`、代码 `code`、`author`（匿名为 `null`）、可选 `school`、版本及题量。不带参数时返回完整数组（兼容旧客户端）；带 `limit`（1–100）时返回 `{items,next}`，按发布时间倒序、ID 升序，`next` 作为下一页 `cursor`。公开读取、目录和公共历史带 `ETag` 与 `Cache-Control: public, max-age=60`，可用 `If-None-Match` 得到 304；发布、下架或署名变化会改变 ETag。已下架题库从列表、详情、历史中撤除。内置题库由静态文件提供，`banks/summary.json` 给出题量与配图数，在线页面按需加载题库和配图。 |
 | `GET /api/directory` | 注册及激活目录。`schoolRegions` 按索引对应 `schools`，海外选项用两位地区码，原有及后续申请的条目用空串。`departments`、`schoolMajors` 按校提供候选，`common` 和 `majors` 包含通用选项。`international` 指明英文通用子集及许可信息。`aliases` 仅用于显示和搜索。提交时使用目录值和 `grades` 中的年级。 |
-| `POST /api/register` | 提交 `username`、`password`、`school`、`department`、`major`、`grade`，可选 `email`、`avatar` 和 `avatarColor`。新密码须为 8–20 个字符，至少包含一个英文字母和一个数字，允许符号。`grade` 使用目录中的入学年份字符串，例如 `2025级`。注册成功后自动登录。 |
+| `POST /api/register` | 提交 `username`、`password`、`school`、`department`、`major`、`grade`，可选 `email`、`avatar` 和 `avatarColor`。新密码须为 15–128 个字符（按 Unicode 字符计），允许空格和任意符号，拒绝常见或过于简单的组合；旧密码仍可登录。学校、院系、专业和年级可全部留空（最小注册），填写时四项须同时来自目录。`grade` 使用目录中的入学年份字符串，例如 `2025级`。注册成功后自动登录。 |
 | `POST /api/activate` | 仅首次激活站长。密码和可选头像规则同注册。另加 `activation`，由服务器校验一次性激活码。 |
 | `POST /api/login`、`POST /api/logout` | 登录提交 `username` 和 `password`，仅当密码已核对且站长启用了双重验证时，缺少验证码的请求返回 HTTP 403 和 `mfaRequired: true`，此时尚未创建会话。前端再显示动态码或备用码输入框，提交原凭据及字符串 `otp`。退出提交空对象，服务端撤销当前会话。 |
 | `GET /api/me` | 仅当前会话的资料。头像图案 `avatar` 默认为 `fox`，背景色 `avatarColor` 默认为 `auto`，保留各插画的原色。旧密码仍可登录。访客返回 `{"user":null}`。 |
 | `POST /api/account/avatar` | 登录后提交图案和可选背景色，例如 `{"avatar":"rocket","avatarColor":"mint"}`。省略颜色时保留现有背景。仅接受 [avatarGroups 和 avatarColors](../js/validation.js) 中的标识，注册和激活也适用。头像由 Quiz 和 Omni 共享，独立于本机界面配色。 |
 | `GET /api/banks` | 本人的题库摘要和审核状态。 |
 | `POST /api/banks` | 上传私有 JSON，初始状态为 `private`。 |
-| `GET /api/banks/{id}` | 本人或站长可读的原始 JSON 对象。 |
-| `GET /api/banks/{id}/preview` | 本人或站长可读的公开字段预览。发布时会换成新的随机公共 ID。 |
-| `POST /api/banks/{id}/submit` | 本人提交如 `{"version":1,"signed":false,"school":"中国海洋大学"}`，状态从 `private` 变为 `pending`。 |
+| `GET /api/banks/{id}` | 仅本人可读的原始 JSON 对象。站长须经作者授权（见 `grant`）才能读取原件，每次读取记入审计。 |
+| `GET /api/banks/{id}/preview` | 本人可读；站长仅在稿件待审期间可读公开字段预览。撤回后预览授权消失。发布时会换成新的随机公共 ID。 |
+| `POST /api/banks/{id}/grant` | 本人授权站长在 `days`（1、3 或 7）天内读取原件，`days:0` 撤销。撤回投稿同时撤销。 |
+| `GET /api/owner/original/{id}` | 站长在有效授权内读取原件，写入审计日志。 |
+| `POST /api/banks/{id}/submit` | 本人提交如 `{"version":1,"signed":false,"school":"中国海洋大学"}`，状态从 `private` 变为 `pending`。`version` 必填，与当前私有版本不符返回 409。 |
 | `POST /api/banks/{id}/withdraw` | 本人撤回待审稿，恢复为 `private`。 |
 | `POST /api/banks/{id}/remove` | 本人删除私有原件，待审稿同时消失。已发布的独立公共副本继续保留。 |
 | `GET /api/owner/queue` | 仅站长可查看的待审队列。 |
-| `POST /api/owner/review/{id}` | 仅站长可提交 `{"decision":"approved","feedback":""}` 或 `{"decision":"rejected","feedback":"请核对第 3 题"}`。建议一并传回队列的 `submitted` 时间戳，防止对已撤回再投的稿件操作。审核和发布在同一数据库事务内完成。 |
-| `GET /api/owner/users/{九位UID}` | 仅站长可以按完整 UID 查询指定用户资料和题库摘要，不返回密码、密码哈希或会话。 |
+| `POST /api/owner/review/{id}` | 仅站长可提交 `{"decision":"approved","feedback":"","submitted":…,"version":…}`。`submitted` 与 `version` 必填，须与队列一致：缺少返回 400，稿件已撤回再投或版本已变返回 409，请重新预览。审核和发布在同一数据库事务内完成，并写入审计。 |
+| `GET /api/owner/users/{九位UID}` | 仅站长可以按完整 UID 查询用户名、UID 和头像，不返回学籍、联系信息、密码或会话。查询记入审计。 |
+| `POST /api/owner/public/{publicId}/takedown`、`/restore` | 站长下架（须填 `reason`）或恢复公开题库。下架后停止排行榜计分与展示，并写入审计。 |
+| `GET /api/owner/audit` | 站长查看最近 200 条审计记录（授权读取、审核、下架、申诉、查询）。 |
+| `GET /api/owner/metrics` | 站长查看按路由组的请求数、p50/p95、状态码分布、事件循环延迟、内存、数据库与 WAL 大小、剩余空间、备份年龄、限流命中、存储总量与迁移版本。 |
 
 投稿时须明确提交与开课学校完全一致的 `school`，建议传入预览时的 `version`。公开副本包含开课学校、课程名称和开设学期。用户资料中的学校不会自动公开。只有 `signed:true` 才会公开用户名。原始 `meta`、导言区及其他未声明字段不会公开。请核对题目、解析、图形和更新说明。撤回及删除可提交 `{}`。
 
@@ -65,7 +70,7 @@ async function uploadBank(file) {
 | 方法与路径 | 说明 |
 |---|---|
 | `POST /api/banks/{id}/versions` | 本人提交 `{base,bank,note}`。`base` 是现有私有版本号，`bank` 是完整 JSON 对象，`note` 是 1–300 字的更新说明。成功返回 201 和新 `version`，状态回到 `private`。 |
-| `GET /api/banks/{id}/versions` | 本人或站长查看私有历史，按版号倒序返回 `number`、`created`、`note`。路径追加 `/{number}` 可获取该版原件。 |
+| `GET /api/banks/{id}/versions` | 本人查看私有历史（站长仅在待审期间可看），按版号倒序返回 `number`、`created`、`note`。路径追加 `/{number}` 可获取该版原件。 |
 | `GET /api/public/{publicId}/versions` | 匿名读取通过审核的公共历史。追加 `/{number}` 可获取该版公开 JSON。 |
 
 每份题库最多 30 个私有版本。沿用原文件的题库 `id`，原题号不能在相邻版本间变更题型。待审期间无法上传新版。私有和公共版本分别编号，退回的版本不会出现在公共历史中。保留原件再更新，审核通过后沿用同一公共 ID。删除原件会一并删除私有历史，保留已公开副本和历史。
@@ -81,9 +86,13 @@ async function uploadBank(file) {
 | `/api/owner/mfa/begin` | 站长传当前 `password`，返回 Base32 格式的 `secret`。10 分钟内在验证器中绑定。 |
 | `/api/owner/mfa/enable` | 站长传 6 位字符串 `otp`，启用 TOTP，返回 8 枚仅显示一次的 `codes`。 |
 | `/api/owner/mfa/disable` | 站长传 `password` 和动态码或一次性备用码 `otp`。启用与关闭都会撤销其他站长会话。 |
+| `/api/account/password` | 登录后传当前 `password`、新密码 `next`（站长另传 `otp`）。成功后撤销其他设备的会话和未用的重置码。 |
+| `GET /api/account/sessions`、`POST /api/account/sessions/revoke` | 查看本人设备会话（设备标签、创建与最近活动时间、当前设备标记）。撤销传 `{handle}`、`{scope:"others"}` 或 `{scope:"all"}`。服务端空闲 4 小时的会话失效。 |
+| `GET /api/account/export` | 导出本人可携带数据：资料（不含站长与双重验证字段）、私有原件与版本列表、署名、练习、工单、排行榜设置与汇总，附 SHA-256 校验值。 |
+| `GET /api/account/storage` | 本人已用存储字节（题库、版本、练习、工单、Omni）及配额。 |
 | `/api/account/delete` | 普通用户传当前 `password` 和 `confirm:"DELETE"`。注销并清除私人数据、署名和会话。公共版本及学校标签保留，UID 不复用。 |
 
-邮箱验证码 15 分钟内可用一次。同一用户同一用途只保留最新验证码。未配置发件服务时，申请发信和找回密码返回 503。
+邮箱验证码 15 分钟内可用一次。同一用户同一用途只保留最新验证码。未配置发件服务时，申请发信和找回密码返回 503。所有验证与重置邮件共用一份预算：同一收件地址 60 秒冷却，并按收件地址、账号、来源和全站设每日上限（`QL_MAIL` 可调，`MAIL_PAUSED=1` 或元数据 `mail_paused='1'` 可暂停发信）。登录状态下被冷却或超额时返回 429 和 `retryAfter`，暂停时返回 503；找回密码无论是否匹配、是否超额，都统一返回 `{"ok":true}`。
 
 ## 练习同步
 
@@ -97,15 +106,47 @@ async function uploadBank(file) {
 }
 ```
 
-`data` 对应练习备份的数据部分，排除 `prefs`。历史最多 5,000 条。`uid` 必须与当前会话一致，版本落后返回 409。请保留本页副本，再由用户决定读取新记录或用本页覆盖，禁止遇到版本冲突就强制重试。
+`data` 对应练习备份的数据部分，排除 `prefs`。历史最多 5,000 条。`uid` 必须与当前会话一致，版本落后返回 409。请保留本页副本，再由用户决定读取新记录或用本页覆盖，禁止遇到版本冲突就强制重试。整份写入仅用于导入备份和清空记录。
+
+日常练习使用增量接口 `POST /api/practice/ops`，请求体最多 1 MiB、每次最多 200 个操作：
+
+```json
+{"uid":"000000002","revision":3,"ops":[
+  {"id":"k3x9-lq2m-1","t":1797206400000,"type":"answer","entry":{"t":1797206400000,"k":"mao:q1","c":"mao","id":"q1","ty":"single_choice","ua":"A","ca":"A","ok":true},"picks":["A"],"day":"2026-12-14"},
+  {"id":"k3x9-lq2m-2","t":1797206401000,"type":"note","k":"mao:q1","text":"新笔记","prev":"旧笔记"},
+  {"id":"k3x9-lq2m-3","t":1797206402000,"type":"round","round":null},
+  {"id":"k3x9-lq2m-4","t":1797206403000,"type":"clear-history"}
+]}
+```
+
+服务端以 UID 和操作 `id` 去重（保留 8 天，超过 7 天的操作返回 `expired`，不会补记），在同一事务内合并并返回 `{revision,results,merged}`。`results` 对每个操作给出 `applied`、`duplicate`、`merged`、`stale` 或 `expired`。`revision` 只是客户端看到的基础版本，不同也会合并，`merged:true` 时页面应重新读取。冲突规则：同一笔记若另一设备已改动（`prev` 不符），两份文字都保留并以分隔线连接；轮次位置以操作时间较新者为准，已记入的作答不受影响。格式错误的批次整体回滚。旧客户端的整份写入与新接口互不覆盖。
+
+客户端同一页面只保留一个在途请求：断网与 5xx 按 1、2、4…最长 60 秒退避，最多 8 次；429 按 `Retry-After` 等待；413 提示导出或清理；409（仅整份写入）提示先导出再选择保留哪份；状态分为“已同步”“同步中”“待同步”“保存失败”。存储超出配额返回 507，练习另有 16 MiB 预留。
 
 ## 纠错、举报和目录补充
 
 | 方法与路径 | 参数与行为 |
 |---|---|
-| `POST /api/tickets` | 登录用户传 `category`（`correction` 或 `report`）、内置或公开的 `bank`、题号 `question` 和说明 `message`（1–1,000 字）。服务端保留当时的题干和答案，返回 201 和 `id`。 |
-| `POST /api/directory/request` | 允许访客。传 `school`、`department` 和学校官网资料链接 `message`，仅新增学校可不填院系。成功返回 201 和 `id`。 |
+| `POST /api/tickets` | 登录用户传 `category`（`correction` 或 `report`）、内置或公开的 `bank`、题号 `question` 和说明 `message`（1–1,000 字）。服务端保留当时的题干和答案，返回 201 和 `id`。公开题库被下架时，作者可传 `category:"appeal"`、`bank`（公共 ID）和 `message` 申诉，同一题库同时只能有一条待处理申诉（重复返回 409）。申诉不会自动恢复公开。 |
+| `POST /api/directory/request` | 允许访客。传 `school`、`department` 和学校官网资料链接 `message`，仅新增学校可不填院系。成功返回 201 和 `id`；同一学校与院系已有待审申请时返回 `{duplicate:true}`，不重复入队。待审队列满（默认 200，`DIRECTORY_QUEUE_CAP`）返回 503 和 `retryAfter`。60 天未处理的申请标为 `expired`。申请只在站长采纳后进入目录。 |
 | `GET /api/tickets` | `own` 为本人最近 100 条及回复。站长另有最多 100 条待处理的 `open` 列表，最早提交的优先。 |
 | `POST /api/owner/tickets` | 站长传 `id`、`state`（`resolved` 或 `dismissed`）和 1–500 字的 `reply`。采纳目录申请会立即更新注册候选。处理纠错与举报只记录回复，修订题库须单独走更新流程。 |
 
-常见响应码包括 400 格式或目录项错误、401 未登录或凭据无效、403 无权限或来源不匹配、404 资源不存在或不可见、409 状态冲突、413 文件过大、415 请求类型错误、429 请求过多。
+常见响应码包括 400 格式或目录项错误、401 未登录或凭据无效、403 无权限或来源不匹配、404 资源不存在或不可见（未在 `server/policy.mjs` 声明的路由一律 404）、409 状态冲突、413 文件过大、415 请求类型错误、429 请求过多（附 `Retry-After` 与 `retryAfter` 秒数）、503 服务或功能暂停、507 存储空间不足。每个响应带 `X-Request-Id`，反馈问题时请提供。
+
+## 排行榜
+
+仅账号站登录用户可用，`Cache-Control: no-store`，同源校验与限流同其他私有接口。公开 API 主机和 Pages 不提供任何榜单数据。
+
+| 方法与路径 | 参数与行为 |
+|---|---|
+| `GET /api/rankings/settings`、`POST /api/rankings/settings` | 读取 `{enabled,version,noticed}`。修改传 `{enabled,version}`，`version` 落后返回 409 和服务器当前设置；`{ack:true}` 记录已阅读参榜提示。默认参与。 |
+| `POST /api/rankings/rounds` | 传 `{nonce,items:["bankId:questionId",…]}`（≤5,000）。同一 `nonce` 重试返回同一轮次。返回 `{round,expires,items,ineligible}`；未参榜返回 `{enabled:false}`，未阅读提示返回 `{notice}`。 |
+| `POST /api/rankings/answers` | 传 `{round,key,response}`。服务端按登记时固定的版本判分，返回 `{counted,correct}` 或 `{counted:false,reason}`。同轮同题只入账一次，重发返回第一次结果。 |
+| `POST /api/rankings/rounds/{id}/finish` | 结束轮次，之后不再计分。 |
+| `GET /api/rankings/accuracy?bankId=…&page=&size=` | 单库正确率榜（每页 ≤50），含本人名次与状态。 |
+| `GET /api/rankings/volume?page=&size=` | 全站刷题量榜，仅总正确率 ≥70% 者入榜。 |
+| `GET /api/rankings/banks` | 可选题库列表。 |
+| `GET /api/owner/rankings/verify`、`POST /api/owner/rankings/rebuild` | 站长核对或从计分事实重建汇总。 |
+
+`RANKINGS_PAUSED=1` 时榜单与计分返回 503，普通练习不受影响，退出选择与已有成绩保留。

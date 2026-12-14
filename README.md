@@ -76,7 +76,7 @@
 
 [题库模板](./templates/bank.template.json)为判断、单选、多选和填空各提供了一道示例题。你也可以直接使用 Quizzz 的题库。在[题库投稿](https://study.hatsuyuki.app/#contribute)页面选择 `.json` 文件即可在浏览器中校验。`.figures.json` 只存配图，请选择对应的题库主文件。
 
-- **自己练习**　登录后，在「个人主页」核对学校、课程名称和开设学期，选择「保存到私有题库」。只有你和站长可以查看。
+- **自己练习**　登录后，在「个人主页」核对学校、课程名称和开设学期，选择「保存到私有题库」。只有你自己可以查看；站长仅在你投稿待审时看到公开字段预览，需要原件时须由你在个人主页限时授权。
 - **公开分享**　在私有题库中单独确认投稿，可以署名或匿名。站长审核通过后，公开副本才会出现在公共题库。
 - **加入内置课程**　按[贡献指南](./docs/CONTRIBUTING.md)登记课程、校验题库并更新离线包，向 `hatsuyuki-backend` 提交 Pull Request。
 
@@ -133,3 +133,11 @@ Pull Request 会触发自动测试。默认分支收到推送后，[GitHub Actio
 [题库格式](./schema/bank.schema.json) · [接口文档](./docs/API.md) · [院校目录](./docs/DIRECTORY.md) · [Omni 同步范围](./docs/OMNI.md) · [部署、备份与恢复](./docs/DEPLOYMENT.md)
 
 项目代码采用 [MIT 许可证](./LICENSE)。
+
+## 排行榜与隐私
+
+登录账号站后可在「排行榜」查看两个榜：每套题的正确率榜，以及全站刷题量榜（总正确率不低于 70% 才上榜）。默认参与排行榜，其他登录用户可以看到你的账号用户名和榜单成绩，可随时在个人主页或榜单页关闭。关闭后你会从所有榜单移除，仍可看榜和练习，关闭期间的作答不会补记。成绩由服务器按题库版本判分，个人记录里的填空自评不影响榜单。游客、Pages 静态站和公共 API 都不提供榜单数据。注销账号会删除参榜设置、轮次和成绩。
+
+Rankings (signed-in account site only): a per-bank accuracy board and a site-wide volume board (overall accuracy of at least 70 %). You take part by default; other signed-in users see your username and board results. Turn it off any time in My account or on the Rankings page. Results are graded by the server; self-assessed fill-ins never change the boards. Guests, the static site and the public API receive no ranking data. Deleting your account deletes your ranking settings, rounds and results.
+
+账号数据：个人主页可查看并撤销设备会话、修改密码、查看已用存储、导出全部个人数据（附校验值）。练习只上传变化的部分；在本页搜题时不上传任何内容。
