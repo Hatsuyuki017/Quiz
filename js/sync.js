@@ -86,14 +86,15 @@
       if (!ready || blocked || stopped) return;
       ms = Math.max(ms, notBefore - Date.now());
       if (timer) clearTimeout(timer);
-      timer = setTimeout(function () { timer = null; start(); }, ms);
+      timer = setTimeout(function () { timer = null; start(true); }, ms);
     }
     // The server's Retry-After also holds for "Sync now", signing out and a reload of this tab.
     var waitKey = 'quiz-ledger.sync-wait.' + uid;
     function rememberWait() { try { window.sessionStorage.setItem(waitKey, String(notBefore)); } catch (e) { /* storage blocked */ } }
     try { notBefore = Math.max(notBefore, Number(window.sessionStorage.getItem(waitKey)) || 0); } catch (e) { /* storage blocked */ }
-    function start() {
-      if (Date.now() < notBefore) { if (pending()) schedule(0); return sending; }
+    function start(timed) {
+      // Only the timer set by schedule() (already delayed past notBefore) may send early.
+      if (!timed && Date.now() < notBefore) { if (pending()) schedule(0); return sending; }
       if (ready && !sending && pending() && !blocked && !stopped) {
         sending = Promise.resolve().then(drain).finally(function () { sending = null; paint(); });
       }

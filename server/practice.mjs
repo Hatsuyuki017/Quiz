@@ -113,8 +113,8 @@ export function practiceService(context) {
     // A full save (import, clear everything) keeps the server's record of when the last
     // round ended, and ends the round itself when it sends none, so a position sent earlier
     // that arrives late cannot bring a finished round back (second acceptance round, 15).
-    const before=previous()?.roundEnded;
-    const ended=Math.max(count(before)?before:0, round===null ? at : 0);
+    const prior=previous(), before=prior?.roundEnded;
+    const ended=Math.max(count(before)?before:0, round===null && prior?.round ? at : 0);
     if (ended) kept.roundEnded=ended;
     return kept;
   });

@@ -80,6 +80,7 @@ def main():
     run('node', '--test', *sorted(str(p) for p in (ROOT/'tests').glob('*.test.mjs')))
     run('node', 'tests/ui.mjs')
     run('node', 'tests/rankings-ui.mjs')
+    run('node', 'tests/recheck-ui.mjs')
     run('node', 'tests/browser/rankings.e2e.mjs')
     run('node', 'tools/preview.mjs')
     run('node', 'tests/preview.mjs')

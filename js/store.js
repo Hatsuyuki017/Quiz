@@ -303,7 +303,7 @@
       }
       // Guest import: if the browser refuses part of it, put back what was stored before,
       // so a reload never shows half an import. The page keeps the import for export.
-      var guest = store.backend === local, before = {}, failed = false;
+      var guest = store.backend === local, before = {}, failed = false, written = [];
       if (guest) NAMES.forEach(function (n) {
         try { before[n] = root.localStorage.getItem(PREFIX + n + '.v1'); } catch (e) { before[n] = undefined; }
       });
@@ -320,14 +320,16 @@
         // A backup from before templates existed must not erase the library.
         if (n === 'prefs' && templates) value = { ...value, questionTemplates: templates };
         if (!write(n, value) && value != null) failed = true;
+        else written.push(n);
       });
       store.importStored = !failed;
       if (guest && failed) {
         // All or nothing: free the space the partial import took first, then put every
         // earlier value back, so a reload shows the old records and statistics intact.
-        NAMES.forEach(function (n) { try { root.localStorage.removeItem(PREFIX + n + '.v1'); } catch (e) { /* blocked */ } });
+        // A write that failed left its old value in place; only what was replaced is undone.
+        written.forEach(function (n) { try { root.localStorage.removeItem(PREFIX + n + '.v1'); } catch (e) { /* blocked */ } });
         var restored = true;
-        NAMES.forEach(function (n) {
+        written.forEach(function (n) {
           if (before[n] == null) return;
           try { root.localStorage.setItem(PREFIX + n + '.v1', before[n]); } catch (e) { restored = false; }
         });

@@ -159,9 +159,11 @@
     register(rk, items).then(function (r) {
       registering.delete(n);
       if (round.rk !== rk) return;
-      if (r.notice && !r.round && !r.stale) { state.settings.noticed = false; rerender(); return; }
-      if (r.notice) state.settings.noticed = false;
-      if (r.enabled === false) { state.settings.enabled = false; round.rk = { off: true, res: rk.res }; QL.quiz.save(); rerender(); return; }
+      // Settings may still be loading on a slow connection (R01); the reply then only updates what is known.
+      var st = state.settings || {};
+      if (r.notice && !r.round && !r.stale) { st.noticed = false; rerender(); return; }
+      if (r.notice) st.noticed = false;
+      if (r.enabled === false) { st.enabled = false; round.rk = { off: true, res: rk.res }; QL.quiz.save(); rerender(); return; }
       Object.keys(r.ineligible || {}).forEach(function (k) { if (!rk.res[k]) rk.res[k] = { s: 'not_counted', r: r.ineligible[k] }; });
       if (finished.has(round)) { drainOutbox(); return; }
       // A saved nonce finds the same server round again after a reload, so only a new nonce
@@ -255,8 +257,7 @@
       var until = Number(root.sessionStorage.getItem('quiz-ledger.rank-wait.' + outboxOwner)) || 0;
       if (until > Date.now()) {
         retryAt = until; retryHard = true;
-        if (retryTimer) clearTimeout(retryTimer);
-        retryTimer = setTimeout(function () { retryTimer = null; flush(); }, until - Date.now());
+        arm();
       }
     } catch (e) { /* storage blocked */ }
   }
@@ -280,8 +281,16 @@
     retryHard = !!(e && e.status === 429);
     // A reload of this tab keeps honouring the server's Retry-After.
     if (retryHard) try { root.sessionStorage.setItem('quiz-ledger.rank-wait.' + outboxOwner, String(retryAt)); } catch (x) { /* storage blocked */ }
+    arm();
+  }
+  // One timer for the earliest moment a request may go again. Timers can fire a little before
+  // Date.now() reaches retryAt; then it is armed again instead of leaving answers unsent.
+  function arm() {
     if (retryTimer) clearTimeout(retryTimer);
-    retryTimer = setTimeout(function () { retryTimer = null; flush(); }, ms);
+    retryTimer = setTimeout(function () {
+      retryTimer = null;
+      if (Date.now() < retryAt) arm(); else flush();
+    }, Math.max(1, retryAt - Date.now()));
   }
   // Send every queued answer of one round, in order. Returns true when none is left pending.
   function deliver(rk, owner) {
