@@ -221,7 +221,7 @@ export function createApp(file, config) {
   const tickets=ticketService(context);
   const rankings=rankingsService(context,builtins);
   context.rankings=rankings;
-  async function authenticate(action, body, address, oldDigest, label = '') {
+  async function authenticate(action, body, address, oldDigest, label, accountOrigin) {
     const loginOnly = action === 'login', activate = action === 'activate';
     // A classroom behind one campus address must not exhaust the site; each account keeps its own small budget.
     throttle('address:'+address, 300);
@@ -264,7 +264,7 @@ export function createApp(file, config) {
       if (!result.changes) reject(409,'该账户已激活');
       row = sql('SELECT * FROM users WHERE login=?').get(login);
     }
-    if (!loginOnly && profile.email) mail.send(row,'verify',profile.email);
+    if (!loginOnly && profile.email) mail.send(row,'verify',profile.email,'',accountOrigin);
     const session = token(), expires = Date.now()+lifetime*1000;
     sql('DELETE FROM sessions WHERE expires<=? OR digest=?').run(Date.now(),oldDigest);
     sql('INSERT INTO sessions VALUES(?,?,?)').run(digest(session), row.uid, expires);
@@ -305,7 +305,7 @@ export function createApp(file, config) {
 
   async function route(req,address,policy) {
     const {pathname:path, origin:accountOrigin} = new URL(req.url);
-    if (accountOrigin !== config.origin && accountOrigin !== config.renderOrigin) missing();
+    if (accountOrigin !== config.origin && accountOrigin !== config.renderOrigin && accountOrigin !== config.omniOrigin) missing();
     const get = req.method === 'GET';
     if (!get && req.method !== 'POST' && !policy?.name.startsWith('research.')) reject(405,'不支持的请求方式');
     // Default deny: an undeclared route is unreachable, whatever the handlers below contain.
@@ -319,6 +319,9 @@ export function createApp(file, config) {
       const file=research.asset(accountOrigin,path);
       if (file) return file;
     }
+    // Keep legacy Quiz home pages and deep links on the original hosts.
+    if (get && accountOrigin===config.omniOrigin && (path==='/' || path==='/index.html'))
+      return respond(null,302,{Location:'/omni/'+new URL(req.url).search});
     if (get && (path==='/omni' || path.startsWith('/omni/')))
       return omniAsset(path,respond,item=>asset(item,config,accountOrigin),missing);
     const entry=get && accountOrigin===config.renderOrigin && (path==='/open/omni' || path==='/open/quiz');
@@ -373,9 +376,9 @@ export function createApp(file, config) {
     const key = req.headers.get('cookie')?.split(/;\s*/).find(s=>s.startsWith(cookie+'='))?.slice(cookie.length+1);
     const sessionDigest = digest(key || '');
     const passwordReset=path.match(/^\/api\/reset\/(request|confirm)$/);
-    if (!get && passwordReset) return json(await mail.reset(passwordReset[1],await readBody(req,4096),address));
+    if (!get && passwordReset) return json(await mail.reset(passwordReset[1],await readBody(req,4096),address,accountOrigin));
     const auth = path.match(/^\/api\/(register|login|activate)$/);
-    if (!get && auth) return authenticate(auth[1],await readBody(req,auth[1]==='login' ? 8192 : avatarBodyLimit),address,sessionDigest,deviceLabel(req.headers.get('user-agent')));
+    if (!get && auth) return authenticate(auth[1],await readBody(req,auth[1]==='login' ? 8192 : avatarBodyLimit),address,sessionDigest,deviceLabel(req.headers.get('user-agent')),accountOrigin);
     let user = sql(`SELECT users.*,sessions.expires,m.seen,m.handle FROM sessions JOIN users USING(uid)
       LEFT JOIN session_meta m USING(digest) WHERE digest=? AND expires>?`).get(sessionDigest, Date.now());
     if (user?.seen) {
@@ -449,7 +452,7 @@ export function createApp(file, config) {
       return json({avatar,avatarFavorites,avatarRevision});
     }
     const verify=path.match(/^\/api\/email\/(request|confirm)$/);
-    if (!get && verify) return json(await mail.verify(verify[1],await input(),user,sessionDigest));
+    if (!get && verify) return json(await mail.verify(verify[1],await input(),user,sessionDigest,accountOrigin));
     const security=path.match(/^\/api\/owner\/mfa\/(begin|enable|disable)$/);
     if (!get && security) return json(await mfa.manage(security[1],user,await input(),sessionDigest));
     if (get && path==='/api/account/sessions') {

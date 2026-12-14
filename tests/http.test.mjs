@@ -219,3 +219,44 @@ test('deployment health reports only the exact Render revision, keeping the heal
   assert.equal(readConfig({...env,RENDER:''}).revision,null);
   assert.equal(readConfig({...env,RENDER_GIT_COMMIT:'invalid'}).revision,null);
 });
+
+test('Omni host opens the workspace, isolates sessions and leaves the public catalogue read-only',async t=>{
+  const omni='https://omnii.dev', primary='https://account.hatsuyuki.app';
+  const api='https://api.hatsuyuki.app', alias='https://hatsuyuki-backend.onrender.com';
+  const env={RENDER:'true',RENDER_EXTERNAL_HOSTNAME:new URL(alias).hostname,
+    APP_ORIGIN:primary,PUBLIC_API_ORIGIN:api,RENDER_DATA_SECRET:token()};
+  assert.equal(readConfig({...env,RENDER_EXTERNAL_HOSTNAME:'another.onrender.com'}).omniOrigin,null);
+  assert.equal(readConfig({...env,PUBLIC_API_ORIGIN:omni}).omniOrigin,null);
+  assert.equal(readConfig({...env,RENDER:undefined}).omniOrigin,null);
+  const config=readConfig(env),outbox=[];
+  assert.equal(config.omniOrigin,omni);
+  config.sendMail=mail=>outbox.push(mail);
+  const app=createApp(':memory:',config),http=httpServer(app,config);
+  t.after(()=>{http.close();app.close();});
+  for(const path of ['/','/index.html']){
+    const reply=await send(http,path+'?issue=bank%3AQ1',null,'',omni);
+    assert.match(reply,/^HTTP\/1\.1 302 /);
+    assert.match(reply,/location: \/omni\/\?issue=bank%3AQ1\r/i);
+  }
+  for(const host of [primary,alias]) assert.match(await send(http,'/',null,'',host),/200 OK/);
+  assert.match(await send(http,'/omni/',null,'',omni),/<title>Omni<\/title>/);
+  assert.ok((await send(http,'/omni/js/config.js',null,'',omni)).includes('"accountOrigin":"'+omni+'"'));
+  assert.match(await send(http,'/api/public?limit=1',null,'',omni),/200 OK/);
+  assert.match(await send(http,'/api/research/items',null,'',omni),/^HTTP\/1\.1 401 /);
+  const credentials={username:'OmniStudent',password:token()};
+  for(const [url,source] of [[primary,omni],[omni,primary],[omni,alias],[omni,api]])
+    assert.match(await send(http,'/api/register',credentials,'',url,source),/^HTTP\/1\.1 403 /);
+  const registered=await send(http,'/api/register',{...credentials,email:'guest@example.test'},'',omni);
+  assert.match(registered,/^HTTP\/1\.1 200 /);
+  assert.match(registered,/set-cookie: __Host-ql=.*HttpOnly.*Secure/i);
+  assert.doesNotMatch(registered,/; Domain=/i);
+  assert.equal(outbox.length,1);
+  assert.ok(outbox[0].text.includes(omni+'/omni/#account'));
+  const cookie=registered.match(/set-cookie: ([^;]+)/i)[1];
+  assert.match(await send(http,'/api/me',null,cookie,omni),/OmniStudent/);
+  assert.match(await send(http,'/api/me',null,cookie,omni,primary),/^HTTP\/1\.1 403 /);
+  for(const host of [api,'https://omnii.dev.invalid','https://other.omnii.dev'])
+    assert.match(await send(http,'/api/me',null,cookie,host),/^HTTP\/1\.1 404 /);
+  assert.doesNotMatch(await send(http,'/api/me',null,'',primary),/OmniStudent/);
+  assert.match(await send(http,'/api/login',credentials,'',primary),/"uid":"000000002"/);
+});

@@ -663,7 +663,7 @@
         ${enabled?loginLink():''}<a class="btn" href="#contribute">${tr('校验 JSON','Check JSON')}</a></div>`);
     } else if (user) body += dashboard();
     else body += authForm(activate);
-    const right = (hosted ? (QL.omni ? `<a class="btn btn--ghost" href="#overview">${tr('返回总览','Overview')}</a><a class="btn" href="/#account">Quiz Ledger</a>` :
+    const right = (hosted ? (QL.omni ? `<a class="btn btn--ghost" href="#overview">${tr('返回总览','Overview')}</a><a class="btn" href="#practice">${tr('练习','Practice')}</a>` :
       `<a class="btn" href="/omni/">Omni</a><a class="btn btn--ghost" href="${h(cfg.pages)}">${tr('返回 GitHub Pages','GitHub Pages')}</a>`) :'')+
       (user ? btn('logout',tr('退出登录','Sign out')):'');
     return {title:QL.t('nav.account'),sub:tr('私有题库与投稿','Private banks and submissions'),right,
@@ -719,7 +719,7 @@
         if (key && /^[a-z0-9-]+:[\w.-]+$/.test(key)) {
           if (user) {
             root.sessionStorage.removeItem('ql-issue');
-            root.history.replaceState(null,'','/#account');
+            root.history.replaceState(null,'',location.pathname+'#account');
             sheet(tr('纠错与举报','Report an issue'),reportForm(key));
           } else root.sessionStorage.setItem('ql-issue',key);
         }

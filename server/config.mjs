@@ -26,15 +26,18 @@ export function readConfig(env) {
   const key = env.RENDER_DATA_SECRET ?
     createHash('sha256').update('quiz-ledger/data-key/v1\0').update(env.RENDER_DATA_SECRET).digest('base64url') : env.DATA_KEY;
   const publicOrigin = env.PUBLIC_API_ORIGIN ? httpsOrigin(env.PUBLIC_API_ORIGIN, 'PUBLIC_API_ORIGIN') : url.origin;
-  // Only this deployment's own provider URL may act as a second account site.
+  // Only the production deployment has additional account hosts.
   // Neither a forwarded hostname nor a different Render instance grants access.
   const renderOrigin = env.RENDER && url.origin === 'https://account.hatsuyuki.app' &&
     env.RENDER_EXTERNAL_HOSTNAME === 'hatsuyuki-backend.onrender.com' &&
     publicOrigin !== 'https://hatsuyuki-backend.onrender.com'
     ? 'https://hatsuyuki-backend.onrender.com' : null;
+  // The new host shares the production ledger, never browser cookies. The
+  // public catalogue origin must never be promoted to an account host.
+  const omniOrigin = renderOrigin && publicOrigin !== 'https://omnii.dev' ? 'https://omnii.dev' : null;
   return {
     revision: env.RENDER && /^[a-f0-9]{40}$/.test(env.RENDER_GIT_COMMIT || '') ? env.RENDER_GIT_COMMIT : null,
-    origin: url.origin, renderOrigin, secure, sendMail:mailer(env,secure),
+    origin: url.origin, renderOrigin, omniOrigin, secure, sendMail:mailer(env,secure),
     mailPaused: env.MAIL_PAUSED === '1', mailLimits: mailLimits(env.QL_MAIL),
     directoryQueueCap: Number(env.DIRECTORY_QUEUE_CAP) || 200,
     key, ownerHash: env.OWNER_ACTIVATION_CODE ? digest(env.OWNER_ACTIVATION_CODE) : env.OWNER_SETUP_HASH,

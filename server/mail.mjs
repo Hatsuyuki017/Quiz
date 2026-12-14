@@ -60,7 +60,7 @@ export function mailService({config,sql,box,readProfile,updateProfile,requireNew
     sql('DELETE FROM mail_budget WHERE day<?').run(new Date(at - 3 * 86400e3).toISOString().slice(0, 10));
     return '';
   }
-  function send(row, purpose, email, address = '') {
+  function send(row, purpose, email, address = '', origin = config.origin) {
     if (!config.sendMail || !email) return 'unconfigured';
     const blocked = budget(row.uid, email, address);
     if (blocked) return blocked;
@@ -70,7 +70,8 @@ export function mailService({config,sql,box,readProfile,updateProfile,requireNew
     sql('INSERT OR REPLACE INTO challenges VALUES(?,?,?,?,?)')
       .run(row.uid,purpose,hash,expires,box.seal('challenge:'+hash,email));
     const subject = 'Quiz Ledger · '+ (purpose==='reset'?'重置密码':'验证邮箱');
-    const text = subject+'\n请在 '+config.origin+'/#account 的对应表单输入以下一次性验证码，15 分钟内有效。\n'+code+'\n请勿转发。若非本人操作，可忽略本邮件。';
+    const site = origin===config.omniOrigin ? config.omniOrigin+'/omni' : config.origin;
+    const text = subject+'\n请在 '+site+'/#account 的对应表单输入以下一次性验证码，15 分钟内有效。\n'+code+'\n请勿转发。若非本人操作，可忽略本邮件。';
     // Do not wait on delivery in the public endpoint or expose the address in logs.
     Promise.resolve().then(()=>config.sendMail({to:[email],subject,text})).catch(()=>{
       try {sql('DELETE FROM challenges WHERE digest=?').run(hash);} catch {}
@@ -85,7 +86,7 @@ export function mailService({config,sql,box,readProfile,updateProfile,requireNew
     if (!item) reject(400,'验证码无效或已过期');
     return {uid:item.uid,email:box.open('challenge:'+hash,item.payload)};
   }
-  async function reset(action,body,address) {
+  async function reset(action,body,address,origin) {
     if (!config.sendMail) reject(503,'邮件服务尚未配置');
     throttle('reset:'+address,15);
     if (action==='request') {
@@ -95,7 +96,7 @@ export function mailService({config,sql,box,readProfile,updateProfile,requireNew
       const user=row && readProfile(row);
       // Same reply whether or not the account, the address or the budget matched.
       if (user?.emailVerified && user.email.toLowerCase()===String(body.email || '').trim().toLowerCase()) {
-        send(row,'reset',user.email,address);
+        send(row,'reset',user.email,address,origin);
       }
       return {ok:true};
     }
@@ -113,7 +114,7 @@ export function mailService({config,sql,box,readProfile,updateProfile,requireNew
     });
     return {ok:true};
   }
-  async function verify(action,body,user,session) {
+  async function verify(action,body,user,session,origin) {
     throttle('mail:'+user.uid,10);
     if (action==='request') {
       const email=typeof body.email==='string'?body.email.trim():'';
@@ -122,7 +123,7 @@ export function mailService({config,sql,box,readProfile,updateProfile,requireNew
       await reauth(user,body,session);
       if(user.uid===1) mfa.verify(body.otp);
       throttle('verify:'+user.uid,4);
-      const blocked=send(user,'verify',email);
+      const blocked=send(user,'verify',email,'',origin);
       if (blocked==='paused') reject(503,'验证邮件暂停发送，练习和登录不受影响，请稍后再试');
       if (blocked==='cooldown') reject(429,'验证码刚刚发出，请查收邮件，1 分钟后可再次发送',{'Retry-After':'60'},{retryAfter:60});
       if (blocked) reject(429,'今日验证邮件已达上限，请明天再试');

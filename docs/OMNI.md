@@ -4,6 +4,12 @@
 
 账号站在同一个 HTTPS 主机上提供两个入口。使用同一主机时，登录一次即可进入两边，退出也会一起生效。主域名是 [account.hatsuyuki.app/omni/](https://account.hatsuyuki.app/omni/)，Render 地址是同一服务的备用入口。浏览器会按域名保存会话。换域名时需要重新登录，原账号、UID 和数据不变。
 
+## Omni 独立域名
+
+[omnii.dev](https://omnii.dev/) 由当前生产服务提供。根路径进入 `/omni/`，`www.omnii.dev` 转到主域。原有账号站和 Render 备用入口继续使用原路径。登录账号、UID 与数据库共用，各域名分别保存会话。访客的本地练习记录不会跨域传递，请先备份。
+
+部署时在 Render 为同一个生产服务添加根域，在 Cloudflare 为根域与 www 分别添加指向 `hatsuyuki-backend.onrender.com` 的 CNAME，代理关闭。保持原来的 APP_ORIGIN 和 PUBLIC_API_ORIGIN，避免更改旧入口与公共接口的权限。需要从新域发起 Outlook 授权时，在现有 Microsoft Entra 应用的 Web 平台中新增 `https://omnii.dev/api/omni/outlook/callback`，保留原回调地址。
+
 ## 用户与数据
 
 - 两个入口都调用同一套注册、登录、账号资料、双重验证、投稿审核和练习同步逻辑。Quiz 已有用户可直接登录。站长沿用 UID 000000001，不会再次初始化。当前邮件投递功能仍取决于账号服务的邮件配置。

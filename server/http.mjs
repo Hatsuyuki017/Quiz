@@ -1,7 +1,7 @@
 import { createServer } from 'node:http';
 
 export function httpServer(app,config) {
-  const accountSites = new Map([config.origin, config.renderOrigin].filter(Boolean)
+  const accountSites = new Map([config.origin, config.renderOrigin, config.omniOrigin].filter(Boolean)
     .map(origin=>[new URL(origin).host,origin]));
   const publicHost = new URL(config.publicOrigin || config.origin).host;
   const server = createServer(async (req,res) => {
