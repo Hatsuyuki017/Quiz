@@ -585,3 +585,19 @@ test('paging restarts when a new result changes the order, and keeps going when 
   const acc = await a('rankings/accuracy?bankId=mao&size=1&page=1&generation=' + all.generation);
   assert.equal(acc.reset, true);
 });
+
+// Acceptance 28: a malformed ordering or matching response used to be graded as wrong.
+test('ordering and matching: malformed or unfinished responses are not scored, valid ones are graded', () => {
+  const opts = [{label: 'A', text: '2'}, {label: 'B', text: '1'}, {label: 'C', text: '3'}];
+  const ordering = {type: 'ordering', question: '从小到大排序', options: opts, answer: ['B', 'A', 'C']};
+  const matching = {type: 'matching', question: '配对', prompts: ['1+2', '1+1'], options: opts, answer: ['C', 'A']};
+  const g = grading.strictGrade;
+  assert.deepEqual(g(ordering, ['B', 'A', 'C']), {ok: true, reason: ''});
+  assert.deepEqual(g(ordering, ['A', 'B', 'C']), {ok: false, reason: ''});
+  for (const bad of [['A', 'A', 'C'], ['B', 'A', 'Z'], ['B', 'A'], 'BAC', [1, 2, 3], null]) assert.equal(g(ordering, bad).ok, null, JSON.stringify(bad));
+  assert.deepEqual(g(ordering, ['B', '', 'C']), {ok: null, reason: 'empty'});
+  assert.deepEqual(g(matching, ['C', 'A']), {ok: true, reason: ''});
+  assert.deepEqual(g(matching, ['A', 'A']), {ok: false, reason: ''}, 'matching may reuse an option');
+  for (const bad of [['C'], ['C', 'Q'], ['C', 7], {0: 'C', 1: 'A'}]) assert.equal(g(matching, bad).ok, null, JSON.stringify(bad));
+  assert.equal(g(matching, ['C', '']).reason, 'empty');
+});

@@ -51,7 +51,17 @@
           resp.some(function (x, i) { return resp.indexOf(x) !== i; })) return { ok: null, reason: 'invalid' };
       return { ok: grade(q, resp).ok, reason: '' };
     }
-    if (types.get(q.type).mode === 'text') return { ok: null, reason: 'self_assessed' };
+    var mode = types.get(q.type).mode;
+    if (mode === 'ordering' || mode === 'matching') {
+      // Each slot must hold one of the question's own labels; an ordering uses each label once.
+      // A malformed or partly empty response is not an answer, so it never counts as wrong.
+      if (!Array.isArray(resp) || !Array.isArray(q.answer) || resp.length !== q.answer.length) return { ok: null, reason: 'invalid' };
+      if (resp.some(function (x) { return x === '' || x == null; })) return { ok: null, reason: 'empty' };
+      if (!resp.every(function (x) { return typeof x === 'string' && labels.indexOf(x) >= 0; }) ||
+          (mode === 'ordering' && resp.some(function (x, i) { return resp.indexOf(x) !== i; }))) return { ok: null, reason: 'invalid' };
+      return { ok: grade(q, resp).ok, reason: '' };
+    }
+    if (mode === 'text') return { ok: null, reason: 'self_assessed' };
     if (!Array.isArray(resp) || resp.length !== q.answer.length ||
         !resp.every(function (x) { return typeof x === 'string' && x.length <= 500; })) return { ok: null, reason: 'invalid' };
     if (resp.some(function (x) { return !x.trim(); })) return { ok: null, reason: 'empty' };
