@@ -335,7 +335,7 @@
     },
     counts: function () {
       var r = quiz.round, keys = Object.keys(r.answers), drafts = Object.keys(r.drafts).length;
-      var pending = keys.filter(function (key) { return r.answers[key].ok === null; }).length;
+      var pending = keys.filter(function (key) { return r.answers[key].ok === null && !r.answers[key].versionChanged; }).length;
       return { graded: keys.length - pending, pending: pending, drafts: drafts,
         answered: keys.length + drafts, blank: r.items.length - keys.length - drafts };
     },
@@ -343,7 +343,7 @@
     firstPending: function () {
       return quiz.round.items.findIndex(function (key) {
         var a = quiz.state(key);
-        return a && a.ok === null;
+        return a && a.ok === null && !a.versionChanged;
       });
     },
     typeProgress: function (ty) {
@@ -363,12 +363,27 @@
       quiz.save();
       return result;
     },
+    // Drafts written before the question's answer changed (task 16, second acceptance round).
+    // Grading them with the new answer would mark a right answer wrong, so they are kept as
+    // the learner wrote them, left ungraded and out of personal statistics and rankings.
+    staleDrafts: function () {
+      var r = quiz.round;
+      if (!r) return [];
+      return Object.keys(r.drafts || {}).filter(function (key) { return quiz.change(key) === 'answer'; });
+    },
     submitDrafts: function () {
-      var r = quiz.round, records = [];
+      var r = quiz.round, records = [], stale = quiz.staleDrafts();
       if (!r || !Object.keys(r.drafts).length) return;
       r.items.forEach(function (key) {
         if (!r.drafts[key]) return;
         var q = QL.catalog.question(key);
+        if (q && stale.indexOf(key) >= 0 && !quiz.state(key)) {
+          var kept = grade(q, quiz.response(q, r.drafts[key]));
+          r.answers[key] = { ua: kept.ua, picks: kept.picks || [], inputs: r.drafts[key], ok: null, score: null, versionChanged: true, ca: answerText(q) };
+          if (QL.rankings) QL.rankings.onAnswer(q, quiz.response(q, r.drafts[key]));
+          delete r.drafts[key];
+          return;
+        }
         submitResponse(q, quiz.response(q, r.drafts[key]), records);
       });
       if (records.length) QL.store.recordMany(records);
@@ -376,7 +391,7 @@
     },
     judge: function (ok) {
       var q = quiz.current(), a = q && quiz.state(q.key);
-      if (!a || a.ok !== null) return;
+      if (!a || a.ok !== null || a.versionChanged) return;
       a.ok = !!ok;
       a.score = a.ok ? 1 : 0;
       QL.store.recordMany([attempt(q, a)]);

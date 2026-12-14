@@ -16,6 +16,9 @@
     var ready = false, stopped = false, tries = 0, timer = null, roundTimer = null, known = {}, stale = false, counter = 0;
     // Earliest time the next request may go out after a 429. New edits never shorten Retry-After.
     var notBefore = 0;
+    var cloudPending = [];
+    var unrestored = false;    // a refused import is still on the page; the cloud copy is not
+    var fullGen = 0;           // bumped by every whole-record replacement (import, clear)     // ranking answers another tab or device left unconfirmed (js/rankings.js)
     var seed = Math.random().toString(36).slice(2, 10);
     const templates = { path: 'question-templates', dirty: false, failure: '', sending: null };
     function loaded() { return ready && templates.revision !== undefined; }
@@ -23,6 +26,7 @@
     function status() {
       if (!loaded()) return tr('尚未读完云端数据，请重试', 'Some cloud data is unavailable. Retry to load it.');
       if (templates.failure) return templates.failure;
+      if (unrestored) return tr('未恢复：本页显示的是未被保存的导入内容，请点“同步 / 获取更新”读取云端记录', 'Not restored: this page shows an import that was not saved. Use Sync to load your cloud records.');
       if (blocked) return tr('保存失败：', 'Not saved: ') + failure;
       if (waiting) return tr('待同步 · ', 'Waiting to sync · ') + waiting;
       return unsaved() ? tr('同步中…', 'Syncing…') : tr('已同步', 'Synced');
@@ -33,14 +37,17 @@
       if (QL.rankings && QL.rankings.paintPersonal && typeof document !== 'undefined') QL.rankings.paintPersonal();
     }
     function snapshot() {
-      var d = QL.store.exportAll().data;
-      return { stats: d.stats, history: d.history, notes: d.notes, daily: d.daily, round: d.round };
+      var d = QL.store.exportAll({ sync: true }).data;
+      var snap = { stats: d.stats, history: d.history, notes: d.notes, daily: d.daily, round: d.round };
+      var pendingRanks = QL.rankings && QL.rankings.pendingList ? QL.rankings.pendingList() : [];
+      if (pendingRanks.length) snap.rankPending = pendingRanks;
+      return snap;
     }
     function nextId() { counter += 1; return seed + '-' + Date.now().toString(36) + '-' + counter.toString(36); }
 
     function journal(op) {
       if (stopped || !ready) return;
-      if (op.type === 'replace') { full = true; queue = []; schedule(0); return; }
+      if (op.type === 'replace') { full = true; fullGen++; queue = []; unrestored = false; schedule(0); return; }
       op.id = nextId();
       op.t = Date.now();
       if (op.type === 'note') {
@@ -56,6 +63,12 @@
           break;
         }
         op.prev = prev;
+      }
+      if (op.type === 'rank-pending') {
+        // Only the latest list matters; replace one that has not been sent yet.
+        queue = queue.filter(function (o) { return o.type !== 'rank-pending' || o.tried; });
+        queue.push(op);
+        return schedule(0);
       }
       if (op.type === 'round') {
         queue = queue.filter(function (o) { return o.type !== 'round' || o.tried; });
@@ -75,7 +88,12 @@
       if (timer) clearTimeout(timer);
       timer = setTimeout(function () { timer = null; start(); }, ms);
     }
+    // The server's Retry-After also holds for "Sync now", signing out and a reload of this tab.
+    var waitKey = 'quiz-ledger.sync-wait.' + uid;
+    function rememberWait() { try { window.sessionStorage.setItem(waitKey, String(notBefore)); } catch (e) { /* storage blocked */ } }
+    try { notBefore = Math.max(notBefore, Number(window.sessionStorage.getItem(waitKey)) || 0); } catch (e) { /* storage blocked */ }
     function start() {
+      if (Date.now() < notBefore) { if (pending()) schedule(0); return sending; }
       if (ready && !sending && pending() && !blocked && !stopped) {
         sending = Promise.resolve().then(drain).finally(function () { sending = null; paint(); });
       }
@@ -90,11 +108,12 @@
       while (pending() && !blocked && !stopped) {
         try {
           if (full) {
-            var data = snapshot(), had = queue.length;
+            var data = snapshot(), had = queue.length, gen = fullGen;
             var saved = await request('practice', { uid: uid, revision: rev, data: data });
             rev = saved.revision;
-            full = false;
-            queue.splice(0, had);
+            // A newer replacement (for example "clear" while an import was being sent) still
+            // has to go out: the learner's last confirmed action is what the account keeps.
+            if (gen === fullGen) { full = false; queue.splice(0, had); }
             known = Object.assign({}, data.notes);
           } else {
             var batch = queue.slice(0, MAX_BATCH);
@@ -127,6 +146,8 @@
         if (pending() || stopped) { stale = true; return; }
         rev = latest.revision;
         known = Object.assign({}, (latest.data && latest.data.notes) || {});
+        cloudPending = (latest.data && latest.data.rankPending) || [];
+        if (QL.rankings && QL.rankings.adoptPending) QL.rankings.adoptPending(cloudPending);
         QL.store.privateSession(latest.data, changed, QL.store.pref('questionTemplates', []));
         if (QL.app && QL.app.refresh) QL.app.refresh();
         if (!quiet) toast(tr('已合并其他设备的更新', 'Merged updates from another device'));
@@ -136,10 +157,16 @@
     // Give up local changes the service refused (for example an import it cannot store)
     // and show the cloud copy again. Returns false when the cloud copy could not be read.
     async function discard() {
-      full = false; queue = []; blocked = false; failure = ''; waiting = ''; tries = 0; notBefore = 0;
+      full = false; queue = []; blocked = false; failure = ''; waiting = ''; tries = 0;
       if (timer) { clearTimeout(timer); timer = null; }
       await sending;
-      return adopt(true);
+      // Until the cloud copy is back on the page, say so: the page still shows the refused
+      // content, which is neither saved nor the account's record (acceptance 13).
+      unrestored = true;
+      var ok = await adopt(true);
+      if (ok) unrestored = false;
+      paint();
+      return ok;
     }
     function handle(e) {
       var code = e.status || 0;
@@ -155,6 +182,7 @@
       if (code === 429) {
         var wait = Math.max(1, Number(e.retryAfter) || 30);
         notBefore = Date.now() + wait * 1000;
+        rememberWait();
         waiting = tr('请求过多，' + wait + ' 秒后自动重试', 'Too many requests, retrying in ' + wait + ' s');
         schedule(wait * 1000);
         return;
@@ -222,8 +250,10 @@
       if (practice.status === 'rejected') throw practice.reason;
       rev = practice.value.revision;
       known = Object.assign({}, practice.value.data?.notes || {});
+      cloudPending = practice.value.data?.rankPending || [];
       QL.store.journal = journal;
       ready = true;
+      if (QL.rankings && QL.rankings.adoptPending) QL.rankings.adoptPending(cloudPending);
       if (library.status === 'rejected') throw library.reason;
     }
     function unsaved() { return !!(pending() || sending || templates.dirty || templates.sending); }
@@ -237,6 +267,7 @@
         templates.revision = library.revision;
       }
       templates.failure = '';
+      if (unrestored && !full && !pending()) { await adopt(); unrestored = !!stale; paint(); if (unrestored) return; }
       if (latest.revision !== rev) {
         if (full && !await ask(tr('云端有新进度。确定用本页全部记录覆盖云端？取消后可先导出备份，刷新读取云端。', 'Overwrite newer cloud progress with this page? Cancel to export first, then reload.'))) return;
         if (full) rev = latest.revision;
@@ -255,6 +286,7 @@
     }
     return {
       start: begin, flush: flush, retry: retry, unsaved: unsaved, status: status, discard: discard,
+      rankPending: function () { return cloudPending; },
       blocked: function () { return blocked; },
       ready: loaded,
       stop: function () { stopped = true; if (QL.store.journal === journal) { QL.store.journal = null; QL.store.privateSession(null); } if (timer) clearTimeout(timer); if (roundTimer) clearTimeout(roundTimer); }

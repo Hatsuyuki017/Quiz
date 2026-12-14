@@ -88,10 +88,15 @@
     if (QL.quiz.round) { attach(QL.quiz.round); }
     rerender();
   }
+  // Shown before the first answer even while the setting is still loading, so taking part by
+  // default is never silent.
+  var NOTICE = { zh: '默认参与排行榜，其他登录用户可以看到你的账号用户名和榜单成绩，可随时在个人设置关闭。',
+    en: 'You take part in the rankings by default. Other signed-in users can see your account username and ranking results. You can turn this off at any time in My account.' };
   function noticeBanner() {
     var st = state.settings;
-    if (!st || st.noticed || !signedIn()) return '';
-    return '<div class="banner ranking-notice" role="note"><p>' + h(st.notice[QL.lang] || st.notice.zh) + '</p>' +
+    if (!signedIn() || (st && st.noticed)) return '';
+    var notice = st && st.notice || NOTICE;
+    return '<div class="banner ranking-notice" role="note"><p>' + h(notice[QL.lang] || notice.zh) + '</p>' +
       '<button type="button" class="btn btn--solid" data-act="rank-ack">' + tr('知道了', 'Got it') + '</button>' +
       '<button type="button" class="btn btn--ghost" data-act="rank-toggle" data-arg="0">' + tr('关闭参榜', 'Leave the rankings') + '</button></div>';
   }
@@ -122,43 +127,69 @@
   function attach(round) {
     if (!round || !signedIn()) return;
     var st = state.settings;
+    if (round.rk && round.rk.imported) return;      // restored from a backup: personal practice only
     if (!st) {
-      // Try once; when the setting stays unavailable, practice continues and answers show "ranking pending".
+      // The setting is still loading (or unavailable). Taking part is the default and the
+      // server knows the real setting, so the round registers now instead of losing the first
+      // answers (second acceptance round, R01); a reply of enabled:false turns it off.
       if (!tried.has(round)) {
         tried.add(round);
-        loadSettings().then(function (loaded) { if (loaded && QL.quiz.round === round) attach(round); });
+        loadSettings().then(function (loaded) {
+          if (!loaded || QL.quiz.round !== round) return;
+          if (round.rk && !round.rk.id && round.rk.pv === undefined) round.rk.pv = loaded.version;
+          attach(round); rerenderQuiz();
+        });
       }
-      return;
+      st = { enabled: true, version: undefined };
     }
     if (!st.enabled) { round.rk = { off: true, res: round.rk && round.rk.res || {} }; return; }
     // Taking part is the default: scoring does not wait for "Got it". The notice and the
     // opt-out button are shown on the quiz page before the first answer instead.
     var rk = round.rk, fresh = !rk || rk.off;
-    if (fresh) rk = round.rk = { n: nonce(), id: null, res: rk && rk.res || {}, q: rk && rk.q || {} };
+    // pv: the participation version this page saw when the round began. Answers are only
+    // counted under that version; one that changed meanwhile (on any device) ends counting.
+    if (fresh) rk = round.rk = { n: nonce(), id: null, pv: st.version, res: rk && rk.res || {}, q: rk && rk.q || {} };
     delete rk.registering;          // written by older pages; meaningless after a reload or on another device
-    if (rk.id || registering.has(rk.n)) { flush(); return; }
+    if (rk.id || rk.closed || registering.has(rk.n)) { if (rk.id) flush(); return; }
     // Only unanswered questions can still earn a result in a newly registered round.
     var items = round.items.filter(function (k) { return !round.answers[k] || rk.q[k] !== undefined; });
     if (!items.length) return;
     var n = rk.n;
     registering.add(n);
-    service().request('rankings/rounds', { nonce: n, items: items }).then(function (r) {
+    register(rk, items).then(function (r) {
       registering.delete(n);
       if (round.rk !== rk) return;
-      if (r.notice && !r.round) { state.settings.noticed = false; rerender(); return; }
+      if (r.notice && !r.round && !r.stale) { state.settings.noticed = false; rerender(); return; }
       if (r.notice) state.settings.noticed = false;
       if (r.enabled === false) { state.settings.enabled = false; round.rk = { off: true, res: rk.res }; QL.quiz.save(); rerender(); return; }
-      if (r.stale) { round.rk = { n: nonce(), id: null, res: rk.res, q: rk.q }; attach(round); return; }
-      rk.id = r.round;
       Object.keys(r.ineligible || {}).forEach(function (k) { if (!rk.res[k]) rk.res[k] = { s: 'not_counted', r: r.ineligible[k] }; });
       if (finished.has(round)) { drainOutbox(); return; }
       // A saved nonce finds the same server round again after a reload, so only a new nonce
       // needs writing; otherwise merely opening a page would upload the practice record.
-      if (QL.quiz.round === round) { if (fresh) QL.quiz.save(); flush(); rerenderQuiz(); }
+      if (QL.quiz.round === round) { if (fresh || rk.closed) QL.quiz.save(); flush(); rerenderQuiz(); }
     }, function (e) {
       registering.delete(n);
       rk.err = e.message;
+      // A brief outage: try again within the same round instead of waiting for the summary.
+      if (transient(e) && QL.quiz.round === round) wait(e);
       rerenderQuiz();
+    });
+  }
+  // Registers a round (or finds the one registered under the same nonce). A round is only
+  // ever registered once: a stale reply (finished elsewhere, expired, or participation changed
+  // since it began) never leads to a new nonce. Its answers then only fetch results the server
+  // already holds, and nothing new counts until the user starts another round themselves.
+  function register(rk, items) {
+    var body = { nonce: rk.n, items: items };
+    if (Number.isSafeInteger(rk.pv)) body.prefVersion = rk.pv;
+    return service().request('rankings/rounds', body).then(function (r) {
+      delete rk.err;
+      if (r.round) rk.id = r.round;
+      if (r.stale) {
+        rk.closed = true;
+        if (!rk.id) Object.keys(rk.q || {}).forEach(function (k) { rk.res[k] = { s: 'not_counted', r: r.reason || 'round_closed' }; delete rk.q[k]; });
+      }
+      return r;
     });
   }
   function onAnswer(q, resp) {
@@ -167,6 +198,7 @@
     var rk = round.rk;
     if (!rk || rk.off) return;
     if (rk.res[q.key]) return;
+    if (rk.closed && rk.q[q.key] === undefined) { rk.res[q.key] = { s: 'not_counted', r: 'round_closed' }; return; }
     if (QL.types.get(q.type).mode === 'text') {
       rk.res[q.key] = { s: 'not_counted', r: 'self_assessed' };
       return;
@@ -191,22 +223,52 @@
   var outbox = [], retryAt = 0, retryTimer = null, backoff = 0, outboxOwner = '', retryHard = false;
   function account() { var s = service(), u = s && s.user(); return u ? u.uid : ''; }
   function outboxKey() { return 'quiz-ledger.rank-outbox.' + outboxOwner; }
+  function serial(o) { return { n: o.rk.n, id: o.rk.id || null, pv: o.rk.pv, closed: !!o.rk.closed, q: o.rk.q, fp: o.rk.fp || {}, res: o.rk.res }; }
+  function pendingList() {
+    return outboxOwner && outboxOwner === account() ? outbox.filter(function (o) { return pendingKeys(o.rk).length; }).map(serial) : [];
+  }
+  var sentPending = '[]';
   function saveOutbox() {
+    var list = outbox.map(serial);
     try {
-      var list = outbox.map(function (o) { return { n: o.rk.n, id: o.rk.id, q: o.rk.q, fp: o.rk.fp || {}, res: o.rk.res }; });
       if (list.length) root.sessionStorage.setItem(outboxKey(), JSON.stringify(list));
       else root.sessionStorage.removeItem(outboxKey());
-    } catch (e) { /* storage blocked: the page keeps retrying while it is open */ }
+    } catch (e) { /* storage blocked: the account copy below still keeps them */ }
+    // Also keep them with the account's practice copy, so closing the tab, a reload on
+    // another device or a browser that blocks storage never loses a result.
+    var cloud = JSON.stringify(pendingList());
+    if (cloud !== sentPending && QL.store.journal) { sentPending = cloud; QL.store.journal({ type: 'rank-pending', list: JSON.parse(cloud) }); }
+  }
+  function merge(list) {
+    (Array.isArray(list) ? list : []).forEach(function (x) {
+      if (!x || typeof x.n !== 'string' || outbox.some(function (o) { return o.rk.n === x.n; })) return;
+      outbox.push({ rk: { n: x.n, id: x.id || null, pv: x.pv, closed: !!x.closed, q: x.q || {}, fp: x.fp || {}, res: x.res || {} } });
+    });
   }
   function loadOutbox() {
     outboxOwner = account();
     outbox = [];
+    try { merge(JSON.parse(root.sessionStorage.getItem(outboxKey()) || '[]')); } catch (e) { /* unreadable */ }
+    merge(QL.community && QL.community.rankPending ? QL.community.rankPending() : []);
+    sentPending = JSON.stringify(pendingList());
     try {
-      var raw = root.sessionStorage.getItem(outboxKey());
-      (raw ? JSON.parse(raw) : []).forEach(function (x) {
-        if (x && typeof x.n === 'string') outbox.push({ rk: { n: x.n, id: x.id || null, q: x.q || {}, fp: x.fp || {}, res: x.res || {} } });
-      });
-    } catch (e) { outbox = []; }
+      var until = Number(root.sessionStorage.getItem('quiz-ledger.rank-wait.' + outboxOwner)) || 0;
+      if (until > Date.now()) {
+        retryAt = until; retryHard = true;
+        if (retryTimer) clearTimeout(retryTimer);
+        retryTimer = setTimeout(function () { retryTimer = null; flush(); }, until - Date.now());
+      }
+    } catch (e) { /* storage blocked */ }
+  }
+  function adoptPending(list) {
+    if (!signedIn() || outboxOwner !== account()) return;
+    var before = outbox.length;
+    merge(list);
+    if (outbox.length !== before) drainOutbox();
+  }
+  function forgetLocal() {
+    try { root.sessionStorage.removeItem(outboxKey()); } catch (e) { /* storage blocked */ }
+    outbox = []; outboxOwner = ''; sentPending = '[]';
   }
   function pendingKeys(rk) {
     return Object.keys(rk.q || {}).filter(function (k) { return !rk.res[k] || rk.res[k].s === 'pending'; });
@@ -216,6 +278,8 @@
     var ms = e && e.status === 429 ? Math.max(1, Number(e.retryAfter) || 30) * 1000 : Math.min(60000, 1000 * Math.pow(2, backoff++));
     retryAt = Date.now() + ms;
     retryHard = !!(e && e.status === 429);
+    // A reload of this tab keeps honouring the server's Retry-After.
+    if (retryHard) try { root.sessionStorage.setItem('quiz-ledger.rank-wait.' + outboxOwner, String(retryAt)); } catch (x) { /* storage blocked */ }
     if (retryTimer) clearTimeout(retryTimer);
     retryTimer = setTimeout(function () { retryTimer = null; flush(); }, ms);
   }
@@ -256,9 +320,8 @@
       if (!entry.rk.id) {
         // Registration had not finished before a reload; the same nonce finds the server round.
         try {
-          var reg = await service().request('rankings/rounds', { nonce: entry.rk.n, items: Object.keys(entry.rk.q) });
-          if (!reg.round || reg.stale) { Object.keys(entry.rk.q).forEach(function (k) { entry.rk.res[k] = { s: 'not_counted', r: 'round_closed' }; }); entry.rk.q = {}; }
-          else entry.rk.id = reg.round;
+          var reg = await register(entry.rk, Object.keys(entry.rk.q));
+          if (!reg.round) { Object.keys(entry.rk.q).forEach(function (k) { entry.rk.res[k] = { s: 'not_counted', r: reg.reason || 'round_closed' }; }); entry.rk.q = {}; }
         } catch (e) { if (transient(e)) { wait(e); break; } entry.rk.q = {}; }
       }
       if (entry.rk.id && !await deliver(entry.rk, null)) { if (pendingKeys(entry.rk).length) break; }
@@ -280,6 +343,7 @@
       return Promise.all([current ? flush(current) : null, drainOutbox()]).then(function () { if (QL.quiz.summary) rerenderQuiz(); });
     }
     var rk = round.rk;
+    if (rk && !rk.id && !rk.off && !rk.closed && signedIn() && Date.now() >= retryAt) attach(round);   // registration failed earlier
     if (!rk || !rk.id || !signedIn()) return Promise.resolve();
     var before = JSON.stringify(rk.res);
     return deliver(rk, round).then(function () {
@@ -298,15 +362,23 @@
     drainOutbox().then(function () { if (QL.quiz.summary) rerenderQuiz(); });
   }
   // Shown on the summary page: answers whose ranking result is still unconfirmed.
-  function summaryNote() {
+  function summaryNote() { return '<div id="rankSummary">' + summaryInner() + '</div>'; }
+  function summaryInner() {
     if (!signedIn()) return '';
     var n = outbox.reduce(function (sum, o) { return sum + pendingKeys(o.rk).length; }, 0);
     if (!n) return '';
-    return '<p class="rank-status" role="status">' + h(tr(n + ' 题的排名待确认：个人记录已保存，网络恢复后会自动提交，可以离开本页。',
-      n + ' answers are waiting for ranking confirmation. Your practice is saved; they are sent automatically when the service is back. You may leave this page.')) + '</p>';
+    // Personal and ranking states are reported separately; "you may leave" is only said when
+    // the account copy (which also carries these answers) is actually saved.
+    var mine = personal(), saved = mine === tr('个人已保存', 'Saved');
+    if (!saved) return '<p class="rank-status" role="alert">' + h(tr(n + ' 题的排名待确认。' + mine + '：请先导出备份或重试同步；在此之前请勿关闭本页，否则这些排名可能无法补交。',
+      n + ' answers are waiting for ranking confirmation. ' + mine + ': export a backup or retry sync first, and keep this page open until then or these results may be lost.')) + '</p>';
+    return '<p class="rank-status" role="status">' + h(tr(n + ' 题的排名待确认：个人记录与待交答案已保存到账号，计分恢复后会自动提交，可以离开本页。',
+      n + ' answers are waiting for ranking confirmation. They are saved with your account and sent automatically when scoring is back. You may leave this page.')) + '</p>';
   }
   // Called by the practice sync whenever its state changes, so the badge never says "saved" after a refusal.
   function paintPersonal() {
+    var box = root.document.getElementById && root.document.getElementById('rankSummary');
+    if (box) box.innerHTML = summaryInner();
     var els = root.document.querySelectorAll ? root.document.querySelectorAll('.rank-personal') : [];
     Array.prototype.forEach.call(els, function (el) { el.textContent = personal(); });
   }
@@ -321,7 +393,8 @@
     if (!round || !signedIn() || !round.answers[key]) return '';
     var rk = round.rk, res = rk && rk.res && rk.res[key], text, cls = 'rank-status';
     var mine = '\u0000';   // replaced by the live personal-save state below
-    if (!rk || rk.off) text = tr('未参与排行榜 · ', 'Not in the rankings · ') + mine;
+    if (rk && rk.imported) text = tr('导入的轮次不计排名 · ', 'Imported round, not ranked · ') + mine;
+    else if (!rk || rk.off) text = tr('未参与排行榜 · ', 'Not in the rankings · ') + mine;
     else if (res && res.s === 'counted') { text = tr('已计入排名', 'Counted for the rankings'); cls += ' is-ok'; }
     else if (res && res.s === 'not_counted') text = tr('本题不计排名 · ', 'Not counted · ') + reason(res.r);
     else text = mine + tr(' · 排名待确认', ' · ranking pending');
@@ -385,33 +458,43 @@
       '<button type="button" class="btn btn--sm" data-act="rank-page" data-arg="' + (data.page + 1) + '"' + (data.page + 1 >= pages ? ' disabled' : '') + '>' + tr('下一页', 'Next') + '</button></div>' +
       (data.reset ? '<p class="muted rank-reset" role="status">' + tr('名次已变化，已回到第一页重新读取。', 'The order changed, so the board restarted from page one.') + '</p>' : '');
   }
+  // Only the newest read may change the page: leaving, re-entering, switching account,
+  // board or bank, or a newer page request makes every earlier reply stale (second
+  // acceptance round, group 3). A stale reply is dropped, never shown, even if it arrives last.
+  var readSeq = 0;
+  function readKey() { return [account(), state.tab, state.tab === 'volume' ? '' : state.bank, state.page].join('|'); }
   async function refresh() {
     var s = service();
     if (!s || !s.user()) return;
+    var mine = ++readSeq;
+    var current = function () { return mine === readSeq; };
     state.loading = true; state.error = '';
     try {
       await loadSettings();
-      if (!state.banks) state.banks = (await s.request('rankings/banks')).banks;
+      if (!state.banks) { var banks = (await s.request('rankings/banks')).banks; if (!current()) return; state.banks = banks; }
       if (state.tab === 'accuracy' && !state.bank) {
         var round = QL.quiz.round || QL.quiz.summary, ids = round && round.courses || QL.ui.selected || [];
         state.bank = (state.banks.find(function (b) { return ids.indexOf(b.id) >= 0; }) || state.banks[0] || {}).id || '';
       }
-      var path = state.tab === 'volume' ? 'rankings/volume?' : 'rankings/accuracy?bankId=' + encodeURIComponent(state.bank) + '&';
+      var key = readKey(), tab = state.tab;
+      var path = tab === 'volume' ? 'rankings/volume?' : 'rankings/accuracy?bankId=' + encodeURIComponent(state.bank) + '&';
       var data = await s.request(path + 'page=' + state.page + '&size=' + state.size + (state.generation !== null ? '&generation=' + state.generation : ''));
+      if (!current() || key !== readKey() || data.kind !== tab) return;
       state.generation = data.generation;
       state.page = data.page;
       state.data = data;
     } catch (e) {
+      if (!current()) return;
       state.data = null;
       state.error = e.message;
-    } finally { state.loading = false; }
-    if (location.hash === '#rankings') QL.render(true);
+    } finally { if (current()) state.loading = false; }
+    if (current() && location.hash === '#rankings') QL.render(true);
   }
   // Entering the page (from another view, after the tab was hidden, or when the browser
   // restores it) always reads the boards again. Old names are hidden until the new reply
   // arrives, so somebody who left the rankings never reappears from a cached view.
-  function invalidate() { state.data = null; state.generation = null; state.error = ''; state.page = 0; }
-  function mounted(name) { if (name !== 'rankings') state.active = false; }
+  function invalidate() { readSeq++; state.loading = false; state.data = null; state.generation = null; state.error = ''; state.page = 0; }
+  function mounted(name) { if (name !== 'rankings' && state.active) { state.active = false; readSeq++; state.loading = false; } }
   function revisit() {
     if (!signedIn() || location.hash !== '#rankings') return;
     invalidate();
@@ -457,16 +540,18 @@
   }
 
   function wire(actions) {
-    actions['rank-tab'] = function (tab) { state.tab = tab === 'volume' ? 'volume' : 'accuracy'; state.page = 0; state.data = null; state.generation = null; refresh(); QL.render(true); };
+    // A cursor belongs to one board and one bank: switching starts a fresh read without one.
+    actions['rank-tab'] = function (tab) { readSeq++; state.tab = tab === 'volume' ? 'volume' : 'accuracy'; state.page = 0; state.data = null; state.generation = null; refresh(); QL.render(true); };
     actions['rank-page'] = function (p) { state.page = Math.max(0, Number(p) || 0); refresh(); };
-    actions['rank-bank'] = function (id) { state.bank = id; state.page = 0; state.data = null; refresh(); QL.render(true); };
+    actions['rank-bank'] = function (id) { readSeq++; state.bank = id; state.page = 0; state.data = null; state.generation = null; refresh(); QL.render(true); };
     actions['rank-retry'] = function () { state.error = ''; state.banks = null; refresh(); QL.render(true); };
     actions['rank-ack'] = acknowledge;
     actions['rank-toggle'] = function (v) { return setEnabled(v === '1'); };
     root.document.addEventListener('change', function (e) {
-      if (e.target.id === 'rankBank') { state.bank = e.target.value; state.page = 0; state.data = null; refresh(); }
+      if (e.target.id === 'rankBank') { readSeq++; state.bank = e.target.value; state.page = 0; state.data = null; state.generation = null; refresh(); }
     });
-    root.addEventListener('online', function () { retryAt = 0; backoff = 0; flush(); });
+    // Reconnecting may cut a network backoff short, never the server's Retry-After.
+    root.addEventListener('online', function () { if (!retryHard || retryAt <= Date.now()) { retryAt = 0; backoff = 0; } flush(); });
     root.addEventListener('pageshow', function (e) { if (e && e.persisted) revisit(); });
     root.addEventListener('focus', revisit);
     if (root.document.addEventListener) root.document.addEventListener('visibilitychange', function () { if (root.document.visibilityState === 'visible') revisit(); });
@@ -488,6 +573,7 @@
   }
 
   QL.rankings = { view: view, wire: wire, start: start, attach: attach, onAnswer: onAnswer, onFinish: onFinish, flush: flush, summaryNote: summaryNote, mounted: mounted, paintPersonal: paintPersonal,
+    pendingList: pendingList, adoptPending: adoptPending, forgetLocal: forgetLocal,
     badge: badge, quizBanner: quizBanner, accountPanel: accountPanel, boardLink: boardLink, open: open, state: state, percent: percent };
   QL.views.rankings = view;
 })(window);

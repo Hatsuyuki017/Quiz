@@ -181,6 +181,9 @@ export function rankingsService({sql, box, transaction, reject, missing, config}
         // A round registered before leaving the rankings never counts again; the client starts a fresh one.
         return {...describeRound(old, rows), stale: old.pref_version !== pref.version || !!old.finished || old.expires <= now()};
       }
+      // The page began this round under an older participation setting (changed on any
+      // device since). Registering it now would let answers from that period count.
+      if (body.prefVersion !== undefined && body.prefVersion !== pref.version) return {stale: true, reason: 'participation_changed'};
       if (Math.random() < 0.05) purge();
       const id = 'rr-' + randomUUID(), created = now(), expires = created + ROUND_DAYS * 86400000;
       sql('INSERT INTO ranking_rounds VALUES(?,?,?,?,?,?,NULL)').run(id, uid, nonce, pref.version, created, expires);

@@ -481,9 +481,10 @@
   function endRound() {
     var r = QL.quiz.round;
     if (!r) return;
-    var counts = QL.quiz.counts();
+    var counts = QL.quiz.counts(), stale = QL.quiz.staleDrafts ? QL.quiz.staleDrafts().length : 0;
     if (!counts.drafts && !counts.blank && !counts.pending) { settle(); return; }
-    ask(t('quiz.endConfirm', counts)).then(function (yes) {
+    var text = t('quiz.endConfirm', counts) + (stale ? '\n' + t('quiz.staleDrafts', { n: stale }) : '');
+    ask(text).then(function (yes) {
       if (yes && r === QL.quiz.round) settle();
     });
   }
@@ -797,6 +798,7 @@
     ui.setup.diff0 = true;
     var first = QL.catalog.semester(ui.semester).courses[0];
     var previous = QL.store.pref('selected', null);
+    if (!Array.isArray(previous)) previous = null;     // a damaged setting must not stop the catalogue
     ui.defaultChoice = !previous && !!first;
     ui.selected = (previous || (first ? [first.id] : [])).filter(function (id) { return QL.catalog.courses[id]; });
     render();

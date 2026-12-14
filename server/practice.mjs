@@ -65,6 +65,13 @@ function applyOp(data, op, reject) {
     return 'applied';
   }
   if (op.type==='clear-history') { data.history=[]; return 'applied'; }
+  if (op.type==='rank-pending') {
+    // Ranking answers still waiting for the scoring service, kept with the account so a
+    // closed tab or another device can deliver them later. Checked by practiceProblem.
+    if (!Array.isArray(op.list)) reject(400,'待计分记录格式无效');
+    if (op.list.length) data.rankPending=op.list; else delete data.rankPending;
+    return 'applied';
+  }
   reject(400,'未知的练习操作');
 }
 
@@ -81,10 +88,11 @@ function privateDocument({sql,box,transaction,reject,storage},table,project) {
     if (body.uid!==String(uid).padStart(9,'0')) reject(403,'账号已切换');
     if (!count(revision)) reject(400,'版本号无效');
     const next=revision+1, updated=Date.now();
-    const payload=box.seal(table+':'+uid+':'+next,project(data));
     transaction(()=>{
       const prior=sql('SELECT revision FROM '+table+' WHERE uid=?').get(uid)?.revision || 0;
       if (revision!==prior) reject(409,'其他设备已更新，请选择保留的记录');
+      // The projection may keep server-side state the page never sends (see practiceService).
+      const payload=box.seal(table+':'+uid+':'+next,project(data,()=>read(uid).data,updated));
       storage?.require(uid,table==='practice'?'practice':'bank',payload.length,
         sql('SELECT length(CAST(payload AS BLOB)) AS n FROM '+table+' WHERE uid=?').get(uid)?.n || 0);
       sql('INSERT OR REPLACE INTO '+table+' VALUES(?,?,?,?)').run(uid,next,payload,updated);
@@ -97,10 +105,18 @@ function privateDocument({sql,box,transaction,reject,storage},table,project) {
 export function practiceService(context) {
   const {sql,box,transaction,reject,config={},storage}=context;
   const now=()=>config.clock?.() ?? Date.now();
-  const {read,write}=privateDocument(context,'practice',data=>{
+  const {read,write}=privateDocument(context,'practice',(data,previous,at)=>{
     if (!valid(data)) context.reject(400,'练习备份格式无效，请检查备份');
-    const {stats,history,notes,daily,round}=data;
-    return {stats,history,notes,daily,round};
+    const {stats,history,notes,daily,round,rankPending}=data;
+    const kept={stats,history,notes,daily,round};
+    if (Array.isArray(rankPending) && rankPending.length) kept.rankPending=rankPending;
+    // A full save (import, clear everything) keeps the server's record of when the last
+    // round ended, and ends the round itself when it sends none, so a position sent earlier
+    // that arrives late cannot bring a finished round back (second acceptance round, 15).
+    const before=previous()?.roundEnded;
+    const ended=Math.max(count(before)?before:0, round===null ? at : 0);
+    if (ended) kept.roundEnded=ended;
+    return kept;
   });
   // POST /api/practice/ops — {uid, revision, ops:[{id, t, type, ...}]}. The
   // revision is the base the client last saw. A different base is merged, and
@@ -133,9 +149,10 @@ export function practiceService(context) {
       if (!changed) return {revision:prior,updated:row ? sql('SELECT updated FROM practice WHERE uid=?').get(uid).updated : 0,results,merged:body.revision!==prior};
       if (!valid(current)) reject(400,'练习备份格式无效，请检查备份');
       const next=prior+1;
-      const {stats,history,notes,daily,round,roundEnded}=current;
+      const {stats,history,notes,daily,round,roundEnded,rankPending}=current;
       const kept={stats,history,notes,daily,round};
       if (count(roundEnded)) kept.roundEnded=roundEnded;
+      if (Array.isArray(rankPending) && rankPending.length) kept.rankPending=rankPending;
       const sealed=box.seal('practice:'+uid+':'+next,kept);
       storage?.require(uid,'practice',sealed.length,sql('SELECT length(CAST(payload AS BLOB)) AS n FROM practice WHERE uid=?').get(uid)?.n || 0);
       sql('INSERT OR REPLACE INTO practice VALUES(?,?,?,?)').run(uid,next,sealed,at);

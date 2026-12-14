@@ -104,6 +104,21 @@
   var KEY_RE = /^[a-z0-9-]+:[\w.-]+$/, TYPES = ['true_false', 'single_choice', 'multiple_choice', 'fill_blank'];
   var IMPORT_LIMIT = 8 * 1024 * 1024;   // the account endpoint refuses larger practice bodies
 
+  function prefsProblem(p) {
+    if (p == null) return '';
+    var plain = function (v) { return v && typeof v === 'object' && !Array.isArray(v); };
+    var words = function (v) { return Array.isArray(v) && v.every(function (x) { return typeof x === 'string'; }); };
+    if (!plain(p)) return 'prefs';
+    if (p.selected != null && !words(p.selected)) return 'prefs.selected';
+    if (p.semester != null && typeof p.semester !== 'string') return 'prefs.semester';
+    if (p.setup != null && !plain(p.setup)) return 'prefs.setup';
+    if (p.fonts != null && !plain(p.fonts)) return 'prefs.fonts';
+    if (p.lang != null && p.lang !== 'zh' && p.lang !== 'en') return 'prefs.lang';
+    if (p.palette != null && typeof p.palette !== 'string') return 'prefs.palette';
+    if (p.questionTemplates != null && !Array.isArray(p.questionTemplates)) return 'prefs.questionTemplates';
+    return '';
+  }
+
   /* Task 13: check a backup before anything is replaced and describe what would change. */
   function preflight(obj, text) {
     var report = { errors: [], legacy: false };
@@ -114,6 +129,10 @@
     if (d.stats != null && (typeof d.stats !== 'object' || Array.isArray(d.stats))) report.errors.push('stats');
     if (d.history != null && !Array.isArray(d.history)) report.errors.push('history');
     if (d.notes != null && (typeof d.notes !== 'object' || Array.isArray(d.notes))) report.errors.push('notes');
+    // Preferences are read at start-up (course selection, setup, fonts); a damaged one must
+    // not replace working settings and leave the catalogue unable to load (acceptance 13).
+    report.problem = prefsProblem(d.prefs);
+    if (report.problem) report.errors.push('prefs');
     var raw = text || JSON.stringify(obj);
     report.bytes = typeof TextEncoder !== 'undefined' ? new TextEncoder().encode(raw).length : raw.length;
     if (report.bytes > IMPORT_LIMIT) report.errors.push('size');
@@ -258,12 +277,14 @@
       return ok;
     },
 
-    exportAll: function () {
+    exportAll: function (opts) {
       var data = {};
       NAMES.forEach(function (n) { data[n] = read(n); });
       // Ranking state (round id, queued answers) never goes into a backup: a backup is
       // personal data, and importing it must not be able to submit or replay ranked answers.
-      if (data.round && data.round.rk) data.round = withoutRanking(data.round);
+      // The account's own sync copy keeps it, so another device resumes the same round
+      // (and an imported round stays marked as personal practice only).
+      if (data.round && data.round.rk && !(opts && opts.sync)) data.round = withoutRanking(data.round);
       return { app: 'quiz-ledger', version: 1, exportedAt: new Date().toISOString(), data: data };
     },
     /** Replace everything with a backup. Returns false when the object is not a backup. */
@@ -288,7 +309,10 @@
       });
       NAMES.forEach(function (n) {
         var value = n in obj.data ? obj.data[n] : blank(n);
-        if (n === 'round' && value && value.rk) value = withoutRanking(value);   // backups made before this rule
+        // An imported round is personal practice only: its answers and drafts were made at
+        // another time (perhaps already scored, perhaps while away from the rankings), so it
+        // never registers for the rankings again. The next round the user starts does.
+        if (n === 'round' && value && typeof value === 'object') { value = withoutRanking(value); value.rk = { off: true, imported: true, res: {} }; }
         if (n === 'history' && Array.isArray(value) && value.length > HISTORY_CAP) value = value.slice(0, HISTORY_CAP);
         if (n === 'prefs' && store.backend !== local) {
           value = { ...value, lang: prefs.lang, palette: prefs.palette, fonts: prefs.fonts };
@@ -298,13 +322,17 @@
         if (!write(n, value) && value != null) failed = true;
       });
       store.importStored = !failed;
-      if (guest && failed) NAMES.forEach(function (n) {
-        if (before[n] === undefined) return;
-        try {
-          if (before[n] === null) root.localStorage.removeItem(PREFIX + n + '.v1');
-          else root.localStorage.setItem(PREFIX + n + '.v1', before[n]);
-        } catch (e) { /* storage blocked: nothing new was stored either */ }
-      });
+      if (guest && failed) {
+        // All or nothing: free the space the partial import took first, then put every
+        // earlier value back, so a reload shows the old records and statistics intact.
+        NAMES.forEach(function (n) { try { root.localStorage.removeItem(PREFIX + n + '.v1'); } catch (e) { /* blocked */ } });
+        var restored = true;
+        NAMES.forEach(function (n) {
+          if (before[n] == null) return;
+          try { root.localStorage.setItem(PREFIX + n + '.v1', before[n]); } catch (e) { restored = false; }
+        });
+        store.importRolledBack = restored;
+      }
       emit({ type: 'replace' });
       if (includesTemplates) store.backend.templatesChanged?.();
       return true;
