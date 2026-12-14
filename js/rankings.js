@@ -46,6 +46,9 @@
     return n > 0 ? (Math.round(c / n * 10000) / 100).toFixed(2) + '%' : '—';
   }
   function rerender() { if (QL.app && QL.app.isReady() && ['rankings', 'quiz', 'account'].indexOf(location.hash.replace('#', '') || 'home') >= 0) QL.render(true); }
+  // Badges and the summary note live on the quiz page only. Re-rendering another page for them
+  // would also wipe one-time notices other modules put there (e.g. Omni's Outlook reply).
+  function rerenderQuiz() { if (location.hash === '#quiz') rerender(); }
 
   /* ---------- participation ---------- */
 
@@ -130,8 +133,8 @@
     if (!st.enabled) { round.rk = { off: true, res: round.rk && round.rk.res || {} }; return; }
     // Taking part is the default: scoring does not wait for "Got it". The notice and the
     // opt-out button are shown on the quiz page before the first answer instead.
-    var rk = round.rk;
-    if (!rk || rk.off) rk = round.rk = { n: nonce(), id: null, res: rk && rk.res || {}, q: rk && rk.q || {} };
+    var rk = round.rk, fresh = !rk || rk.off;
+    if (fresh) rk = round.rk = { n: nonce(), id: null, res: rk && rk.res || {}, q: rk && rk.q || {} };
     delete rk.registering;          // written by older pages; meaningless after a reload or on another device
     if (rk.id || registering.has(rk.n)) { flush(); return; }
     // Only unanswered questions can still earn a result in a newly registered round.
@@ -149,11 +152,13 @@
       rk.id = r.round;
       Object.keys(r.ineligible || {}).forEach(function (k) { if (!rk.res[k]) rk.res[k] = { s: 'not_counted', r: r.ineligible[k] }; });
       if (finished.has(round)) { drainOutbox(); return; }
-      if (QL.quiz.round === round) { QL.quiz.save(); flush(); rerender(); }
+      // A saved nonce finds the same server round again after a reload, so only a new nonce
+      // needs writing; otherwise merely opening a page would upload the practice record.
+      if (QL.quiz.round === round) { if (fresh) QL.quiz.save(); flush(); rerenderQuiz(); }
     }, function (e) {
       registering.delete(n);
       rk.err = e.message;
-      rerender();
+      rerenderQuiz();
     });
   }
   function onAnswer(q, resp) {
@@ -272,12 +277,14 @@
       // An explicit retry may cut a network backoff short, never a server's Retry-After.
       if (!retryHard && retryAt > Date.now()) retryAt = 0;
       var current = QL.quiz.round;
-      return Promise.all([current ? flush(current) : null, drainOutbox()]).then(function () { if (QL.quiz.summary) rerender(); });
+      return Promise.all([current ? flush(current) : null, drainOutbox()]).then(function () { if (QL.quiz.summary) rerenderQuiz(); });
     }
     var rk = round.rk;
     if (!rk || !rk.id || !signedIn()) return Promise.resolve();
+    var before = JSON.stringify(rk.res);
     return deliver(rk, round).then(function () {
-      if (QL.quiz.round === round) { QL.quiz.save(); rerender(); }
+      // Save only when a result arrived: an idle flush must not upload the practice record.
+      if (QL.quiz.round === round && JSON.stringify(rk.res) !== before) { QL.quiz.save(); rerenderQuiz(); }
     });
   }
   function onFinish(round) {
@@ -288,7 +295,7 @@
     if (outboxOwner !== account()) loadOutbox();
     outbox.push({ rk: rk });
     saveOutbox();
-    drainOutbox().then(function () { if (QL.quiz.summary) rerender(); });
+    drainOutbox().then(function () { if (QL.quiz.summary) rerenderQuiz(); });
   }
   // Shown on the summary page: answers whose ranking result is still unconfirmed.
   function summaryNote() {

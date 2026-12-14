@@ -4,6 +4,69 @@
 
 任务书原文保留在 [docs/Quiz-Agent-Prompt.md](Quiz-Agent-Prompt.md)，作为独立验收依据。
 
+## 0. 独立验收后的返工（2026-12-14）
+
+依据：`Quiz-Acceptance.md`（验收提交 `6cf5d60`）与随附 `Quiz-Acceptance-Evidence/`。返工基于 `6cf5d60`，在分支 `claude/project-thread-2ng8bm` 上逐项提交，经 PR 送审，**未合并、未部署**。本节优先于下文旧记录；下文与本节冲突处以本节为准。**交付状态：待独立验收。**
+
+### 0.1 阻断项
+
+“旧版失败”均为在修复前代码上实际运行新测试得到的失败（单独回退相关文件复跑），不是推断。
+
+| 阻断项 | 变更（提交） | 回归测试（旧版失败 → 新版通过） | 复测脚本 | 迁移与回滚 |
+|---|---|---|---|---|
+| 14、15 同步丢笔记、429 被新编辑缩短 | `js/sync.js`：发过的操作冻结 ID 与文本（`tried`），之后的编辑以新 ID 衔接 `prev`；429 记 `notBefore`，`schedule()` 不早于它（`6bc032b`） | `practice-ops.test.mjs`：“a lost reply never lets a later edit reuse the sent op id…”、“a new edit during a 429 wait does not shorten Retry-After” | `lost-reply.mjs` 页面与服务端均为 `second`；`retry.mjs` 等待期内只发 1 次 | 无数据迁移；回滚即回退提交 |
+| 13、16、19 导入、题库暂缺、迟到翻页 | `js/validation.js` 新 `practiceProblem()` 供前端预检与 `server/practice.mjs` 共用；云端拒绝导入时 `discard()` 恢复云端记录；访客写盘失败整份回滚；搜题练习走统一开轮确认；题库暂缺时保留轮次并提示（`quiz.orphan`）；服务端记 `roundEnded`，迟到的轮次翻页判 `stale`（`7150e78`） | `import.test.mjs` 预检同规则、访客写盘失败；`rounds.test.mjs` 唯一题缺失仍保留轮次、搜题练习先询问；`practice-ops.test.mjs` 迟到翻页、拒绝导入后恢复 | `probe.mjs` 19→3 题/草稿 1；16 轮次保留；13 预检判 `invalid`；15 迟到操作保持 `null` | 服务端 `roundEnded` 写在练习记录内，旧记录缺省视为无；回滚后旧代码忽略该字段 |
+| 26–31 排行榜客户端 | `server/rankings.mjs`：开轮不再要求先点“知道了”，未确认时随结果返回说明；作答带页面版本指纹，与登记版本不符判 `version_changed`。`js/rankings.js`：登记中标志不再随轮次同步；结轮前等全部答案确认，未确认的按账号放入会话存储队列并自动重试；遵守 Retry-After；徽标分开显示个人保存与排名状态；进入榜单页、页面恢复、重新获得焦点时重读榜单；`js/store.js` 导出与导入剔除计分状态（`54adf41`，CI 修正见 0.3） | `rankings.test.mjs` R01（见 0.4）与“a page showing a newer version than the registered one never records a result”；`rankings-ui.mjs` 慢网跨设备 R04、503 交卷 3/3、429 等待、备份不补分、重进隐藏旧名单、413 显示“个人记录保存失败” | `retest-adapted.mjs` R01 1/1、R14 3/3、R11 0/0、R10 旧名不再出现；`slow.mjs` 1/1；`version.mjs` 显示“本题不计排名 · 题目已更新”，0/0；备份导入 0/0 | 无表结构变更；回滚后旧客户端仍可用（服务端多接受一个可选字段） |
+| 02、29 灾备恢复 | 隐私日志每行带 `seq`，与变更同一事务递增 `metadata.privacy_seq`；备份头记 `privacySeq`；恢复时日志缺失、缺号、末行截断、落后于备份点或 `--expect-seq` 时输出 `ALERT:`、退出码 3、一条都不重放、榜单保持关闭、除站长外暂停登录与注册；`verify` 不通过（`5b9448f`） | `backup.test.mjs` “a restore without a provably complete privacy journal alerts, keeps rankings closed and holds logins”（5 种坏日志、完整日志、旧格式行） | `recovery.mjs`：full 仅剩正常者；missing 核验不通过且登录返回 503 | 无表结构变更（只增 metadata 键）。上线前做的备份没有 `privacySeq`，恢复会判 `unverifiable`：上线后须立即补做一次备份。操作见 `docs/OPERATIONS.md` §02 |
+
+### 0.2 高优先级与其他返工
+
+| 项 | 变更 | 测试 |
+|---|---|---|
+| 07 请求体预算 | `server/policy.mjs`：Omni 日历、博客 2 MiB+1 KiB，会议 1 MiB+1 KiB，其余 Omni 9 KiB（主页链接 8 KiB+1 KiB），与 `server/omni/service.mjs` 上限一致；注册与头像 32 KiB，与 `avatarBodyLimit` 一致（`1427ef0`）。未改 `server/omni` | `http.test.mjs` “route body budgets match…”经真实 HTTP 适配器：325 B、10,195 B、恰好上限均 200，超 1 B 为 413 且库内版本不变；旧版在 10,195 B 失败。`transport.mjs` 博客两次均 200 |
+| 30 动态翻页 | 翻页游标 = 全局代数 + 当前排序（每人名次）的摘要。有人名次变化即 `reset`，回第一页；排序未变继续翻页；页面提示“名次已变化，已回到第一页重新读取”（`1b47358`）。`generation` 由数字改为不透明字符串，旧客户端带数字时会被重置一次 | `rankings.test.mjs` “paging restarts when a new result changes the order…”（超车、无变化、并列、跨榜）；旧版失败。`transport.mjs` 显示 `reset true` 且乙为第 1 |
+| 28 判分 | 排序、匹配题格式不合法或未答完时不计分（`invalid`/`empty`），不再算错（`7db35bb`） | `rankings.test.mjs` “ordering and matching…”；旧版失败 |
+| 32 脚本与 CI | `tools/measure-sync.mjs` 按页面顺序先加载 `types.js`、`validation.js`（`df822b3`）；`tools/ci.py` 默认要求浏览器流程与旧库回滚用例（缺 Playwright 或浅克隆即失败，本地快跑用 `--allow-skips`），工作流改为完整历史并安装 Playwright 1.66.0 + Chromium（`bdcf0f7`） | `node tools/measure-sync.mjs` 正常输出；全量 CI 见 0.5 |
+
+### 0.3 全量 CI 中发现并修复的回归
+
+`tests/ui.mjs` 在返工后暴露两处由 `54adf41` 引入的问题，已在本 PR 修复，原断言未改：
+
+1. 排行榜在登记或空闲重试后会重绘账号页，抹掉 Omni 只显示一次的 Outlook 授权结果。现在徽标与结算提示只在答题页重绘（`rerenderQuiz`）。
+2. 空闲重试即使没有新结果也保存轮次，多传一次练习记录。现在只在有新结果或新登记时保存。
+
+### 0.4 有意改变的旧约定
+
+- **R01（`rankings.test.mjs`）与 `rankings-ui.mjs` 第 6 步**：旧约定为未点“知道了”前不登记、不计分；新约定按任务书“默认参加不依赖用户额外确认”，未确认也计分，说明和退出入口在首题前显示，直到确认。正例：未确认答对计 1/1；反例：关闭参榜后不计（R10）。测试内有注释说明。
+- **徽标文案**：旧断言固定为“个人已保存”；新约定如实显示“个人记录待同步/保存失败”。正反例在 `rankings-ui.mjs` 413 用例。
+- **`/api/rankings/*` 的 `generation`**：数字 → 字符串（见 0.2）。
+- **隐私日志**：只在参榜状态确实改变时写一行（旧版重复提交同一值也会写）。
+- **验收脚本中按旧行为写的预期**：`retest.mjs` 交卷后固定等待改为等待 300 ms（新版交卷会等计分确认）；`imports.mjs` 的畸形备份现被预检拒绝，脚本停在确认前，这是新预期。改动只在 `/tmp` 的适配副本中，仓库未收录验收脚本。
+
+### 0.5 测试证据（本地隔离环境，Node 24.24.0、Python 3.13、linkedom 0.18.15、Playwright 1.63 + Chromium）
+
+- 全量 CI：`QL_TEST_DOM=… NODE_PATH=<playwright> python3 tools/ci.py --site <空目录>` 退出码 0。Node 146/146 通过、0 跳过（含旧库回滚，CI 现已不允许跳过）；Python 12/12；DOM 冒烟、排行榜 DOM 流程、浏览器桌面与 Pixel 7 流程、离线预览与 Pages 构建通过。
+- 验收包复测（从仓库根目录运行，输出与报告预期逐项比较）：
+  - `lost-reply.mjs`：页面与服务端均为 `second`。
+  - `probe.mjs`：19 → 3 题/草稿 1；16 保留轮次；13 预检 `invalid`、云端原笔记保留；15 迟到翻页后轮次保持结束（`null`）。脚本最后一行假设旧行为会读 `round.index`，因此以退出码 1 结束，属预期。
+  - `recovery.mjs`：full 重放 1 退出 1 注销，核验通过，仅剩正常者；missing 重放 0，核验不通过，登录 503。
+  - `transport.mjs`：博客 325 B 与 10,195 B 均 200；翻页 `reset true`，乙第 1。
+  - `retry.mjs`：Retry-After 5 秒期间只发 1 次请求。
+  - `retest-adapted.mjs`：R01 未确认即 1/1；R14 首条 503 后 3/3 且结轮在全部确认之后；R11 导入与刷新后 0/0；R10 导航重进不显示已退出者并重新读榜；413 时徽标“个人记录保存失败 · 排名待确认”。
+  - `version.mjs`：换版后显示“本题不计排名 · 题目已更新”，榜单 0/0；备份导入与刷新后 0/0。
+  - `slow.mjs`：首端开轮延迟时第二端仍得 1/1。
+  - `core-adapted.mjs`：5 门课 919 题，1,993 项检查通过。
+  - `node tools/measure-sync.mjs`：正常输出（修复前在 `QL.types.ids` 处失败）。
+
+### 0.6 遗留问题（未在本次返工完成）
+
+- 01、03、05：需生产环境或外部服务（核对表、告警送达、CAPTCHA）。
+- 02：异地备份覆盖隐私日志与研究数据、定时与保留、告警，需在托管平台配置；`--expect-seq` 需运维从原库或异地日志副本取得。
+- 11 审核页配图与元信息、站长下架入口；14 中“401 直接刷新”“未保存编辑只允许原账号恢复”；22 Omni 统一版本清单；24 真机、HTTPS 测试站、读屏与弱网；25 判定来源保存；31 中英文新题型规则说明：本次未改。
+- 28：个人练习中待自评的数字填空提示与计分范围说明未改；本次只改了排行榜的排序/匹配判分。
+- 29：交接旧稿称“带密钥摘要”不准确。实际为固定前缀的 SHA-256 截断（`ranking-response-v1\0` + 答案 JSON，取 32 位十六进制），已在第 2 节更正；最少保留信息尚未评估。事实表容量预算与归档未做。
+- 32：任务书随附 `check-quiz-core.mjs` 只加载 `store/bank/quiz`，题型模块拆分后会在 `QL.types.ids` 处失败。按“不手改复制来的测试”未改它；验收包的 `core-adapted.mjs`（仅加载顺序不同）通过。旧稿第 2 节写“`check-quiz-core.mjs` 通过”是用调整加载顺序后的副本跑的，已更正。
+
 ## 1. 版本与范围
 
 | 项 | 内容 |
@@ -60,8 +123,8 @@
 | 25 | 已实现并自测 | `js/quiz.js` `insights()`（每知识点作答次数、近期错误、最后练习日期；至少 3 次才下结论，30 天近期，3 天间隔）、`js/views.js` 错题页知识点面板，原 30% 规则保留 | `rounds.test.mjs` 后两项：未标难度筛选；证据不足不下结论、重复提交只计一次，通过 | 仅有知识点字段的课程可用（见 20） |
 | 26 | 已实现并自测 | 迁移 v2 `ranking_prefs`（无记录视为开启，明确 false 持久）、`server/rankings.mjs` settings（版本号防陈旧覆盖）、`js/rankings.js` 首次提示与开关、个人页与榜单页同一开关 | `rankings.test.mjs` R01、R02、R10；`rankings-ui.mjs` 第 4、6 步；e2e 退出与重开，通过 | 无 |
 | 27 | 已实现并自测 | `server/rankings.mjs` `registerRound`（服务端建轮、绑定 UID、题单、版本、指纹、参榜版本；客户端 nonce 唯一，跨设备续用）；内置题按 catalog ID，社区题按 published 公开 ID 与版本 | R03、R04b、R05、R12，通过 | 无 |
-| 28 | 已实现并自测 | `js/quiz.js` `QL.grading`（无 DOM 纯判题，网页与服务端共用）；服务端只按会话、轮次与权威题库判分 | R09、R11、R14；`check-quiz-core.mjs` 原判题回归通过 | 无 |
-| 29 | 已实现并自测 | 迁移 v2 `ranking_rounds`、`ranking_round_items`、`ranking_facts`（主键 `(uid, round_id, bank_id, question_id)`，只存答案的带密钥摘要）、`ranking_totals`；`rebuild()`/`verify()`；站长接口 `/api/owner/rankings/verify`、`rebuild` | R04、R11、R13、R15，通过；开销见第 4 节 | 归档策略未实施（当前不清理事实表） |
+| 28 | 已实现并自测 | `js/quiz.js` `QL.grading`（无 DOM 纯判题，网页与服务端共用）；服务端只按会话、轮次与权威题库判分 | R09、R11、R14；任务书 `check-quiz-core.mjs` 需调整加载顺序后才通过（见 0.6） | 无 |
+| 29 | 已实现并自测 | 迁移 v2 `ranking_rounds`、`ranking_round_items`、`ranking_facts`（主键 `(uid, round_id, bank_id, question_id)`，只存答案摘要：固定前缀 SHA-256 截断，不带密钥（返工时更正））、`ranking_totals`；`rebuild()`/`verify()`；站长接口 `/api/owner/rankings/verify`、`rebuild` | R04、R11、R13、R15，通过；开销见第 4 节 | 归档策略未实施（当前不清理事实表） |
 | 30 | 已实现并自测 | `server/rankings.mjs` `meetsThreshold`（BigInt `10C ≥ 7N`）、`moreAccurate`（交叉相乘比较）、`rank()`（1、2、2、4），先过滤再排名再分页，本人全局名次 | 固定样本、R06、R07、R08，通过 | 无 |
 | 31 | 已实现并自测 | `js/rankings.js`、`js/views.js`、`js/app.js`（课程卡与结算页入口、独立页面、两榜切换、题库选择、分页、我的名次、规则、开关、未上榜原因分五类）；接口 `private, no-store` | `rankings-ui.mjs`（游客/Pages/离线、已参榜、计分、退出、未达门槛、首次提示、登出清理）；e2e 桌面与移动，通过 | 无 |
 | 32 | 已实现并自测 | 上述测试全部接入 `tools/ci.py`；本文 | 全量 CI 通过（第 4 节） | 待独立验收 |
@@ -234,7 +297,7 @@ mao 245 题、xi 142 题无元数据；statx303 232 题均有主题与解析、8
 ```sh
 git checkout claude/project-thread-2ng8bm   # 或在 PR 合并前的检出
 # 1. 任务书随附脚本（放在仓库上一级目录）
-node ../check-quiz-core.mjs .
+node ../check-quiz-core.mjs .              # 加载顺序过旧会失败，见 0.6；验收包 core-adapted.mjs 可用
 node tools/measure-sync.mjs                 # 取代 measure-quiz-baseline.mjs，同口径
 # 2. 全量 CI（含全部新增 *.test.mjs、DOM、预览、Pages 构建）
 tmp_dir=$(mktemp -d)
@@ -249,7 +312,7 @@ node tools/measure-first-screen.mjs                    # 需 Playwright
 ```
 
 - 临时数据：全部在 `os.tmpdir()` 下的 `ql-*` 目录或 `:memory:`，测试结束自动删除。
-- `migrations.test.mjs` 的基线回滚用例需要完整 git 历史（含 `bbb3e2f`）；浅克隆时该用例跳过并注明。
+- `migrations.test.mjs` 的基线回滚用例需要完整 git 历史（含 `bbb3e2f`）；`tools/ci.py` 默认要求它和浏览器流程都运行，缺条件即失败，本地快跑可加 `--allow-skips`。
 - 未满足的前置条件：生产配置访问、真机、HTTPS 测试域、外部告警与 CAPTCHA 服务、人工复核的搜题评测与课程元数据。
 
 **状态：待独立验收。**
