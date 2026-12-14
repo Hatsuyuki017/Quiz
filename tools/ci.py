@@ -29,6 +29,7 @@ def integrate(source):
         raise ValueError('Use a clean Omni checkout for the release build')
     run(sys.executable, 'tools/summary.py', '--check')
     run(sys.executable, 'tools/coverage.py')
+    run(sys.executable, 'tools/check_workflows.py')
     run(sys.executable, '-B', '-m', 'unittest', 'discover', '-s', 'tests', '-p', 'test_*.py', cwd=source)
     with tempfile.TemporaryDirectory() as tmp:
         stage = Path(tmp)

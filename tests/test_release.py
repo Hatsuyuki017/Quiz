@@ -24,6 +24,29 @@ class ReleaseTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             verify_release.verify('invalid', response)
 
+    def test_each_entry_is_reported_separately(self):
+        pages_html = b'<title>Quiz Ledger</title><script src="js/offline.js?v=1"></script>'
+        table = {verify_release.ACCOUNT + '/api/health': (200, {'X-Quiz-Revision': SHA}, b'{"ok":true}'),
+                 verify_release.ACCOUNT + '/api/ready': (200, {}, b'{}'),
+                 verify_release.PUBLIC_API + '/api/public?limit=1': (200, {}, b'{"items":[]}'),
+                 verify_release.PUBLIC_API + '/api/me': (404, {}, b''),
+                 verify_release.PAGES + '/': (200, {}, pages_html),
+                 verify_release.PAGES + '/banks/summary.json': (200, {}, b'{}')}
+        def get(url, timeout):
+            status, headers, body = table[url]
+            if status >= 400:
+                from urllib.error import HTTPError
+                raise HTTPError(url, status, 'refused', {}, None)
+            result = BytesIO(body)
+            result.status, result.headers = status, headers
+            return result
+        self.assertTrue(all(verify_release.entries(SHA, get).values()))
+        report = verify_release.entries('b'*40, get)
+        self.assertFalse(report['account.revision'])
+        self.assertTrue(report['pages.index'])
+        table[verify_release.PUBLIC_API + '/api/me'] = (200, {}, b'{"user":null}')
+        self.assertFalse(verify_release.entries(SHA, get)['public.private-refused'])
+
     def test_release_has_no_server_or_local_data(self):
         with tempfile.TemporaryDirectory() as tmp:
             site = Path(tmp)
