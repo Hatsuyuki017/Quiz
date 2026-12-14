@@ -1,4 +1,5 @@
 import { test } from 'node:test';
+import { runInNewContext } from 'node:vm';
 import assert from 'node:assert/strict';
 import { Duplex } from 'node:stream';
 import { once } from 'node:events';
@@ -88,6 +89,19 @@ test('only the verified Render host provides a same-origin fallback for the exis
     assert.match(await send(http,'/',null,'',site),/js\/community.js/);
     assert.ok((await send(http,'/js/config.js',null,'',site)).includes('"accountOrigin":"'+site+'"'));
   }
+  const health=await send(http,'/api/health',null,'',primary,fallback);
+  assert(health.toLowerCase().includes('access-control-allow-origin: '+fallback));
+  assert.doesNotMatch(health,/access-control-allow-credentials/i);
+  assert.match(await send(http,'/api/me',null,'',primary,fallback),/^HTTP\/1\.1 403 /);
+  for (const host of [primary,api,other]) {
+    assert.match(await send(http,'/open/quiz',null,'',host),/^HTTP\/1\.1 404 /);
+  }
+  const launcher=await send(http,'/open/omni?next=https://elsewhere.invalid&issue=bank:Q',null,'',fallback);
+  assert(launcher.includes('href="/omni/#account" data-primary="'+primary+'"'));
+  assert(launcher.includes('src="/js/entry.js"'));
+  assert.doesNotMatch(launcher,/elsewhere|bank:Q/);
+  const report=await send(http,'/open/quiz?issue=bank%3AQ1',null,'',fallback);
+  assert(report.includes('href="/?issue=bank%3AQ1#account"'));
   const form={username:'备用站长',password:'Q7'+token().slice(0,16),activation:env.OWNER_ACTIVATION_CODE,
     school:'北京大学',department:'法学院',major:'法学',grade:'2026级'};
   for (const site of [api,other]) assert.match(await send(http,'/api/activate',form,'',site),/^HTTP\/1\.1 404 /);
@@ -99,9 +113,44 @@ test('only the verified Render host provides a same-origin fallback for the exis
   assert.match(activated,/set-cookie: __Host-ql=.*HttpOnly.*Secure/i);
   assert.doesNotMatch(activated,/; Domain=/i);
   assert.match(await send(http,'/api/activate',form,'',primary),/^HTTP\/1\.1 403 /);
+  const session=activated.match(/set-cookie: ([^;]+)/i)[1];
+  const direct=await send(http,'/open/quiz',null,session,fallback);
+  assert.match(direct,/^HTTP\/1\.1 303 /);
+  assert.match(direct,/location: \/#account/i);
+  const look={id:88,bg:11,rim:5,tone:2};
+  assert.match(await send(http,'/api/account/avatar',{avatar:look,avatarFavorites:[look],avatarRevision:0},session,fallback),/avatarRevision":1/);
   const credentials={username:form.username,password:form.password};
-  assert.match(await send(http,'/api/login',credentials,'',primary),/"uid":"000000001"/);
+  const mainLogin=await send(http,'/api/login',credentials,'',primary);
+  assert.match(mainLogin,/"uid":"000000001"/);
+  assert(mainLogin.includes('"avatar":'+JSON.stringify(look)));
+  assert(mainLogin.includes('"avatarFavorites":'+JSON.stringify([look])));
   assert.match(await send(http,'/api/login',credentials,'',fallback),/"uid":"000000001"/);
+});
+
+test('entry checks only anonymous health and falls back on errors, redirects or timeout',async ()=>{
+  const script=readFileSync(new URL('../js/entry.js',import.meta.url),'utf8');
+  const primary='https://account.hatsuyuki.app',path='/omni/#account';
+  for (const mode of ['healthy','reset','timeout','unhealthy','invalid','redirect']) {
+    let target,url,options;
+    const link={dataset:{primary},getAttribute:()=>path};
+    await runInNewContext(script,{
+      location:{replace:dest=>{target=dest;}},document:{querySelector:()=>link},
+      AbortController,clearTimeout,setTimeout(callback,ms) {
+        assert.equal(ms,3000);
+        if (mode==='timeout') callback();
+      },
+      async fetch(input,init) {
+        url=input;options=init;
+        if (mode==='reset' || mode==='redirect') throw TypeError();
+        init.signal.throwIfAborted();
+        return mode==='invalid'?new Response('<html>'):Response.json({ok:mode==='healthy'});
+      }
+    });
+    assert.equal(url,primary+'/api/health');
+    assert.equal(options.credentials,'omit');
+    assert.equal(options.redirect,'error');
+    assert.equal(target,mode==='healthy'?primary+path:path);
+  }
 });
 
 test('two users and owner can complete review across restarts on separate hosts', async t=>{

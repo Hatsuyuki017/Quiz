@@ -9,7 +9,7 @@
 | 项 | 内容 |
 |---|---|
 | 仓库 | `Hatsuyuki017/Quiz`（原名 26-Xi-quizbank） |
-| 基线 | `hatsuyuki-backend` @ `bbb3e2f`；之后合并了基线新提交 `f22f0db`（Omni/Quiz 共享头像收藏册），冲突在 `server/app.mjs`、`js/validation.js`、`js/community.js`、`docs/API.md`、`tests/features.test.mjs`，两边规则都保留（新密码规则 + 新头像结构；站长按 UID 查人只返回用户名、UID、头像） |
+| 基线 | `hatsuyuki-backend` @ `bbb3e2f`；之后合并了基线新提交至 `de497d6`（共享头像收藏册、登录域名故障回退），冲突在 `server/app.mjs`、`js/validation.js`、`js/community.js`、`docs/API.md`、`tests/features.test.mjs`、`tools/verify_release.py`（分域检查与新的双主机核验并存），两边规则都保留（新密码规则 + 新头像结构；站长按 UID 查人只返回用户名、UID、头像） |
 | 交付分支 | `claude/project-thread-2ng8bm`，经 PR 提交到 `hatsuyuki-backend` 待审 |
 | 可复现差异 | `git diff bbb3e2f..claude/project-thread-2ng8bm`（不含本文：68 个文件，+6,566 / −221 行；新增 36 个，修改 32 个） |
 | 是否部署 | **否**。`pages.yml` 只在推送 `hatsuyuki-backend` 时发布，PR 只跑测试 |
@@ -150,10 +150,10 @@
 |---|---|---|
 | `tools/ci.py` 全量 | 通过 | 通过，约 55 s |
 | Python unittest | 9 | 10 |
-| `node --test tests/*.test.mjs` | 46 通过 | 105 通过，0 失败；合并基线新提交 f22f0db（头像收藏册）后 111 通过，0 失败 |
+| `node --test tests/*.test.mjs` | 46 通过 | 105 通过，0 失败；合并基线新提交（至 de497d6，含头像收藏册与登录域名回退）后 112 通过，0 失败 |
 | DOM 冒烟 `tests/ui.mjs` | 通过 | 通过 |
 | `tests/rankings-ui.mjs` | — | 通过 |
-| 离线预览 | 通过 | 通过（合并后 23,619,344 B） |
+| 离线预览 | 通过 | 通过（合并后 23,619,458 B） |
 | `check-quiz-core.mjs` | 通过 | 通过（5 门课，1,993 项检查） |
 | `measure-quiz-baseline.mjs` | 可运行 | 不再适用（见 15），以 `tools/measure-sync.mjs` 同口径复测 |
 

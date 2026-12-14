@@ -1,6 +1,6 @@
 # Omni 与 Quiz Ledger 共用账号
 
-[Omni 总览](https://hatsuyuki-backend.onrender.com/omni/) · [账户](https://hatsuyuki-backend.onrender.com/omni/#account) · [题库](https://hatsuyuki-backend.onrender.com/#home)
+[Omni 总览](https://account.hatsuyuki.app/omni/) · [账户](https://account.hatsuyuki.app/omni/#account) · [题库](https://account.hatsuyuki.app/#home)
 
 账号站在同一个 HTTPS 主机上提供两个入口。使用同一主机时，登录一次即可进入两边，退出也会一起生效。主域名是 [account.hatsuyuki.app/omni/](https://account.hatsuyuki.app/omni/)，Render 地址是同一服务的备用入口。浏览器会按域名保存会话。换域名时需要重新登录，原账号、UID 和数据不变。
 

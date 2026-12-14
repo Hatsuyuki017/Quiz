@@ -1,28 +1,64 @@
-"""Read-only checks against a deployed public build. No cookies or API tokens."""
+"""Read-only checks against the checked-out release. No cookies or API tokens."""
 import json
+from pathlib import Path
 import re
 import sys
 import time
-from urllib.request import urlopen
+from urllib.request import HTTPRedirectHandler, build_opener
 
 BASE = 'https://hatsuyuki-backend.onrender.com'
+PRIMARY = 'https://account.hatsuyuki.app'
 # Task 23: the main account domain, the read-only public API and the static site
 # are checked separately so a release record can say which entry runs what.
-ACCOUNT = 'https://account.hatsuyuki.app'
+ACCOUNT = PRIMARY
 PUBLIC_API = 'https://api.hatsuyuki.app'
 PAGES = 'https://study.hatsuyuki.app'
+ROOT = Path(__file__).resolve().parents[1]
+ARTWORK = ('js/avatars.js', 'js/folio.js', 'css/folio.css')
 
 
-def verify(sha, get=urlopen):
+class NoRedirect(HTTPRedirectHandler):
+    # A redirect to the other host must not disguise a broken account origin.
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        return None
+
+
+fetch = build_opener(NoRedirect()).open
+
+
+def verify_host(base, sha, get=fetch):
+    with get(base + '/api/health', timeout=10) as response:
+        if (response.status != 200 or response.headers.get('X-Quiz-Revision') != sha
+                or json.load(response) != {'ok': True}):
+            return False
+    for path, marker in [('/', b'Quiz Ledger'), ('/omni/', b'omni.js')]:
+        with get(base + path, timeout=10) as response:
+            page = response.read()
+            if response.status != 200 or marker not in page or b'src="js/config.js"' not in page:
+                return False
+        with get(base + path + 'js/config.js', timeout=10) as response:
+            match = re.fullmatch(rb'window\.QL_CONFIG = (\{.*\});\s*', response.read())
+            if response.status != 200 or not match:
+                return False
+            config = json.loads(match[1])
+            if config.get('accountHost') is not True or config.get('accountOrigin') != base:
+                return False
+        for name in ARTWORK:
+            if ('"' + name + '"').encode() not in page:
+                return False
+            with get(base + path + name, timeout=10) as response:
+                if response.status != 200 or response.read() != (ROOT / name).read_bytes():
+                    return False
+    with get(base + '/omni/calendar.html', timeout=10) as response:
+        return response.status == 200 and b'calendar-ready' in response.read()
+
+
+def verify(sha, get=fetch):
     if not re.fullmatch('[a-f0-9]{40}', sha):
         raise ValueError('Invalid revision')
-    with get(BASE + '/api/health', timeout=10) as response:
-        if json.load(response) != {'ok': True} or response.headers.get('X-Quiz-Revision') != sha:
+    for base in (BASE, PRIMARY):
+        if not verify_host(base, sha, get):
             return False
-    for path, marker in [('/', b'Quiz Ledger'), ('/omni/', b'omni.js'), ('/omni/calendar.html', b'calendar-ready')]:
-        with get(BASE + path, timeout=10) as response:
-            if response.status != 200 or marker not in response.read():
-                return False
     return True
 
 
@@ -34,7 +70,7 @@ def _status(get, url):
         return getattr(error, 'code', 0) or 0, {}, b''
 
 
-def entries(sha, get=urlopen):
+def entries(sha, get=fetch):
     """Read-only report for every entry. True means the check passed."""
     report = {}
     status, headers, body = _status(get, ACCOUNT + '/api/health')
@@ -58,10 +94,10 @@ if __name__ == '__main__':
     for attempt in range(45):
         try:
             if verify(sys.argv[1]):
-                print('Live Quiz, Omni and calendar verified at', sys.argv[1])
+                print('Live Quiz, Omni, avatar collection and calendar verified on', PRIMARY, 'and', BASE, 'at', sys.argv[1])
                 break
-        except (OSError, json.JSONDecodeError):
-            pass
+        except (OSError, json.JSONDecodeError) as exc:
+            print('Release check pending:', exc, flush=True)
         time.sleep(8)
     else:
-        raise SystemExit('Expected revision was not healthy within the release window. Inspect Render events.')
+        raise SystemExit('Expected revision was not healthy on both account hosts. Inspect Render events and custom domain status.')

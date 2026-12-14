@@ -103,7 +103,6 @@ async function page(hash, cookie='', mode='host', unavailable=new Set(), values=
   document.write=html=>{const m=/src="([^"]+)"/.exec(html); if(m) runInContext(readFileSync(m[1],'utf8'),ctx,{filename:m[1]});};
   for(const script of document.querySelectorAll('script[src]')) {
     const src=script.getAttribute('src');
-    if(src==='js/config.js' && mode==='pages') {window.QL_CONFIG={accountOrigin:origin};continue;}
     const source=mode==='host'||mode==='omni' ? await (await window.fetch(src)).text() : readFileSync(src,'utf8');
     runInContext(source,ctx,{filename:src});
   }
@@ -1068,8 +1067,17 @@ for (const [i,mode] of ['host','omni'].entries()) {
 await admin.QL.actions.mfa();
 await submitFeature(admin,'mfa-disable',{password:ownerPassword,otp:codes[0]});
 assert.match(admin.$('view').textContent,/开启双重验证/);
+// Pages loads the shipped js/config.js. Its fetches still use the in-memory service.
+const accountEntry='https://account.hatsuyuki.app/#account';
+const routed=await page('#account','','pages');
+assert.equal(routed.$('profileLink').getAttribute('href'),accountEntry);
+assert(routed.$('view').querySelector('a[href="'+accountEntry+'"]'));
+await routed.QL.actions.space('private');
+assert.equal(routed.assigned,accountEntry);
+await routed.QL.actions['report-question']('mao:single-mao-15');
+assert.equal(routed.assigned,'https://account.hatsuyuki.app/?issue=mao%3Asingle-mao-15#account');
 const pages=await page('#home','','pages');
-assert.equal(pages.$('profileLink').getAttribute('href'),origin+'/#account');
+assert.equal(pages.$('profileLink').getAttribute('href'),accountEntry);
 await until(()=>Object.keys(pages.QL.catalog.courses).some(k=>k.startsWith('public-')));
 const remote=Object.keys(pages.QL.catalog.courses).find(k=>k.startsWith('public-'));
 assert(remote);

@@ -284,7 +284,12 @@
     const raw = await request(path + entry.id);
     return QL.validation.publishable(raw,entry.school);
   }
-  const loginLink = () => `<a class="btn btn--solid" href="${!hosted && enabled ? h(origin)+'/' : ''}#account">${tr('登录 / 注册','Sign in / Register')}</a>`;
+  function accountLink(issue) {
+    if (hosted || !enabled) return '#account';
+    const query=issue ? '?issue='+encodeURIComponent(issue) : '';
+    return origin+'/'+query+'#account';
+  }
+  const loginLink = () => `<a class="btn btn--solid" href="${h(accountLink())}">${tr('登录 / 注册','Sign in / Register')}</a>`;
   function templateLink() {
     return `<a class="btn template-link" href="templates/bank.template.json" download="bank.template.json">${tr('下载 JSON 题库模板','Download JSON template')}</a>`;
   }
@@ -663,7 +668,7 @@
     uid.textContent=user ? 'UID · '+user.uid.slice(-3) : '';
     uid.hidden=!user;
     const avatar=user ? user.avatar || QL.validation.defaultAvatar : 'guest';
-    const href=!hosted && enabled ? origin+'/#account' : '#account';
+    const href=accountLink();
     link.setAttribute('href',href);
     link.setAttribute('aria-label',user ? [account,label,uid.textContent].join(' · ') : enabled ? account+' · '+label : account);
     link.title=link.getAttribute('aria-label');
@@ -861,7 +866,7 @@
     function beginReport(key) {
       if (user) sheet(tr('纠错与举报','Report an issue'),reportForm(key));
       else {
-        if (!hosted) { location.assign(origin+'/?issue='+encodeURIComponent(key)+'#account'); return; }
+        if (!hosted) { location.assign(accountLink(key)); return; }
         try { root.sessionStorage.setItem('ql-issue',key); } catch {}
         go('account');
         toast(tr('登录后可提交反馈','Sign in to report an issue'));
@@ -1014,7 +1019,7 @@
     on('space',async kind=>{
       if (kind === 'private' && user && !mine.length) { go('account'); return; }
       if (kind === 'private' && !user) {
-        if (enabled && !hosted) location.assign(origin+'/#account');
+        if (enabled && !hosted) location.assign(accountLink());
         else go('account');
         return;
       }
