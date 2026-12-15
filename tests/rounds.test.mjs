@@ -116,3 +116,49 @@ test('topic review needs enough evidence, and counts a repeated submit once', as
   // The old 30 % wrong list is unchanged.
   assert.ok(same.slice(0, 3).every(q => store.isWrong(store.stat(q.key))));
 });
+
+// Acceptance rework (blockers 13/16/19).
+test('a round whose only question is missing is kept, not erased', async () => {
+  const QL = await browser();
+  const {quiz, catalog, store} = QL;
+  quiz.start({courses: ['mao'], order: 'seq', limit: 1, types: ['single_choice']});
+  const key = quiz.round.items[0];
+  const id = key.split(':')[1];
+  const saved = catalog.banks.mao.byId[id];
+  delete catalog.banks.mao.byId[id];
+  assert.equal(quiz.restore(), null);
+  assert.ok(store.round(), 'the stored round survives');
+  assert.deepEqual([...store.round().items], [key]);
+  assert.equal(quiz.orphan.items[0], key);
+  catalog.banks.mao.byId[id] = saved;
+  assert.equal(quiz.restore().items[0], key, 'it resumes once the question is back');
+  assert.equal(quiz.orphan, null);
+});
+
+test('practising a search result asks before replacing a round with drafts', async () => {
+  const QL = await browser();
+  const {quiz, store} = QL;
+  const env = QL;
+  // Load search on top of the same page.
+  const ctx = (await import('node:vm'));
+  const round = quiz.start({courses: ['mao'], order: 'seq', limit: 3, types: ['single_choice']});
+  quiz.setDraft(quiz.current().key, ['A']);
+  const asked = [];
+  env.app = {startRound: opts => asked.push(opts)};
+  const actions = {};
+  const sandbox = {QL: env, window: {QL: env}, document: {addEventListener() {}}, location: {hash: ''}};
+  sandbox.window.document = sandbox.document; sandbox.window.location = sandbox.location;
+  const context = ctx.createContext(sandbox);
+  ctx.runInContext('var window = this.window;', context);
+  ctx.runInContext(readFileSync('js/search.js', 'utf8'), ctx.createContext({...sandbox, window: sandbox.window}), {filename: 'js/search.js'});
+  env.search.wire(actions);
+  actions['search-practice']('mao:' + QL.catalog.banks.mao.questions[5].id);
+  assert.equal(asked.length, 1, 'goes through the shared start guard');
+  assert.deepEqual([...asked[0].keys], ['mao:' + QL.catalog.banks.mao.questions[5].id]);
+  assert.equal(store.round().items.length, 3, 'nothing replaced before the learner confirms');
+  assert.equal(Object.keys(store.round().drafts).length, 1);
+  delete env.app;
+  actions['search-practice']('mao:' + QL.catalog.banks.mao.questions[6].id);
+  assert.equal(store.round().items.length, 3, 'without the page guard it still refuses to drop drafts');
+  assert.equal(round, quiz.round);
+});

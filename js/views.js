@@ -63,10 +63,31 @@
 
   function agg(ids) {
     var a = { total: 0, attempted: 0, attempts: 0, correct: 0, wrong: 0 };
+    var unloaded = {};
     ids.forEach(function (id) {
       var entry = course(id);
-      if (entry && (entry.remote || entry.lazy) && !QL.catalog.banks[id]) a.total += entry.count;
+      if (entry && (entry.remote || entry.lazy) && !QL.catalog.banks[id]) {
+        var size = Number(entry.count) || 0;
+        a.total += size;
+        unloaded[id] = { size: size, attempted: 0 };
+      }
     });
+    if (Object.keys(unloaded).length) {
+      var stats = QL.store.stats();
+      Object.keys(stats).forEach(function (key) {
+        var s = stats[key], split = key.indexOf(':');
+        if (!s || !(s.a > 0) || split < 1) return;
+        var slot = unloaded[key.slice(0, split)];
+        if (!slot) return;
+        slot.attempted++;
+        a.attempts += s.a;
+        a.correct += s.c;
+        if (QL.store.isWrong(s)) a.wrong++;
+      });
+      Object.keys(unloaded).forEach(function (id) {
+        a.attempted += unloaded[id].size > 0 ? Math.min(unloaded[id].attempted, unloaded[id].size) : unloaded[id].attempted;
+      });
+    }
     loaded(ids).forEach(function (id) {
       QL.catalog.banks[id].questions.forEach(function (q) {
         var s = QL.store.stat(q.key);
@@ -138,8 +159,22 @@
     // the note is typed as Markdown with LaTeX and shown rendered underneath, redrawn on every keystroke (app.js)
     return '<section class="panel notes"><div class="panel__head"><h3 class="panel__title">' + t('quiz.notes') + '</h3><span class="panel__note">Markdown · LaTeX</span></div>' +
       (open ? '<textarea id="noteText" data-note="' + h(key) + '" placeholder="' + h(t('quiz.notesPh')) + '" spellcheck="false">' + h(note) + '</textarea>' +
-              '<div class="notes__view" id="noteView"' + (note ? '' : ' hidden') + '>' + QL.md(note) + '</div>'
+              '<div class="notes__view" id="noteView"' + (note ? '' : ' hidden') + '>' + QL.md(note) + '</div>' + oldAnswers(key)
             : '<div class="notes__locked">' + t('quiz.notesLocked') + '</div>') + '</section>';
+  }
+  // Answers handed in for an earlier version of the question: kept as written, ungraded,
+  // apart from the note (fourth acceptance round, version-longnote).
+  function oldAnswers(key) {
+    var list = QL.store.unscored ? QL.store.unscored(key) : [];
+    if (!list.length) return '';
+    var rows = list.filter(function (e) { return e && typeof e === 'object'; }).map(function (e) {
+      var d = Number.isFinite(e.t) ? new Date(e.t) : null;
+      var stamp = d && !isNaN(d.getTime()) ? d.toISOString().slice(0, 10) : '';
+      var text = e.ua == null ? '' : String(e.ua);
+      return '<p class="account-note">' + (stamp ? '<span class="num">' + h(stamp) + '</span> ' : '') + h(text) + '</p>';
+    });
+    if (!rows.length) return '';
+    return '<div class="explain" id="oldAnswers"><span class="eyebrow">' + t('quiz.oldAnswers') + '</span>' + rows.join('') + '</div>';
   }
 
   function qTable(rows, withErr) {
@@ -190,6 +225,7 @@
     var sem = QL.catalog.semester(ui.semester), entries = sem.courses, ids = entries.map(function (c) { return c.id; });
     var a = agg(ids), r = QL.quiz.round;
     var body = '<div class="pad stack">' + QL.community.homeNotice();
+    if (QL.quiz.orphan && !QL.quiz.round) body += '<div class="banner" role="status"><p>' + t('quiz.orphan') + '</p></div>';
     if (!QL.store.persisted) body += '<div class="banner" role="alert"><p>' + t('store.unsaved') + '</p><button type="button" class="btn btn--solid" data-act="export">' + t('set.export') + '</button></div>';
     if (r) {
       body += '<div class="banner"><p>' + t('home.resume', Object.assign({ n: r.items.length }, QL.quiz.counts())) + '</p>' +
@@ -286,6 +322,7 @@
     var rows = s.wrong.map(function (k) { var q = QL.catalog.question(k); return q ? { q: q, s: QL.store.stat(k) } : null; }).filter(Boolean);
     body += '<section class="panel"><div class="panel__head"><h3 class="panel__title">' + t('sum.wrongList') + '</h3></div>' +
       (rows.length ? qTable(rows, true) : '<p class="muted">' + t(s.answered ? 'sum.allRight' : 'sum.none') + '</p>') + '</section>';
+    if (QL.rankings && QL.rankings.summaryNote) body += QL.rankings.summaryNote();
     body += '<div class="row"><a class="btn btn--solid" href="#home">' + t('sum.again') + '</a>' + (QL.rankings && QL.community.signedIn() ? '<a class="btn" href="#rankings" data-act="rank-open" data-arg="' + h(s.courses[0] || '') + '">' + t('nav.rankings') + '</a>' : '') + '<a class="btn" href="#wrong">' + t('nav.wrong') + '</a><a class="btn" href="#stats">' + t('nav.stats') + '</a></div></div>';
     return { title: t('sum.title'), sub: fmtTime(s.ended), right: '', body: body };
   }
@@ -296,13 +333,18 @@
       if (QL.quiz.summary) return summary();
       return { title: t('nav.quiz'), sub: '', right: '', body: '<div class="pad">' + empty(t('quiz.none'), '<a class="btn btn--solid" href="#home">' + t('quiz.toHome') + '</a>') + '</div>' };
     }
-    var q = QL.quiz.current(), st = QL.quiz.state(q.key), done = !!st && st.ok !== null, pending = !!st && st.ok === null;
+    var q = QL.quiz.current(), st = QL.quiz.state(q.key), done = !!st && st.ok !== null, pending = !!st && st.ok === null && !st.versionChanged;
+    // An old draft handed in after the answer changed: kept ungraded, never self-assessed.
+    var keptOld = !!st && st.versionChanged;
     ui.pick = QL.quiz.draft(q.key);
     var counts = QL.quiz.counts(), answered = counts.answered, total = r.items.length, range = r.ranges[q.type], last = r.index === total - 1;
 
     var main = '<div class="qhead">' + qTags(q) + '<span class="qhead__count num">' + (r.index - range[0] + 1) + ' / ' + (range[1] - range[0]) + '</span></div>';
     var changed = QL.quiz.change(q.key);
-    if (changed) main += '<p class="banner banner--note" role="note">' + t(st ? 'quiz.changedAfter' : changed === 'answer' ? 'quiz.changedAnswer' : 'quiz.changedText') + '</p>';
+    // A draft written before the answer key changed is kept ungraded when handed in unchanged
+    // (js/quiz.js keepStale); the banner says so instead of promising grading by the new version.
+    var oldDraft = !st && changed === 'answer' && QL.quiz.staleDrafts().indexOf(q.key) >= 0;
+    if (changed) main += '<p class="banner banner--note" role="note">' + t(st ? 'quiz.changedAfter' : oldDraft ? 'quiz.changedDraft' : changed === 'answer' ? 'quiz.changedAnswer' : 'quiz.changedText') + '</p>';
     if (r.dropped && r.index === 0) main += '<p class="banner banner--note" role="note">' + t('quiz.dropped', { n: r.dropped }) + '</p>';
     main += '<div class="qtext rich">' + rich(q.question) + '</div>' + figureHTML(q);
     main += QL.responseHTML(q, st, ui.pick, null, optionsHTML);
@@ -313,6 +355,8 @@
       main += st.ok ? '<div class="fb fb--ok">✓ ' + t('quiz.correct') + '</div>'
         : st.score > 0 ? '<div class="fb fb--ask">' + t('quiz.partial', { score: Math.round(st.score * 100) / 100 }) + '</div>'
         : '<div class="fb fb--bad">✗ ' + (['blanks','text'].includes(QL.types.get(q.type).mode) ? t('quiz.judgeBad') : t('quiz.wrong') + '<strong>' + h(changed === 'answer' && st.ca ? st.ca : QL.quiz.answerText(q)) + '</strong>') + '</div>';
+    } else if (keptOld) {
+      main += '<div class="fb fb--ask" role="status"><p>' + t('quiz.keptOld', { ua: h(st.ua || '') }) + '</p></div>';
     } else if (pending) {
       if (r.reviewing) main += '<p class="draft-status">' + t('quiz.reviewing', counts) + '</p>';
       main += '<div class="fb fb--ask"><p>' + t('quiz.judge') + '</p><button type="button" class="btn" data-act="judge" data-arg="1">✓ ' + t('quiz.judgeOk') +
@@ -342,7 +386,8 @@
       card += '<span class="eyebrow card__sep">' + t('type.' + ty) + '</span>';
       for (var i = rg[0]; i < rg[1]; i++) {
         var key = r.items[i], a = r.answers[key], cls, status;
-        if (a && a.ok === null) { cls = 'is-wait'; status = 'quiz.pending'; }
+        if (a && a.versionChanged) { cls = 'is-wait'; status = 'quiz.ungraded'; }
+        else if (a && a.ok === null) { cls = 'is-wait'; status = 'quiz.pending'; }
         else if (a) { cls = a.ok ? 'is-ok' : 'is-bad'; status = a.ok ? 'quiz.correct' : 'quiz.incorrect'; }
         else if (r.drafts[key]) { cls = 'is-draft'; status = 'quiz.draft'; }
         else { cls = ''; status = 'quiz.empty'; }

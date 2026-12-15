@@ -215,3 +215,96 @@ test('sync: typing coalesces into one note op, and round moves wait for the slow
   await run();
   assert.ok(bodies.at(-1).data && !bodies.at(-1).ops);
 });
+
+// Acceptance rework (blocker 14/15): the first note save reaches the server but its reply is lost.
+// The next edit used to reuse the sent op's id, so the server dropped "second" as a duplicate
+// while the page said 已同步. A sent op is now frozen; the edit travels under a new id.
+test('a lost reply never lets a later edit reuse the sent op id; the server ends with the new text', async t => {
+  const api = setup(t)();
+  const user = (await api('register', {username: '笔记甲', password})).user;
+  const {QL} = browser();
+  const sent = [];
+  let drop = true;
+  const sync = QL.cloudPractice(async (path, body) => {
+    if (body && body.ops) sent.push(...body.ops.map(op => ({id: op.id, text: op.text, prev: op.prev})));
+    const reply = await api(path, body);
+    if (body && drop) { drop = false; throw Error('reply lost'); }
+    return reply;
+  }, user.uid, () => {}, zh => zh);
+  await sync.start();
+  QL.store.setNote('mao:q1', 'first');
+  assert.equal(await sync.flush(), false);
+  assert.match(sync.status(), /^待同步/);
+  QL.store.setNote('mao:q1', 'second');
+  assert.equal(await sync.flush(), true);
+  assert.equal(sync.status(), '已同步');
+  const notes = sent.filter(s => s.text !== undefined);
+  const firstIds = notes.filter(s => s.text === 'first').map(s => s.id);
+  const secondIds = notes.filter(s => s.text === 'second').map(s => s.id);
+  assert.ok(firstIds.length >= 1 && secondIds.length >= 1, JSON.stringify(notes));
+  assert.equal(firstIds.filter(id => secondIds.includes(id)).length, 0, 'an id is never reused for different text');
+  assert.equal(notes.find(s => s.text === 'second').prev, 'first', 'the new op chains onto the text already sent');
+  assert.equal((await api('practice')).data.notes['mao:q1'], 'second');
+  assert.equal(QL.store.note('mao:q1'), 'second');
+  sync.stop();
+});
+
+test('a new edit during a 429 wait does not shorten Retry-After', async () => {
+  const {QL, timers} = browser();
+  let calls = 0;
+  const sync = QL.cloudPractice(async (route, body) => {
+    if (!body) return {revision: 0, data: null};
+    calls += 1;
+    if (calls === 1) throw Object.assign(Error('请求过多'), {status: 429, retryAfter: 9});
+    return {revision: calls, results: {}};
+  }, '000000002', () => {}, zh => zh);
+  await sync.start();
+  QL.store.setNote('mao:q1', 'one');
+  const first = timers.shift(); first.fn();
+  await new Promise(r => setImmediate(r)); await new Promise(r => setImmediate(r));
+  assert.equal(calls, 1);
+  assert.ok(timers.at(-1).ms >= 8900, 'waits for Retry-After: ' + timers.at(-1).ms);
+  QL.store.setNote('mao:q2', 'two');
+  assert.equal(timers.length, 1);
+  assert.ok(timers[0].ms >= 8000, 'still waiting after a new edit: ' + timers[0].ms);
+  sync.stop();
+});
+
+test('a round position sent before the round was finished cannot bring it back when it arrives late', async t => {
+  const api = setup(t)();
+  const user = (await api('register', {username: '轮次甲', password})).user;
+  const now = Date.now();
+  const round = {v: 1, items: ['mao:q1', 'mao:q2'], courses: ['mao'], index: 0, answers: {}, drafts: {}, ranges: {single_choice: [0, 2]}, pos: {}, tab: 'single_choice'};
+  let rev = (await api('practice')).revision;
+  rev = (await api('practice/ops', {uid: user.uid, revision: rev, ops: [{id: 'late-000001', t: now, type: 'round', round}]})).revision;
+  rev = (await api('practice/ops', {uid: user.uid, revision: rev, ops: [{id: 'late-000002', t: now + 1000, type: 'round', round: null}]})).revision;
+  const late = await api('practice/ops', {uid: user.uid, revision: rev, ops: [{id: 'late-000003', t: now + 500, type: 'round', round: {...round, index: 1}}]});
+  assert.equal(late.results['late-000003'], 'stale');
+  assert.equal((await api('practice')).data.round, null);
+  // A genuinely new round afterwards still starts.
+  await api('practice/ops', {uid: user.uid, revision: late.revision, ops: [{id: 'late-000004', t: now + 2000, type: 'round', round}]});
+  assert.equal((await api('practice')).data.round.index, 0);
+});
+
+test('an import the service refuses is undone on the page: the cloud copy comes back', async t => {
+  const api = setup(t)();
+  const user = (await api('register', {username: '导入甲', password})).user;
+  const env = createContext({setTimeout, clearTimeout, TextEncoder, document: {getElementById: () => null}, addEventListener() {}, location: {protocol: 'file:'}, console});
+  env.window = env;
+  for (const path of ['js/types.js', 'js/validation.js', 'js/store.js', 'js/sync.js']) runInContext(readFileSync(path, 'utf8'), env, {filename: path});
+  const QL = env.QL;
+  const sync = QL.cloudPractice((path, body) => api(path, body, body && !body.ops && path === 'practice' && body.data.stats['mao:q9'] ? 400 : 200)
+    .then(v => { if (v.error) throw Object.assign(Error(v.error), {status: 400}); return v; }), user.uid, () => {}, zh => zh);
+  await sync.start();
+  QL.store.setNote('mao:q1', '我的正常笔记');
+  assert.equal(await sync.flush(), true);
+  // Bypass the preflight on purpose: the service is the last line of defence.
+  QL.store.importAll({app: 'quiz-ledger', version: 1, data: {stats: {'mao:q9': {a: 1, c: 2, oc: {}}}, history: [], notes: {}, daily: {}, round: null}});
+  assert.equal(QL.store.note('mao:q1'), '');
+  assert.equal(await sync.flush(), false);
+  assert.equal(sync.blocked(), true);
+  assert.equal(await sync.discard(), true);
+  assert.equal(QL.store.note('mao:q1'), '我的正常笔记');
+  assert.equal(sync.status(), '已同步');
+  sync.stop();
+});

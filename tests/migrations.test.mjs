@@ -58,7 +58,11 @@ function baselineCheckout(t) {
 
 test('a database written by the baseline code upgrades in place, and the baseline code still runs on it (rollback)', async t => {
   const old = baselineCheckout(t);
-  if (!old) { t.skip('baseline commit ' + BASELINE + ' is not in this clone (shallow checkout)'); return; }
+  if (!old) {
+    // tools/ci.py requires the rollback check; only a local quick run may skip it.
+    assert.notEqual(process.env.QL_REQUIRE_BASELINE, '1', 'baseline commit ' + BASELINE + ' is missing: CI needs the full history (fetch-depth: 0)');
+    t.skip('baseline commit ' + BASELINE + ' is not in this clone (shallow checkout)'); return;
+  }
   const {createApp: oldApp} = await import(pathToFileURL(join(old, 'server/app.mjs')).href);
   const dir = temp(t), file = join(dir, 'ledger.sqlite');
   const origin = 'https://account.test';
