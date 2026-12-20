@@ -1,6 +1,7 @@
 // Real-browser check (R16, item 24): Chromium drives the account site while every
 // request is answered in process by a temporary app instance. No port, no real
-// account, no production secret. Optional: needs Playwright and a Chromium build.
+// account, no production secret. Needs Playwright and a Chromium build; tools/ci.py
+// makes it mandatory (QL_REQUIRE_BROWSER=1), a bare run skips when Playwright is absent.
 //   node tests/browser/rankings.e2e.mjs [screenshot-dir]
 import assert from 'node:assert/strict';
 import { mkdirSync, readFileSync } from 'node:fs';
@@ -11,7 +12,11 @@ import { token, digest } from '../../server/secrets.mjs';
 
 const require = createRequire(import.meta.url);
 let chromium, devices;
-try { ({chromium, devices} = require('playwright')); } catch { console.log('Playwright is not installed; skipped.'); process.exit(0); }
+try { ({chromium, devices} = require('playwright')); } catch {
+  // tools/ci.py sets QL_REQUIRE_BROWSER: there a missing browser is a failure, not a pass.
+  if (process.env.QL_REQUIRE_BROWSER === '1') { console.error('Playwright is required (QL_REQUIRE_BROWSER=1) but not installed.'); process.exit(1); }
+  console.log('Playwright is not installed; skipped.'); process.exit(0);
+}
 const shots = process.argv[2];
 if (shots) mkdirSync(shots, {recursive: true});
 const origin = 'https://quiz-e2e.invalid';

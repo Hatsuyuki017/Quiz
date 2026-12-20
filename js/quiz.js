@@ -10,6 +10,11 @@
   var QL = root.QL = root.QL || {};
   var types = typeof module !== 'undefined' && module.exports ? require('./types.js') : QL.types;
   var TYPES = types.ids;
+  function roundId() {
+    var bytes = new Uint8Array(12), c = root.crypto || (typeof globalThis !== 'undefined' && globalThis.crypto);
+    if (c && c.getRandomValues) c.getRandomValues(bytes); else for (var i = 0; i < bytes.length; i++) bytes[i] = Math.random() * 256;
+    return Array.prototype.map.call(bytes, function (b) { return ('0' + b.toString(16)).slice(-2); }).join('');
+  }
 
   function shuffle(a) {
     var b = a.slice();
@@ -51,7 +56,17 @@
           resp.some(function (x, i) { return resp.indexOf(x) !== i; })) return { ok: null, reason: 'invalid' };
       return { ok: grade(q, resp).ok, reason: '' };
     }
-    if (types.get(q.type).mode === 'text') return { ok: null, reason: 'self_assessed' };
+    var mode = types.get(q.type).mode;
+    if (mode === 'ordering' || mode === 'matching') {
+      // Each slot must hold one of the question's own labels; an ordering uses each label once.
+      // A malformed or partly empty response is not an answer, so it never counts as wrong.
+      if (!Array.isArray(resp) || !Array.isArray(q.answer) || resp.length !== q.answer.length) return { ok: null, reason: 'invalid' };
+      if (resp.some(function (x) { return x === '' || x == null; })) return { ok: null, reason: 'empty' };
+      if (!resp.every(function (x) { return typeof x === 'string' && labels.indexOf(x) >= 0; }) ||
+          (mode === 'ordering' && resp.some(function (x, i) { return resp.indexOf(x) !== i; }))) return { ok: null, reason: 'invalid' };
+      return { ok: grade(q, resp).ok, reason: '' };
+    }
+    if (mode === 'text') return { ok: null, reason: 'self_assessed' };
     if (!Array.isArray(resp) || resp.length !== q.answer.length ||
         !resp.every(function (x) { return typeof x === 'string' && x.length <= 500; })) return { ok: null, reason: 'invalid' };
     if (resp.some(function (x) { return !x.trim(); })) return { ok: null, reason: 'empty' };
@@ -206,10 +221,31 @@
     var result = grade(q, resp);
     result.ca = answerText(q);
     quiz.round.answers[q.key] = result;
-    if (QL.rankings) QL.rankings.onAnswer(q, resp);
+    // The version the learner answered: a draft's own mark, or what the page shows now.
+    var written = (quiz.round.dm && quiz.round.drafts[q.key] && quiz.round.dm[q.key]) || versionMark(q);
+    if (QL.rankings) QL.rankings.onAnswer(q, resp, written);
     delete quiz.round.drafts[q.key];
     if (result.ok !== null) records.push(attempt(q, result));
     return result;
+  }
+
+  // The version a draft was written against: its own mark, or the round's for older drafts.
+  function draftStale(key) {
+    var r = quiz.round, q = QL.catalog.question(key);
+    var mark = r && ((r.dm && r.dm[key]) || (r.marks && r.marks[key]));
+    return !!(q && mark && compareMark(mark, q) === 'answer');
+  }
+  // Keep a draft written for an older answer key exactly as written, ungraded, and out of
+  // statistics and rankings. It goes to the question's "earlier-version answers" (kept with the
+  // practice record, apart from notes and their size limit), so it can be found after the round
+  // ends and on other devices. It never enters the ranking flow (fourth acceptance round, 16).
+  function keepStale(q, key) {
+    var r = quiz.round, values = r.drafts[key], kept = grade(q, quiz.response(q, values));
+    r.answers[key] = { ua: kept.ua, picks: kept.picks || [], inputs: values, ok: null, score: null, versionChanged: true, ca: answerText(q) };
+    if (QL.rankings && QL.rankings.skip) QL.rankings.skip(key, 'version_changed');
+    delete r.drafts[key];
+    if (r.dm) delete r.dm[key];
+    QL.store.keepUnscored(q, kept.ua);
   }
 
   var quiz = {
@@ -234,7 +270,9 @@
         });
       }
       if (opts.limit > 0) list = list.slice(0, opts.limit);
-      var round = { v: 1, started: Date.now(), scope: opts.scope || 'all', order: opts.order || 'seq', courses: opts.courses.slice(), answers: {}, drafts: {} };
+      // rid: this practice round's own identity. Two devices can start rounds in the same
+      // millisecond, so the start time alone cannot tell rounds apart (third acceptance round).
+      var round = { v: 1, started: Date.now(), rid: roundId(), scope: opts.scope || 'all', order: opts.order || 'seq', courses: opts.courses.slice(), answers: {}, drafts: {} };
       layout(round, list);
       // Pin what each question looked like when the round began (task 16).
       round.marks = {};
@@ -257,7 +295,7 @@
       // A temporary service outage must not erase a resumable cloud round.
       if (Array.isArray(r.courses) && r.courses.some(function(id) {
         return !QL.catalog.banks[id] && (QL.catalog.courses[id]?.error || QL.community?.unavailable(id));
-      })) { quiz.round=null; return null; }
+      })) { quiz.round=null; quiz.orphan=r; return null; }
       var cur = r.items[r.index];
       var list = r.items.map(QL.catalog.question).filter(Boolean);
       // Note questions changed or removed since the round began. Answers given
@@ -265,7 +303,10 @@
       r.changes = {};
       if (r.marks) list.forEach(function (q) { var c = compareMark(r.marks[q.key], q); if (c) r.changes[q.key] = c; });
       r.dropped = r.items.length - list.length;
-      if (!list.length) { quiz.round = null; QL.store.setRound(null); return null; }
+      // None of the round's questions can be shown (removed, or the bank is missing for now).
+      // Keep the saved round; the home page says so, and only a confirmed new round replaces it.
+      if (!list.length) { quiz.round = null; quiz.orphan = r; return null; }
+      quiz.orphan = null;
       if (list.length !== r.items.length || list.some(function(q,i) {
         var range = r.ranges && r.ranges[q.type];
         return !range || i < range[0] || i >= range[1];
@@ -308,8 +349,9 @@
       if (!r || quiz.state(key) || !r.items.includes(key)) return false;
       // Dense string arrays preserve the positions of blanks the learner skipped.
       var draft = Array.from(values || [], function (v) { return v == null ? '' : String(v); });
-      if (hasInput(draft)) r.drafts[key] = draft;
-      else delete r.drafts[key];
+      var q = QL.catalog.question(key);
+      if (hasInput(draft)) { r.drafts[key] = draft; if (q) (r.dm || (r.dm = {}))[key] = versionMark(q); }
+      else { delete r.drafts[key]; if (r.dm) delete r.dm[key]; }
       delete r.reviewing;
       quiz.save();
       return !!r.drafts[key];
@@ -322,15 +364,16 @@
     },
     counts: function () {
       var r = quiz.round, keys = Object.keys(r.answers), drafts = Object.keys(r.drafts).length;
-      var pending = keys.filter(function (key) { return r.answers[key].ok === null; }).length;
-      return { graded: keys.length - pending, pending: pending, drafts: drafts,
+      var pending = keys.filter(function (key) { return r.answers[key].ok === null && !r.answers[key].versionChanged; }).length;
+      var ungraded = keys.filter(function (key) { return r.answers[key].ok === null && !!r.answers[key].versionChanged; }).length;
+      return { graded: keys.length - pending - ungraded, pending: pending, ungraded: ungraded, drafts: drafts,
         answered: keys.length + drafts, blank: r.items.length - keys.length - drafts };
     },
     answeredCount: function () { return quiz.counts().graded; },
     firstPending: function () {
       return quiz.round.items.findIndex(function (key) {
         var a = quiz.state(key);
-        return a && a.ok === null;
+        return a && a.ok === null && !a.versionChanged;
       });
     },
     typeProgress: function (ty) {
@@ -344,18 +387,39 @@
     },
 
     answer: function (resp) {
-      var records = [], result = submitResponse(quiz.current(), resp, records);
+      var q = quiz.current(), r = quiz.round;
+      // Handing in an unchanged draft written for an earlier answer key: the same rule as
+      // handing in the whole round (third acceptance round, 16).
+      if (q && r && r.drafts[q.key] && !quiz.state(q.key) && draftStale(q.key) &&
+          JSON.stringify(quiz.response(q, r.drafts[q.key])) === JSON.stringify(resp)) {
+        keepStale(q, q.key);
+        quiz.save();
+        return r.answers[q.key];
+      }
+      var records = [], result = submitResponse(q, resp, records);
       if (!result) return null;
       if (records.length) QL.store.recordMany(records);
       quiz.save();
       return result;
     },
+    // Drafts written before the question's answer changed (task 16, second acceptance round).
+    // Grading them with the new answer would mark a right answer wrong, so they are kept as
+    // the learner wrote them, left ungraded and out of personal statistics and rankings.
+    // Each draft carries the version it was written against (r.dm), so a draft written after
+    // the new version was shown is graded normally; only one written for an older answer key is
+    // kept ungraded (third acceptance round, 16).
+    staleDrafts: function () {
+      var r = quiz.round;
+      if (!r) return [];
+      return Object.keys(r.drafts || {}).filter(draftStale);
+    },
     submitDrafts: function () {
-      var r = quiz.round, records = [];
+      var r = quiz.round, records = [], stale = quiz.staleDrafts();
       if (!r || !Object.keys(r.drafts).length) return;
       r.items.forEach(function (key) {
         if (!r.drafts[key]) return;
         var q = QL.catalog.question(key);
+        if (q && stale.indexOf(key) >= 0 && !quiz.state(key)) { keepStale(q, key); return; }
         submitResponse(q, quiz.response(q, r.drafts[key]), records);
       });
       if (records.length) QL.store.recordMany(records);
@@ -363,7 +427,7 @@
     },
     judge: function (ok) {
       var q = quiz.current(), a = q && quiz.state(q.key);
-      if (!a || a.ok !== null) return;
+      if (!a || a.ok !== null || a.versionChanged) return;
       a.ok = !!ok;
       a.score = a.ok ? 1 : 0;
       QL.store.recordMany([attempt(q, a)]);
@@ -372,7 +436,7 @@
 
     go: function (index) {
       var r = quiz.round;
-      if (index < 0 || index >= r.items.length) return false;
+      if (!r || index < 0 || index >= r.items.length) return false;
       r.pos[r.tab] = r.index;
       r.index = index;
       r.tab = QL.catalog.question(r.items[index]).type;
@@ -380,10 +444,10 @@
       quiz.save();
       return true;
     },
-    next: function () { return quiz.go(quiz.round.index + 1); },
-    prev: function () { return quiz.go(quiz.round.index - 1); },
+    next: function () { return quiz.round ? quiz.go(quiz.round.index + 1) : false; },
+    prev: function () { return quiz.round ? quiz.go(quiz.round.index - 1) : false; },
     jumpTab: function (ty) {
-      var r = quiz.round, range = r.ranges[ty];
+      var r = quiz.round, range = r && r.ranges[ty];
       if (!range || r.tab === ty) return;
       var p = r.pos[ty];
       quiz.go(p >= range[0] && p < range[1] ? p : range[0]);

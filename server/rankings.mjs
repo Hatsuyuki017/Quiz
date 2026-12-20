@@ -34,7 +34,7 @@ export function rank(rows, compare) {
   return sorted;
 }
 
-function normalise(q) {
+export function normalise(q) {
   if (!q || typeof q !== 'object') return null;
   let options = q.options;
   if (options && !Array.isArray(options) && typeof options === 'object') options = Object.keys(options).map(label => ({label, text: options[label]}));
@@ -43,7 +43,7 @@ function normalise(q) {
     prompts: q.prompts, tolerance: q.tolerance, partialCredit: q.partialCredit};
 }
 
-export function rankingsService({sql, box, transaction, reject, missing, config}, builtins) {
+export function rankingsService({sql, box, transaction, reject, missing, config, practice}, builtins) {
   const builtin = new Map();
   for (const {id, bank} of builtins) {
     const raw = JSON.parse(readFileSync(new URL('../banks/' + bank, import.meta.url)));
@@ -60,7 +60,14 @@ export function rankingsService({sql, box, transaction, reject, missing, config}
 
   function journal(entry) {
     // Opt-outs and deletions after a backup point are replayed by tools/backup.mjs restore.
-    if (config.privacyJournal) appendFileSync(config.privacyJournal, JSON.stringify({...entry, at: now()}) + '\n', {mode: 0o600});
+    // Called inside the transaction that makes the change: every line carries the next
+    // sequence number and the database keeps the latest one (metadata privacy_seq), so a
+    // backup knows where its replay must start and a restore can prove the journal reaches
+    // at least that far without gaps. If the append fails, the change is rolled back.
+    if (!config.privacyJournal) return;
+    sql("INSERT INTO metadata VALUES('privacy_seq','1') ON CONFLICT(key) DO UPDATE SET value=CAST(value AS INTEGER)+1").run();
+    const seq = Number(sql("SELECT value FROM metadata WHERE key='privacy_seq'").get().value);
+    appendFileSync(config.privacyJournal, JSON.stringify({seq, ...entry, at: now()}) + '\n', {mode: 0o600});
   }
   const generation = () => Number(sql("SELECT value FROM metadata WHERE key='ranking_generation'").get()?.value || 0);
   function bump() {
@@ -72,12 +79,14 @@ export function rankingsService({sql, box, transaction, reject, missing, config}
   }
 
   function prefs(uid) {
-    const row = sql('SELECT enabled,version,noticed FROM ranking_prefs WHERE uid=?').get(uid);
+    const row = sql('SELECT enabled,version,noticed,updated FROM ranking_prefs WHERE uid=?').get(uid);
     // Accounts without a saved choice take part by default; a saved false always wins.
-    return row ? {enabled: row.enabled === 1, version: row.version, noticed: !!row.noticed} : {enabled: true, version: 0, noticed: false};
+    return row ? {enabled: row.enabled === 1, version: row.version, noticed: !!row.noticed, changed: row.version > 0 ? row.updated : 0}
+      : {enabled: true, version: 0, noticed: false, changed: 0};
   }
   function settings(uid) {
-    return {...prefs(uid), notice: NOTICE};
+    const {changed, ...pref} = prefs(uid);
+    return {...pref, notice: NOTICE};
   }
   function updateSettings(uid, body) {
     const result = transaction(() => {
@@ -85,19 +94,21 @@ export function rankingsService({sql, box, transaction, reject, missing, config}
       if (body.ack === true && body.enabled === undefined) {
         sql('INSERT INTO ranking_prefs VALUES(?,?,?,?,?) ON CONFLICT(uid) DO UPDATE SET noticed=coalesce(noticed,excluded.noticed)')
           .run(uid, current.enabled ? 1 : 0, current.version, stamp, stamp);
-        return prefs(uid);
+        const {changed, ...acked} = prefs(uid);
+        return acked;
       }
       if (typeof body.enabled !== 'boolean' || !Number.isSafeInteger(body.version)) reject(400, '请确认参榜设置');
-      if (body.version !== current.version) throw new Response(JSON.stringify({error: '设置已在其他页面更改，请确认最新状态', settings: current}),
+      if (body.version !== current.version) throw new Response(JSON.stringify({error: '设置已在其他页面更改，请确认最新状态', settings: {enabled: current.enabled, version: current.version, noticed: current.noticed}}),
         {status: 409, headers: {'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store'}});
-      if (body.enabled === current.enabled) return current;
+      if (body.enabled === current.enabled) { const {changed, ...same} = current; return same; }
       sql(`INSERT INTO ranking_prefs VALUES(?,?,?,?,?) ON CONFLICT(uid) DO UPDATE SET
         enabled=excluded.enabled, version=excluded.version, noticed=coalesce(noticed,excluded.noticed), updated=excluded.updated`)
         .run(uid, body.enabled ? 1 : 0, current.version + 1, stamp, stamp);
       bump();
-      return prefs(uid);
+      journal({uid, action: body.enabled ? 'rankings-on' : 'rankings-off', version: current.version + 1});
+      const {changed, ...next} = prefs(uid);
+      return next;
     });
-    if (body.enabled !== undefined) journal({uid, action: result.enabled ? 'rankings-on' : 'rankings-off', version: result.version});
     return {...result, notice: NOTICE};
   }
 
@@ -149,6 +160,11 @@ export function rankingsService({sql, box, transaction, reject, missing, config}
 
   function purge() {
     const cutoff = now() - 7 * 86400000;
+    // The scored facts and totals stay; only the round's working rows go. Its nonce is kept
+    // (ranking_spent), and its practice link stays (ranking_practice), so a page that registers
+    // the same round again after the clean-up is told it is closed instead of getting a fresh
+    // round that would count the same answers twice (fourth acceptance round, R04).
+    sql('INSERT OR IGNORE INTO ranking_spent SELECT uid, nonce FROM ranking_rounds WHERE expires<?').run(cutoff);
     sql('DELETE FROM ranking_rounds WHERE expires<?').run(cutoff);
   }
   function describeRound(row, items) {
@@ -160,21 +176,75 @@ export function rankingsService({sql, box, transaction, reject, missing, config}
     available();
     const {nonce, items} = body;
     if (typeof nonce !== 'string' || !noncePattern.test(nonce)) reject(400, '轮次标识无效');
+    // started: when the learner began this practice round (the page's own clock). Optional for
+    // older pages; when given, it is the round's identity across devices, reloads and backups.
+    const started = body.started;
+    if (started !== undefined && !(Number.isSafeInteger(started) && started > 0)) reject(400, '轮次开始时间无效');
+    // practice: the practice round's own identity, so two rounds begun in the same millisecond on
+    // two devices stay apart. Rounds from pages without one share '' and are told apart by time.
+    const practice = body.practice === undefined ? '' : body.practice;
+    if (practice !== '' && (started === undefined || typeof practice !== 'string' || !noncePattern.test(practice))) reject(400, '轮次标识无效');
+    if (body.prefVersion !== undefined && !(Number.isSafeInteger(body.prefVersion) && body.prefVersion >= 0)) reject(400, '参榜版本无效');
+    // age: how long ago the round began, measured by the page's own clock at both ends, so a
+    // device clock that is off by a fixed amount still gives the right age. The server turns it
+    // into its own time (fourth acceptance round, R10); started alone is the page's clock.
+    const age = body.age;
+    if (age !== undefined && !(Number.isSafeInteger(age) && age >= 0 && age <= 400 * 86400000)) reject(400, '轮次开始时间无效');
     if (!Array.isArray(items) || !items.length || items.length > MAX_ITEMS || new Set(items).size !== items.length ||
         !items.every(k => typeof k === 'string' && keyPattern.test(k))) reject(400, '题目列表无效');
     const pref = prefs(uid);
     if (!pref.enabled) return {enabled: false};
-    if (!pref.noticed) return {notice: NOTICE};
-    return transaction(() => {
+    // Taking part is the default and does not wait for an acknowledgement (task book 26). The
+    // reply carries the notice until it has been acknowledged, so the page keeps showing it.
+    const extra = pref.noticed ? {} : {notice: NOTICE};
+    return {...transaction(() => {
       const old = sql('SELECT * FROM ranking_rounds WHERE uid=? AND nonce=?').get(uid, nonce);
       if (old) {
         const rows = sql('SELECT * FROM ranking_round_items WHERE round_id=?').all(old.id);
         // A round registered before leaving the rankings never counts again; the client starts a fresh one.
         return {...describeRound(old, rows), stale: old.pref_version !== pref.version || !!old.finished || old.expires <= now()};
       }
+      // Registered once and cleaned up since: it stays closed.
+      if (sql('SELECT 1 FROM ranking_spent WHERE uid=? AND nonce=?').get(uid, nonce)) return {stale: true, reason: 'round_closed'};
+      // The same practice round registered before under another nonce (a page that lost its
+      // nonce, a toggle, an import, another device): it keeps that ranking round, so a question
+      // it already answered never counts twice. Only a round the learner starts gets a new one.
+      if (started !== undefined) {
+        const link = sql('SELECT round_id FROM ranking_practice WHERE uid=? AND started=? AND practice=?').get(uid, started, practice);
+        const linked = link && sql('SELECT * FROM ranking_rounds WHERE id=?').get(link.round_id);
+        if (link && !linked) return {stale: true, reason: 'round_closed'};     // its ranking round was cleaned up
+        if (linked) {
+          const rows = sql('SELECT * FROM ranking_round_items WHERE round_id=?').all(linked.id);
+          return {...describeRound(linked, rows), stale: linked.pref_version !== pref.version || !!linked.finished || linked.expires <= now(),
+            reason: linked.pref_version !== pref.version ? 'participation_changed' : 'round_closed'};
+        }
+      }
+      // Which participation setting governed this round (fifth acceptance round, R05, R10).
+      // Once an account has ever changed participation (pref.version > 0), only a request carrying
+      // the current prefVersion proves the page saw that setting before registering: `age` omits
+      // network transit delay and cannot rescue an expired or missing version across a leave/rejoin
+      // cycle. When pref.version === 0 (never changed), a slow initial load without prefVersion
+      // still counts immediately (R01). Even when prefVersion matches, a measured age placing the
+      // round before the current version took effect is refused (backfilled version).
+      const begun = age !== undefined ? now() - age : started;
+      // Legacy pre-PR#6 pages (e.g. 923b714) send only {nonce, items} without prefVersion, started
+      // or age, and auto-retry indefinitely on `{stale: true}` (sixth acceptance round, rollover).
+      // For accounts with pref.version > 0, return 426 Upgrade Required so an open old page stops
+      // after one attempt, preserves personal practice, and asks to reload without relaxing opt-out checks.
+      if (pref.version > 0 && body.prefVersion === undefined && started === undefined && age === undefined) {
+        reject(426, '页面版本较旧，请刷新页面后再参与排行榜计分；当前个人练习不受影响', {}, {reason: 'client_refresh_required', refreshRequired: true});
+      }
+      if ((pref.version > 0 && body.prefVersion !== pref.version) ||
+          (body.prefVersion !== undefined && body.prefVersion !== pref.version)) {
+        return {stale: true, reason: 'participation_changed', prefVersion: pref.version};
+      }
+      if (age !== undefined && pref.changed && begun < pref.changed) {
+        return {stale: true, reason: 'participation_changed', prefVersion: pref.version};
+      }
       if (Math.random() < 0.05) purge();
       const id = 'rr-' + randomUUID(), created = now(), expires = created + ROUND_DAYS * 86400000;
       sql('INSERT INTO ranking_rounds VALUES(?,?,?,?,?,?,NULL)').run(id, uid, nonce, pref.version, created, expires);
+      if (started !== undefined) sql('INSERT INTO ranking_practice VALUES(?,?,?,?) ON CONFLICT DO NOTHING').run(uid, started, practice, id);
       const insert = sql('INSERT INTO ranking_round_items VALUES(?,?,?,?,?,?,?)');
       const rows = items.map(key => {
         const [, bankId, questionId] = key.match(keyPattern);
@@ -183,8 +253,8 @@ export function rankingsService({sql, box, transaction, reject, missing, config}
         insert.run(id, bankId, questionId, spot.version ?? 0, spot.fingerprint || '', row.eligible, row.reason);
         return row;
       });
-      return {...describeRound({id, expires}, rows), stale: false};
-    });
+      return {...describeRound({id, expires}, rows), stale: false, prefVersion: pref.version};
+    }), ...extra};
   }
 
   function answer(uid, body) {
@@ -206,6 +276,9 @@ export function rankingsService({sql, box, transaction, reject, missing, config}
       const item = sql('SELECT * FROM ranking_round_items WHERE round_id=? AND bank_id=? AND question_id=?').get(round, bankId, questionId);
       if (!item) return skip('not_in_round');
       if (!item.eligible) return skip(item.reason);
+      // The page says which version it showed. If that is not the version registered for the
+      // round, the learner answered a different question from the one the server would grade.
+      if (typeof body.fingerprint === 'string' && body.fingerprint !== item.fingerprint) return skip('version_changed');
       const pref = prefs(uid);
       if (!pref.enabled) return skip('ranking_disabled');
       if (pref.version !== row.pref_version) return skip('participation_changed');
@@ -226,9 +299,40 @@ export function rankingsService({sql, box, transaction, reject, missing, config}
 
   function finish(uid, round) {
     if (typeof round !== 'string' || !roundPattern.test(round)) reject(400, '轮次无效');
-    const result = sql('UPDATE ranking_rounds SET finished=coalesce(finished,?) WHERE id=? AND uid=?').run(now(), round, uid);
-    if (!result.changes) missing();
-    return {ok: true};
+    return transaction(() => {
+      const row = sql('SELECT id, nonce, finished FROM ranking_rounds WHERE id=? AND uid=?').get(round, uid);
+      if (!row) missing();
+      if (row.finished) return {ok: true};
+      // Check whether the account copy already holds confirmed pending answers for this round
+      // that have not been scored yet (another device answered other questions while scoring was
+      // down; fifth acceptance round, first-back). Do not close the round until they are delivered.
+      if (practice) {
+        const stored = practice.read(uid).data?.rankPending;
+        if (Array.isArray(stored) && stored.length) {
+          const links = sql('SELECT started, practice FROM ranking_practice WHERE uid=? AND round_id=?').all(uid, round);
+          const samePractice = x => links.some(l => l.started === x.s && (l.practice === '' || l.practice === (x.r || '')));
+          const matching = stored.filter(x => x && typeof x === 'object' && x.q && typeof x.q === 'object' &&
+            (x.id === round || x.n === row.nonce || samePractice(x)));
+          const remaining = [];
+          for (const entry of matching) {
+            const q = {}, fp = {};
+            for (const [k, val] of Object.entries(entry.q)) {
+              const res = entry.res && entry.res[k];
+              if (res && typeof res === 'object' && res.s !== 'pending') continue;
+              const m = k.match(keyPattern);
+              if (!m) continue;
+              if (sql('SELECT 1 FROM ranking_facts WHERE uid=? AND round_id=? AND bank_id=? AND question_id=?').get(uid, round, m[1], m[2])) continue;
+              q[k] = val;
+              if (entry.fp && entry.fp[k]) fp[k] = entry.fp[k];
+            }
+            if (Object.keys(q).length) remaining.push({...entry, id: round, q, fp});
+          }
+          if (remaining.length) return {ok: false, pending: remaining};
+        }
+      }
+      sql('UPDATE ranking_rounds SET finished=coalesce(finished,?) WHERE id=? AND uid=?').run(now(), round, uid);
+      return {ok: true};
+    });
   }
 
   // Aggregates are built only from server-accepted facts of participating, existing accounts.
@@ -246,8 +350,15 @@ export function rankingsService({sql, box, transaction, reject, missing, config}
   function page(uid, rows, query, kind) {
     const size = Math.min(PAGE_MAX, Math.max(1, Number.parseInt(query.get('size'), 10) || 20));
     let index = Math.max(0, Number.parseInt(query.get('page'), 10) || 0);
-    const gen = generation(), asked = query.get('generation');
-    const reset = asked !== null && asked !== '' && Number(asked) !== gen;
+    // The cursor names the exact ordering the first page was cut from: the global generation
+    // (opt-outs, deletions, takedowns, restores) plus every participant's position. A new result
+    // that moves anybody changes it, so a later page from the old order would repeat or skip
+    // people; the client is told to start again from page one (acceptance 30). Results that leave
+    // the order alone keep the cursor, so busy boards can still be paged.
+    const order = rows.map(r => r.uid + ':' + r.rank).join(',');
+    const gen = generation() + '.' + createHash('sha256').update(kind + '\0' + (query.get('bankId') || '') + '\0' + order).digest('hex').slice(0, 16);
+    const asked = query.get('generation');
+    const reset = asked !== null && asked !== '' && asked !== gen;
     if (reset) index = 0;
     const slice = rows.slice(index * size, index * size + size);
     return {kind, generation: gen, reset, page: index, size, total: rows.length,

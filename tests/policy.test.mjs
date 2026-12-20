@@ -30,7 +30,7 @@ const samples = {
   'owner.mfa': '/api/owner/mfa/begin', 'practice': '/api/practice', 'practice.write': '/api/practice', 'practice.ops': '/api/practice/ops',
   'rankings.settings': '/api/rankings/settings', 'rankings.settings.write': '/api/rankings/settings', 'rankings.read': '/api/rankings/volume',
   'rankings.rounds': '/api/rankings/rounds', 'rankings.finish': '/api/rankings/rounds/rr-' + zero + '/finish', 'rankings.answers': '/api/rankings/answers',
-  'omni': '/api/omni/documents', 'omni.write': '/api/omni/documents', 'tickets': '/api/tickets', 'tickets.create': '/api/tickets',
+  'omni': '/api/omni/documents', 'omni.write': '/api/omni/documents', 'omni.write.large': '/api/omni/blog', 'omni.write.conference': '/api/omni/conference', 'tickets': '/api/tickets', 'tickets.create': '/api/tickets',
   'owner.tickets': '/api/owner/tickets', 'banks': '/api/banks', 'banks.upload': '/api/banks', 'banks.versions': '/api/banks/private-' + zero + '/versions',
   'banks.revise': '/api/banks/private-' + zero + '/versions', 'banks.read': '/api/banks/private-' + zero, 'banks.change': '/api/banks/private-' + zero + '/withdraw',
   'owner.queue': '/api/owner/queue', 'owner.review': '/api/owner/review/private-' + zero, 'owner.original': '/api/owner/original/private-' + zero,

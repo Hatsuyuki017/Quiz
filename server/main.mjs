@@ -21,6 +21,11 @@ config.privacyJournal = join(folder,'privacy-journal.jsonl');
 // One JSON line per request on stdout: route template, status, duration and size only.
 if (process.env.ACCESS_LOG === '1') config.accessLog = line => console.log(line);
 if (process.env.RANKINGS_PAUSED === '1') config.rankingsPaused = true;
+// Read-only maintenance for a restore cutover (docs/OPERATIONS.md §02): every request that could
+// change data is refused with 503, opt-outs and account deletions included, so the original
+// cannot write privacy events after the restore read its latest number. RANKINGS_PAUSED and
+// MAIL_PAUSED alone do not stop those writes.
+if (process.env.WRITES_PAUSED === '1') config.writesPaused = true;
 // Alerts (5xx bursts, low disk, stale backup) go to stderr and, when set, to a
 // webhook as {kind, detail, at}. The payload never carries user data.
 const hook = process.env.ALERT_WEBHOOK;

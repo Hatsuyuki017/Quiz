@@ -191,8 +191,10 @@ export function createApp(file, config) {
   context.mfa=mfa;
   const storage=storageService({sql,reject,config,space:config.space || (()=>watch.space())});
   context.storage=storage;
-  const practice=practiceService(context);
   const templates=templateService(context);
+  const practice=practiceService(context,templates);
+  practice.checkLegacy();
+  context.practice=practice;
   const omni=omniService(context);
   const research=researchService(config);
   // Retry pending file deletions after an interruption. Account IDs are never reused.
@@ -221,6 +223,7 @@ export function createApp(file, config) {
   const tickets=ticketService(context);
   const rankings=rankingsService(context,builtins);
   context.rankings=rankings;
+  const loginHeld = () => sql("SELECT value FROM metadata WHERE key='login_hold'").get()?.value === '1';
   async function authenticate(action, body, address, oldDigest, label, accountOrigin) {
     const loginOnly = action === 'login', activate = action === 'activate';
     // A classroom behind one campus address must not exhaust the site; each account keeps its own small budget.
@@ -247,6 +250,9 @@ export function createApp(file, config) {
     if (loginOnly) {
       row=sql('SELECT * FROM users WHERE login=?').get(login);
       if (!row || !equal(hash,row.verifier)) reject(401,'用户名或密码不正确');
+      // A restore whose privacy replay is unproven may still hold accounts deleted after the
+      // backup point. Only the owner signs in until tools/backup.mjs verify has passed.
+      if (row.uid!==1 && loginHeld()) reject(503,'账号服务正在核验恢复的数据，请稍后再试');
       if (row.uid===1) {
         // Only challenge after verifying the password. Do not issue a session yet.
         if (!body.otp && mfa.active()) {
@@ -255,6 +261,7 @@ export function createApp(file, config) {
         mfa.verify(body.otp);
       }
     } else {
+      if (!activate && loginHeld()) reject(503,'账号服务正在核验恢复的数据，请稍后再试');
       // No await between uniqueness check, UID assignment and insert. SQLite serializes writers.
       if (row || sql('SELECT uid FROM users WHERE login=?').get(login)) reject(409,'此用户名不可用');
       const args = [login,salt,hash,box.seal('user:'+login,profile), Date.now()];
@@ -311,6 +318,7 @@ export function createApp(file, config) {
     // Default deny: an undeclared route is unreachable, whatever the handlers below contain.
     if (!policy) missing();
     if (+req.headers.get('content-length') > policy.body && !get) reject(413,'文件或请求过大');
+    if (config.writesPaused && !get) reject(503,'站点只读维护中，暂不接受任何修改，请稍后再试',{'Retry-After':'120'});
     if (get && path === '/api/ready') {
       const state=watch.readiness(db);
       return json(state,state.ready?200:503);
@@ -635,7 +643,10 @@ export function createApp(file, config) {
         audit(uid,restore?'public.restore':'public.takedown',takedown[1],restore?'':body.reason.trim());
         return json({ok:true,status:restore?'restored':'taken_down'});
       }
-      if (get && path==='/api/owner/metrics') return json(watch.snapshot(db,{limits:budgets.stats(),storage:storage.site(),migrations:sql('SELECT version,name,applied FROM schema_migrations ORDER BY version').all()}));
+      if (get && path==='/api/owner/metrics') return json(watch.snapshot(db,{limits:budgets.stats(),storage:storage.site(),migrations:sql('SELECT version,name,applied FROM schema_migrations ORDER BY version').all(),
+        // Latest privacy-journal number and highest issued account number: record off-site so an offline restore stays anchored.
+        privacySeq:Number(sql("SELECT value FROM metadata WHERE key='privacy_seq'").get()?.value||0),
+        issuedUid:Math.max(Number(sql("SELECT seq FROM sqlite_sequence WHERE name='users'").get()?.seq||0),Number(sql('SELECT coalesce(max(uid),0) AS m FROM users').get()?.m||0))}));
       if (get && path==='/api/owner/rankings/verify') return json(rankings.verify());
       if (!get && path==='/api/owner/rankings/rebuild') { await input(1024); return json({rows:rankings.rebuild(),...rankings.verify()}); }
       const originalMatch = path.match(/^\/api\/owner\/original\/(private-[a-f0-9-]{36})$/);

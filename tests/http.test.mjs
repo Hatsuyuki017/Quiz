@@ -12,7 +12,7 @@ import { token } from '../server/secrets.mjs';
 import { readConfig } from '../server/config.mjs';
 
 // Exercise Node's HTTP parser and adapter in process, without binding a port.
-async function send(server, path, body, cookie = '', origin = 'http://127.0.0.1:8787', source = origin) {
+async function send(server, path, body, cookie = '', origin = 'http://127.0.0.1:8787', source = origin, headers = {}) {
   let response = '';
   const socket = new Duplex({
     read() {},
@@ -23,6 +23,7 @@ async function send(server, path, body, cookie = '', origin = 'http://127.0.0.1:
   const bytes = body ? JSON.stringify(body) : '';
   socket.push([(body?'POST':'GET')+' '+path+' HTTP/1.1','Host: '+new URL(origin).host,
     'Origin: '+source,'Cookie: '+cookie,'Content-Type: application/json',
+    ...Object.entries(headers).map(([k,v])=>k+': '+v),
     'Content-Length: '+Buffer.byteLength(bytes),'Connection: close','',bytes].join('\r\n'));
   await finished;
   socket.destroy();
@@ -259,4 +260,55 @@ test('Omni host opens the workspace, isolates sessions and leaves the public cat
     assert.match(await send(http,'/api/me',null,cookie,host),/^HTTP\/1\.1 404 /);
   assert.doesNotMatch(await send(http,'/api/me',null,'',primary),/OmniStudent/);
   assert.match(await send(http,'/api/login',credentials,'',primary),/"uid":"000000002"/);
+});
+
+// Acceptance 07: the route budget cut a 10 KB Omni blog draft off at 413 although the
+// document service allows 2 MiB. Each budget now matches its handler; checked through the
+// real HTTP adapter, at the normal size, just under the handler limit and over it.
+test('route body budgets match the Omni document limits, sign-up and avatars through the HTTP adapter', async t => {
+  const config = readConfig({DATA_KEY: token()});
+  const app = createApp(':memory:', config);
+  const http = httpServer(app, config);
+  t.after(() => { http.close(); app.close(); });
+  const status = text => Number(text.match(/^HTTP\/1\.1 (\d+)/)[1]);
+  const registered = await send(http, '/api/register', {username: '容量测试', password: 'Q7' + token().slice(0, 16)});
+  assert.equal(status(registered), 200, registered.slice(0, 300));
+  const cookie = registered.match(/set-cookie: ([^;]+)/i)[1];
+  const uid = registered.match(/"uid":"?(\d+)/)[1].padStart(9, "0");
+  const MiB = 1024 * 1024;
+  const fill = (make, target) => {
+    // Grow the padding until JSON.stringify(data) is exactly `target` bytes.
+    let data = make(''), pad = target - Buffer.byteLength(JSON.stringify(data));
+    data = make('x'.repeat(pad));
+    assert.equal(Buffer.byteLength(JSON.stringify(data)), target);
+    return data;
+  };
+  const blog = pad => ({app: 'omni-blog', version: 1, posts: [], drafts: [{id: 'new', title: '笔记', body: '读书笔记' + pad}]});
+  const calendar = pad => ({v: 2, settings: {note: pad}, categories: [], entries: [{id: 'e1', day: '2026-12-14', start: 60, end: 120}]});
+  const save = async (kind, revision, data) => {
+    const res = await send(http, '/api/omni/' + kind, {revision, data}, cookie, undefined, undefined, {'X-Quiz-Uid': uid});
+    return {code: status(res), text: res};
+  };
+  const cases = [['blog', blog, 2 * MiB], ['calendar', calendar, 2 * MiB], ['conference', blog, MiB]];
+  for (const [kind, make, limit] of cases) {
+    let revision = 0;
+    for (const size of [325, 10195, limit]) {
+      const r = await save(kind, revision, fill(make, size));
+      assert.equal(r.code, 200, kind + ' ' + size + ' bytes: ' + r.text.slice(-200));
+      revision++;
+    }
+    const over = await save(kind, revision, fill(make, limit + 1));
+    assert.equal(over.code, 413, kind + ' one byte over its limit');
+    const read = await send(http, '/api/omni/' + kind, null, cookie, undefined, undefined, {'X-Quiz-Uid': uid});
+    assert.match(read, new RegExp('"revision":' + revision), kind + ': the refused save changed nothing');
+  }
+  // The homepage link and other Omni calls keep their small budget.
+  const huge = await save('homepage', 0, {url: 'https://example.com/' + 'a'.repeat(12 * 1024)});
+  assert.equal(huge.code, 413);
+  // Sign-up and avatar changes read up to 32 KiB in the handler; the route must not refuse them first.
+  const avatar = await send(http, '/api/account/avatar', {avatar: 'x'.repeat(20 * 1024)}, cookie);
+  assert.equal(status(avatar), 400, 'a 20 KB avatar body reaches the handler and is judged there');
+  assert.equal(status(await send(http, '/api/account/avatar', {avatar: 'x'.repeat(40 * 1024)}, cookie)), 413);
+  const signup = await send(http, '/api/register', {username: '大表单', password: 'Q7' + token().slice(0, 16), avatar: 'x'.repeat(20 * 1024)});
+  assert.equal(status(signup), 400, 'a 20 KB sign-up body reaches the handler');
 });
