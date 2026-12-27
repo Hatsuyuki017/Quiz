@@ -1,3 +1,4 @@
+# Only quiz-static.yml on gh-pages may publish study.hatsuyuki.app.
 name: Quiz CI and release
 on:
   push:
@@ -63,7 +64,7 @@ jobs:
           export QL_TEST_DOM="$RUNNER_TEMP/dom/node_modules/linkedom/worker.js"
           args=()
           if [[ -d upstream-omni ]]; then args+=(--omni upstream-omni); fi
-          python3 tools/ci.py --site _site "${args[@]}"
+          python3 tools/ci.py "${args[@]}"
       - uses: actions/upload-artifact@v4
         if: steps.plan.outputs.update == 'yes' && steps.plan.outputs.release == 'yes'
         with:
@@ -77,10 +78,6 @@ jobs:
             server/omni/service.mjs
             server/omni/source.txt
             tests/omni.test.mjs
-      - uses: actions/upload-pages-artifact@v4
-        if: steps.plan.outputs.release == 'yes' && github.event_name != 'schedule'
-        with:
-          path: _site
 
   sync:
     needs: test
@@ -142,19 +139,3 @@ jobs:
           curl --silent --fail --max-time 40 --request POST --output /dev/null "$HOOK&ref=$RELEASE_SHA"
       - name: Verify the live commit, Quiz and Omni
         run: python3 tools/verify_release.py "$RELEASE_SHA"
-
-  pages:
-    needs: [sync, render]
-    if: needs.sync.outputs.revision != '' && github.event_name != 'schedule'
-    permissions:
-      pages: write
-      id-token: write
-    environment:
-      name: github-pages
-      url: ${{ steps.publish.outputs.page_url }}
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
-    steps:
-      - name: Publish the tested static site
-        id: publish
-        uses: actions/deploy-pages@v4

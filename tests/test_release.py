@@ -54,13 +54,21 @@ class ReleaseTests(unittest.TestCase):
                     self.assertFalse(verify_release.verify(SHA, response))
                     bodies[host + path] = original
 
+    def test_legacy_release_has_no_pages_publisher(self):
+        workflow = (verify_release.ROOT / '.github/workflows/pages.yml').read_text()
+        self.assertNotRegex(workflow, r'actions/(?:upload-pages-artifact|deploy-pages|configure-pages)@')
+        self.assertNotRegex(workflow, r'(?:pages|id-token):\s*write|github-pages|--site\b')
+        self.assertNotIn('refs/heads/gh-pages', workflow)
+
     def test_each_entry_is_reported_separately(self):
-        pages_html = b'<title>Quiz Ledger</title><script src="js/offline.js?v=1"></script>'
+        pages_html = b'<title>Quiz Ledger</title><script src="landing/home.js?v=1"></script><a href="practice.html">'
+        practice_html = b'<title>Quiz Ledger</title><script src="js/offline.js?v=1"></script>'
         table = {verify_release.ACCOUNT + '/api/health': (200, {'X-Quiz-Revision': SHA}, b'{"ok":true}'),
                  verify_release.ACCOUNT + '/api/ready': (200, {}, b'{}'),
                  verify_release.PUBLIC_API + '/api/public?limit=1': (200, {}, b'{"items":[]}'),
                  verify_release.PUBLIC_API + '/api/me': (404, {}, b''),
                  verify_release.PAGES + '/': (200, {}, pages_html),
+                 verify_release.PAGES + '/practice.html': (200, {}, practice_html),
                  verify_release.PAGES + '/banks/summary.json': (200, {}, b'{}')}
         def get(url, timeout):
             status, headers, body = table[url]
@@ -74,6 +82,11 @@ class ReleaseTests(unittest.TestCase):
         report = verify_release.entries('b'*40, get)
         self.assertFalse(report['account.revision'])
         self.assertTrue(report['pages.index'])
+        self.assertTrue(report['pages.practice'])
+        table[verify_release.PAGES + '/'] = (200, {}, practice_html)
+        self.assertFalse(verify_release.entries(SHA, get)['pages.index'])
+        table[verify_release.PAGES + '/practice.html'] = (404, {}, b'')
+        self.assertFalse(verify_release.entries(SHA, get)['pages.practice'])
         table[verify_release.PUBLIC_API + '/api/me'] = (200, {}, b'{"user":null}')
         self.assertFalse(verify_release.entries(SHA, get)['public.private-refused'])
 

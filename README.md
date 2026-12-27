@@ -123,9 +123,9 @@ QL_TEST_DOM="$tmp_dir/node_modules/linkedom/worker.js" python3 tools/ci.py
 <details>
 <summary><strong>开发分支、Omni 同步与自动发布</strong></summary>
 
-默认开发分支是 `hatsuyuki-backend`，`main` 和 `gh-pages` 保留历史版本。开始开发前先运行 `git pull --ff-only`，获取自动同步的提交。
+本仓库的默认分支 `hatsuyuki-backend` 维护旧版后台，`main` 保留历史版本，`gh-pages` 存放当前静态站点。维护旧版后台前先运行 `git pull --ff-only`，获取自动同步的提交。
 
-Pull Request 会触发自动测试。默认分支收到推送后，[GitHub Actions](https://github.com/Hatsuyuki017/Quiz/actions/workflows/pages.yml) 会先运行测试，再部署到 Render，核对线上提交及站点健康状态，最后发布 GitHub Pages 静态站。
+Pull Request 会触发自动测试。[后台工作流](https://github.com/Hatsuyuki017/Quiz/actions/workflows/pages.yml) 保留旧版后台测试、同步和 Render 发布步骤。官网与练习页由 [gh-pages 分支的独立工作流](https://github.com/Hatsuyuki017/Quiz/blob/gh-pages/.github/workflows/quiz-static.yml) 发布。
 
 工作流每 15 分钟检查一次 [Omni 的 main 分支](https://github.com/Hatsuyuki017/Omni)。发现新版本时，它会重新构建云端模块，通过集成测试后更新共享后端。
 

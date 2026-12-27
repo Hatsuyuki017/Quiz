@@ -81,7 +81,9 @@ def entries(sha, get=fetch):
     # The public host must refuse private routes rather than serve them.
     report['public.private-refused'] = _status(get, PUBLIC_API + '/api/me')[0] in (403, 404)
     status, _, body = _status(get, PAGES + '/')
-    report['pages.index'] = status == 200 and b'Quiz Ledger' in body and b'js/offline.js' in body
+    report['pages.index'] = status == 200 and b'Quiz Ledger' in body and b'landing/home.js' in body and b'practice.html' in body
+    status, _, body = _status(get, PAGES + '/practice.html')
+    report['pages.practice'] = status == 200 and b'Quiz Ledger' in body and b'js/offline.js' in body
     report['pages.summary'] = _status(get, PAGES + '/banks/summary.json')[0] == 200
     return report
 

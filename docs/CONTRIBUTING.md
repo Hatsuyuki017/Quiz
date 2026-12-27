@@ -29,7 +29,7 @@ node --test tests/*.test.mjs
 
 同步程序保留本地学校和学期标签，检查题号、题型、答案结构、图形引用及源码摘要。旧题号消失、题型变化、学校或开课学期不符、缺图时整个更新都会停止。检查通过后更新题库、配图与 `banks/bundle.js`。请核对改动过的题干和答案，避免把新题套用到旧题号上。此命令不修改账号、练习数据库或线上分支。
 
-发布时将审核过的改动提交至 `hatsuyuki-backend`，由 [自动发布流程](https://github.com/Hatsuyuki017/Quiz/actions/workflows/pages.yml) 验证后更新 Render 和 GitHub Pages。用新标签页筛选「阿德莱德大学」和「26S2」，检查三门课的题量和配图。若要更新单文件预览，运行 `node tools/preview.mjs`。
+将审核过的题库变更同步到当前开发仓库，按[静态站发布说明](DEPLOYMENT.md#2-发布静态入口)更新官网和练习页。用新标签页筛选「阿德莱德大学」和「26S2」，检查三门课的题量和配图。若要更新单文件预览，运行 `node tools/preview.mjs`。
 
 ## 1. 题库文件
 

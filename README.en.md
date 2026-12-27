@@ -125,9 +125,9 @@ QL_TEST_DOM="$tmp_dir/node_modules/linkedom/worker.js" python3 tools/ci.py
 <details>
 <summary><strong>Development branch, Omni integration and releases</strong></summary>
 
-Develop on `hatsuyuki-backend`, the default branch. The `main` and `gh-pages` branches retain historical versions. Run `git pull --ff-only` before starting work to pick up automated integration commits.
+The default branch, `hatsuyuki-backend`, maintains the legacy backend. The `main` branch retains historical versions and `gh-pages` holds the current static site. Run `git pull --ff-only` before working on the legacy backend to pick up automated integration commits.
 
-Pull requests run the tests. On a push to the default branch, [GitHub Actions](https://github.com/Hatsuyuki017/Quiz/actions/workflows/pages.yml) runs the suite, deploys to Render, verifies the live revision and site health, then publishes the static site to GitHub Pages.
+Pull requests run the tests. The [legacy backend workflow](https://github.com/Hatsuyuki017/Quiz/actions/workflows/pages.yml) handles backend tests, sync and Render deployments. The [workflow on gh-pages](https://github.com/Hatsuyuki017/Quiz/blob/gh-pages/.github/workflows/quiz-static.yml) publishes the homepage and practice site separately.
 
 The workflow checks [Omni’s main branch](https://github.com/Hatsuyuki017/Omni) every 15 minutes. When it finds an update, it rebuilds the web modules and runs integration tests before updating the shared backend.
 

@@ -6,7 +6,7 @@
 
 | 项目 | 期望 | 结果 | 负责人 | 日期 |
 |---|---|---|---|---|
-| Pages `study.hatsuyuki.app` | HTTPS，发布版本与 `pages.yml` 最近一次成功运行一致，只含 `tools/pages.py` 筛选的文件 | 待核实 | | |
+| Pages `study.hatsuyuki.app` | HTTPS，首页及 `practice.html` 与 `gh-pages` 分支的 `quiz-static.yml` 最近一次成功部署一致 | 待核实 | | |
 | 账号站 `account.hatsuyuki.app` | HTTPS，`/api/health` 的 `X-Quiz-Revision` 等于发布提交，`/api/ready` 为 200 | 待核实 | | |
 | 公共 API `api.hatsuyuki.app` | 只读、去凭据：`/api/me`、`/api/rankings/*` 返回 404，`/api/public` 为 200 | 待核实 | | |
 | 备用入口 `hatsuyuki-backend.onrender.com` | 与主域执行相同权限政策 | 待核实 | | |
@@ -74,4 +74,4 @@ DATA_KEY=… node tools/backup.mjs verify --data /restore
 
 ## 23 发布检查
 
-`python3 tools/check_workflows.py` 列出未固定到提交 SHA 的 Actions（当前 10 处，需维护者核对 SHA 后固定，本次未修改工作流）。发布后运行 `tools/verify_release.py <SHA>`（备用入口，门禁）和 `--entries`（主域、公共只读域、静态站分别报告）。定时任务不发布 Pages 的情况以工作流 `pages` 作业条件为准。
+`python3 tools/check_workflows.py` 列出未固定到提交 SHA 的 Actions。发布后运行 `tools/verify_release.py <SHA>`（备用入口，门禁）和 `--entries`（主域、公共只读域、静态站分别报告）。检查 `pages.index` 与 `pages.practice` 均通过。若旧练习页覆盖了首页，核对 Pages 部署来源并从 `gh-pages` 恢复最近验证过的完整静态版本。

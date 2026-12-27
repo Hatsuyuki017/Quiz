@@ -23,17 +23,19 @@
 
 ## 2. 发布静态入口
 
-[Quiz 持续集成](https://github.com/Hatsuyuki017/Quiz/actions/workflows/pages.yml) 以 `hatsuyuki-backend` 为默认开发和发布分支。推送或手动运行时，先测试再通过 GitHub Actions 发布到 [公共站点](https://study.hatsuyuki.app/)。只发布 `tools/pages.py` 筛选的文件。仓库 Settings → Pages → Source 选择 GitHub Actions。保留 `gh-pages` 作为历史快照，日常不要手工修改。合并请求只运行测试。
+[公共站点](https://study.hatsuyuki.app/) 由 [gh-pages 分支的 quiz-static.yml](https://github.com/Hatsuyuki017/Quiz/blob/gh-pages/.github/workflows/quiz-static.yml) 独立发布。保持 Settings → Pages → Source 为 GitHub Actions。使用当前开发仓库 `apps/quiz/tools/pages.py` 生成静态文件，验证 `index.html` 包含 `landing/home.js` 和练习入口、`practice.html` 加载 `js/offline.js`，再将审核后的完整产物更新到 `gh-pages`，保留该分支的工作流。上线后分别检查首页和练习页。
 
-每小时第 7、22、37、52 分钟检查一次 Omni，遇到任务排队会延后。若 `Omni/main` 与 `server/omni/source.txt` 不同，则先在临时目录测试和构建。新产物通过 Quiz 集成测试后，由单独任务按白名单写入同一分支。推送遇到新提交将停止，禁止覆盖并发改动。工作流会继续发布刚提交的完整 SHA，无需跨仓库令牌。定时任务不重复发布静态页。若发布失败，修复后可从 Actions 页手动重新运行。公开仓库长期没有活动时，请检查定时任务仍启用。
+本分支的 `tools/pages.py` 只供旧版练习页本地测试。发布其 `_site/` 会覆盖新版首页。请勿把服务目录、数据库或密钥放入静态文件。
 
-本地可运行 `python3 tools/pages.py` 检查产物。默认输出 `_site/`，目标必须为空。不要把服务器工作目录或数据库目录当作静态根目录。公开仓库中的代码可由任何人查看，所以即使某个文件不会打包到 Pages，也不能提交密钥。
+### 旧版后台流程
+
+[后台工作流](https://github.com/Hatsuyuki017/Quiz/actions/workflows/pages.yml) 保留测试、Omni 同步与 Render 发布步骤，已移除 Pages 发布权限和上传步骤。合并请求仅运行测试。推送到 `hatsuyuki-backend` 或手动运行可能触发旧后台部署。定时任务每小时第 7、22、37、52 分钟检查 `Omni/main`，仅在上游提交和 `server/omni/source.txt` 不同时继续同步及发布。
 
 ## 3. 部署账号站
 
 选择支持一个长期运行的 Node 24 进程或 Docker 容器、独占持久化磁盘、HTTPS 的服务。可用平台默认的 HTTPS 子域名。这个版本使用单实例 SQLite，临时文件系统会在重启或重新部署时丢失数据。不要启动多个副本共用数据库。若平台不能挂载持久盘，继续使用纯静态版。
 
-当前部署使用 `hatsuyuki-backend` 分支的 Dockerfile 和挂载在 `/data` 的持久盘。使用公开 Git 仓库地址。GitHub Actions 仅在专门的发布步骤读取仓库密钥 `RENDER_DEPLOY_HOOK`，通过 `ref` 指定测试通过的提交。部署后比对 `/api/health` 的 `X-Quiz-Revision` 响应头，并检查题库、Omni 和日历。自动发布失败时，在 Render 中核对提交及日志。保留同一持久盘和原密钥。带盘重启可能短暂中断服务。先备份数据库和密钥。
+旧版后台流程使用 `hatsuyuki-backend` 分支的 Dockerfile 和挂载在 `/data` 的持久盘。使用公开 Git 仓库地址。GitHub Actions 仅在专门的发布步骤读取仓库密钥 `RENDER_DEPLOY_HOOK`，通过 `ref` 指定测试通过的提交。部署后比对 `/api/health` 的 `X-Quiz-Revision` 响应头，并检查题库、Omni 和日历。自动发布失败时，在 Render 中核对提交及日志。保留同一持久盘和原密钥。带盘重启可能短暂中断服务。先备份数据库和密钥。
 
 现有 Render 实例的两个独立随机值由控制台生成。使用 `RENDER_DATA_SECRET` 恢复数据库，每次重启保持原值。首次激活时由站长本人使用 `OWNER_ACTIVATION_CODE`，完成后只移除该激活变量。不要将实际内容写进代码、文档或聊天。
 
