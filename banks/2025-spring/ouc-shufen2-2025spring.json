@@ -1,0 +1,885 @@
+{
+  "schema": "quiz-ledger/bank@1",
+  "id": "ouc-shufen2-2025spring",
+  "course": {
+    "institution": "中国海洋大学",
+    "code": "数学分析Ⅱ",
+    "title": "数学分析Ⅱ",
+    "term": "2025-spring",
+    "language": {
+      "question": "zh-CN",
+      "explanation": "zh-CN"
+    }
+  },
+  "meta": {
+    "version": "1.0.0",
+    "updated": "2026-12-14",
+    "authors": [
+      "课程命题与审校组"
+    ],
+    "source": "中国海洋大学海德学院《数学分析Ⅱ》（Mathematical Analysis Ⅱ）扫描全能王云端手写知识点整理（第10–15章，共10页）",
+    "note": "本题库为基于扫描全能王云端手写知识点整理（第10–15章）原创编写的 B 类章节巩固练习库，严格覆盖定积分的应用、反常积分、数项级数、函数列与函数项级数、幂级数与傅里叶级数六大章节的核心公式、判别法、易错反例与典型计算证明，不声称等同未见实卷的期末考试蓝图。"
+  },
+  "units": [
+    {
+      "id": "CH10",
+      "title": "第十章 定积分的应用",
+      "group": "积分应用与反常积分"
+    },
+    {
+      "id": "CH11",
+      "title": "第十一章 反常积分",
+      "group": "积分应用与反常积分"
+    },
+    {
+      "id": "CH12",
+      "title": "第十二章 数项级数",
+      "group": "常数项与函数项级数"
+    },
+    {
+      "id": "CH13",
+      "title": "第十三章 函数列与函数项级数",
+      "group": "常数项与函数项级数"
+    },
+    {
+      "id": "CH14",
+      "title": "第十四章 幂级数",
+      "group": "幂级数与傅里叶级数"
+    },
+    {
+      "id": "CH15",
+      "title": "第十五章 傅里叶级数",
+      "group": "幂级数与傅里叶级数"
+    }
+  ],
+  "questions": [
+    {
+      "id": "CH10-1",
+      "unit": "CH10",
+      "section": "参数曲线弧长与曲率",
+      "topic": "摆线一拱的弧长与顶点处曲率",
+      "difficulty": 1,
+      "tags": [
+        "定积分应用",
+        "参数方程弧长",
+        "曲率"
+      ],
+      "type": "numeric",
+      "question": "考虑摆线的一拱：$\\begin{cases} x(t) = 3(t - \\sin t), \\\\ y(t) = 3(1 - \\cos t), \\end{cases}$ 其中 $t \\in [0, 2\\pi]$。则该一拱的弧长 $L =$ ____，且摆线在顶点 $t = \\pi$ 处的曲率 $k(\\pi) =$ ____。",
+      "answer": [
+        "24",
+        "1/12"
+      ],
+      "accept": [
+        [],
+        [
+          "$\\frac{1}{12}$",
+          "\\frac{1}{12}"
+        ]
+      ],
+      "explanation": "先求导得 $x'(t) = 3(1 - \\cos t)$，$y'(t) = 3\\sin t$，故弧长微元 $\\sqrt{x'(t)^2 + y'(t)^2} = 3\\sqrt{2 - 2\\cos t} = 6\\sin\\frac{t}{2}$（在 $[0, 2\\pi]$ 上 $\\sin\\frac{t}{2} \\ge 0$）。积分得 $L = \\int_0^{2\\pi} 6\\sin\\frac{t}{2}\\,\\mathrm{d}t = \\left[-12\\cos\\frac{t}{2}\\right]_0^{2\\pi} = 24$。再求二阶导数 $x''(t) = 3\\sin t$，$y''(t) = 3\\cos t$。在 $t = \\pi$ 处有 $x'(\\pi) = 6$，$y'(\\pi) = 0$，$x''(\\pi) = 0$，$y''(\\pi) = -3$，代入参数方程曲率公式得 $k(\\pi) = \\frac{|x'y'' - x''y'|}{(x'^2 + y'^2)^{3/2}}\\Big|_{t=\\pi} = \\frac{|6\\cdot(-3) - 0|}{6^3} = \\frac{18}{216} = \\frac{1}{12}$。"
+    },
+    {
+      "id": "CH10-2",
+      "unit": "CH10",
+      "section": "极坐标面积与旋转体体积",
+      "topic": "心形线的面积及绕极轴旋转所得旋转体体积",
+      "difficulty": 2,
+      "tags": [
+        "定积分应用",
+        "极坐标面积",
+        "旋转体体积"
+      ],
+      "type": "fill_blank",
+      "question": "设极坐标心形线为 $r(\\theta) = 2(1 + \\cos\\theta)$（$0 \\le \\theta \\le 2\\pi$）。则该心形线所围平面图形的面积 $A =$ ____；将其上半支（$0 \\le \\theta \\le \\pi$）绕极轴（$x$ 轴）旋转一周所得旋转体的体积 $V =$ ____。",
+      "answer": [
+        "$6\\pi$",
+        "$\\frac{64\\pi}{3}$"
+      ],
+      "accept": [
+        [
+          "6\\pi",
+          "6pi"
+        ],
+        [
+          "\\frac{64\\pi}{3}",
+          "$\\frac{64}{3}\\pi$",
+          "\\frac{64}{3}\\pi",
+          "64\\pi/3",
+          "64pi/3"
+        ]
+      ],
+      "explanation": "由极坐标面积公式得 $A = \\frac{1}{2}\\int_0^{2\\pi} r^2(\\theta)\\,\\mathrm{d}\\theta = 2\\int_0^{2\\pi} (1 + 2\\cos\\theta + \\cos^2\\theta)\\,\\mathrm{d}\\theta = 2(2\\pi + 0 + \\pi) = 6\\pi$。由极坐标旋转体体积公式（或球坐标直接积分）得 $V = \\frac{2}{3}\\pi\\int_0^{\\pi} r^3(\\theta)\\sin\\theta\\,\\mathrm{d}\\theta = \\frac{16\\pi}{3}\\int_0^{\\pi} (1 + \\cos\\theta)^3\\sin\\theta\\,\\mathrm{d}\\theta = \\frac{16\\pi}{3}\\left[-\\frac{(1 + \\cos\\theta)^4}{4}\\right]_0^{\\pi} = \\frac{16\\pi}{3}\\cdot\\frac{16}{4} = \\frac{64\\pi}{3}$。"
+    },
+    {
+      "id": "CH10-3",
+      "unit": "CH10",
+      "section": "参数方程封闭图形面积",
+      "topic": "封闭不自交参数曲线的面积公式与绝对值位置辨析",
+      "difficulty": 2,
+      "tags": [
+        "定积分应用",
+        "参数曲线面积",
+        "概念辨析"
+      ],
+      "type": "single_choice",
+      "question": "设封闭且不自交的椭圆参数方程为 $x(t) = a\\cos t$，$y(t) = b(2 + \\sin t)$（$a, b > 0$，$t \\in [0, 2\\pi]$），其恒位于上半平面（$y(t) > 0$）。关于该椭圆所围区域面积 $A = \\pi a b$ 的计算式，下列说法正确的是：",
+      "options": [
+        {
+          "label": "A",
+          "text": "因为 $y(t) > 0$，故可直接套用 $A = \\int_0^{2\\pi} |y(t)x'(t)|\\,\\mathrm{d}t$，其结果为 $\\pi ab$"
+        },
+        {
+          "label": "B",
+          "text": "正确公式应为 $A = \\left|\\int_0^{2\\pi} y'(t)x(t)\\,\\mathrm{d}t\\right| = \\left|\\int_0^{2\\pi} y(t)x'(t)\\,\\mathrm{d}t\\right| = \\pi ab$，而 $\\int_0^{2\\pi} |y(t)x'(t)|\\,\\mathrm{d}t = 8ab \\neq \\pi ab$"
+        },
+        {
+          "label": "C",
+          "text": "若不加外层绝对值，$\\int_0^{2\\pi} y(t)x'(t)\\,\\mathrm{d}t$ 必恒为正值 $\\pi ab$"
+        },
+        {
+          "label": "D",
+          "text": "因为 $x(0) = x(2\\pi)$ 且 $y(0) = y(2\\pi)$，故积分 $\\int_0^{2\\pi} y'(t)x(t)\\,\\mathrm{d}t$ 必等于 $0$"
+        }
+      ],
+      "answer": "B",
+      "explanation": "对于封闭且不自交的参数曲线（$x(\\alpha)=x(\\beta),\\, y(\\alpha)=y(\\beta)$），上下两支的 $x'(t)$ 符号相反，因此必须将绝对值放在积分号外部以实现上下曲边梯形面积相减：$A = \\left|\\int_\\alpha^\\beta y'(t)x(t)\\,\\mathrm{d}t\\right| = \\left|\\int_\\alpha^\\beta y(t)x'(t)\\,\\mathrm{d}t\\right|$。本题中 $\\int_0^{2\\pi} y(t)x'(t)\\,\\mathrm{d}t = -ab\\int_0^{2\\pi}(2+\\sin t)\\sin t\\,\\mathrm{d}t = -\\pi ab$（故 C 错），$\\int_0^{2\\pi} y'(t)x(t)\\,\\mathrm{d}t = ab\\int_0^{2\\pi}\\cos^2 t\\,\\mathrm{d}t = \\pi ab$（故 D 错）；若误把绝对值放进被积函数，则 $\\int_0^{2\\pi}|y(t)x'(t)|\\,\\mathrm{d}t = ab\\int_0^{2\\pi}(2+\\sin t)|\\sin t|\\,\\mathrm{d}t = 8ab$，把上下半椭圆下方与 $x$ 轴间的面积叠加而非相减，故 A 错、B 正确。"
+    },
+    {
+      "id": "CH10-4",
+      "unit": "CH10",
+      "section": "显式曲线弧长与旋转体表面积",
+      "topic": "悬链线的弧长及绕x轴旋转曲面面积计算",
+      "difficulty": 2,
+      "tags": [
+        "定积分应用",
+        "弧长",
+        "旋转体表面积"
+      ],
+      "type": "short_answer",
+      "question": "考虑悬链线弧段 $y = \\cosh x$（$0 \\le x \\le 1$）。试分别计算：（1）该曲线弧的弧长 $L$；（2）该弧段绕 $x$ 轴旋转一周所得旋转曲面的面积 $S$。",
+      "answer": [
+        "\\textbf{答案}：（1）$L = \\sinh 1 = \\frac{e - e^{-1}}{2}$；（2）$S = \\pi\\left(1 + \\frac{\\sinh 2}{2}\\right) = \\pi\\left(1 + \\frac{e^2 - e^{-2}}{4}\\right)$。\n\n\\textbf{求解过程}：\n（1）求导得 $y' = \\sinh x$，由恒等式 $1 + \\sinh^2 x = \\cosh^2 x$ 及 $\\cosh x > 0$ 得弧长微元 $\\sqrt{1 + y'^2} = \\cosh x$。因此\n$$L = \\int_0^1 \\sqrt{1 + \\sinh^2 x}\\,\\mathrm{d}x = \\int_0^1 \\cosh x\\,\\mathrm{d}x = \\sinh 1 = \\frac{e - e^{-1}}{2}.$$\n（2）由显式曲线绕 $x$ 轴旋转的侧面积公式 $S = 2\\pi\\int_a^b |f(x)|\\sqrt{1 + f'(x)^2}\\,\\mathrm{d}x$，并利用倍角恒等式 $\\cosh^2 x = \\frac{1 + \\cosh(2x)}{2}$，得\n$$S = 2\\pi\\int_0^1 \\cosh x \\cdot \\cosh x\\,\\mathrm{d}x = \\pi\\int_0^1 (1 + \\cosh 2x)\\,\\mathrm{d}x = \\pi\\left[x + \\frac{\\sinh 2x}{2}\\right]_0^1 = \\pi\\left(1 + \\frac{\\sinh 2}{2}\\right).$$"
+      ],
+      "rubric": "满分8分：(1) 正确求得 $y'=\\sinh x$ 并化简 $\\sqrt{1+y'^2}=\\cosh x$ 占 2 分；算出弧长 $L=\\sinh 1$ 占 2 分；(2) 正确列出旋转曲面面积公式 $2\\pi\\int_0^1 \\cosh^2 x\\,\\mathrm{d}x$ 占 2 分；用降幂公式准确积分得 $S=\\pi(1+\\frac{\\sinh 2}{2})$（或等价指数形式）占 2 分。",
+      "explanation": "悬链线绕 $x$ 轴旋转得到的曲面即极小曲面悬链面（catenoid），利用 $\\cosh^2 x - \\sinh^2 x = 1$ 消去根号是标准技巧。"
+    },
+    {
+      "id": "CH10-5",
+      "unit": "CH10",
+      "section": "平面曲线的曲率",
+      "topic": "显式曲线曲率公式的性质与驻点曲率",
+      "difficulty": 2,
+      "tags": [
+        "定积分应用",
+        "曲率",
+        "概念判断"
+      ],
+      "type": "true_false",
+      "question": "设函数 $y = f(x)$ 在区间 $I$ 上二阶可导。则在驻点 $x_0 \\in I$（满足 $f'(x_0) = 0$）处，曲线的曲率恒等于 $|f''(x_0)|$；而在非驻点处，若保持非零二阶导数 $|f''(x_0)|$ 不变，切线斜率绝对值 $|f'(x_0)|$ 越大，曲线在该点处的曲率越小。",
+      "answer": true,
+      "explanation": "显式曲线 $y = f(x)$ 的曲率公式为 $k(x) = \\frac{|f''(x)|}{\\left(1 + f'(x)^2\\right)^{3/2}}$（注意分子须带绝对值，曲率恒非负）。当 $f'(x_0) = 0$ 时，分母为 $1$，故 $k(x_0) = |f''(x_0)|$；记 $s = |f'(x_0)| > 0$，函数 $g(s) = (1 + s^2)^{-3/2}$ 满足 $g'(s) = -3s(1 + s^2)^{-5/2} < 0$，故在 $|f''(x_0)| > 0$ 固定时，$|f'(x_0)|$ 越大则曲率严格越小。命题正确。"
+    },
+    {
+      "id": "CH11-1",
+      "unit": "CH11",
+      "section": "无穷积分的定义与柯西主值陷阱",
+      "topic": "对称极限（柯西主值）与双边无穷积分收敛性的区别",
+      "difficulty": 1,
+      "tags": [
+        "反常积分",
+        "柯西主值",
+        "无穷积分"
+      ],
+      "type": "true_false",
+      "question": "若奇函数 $f(x)$ 在 $(-\\infty, +\\infty)$ 上连续，则由于对一切 $u > 0$ 均有 $\\int_{-u}^{u} f(x)\\,\\mathrm{d}x = 0$，故反常积分 $\\int_{-\\infty}^{+\\infty} f(x)\\,\\mathrm{d}x$ 必定收敛且其值为 $0$。",
+      "answer": false,
+      "explanation": "错误！按定义，$\\int_{-\\infty}^{+\\infty} f(x)\\,\\mathrm{d}x = \\int_{-\\infty}^{a} f(x)\\,\\mathrm{d}x + \\int_{a}^{+\\infty} f(x)\\,\\mathrm{d}x$ 收敛要求左右两段无穷积分各自独立收敛，而不是仅要求对称极限 $\\lim_{u\\to +\\infty}\\int_{-u}^{u} f(x)\\,\\mathrm{d}x$（柯西主值）存在。反例：取连续奇函数 $f(x) = \\frac{x}{1 + x^2}$，虽然 $\\lim_{u\\to +\\infty}\\int_{-u}^{u}\\frac{x}{1+x^2}\\,\\mathrm{d}x = 0$，但 $\\int_0^{+\\infty}\\frac{x}{1+x^2}\\,\\mathrm{d}x = \\lim_{u\\to+\\infty}\\frac{1}{2}\\ln(1+u^2) = +\\infty$ 发散，故 $\\int_{-\\infty}^{+\\infty}\\frac{x}{1+x^2}\\,\\mathrm{d}x$ 发散。"
+    },
+    {
+      "id": "CH11-2",
+      "unit": "CH11",
+      "section": "瑕积分与无穷积分的比较及柯西判别法",
+      "topic": "含参数混合型反常积分的收敛参数范围",
+      "difficulty": 2,
+      "tags": [
+        "反常积分",
+        "瑕积分",
+        "p积分",
+        "柯西判别法"
+      ],
+      "type": "single_choice",
+      "question": "反常积分 $\\int_0^{+\\infty} \\frac{\\ln(1 + x)}{x^p}\\,\\mathrm{d}x$ 收敛的充分必要条件是实参数 $p$ 满足：",
+      "options": [
+        {
+          "label": "A",
+          "text": "$p > 1$"
+        },
+        {
+          "label": "B",
+          "text": "$0 < p < 2$"
+        },
+        {
+          "label": "C",
+          "text": "$1 < p < 2$"
+        },
+        {
+          "label": "D",
+          "text": "$1 \\le p < 2$"
+        }
+      ],
+      "answer": "C",
+      "explanation": "将积分拆分为 $I_1 = \\int_0^1 \\frac{\\ln(1+x)}{x^p}\\,\\mathrm{d}x$ 与 $I_2 = \\int_1^{+\\infty} \\frac{\\ln(1+x)}{x^p}\\,\\mathrm{d}x$，原积分收敛当且仅当 $I_1, I_2$ 同时收敛。（1）在 $x \\to 0^+$ 时，被积函数非负且 $\\frac{\\ln(1+x)}{x^p} \\sim \\frac{x}{x^p} = \\frac{1}{x^{p-1}}$。由瑕积分 $q$-积分判别法，$I_1$ 收敛当且仅当 $p - 1 < 1$，即 $p < 2$。（2）在 $x \\to +\\infty$ 时，若 $p > 1$，取 $q = \\frac{p + 1}{2} \\in (1, p)$，有 $\\lim_{x\\to+\\infty} x^q\\frac{\\ln(1+x)}{x^p} = \\lim_{x\\to+\\infty}\\frac{\\ln(1+x)}{x^{(p-1)/2}} = 0$，由柯西判别法知 $I_2$ 收敛；若 $p \\le 1$，当 $x \\ge 1$ 时有 $\\frac{\\ln(1+x)}{x^p} \\ge \\frac{\\ln 2}{x^p}$，由比较原则知 $I_2$ 发散。综上，充要条件为 $1 < p < 2$（例如 $p=\\frac{3}{2}$ 时该积分收敛且精确值为 $2\\pi$）。"
+    },
+    {
+      "id": "CH11-3",
+      "unit": "CH11",
+      "section": "绝对收敛、条件收敛与狄利克雷判别法",
+      "topic": "条件收敛反常积分的辨析",
+      "difficulty": 2,
+      "tags": [
+        "反常积分",
+        "条件收敛",
+        "绝对收敛",
+        "狄利克雷判别法"
+      ],
+      "type": "multiple_choice",
+      "question": "下列无穷积分中，属于\\textbf{条件收敛}（即收敛但不绝对收敛）的有哪些？",
+      "options": [
+        {
+          "label": "A",
+          "text": "$\\int_1^{+\\infty} \\frac{\\sin x}{x}\\,\\mathrm{d}x$"
+        },
+        {
+          "label": "B",
+          "text": "$\\int_1^{+\\infty} \\frac{\\cos x}{x^{3/2}}\\,\\mathrm{d}x$"
+        },
+        {
+          "label": "C",
+          "text": "$\\int_1^{+\\infty} \\sin(x^2)\\,\\mathrm{d}x$"
+        },
+        {
+          "label": "D",
+          "text": "$\\int_1^{+\\infty} \\frac{\\sin^2 x}{x}\\,\\mathrm{d}x$"
+        }
+      ],
+      "answer": [
+        "A",
+        "C"
+      ],
+      "explanation": "逐项判定：A 中 $\\left|\\int_1^u \\sin x\\,\\mathrm{d}x\\right| \\le 2$ 且 $\\frac{1}{x} \\downarrow 0$，由狄利克雷判别法知收敛；但 $\\frac{|\\sin x|}{x} \\ge \\frac{\\sin^2 x}{x} = \\frac{1}{2x} - \\frac{\\cos 2x}{2x}$，后者积分发散，故 A 为条件收敛。B 中 $\\left|\\frac{\\cos x}{x^{3/2}}\\right| \\le \\frac{1}{x^{3/2}}$ 且 $\\int_1^{+\\infty} x^{-3/2}\\,\\mathrm{d}x = 2$ 收敛，故 B 绝对收敛。C 作换元 $t = x^2$ 化为 $\\frac{1}{2}\\int_1^{+\\infty}\\frac{\\sin t}{\\sqrt{t}}\\,\\mathrm{d}t$，由狄利克雷判别法收敛；但 $\\frac{|\\sin t|}{\\sqrt{t}} \\ge \\frac{\\sin^2 t}{\\sqrt{t}} = \\frac{1}{2\\sqrt{t}} - \\frac{\\cos 2t}{2\\sqrt{t}}$，积分发散，故 C 条件收敛。D 被积函数非负且 $\\frac{\\sin^2 x}{x} = \\frac{1}{2x} - \\frac{\\cos 2x}{2x}$，而 $\\int_1^{+\\infty}\\frac{\\cos 2x}{2x}\\,\\mathrm{d}x$ 收敛、$\\int_1^{+\\infty}\\frac{1}{2x}\\,\\mathrm{d}x$ 发散，故 D 直接发散。因此选 A、C。"
+    },
+    {
+      "id": "CH11-4",
+      "unit": "CH11",
+      "section": "反常积分的直接计算",
+      "topic": "瑕积分与混合反常积分的精确计算",
+      "difficulty": 1,
+      "tags": [
+        "反常积分",
+        "瑕积分",
+        "换元积分"
+      ],
+      "type": "numeric",
+      "question": "计算下列两个反常积分的精确值：（1）$\\int_0^1 \\frac{1}{x^{2/3}}\\,\\mathrm{d}x =$ ____；（2）$\\int_0^{+\\infty} \\frac{1}{\\sqrt{x}(1 + 2\\sqrt{x})^3}\\,\\mathrm{d}x =$ ____。",
+      "answer": [
+        "3",
+        "1/2"
+      ],
+      "accept": [
+        [],
+        [
+          "0.5",
+          "$\\frac{1}{2}$",
+          "\\frac{1}{2}"
+        ]
+      ],
+      "explanation": "（1）$x = 0$ 为瑕点，由 $q$-积分公式 $\\int_0^1 \\frac{\\mathrm{d}x}{x^q} = \\frac{1}{1-q}$（$0 < q < 1$），代入 $q = \\frac{2}{3}$ 得 $\\frac{1}{1 - 2/3} = 3$。（2）积分同时具有瑕点 $x = 0$ 与无穷上限 $+\\infty$。作严格单调换元 $t = \\sqrt{x}$（$t \\in (0, +\\infty)$），则 $\\frac{\\mathrm{d}x}{\\sqrt{x}} = 2\\,\\mathrm{d}t$，原积分化为 $\\int_0^{+\\infty} \\frac{2}{(1 + 2t)^3}\\,\\mathrm{d}t = \\lim_{u\\to+\\infty}\\left[-\\frac{1}{2(1 + 2t)^2}\\right]_0^u = 0 - \\left(-\\frac{1}{2}\\right) = \\frac{1}{2}$。"
+    },
+    {
+      "id": "CH11-5",
+      "unit": "CH11",
+      "section": "狄利克雷判别法与阿贝尔判别法",
+      "topic": "综合运用狄利克雷与阿贝尔判别法讨论含参无穷积分的绝对与条件收敛",
+      "difficulty": 3,
+      "tags": [
+        "反常积分",
+        "狄利克雷判别法",
+        "阿贝尔判别法",
+        "证明题"
+      ],
+      "type": "essay",
+      "question": "设实参数 $p > 0$，考察反常积分 $I(p) = \\int_1^{+\\infty} \\frac{\\sin x}{x^p}\\arctan x\\,\\mathrm{d}x$。\n（1）综合运用狄利克雷判别法与阿贝尔判别法，证明对任意 $p > 0$，反常积分 $I(p)$ 均收敛；\n（2）按 $p > 0$ 的取值范围，完整讨论 $I(p)$ 何时绝对收敛、何时条件收敛。",
+      "answer": [
+        "\\textbf{结论}：对一切 $p > 0$，$I(p)$ 均收敛；当 $p > 1$ 时绝对收敛，当 $0 < p \\le 1$ 时条件收敛。\n\n\\textbf{证明与讨论}：\n（1）\\textbf{证明收敛}：先考察 $\\int_1^{+\\infty} \\frac{\\sin x}{x^p}\\,\\mathrm{d}x$。对任意 $u \\ge 1$，有 $\\left|\\int_1^u \\sin x\\,\\mathrm{d}x\\right| = |\\cos 1 - \\cos u| \\le 2$（原函数在 $[1, +\\infty)$ 上有界）；又因 $p > 0$，函数 $x^{-p}$ 在 $[1, +\\infty)$ 上单调递减且 $\\lim_{x\\to+\\infty} x^{-p} = 0$。由\\textbf{狄利克雷判别法}知 $\\int_1^{+\\infty} \\frac{\\sin x}{x^p}\\,\\mathrm{d}x$ 收敛。\n再考察乘子 $g(x) = \\arctan x$：因 $g'(x) = \\frac{1}{1+x^2} > 0$，故 $g(x)$ 在 $[1, +\\infty)$ 上单调递增，且有界（$\\frac{\\pi}{4} \\le \\arctan x < \\frac{\\pi}{2}$）。由\\textbf{阿贝尔判别法}立得 $I(p) = \\int_1^{+\\infty} \\frac{\\sin x}{x^p}\\arctan x\\,\\mathrm{d}x$ 对一切 $p > 0$ 均收敛。\n\n（2）\\textbf{绝对收敛与条件收敛分类}：\n• 情形一（$p > 1$）：在 $[1, +\\infty)$ 上有 $\\left|\\frac{\\sin x}{x^p}\\arctan x\\right| \\le \\frac{\\pi}{2}\\cdot\\frac{1}{x^p}$。由于 $p > 1$ 时 $\\int_1^{+\\infty} \\frac{\\mathrm{d}x}{x^p}$ 收敛，由非负函数比较原则知 $\\int_1^{+\\infty}\\left|\\frac{\\sin x}{x^p}\\arctan x\\right|\\mathrm{d}x$ 收敛，故 $I(p)$ \\textbf{绝对收敛}。\n• 情形二（$0 < p \\le 1$）：在 $[1, +\\infty)$ 上有 $\\arctan x \\ge \\frac{\\pi}{4}$ 且 $|\\sin x| \\ge \\sin^2 x = \\frac{1 - \\cos 2x}{2}$，因此\n$$\\left|\\frac{\\sin x}{x^p}\\arctan x\\right| \\ge \\frac{\\pi}{4}\\cdot\\frac{\\sin^2 x}{x^p} = \\frac{\\pi}{8}\\left(\\frac{1}{x^p} - \\frac{\\cos 2x}{x^p}\\right).$$\n由狄利克雷判别法，$\\int_1^{+\\infty}\\frac{\\cos 2x}{x^p}\\,\\mathrm{d}x$ 对 $p > 0$ 收敛；而当 $0 < p \\le 1$ 时 $\\int_1^{+\\infty}\\frac{1}{x^p}\\,\\mathrm{d}x$ 发散。因此 $\\int_1^{+\\infty}\\left(\\frac{1}{x^p} - \\frac{\\cos 2x}{x^p}\\right)\\mathrm{d}x$ 发散，由比较原则知 $\\int_1^{+\\infty}\\left|\\frac{\\sin x}{x^p}\\arctan x\\right|\\mathrm{d}x$ 发散。结合（1）知此时 $I(p)$ \\textbf{条件收敛}。"
+      ],
+      "rubric": "满分10分：(1) 用狄利克雷判别法证得 $\\int_1^{+\\infty}\\frac{\\sin x}{x^p}\\,\\mathrm{d}x$ 收敛占 3 分，指出 $\\arctan x$ 单调且有界并套用阿贝尔判别法证得 $I(p)$ 收敛占 2 分；(2) $p>1$ 用比较原则证绝对收敛占 2 分，$0<p\\le 1$ 利用 $|\\sin x|\\ge\\sin^2 x=\\frac{1-\\cos 2x}{2}$ 与 $\\arctan x\\ge\\frac{\\pi}{4}$ 严格证得不绝对收敛（从而条件收敛）占 3 分。",
+      "explanation": "本题也可直接将 $g(x) = \\frac{\\arctan x}{x^p}$ 验证其在充分大 $x$ 后单调趋于 $0$ 而单用狄利克雷判别法，但采用“狄利克雷 + 阿贝尔”组合避免了求导验证单调性的繁琐计算，是处理含单调有界因子的标准利器。"
+    },
+    {
+      "id": "CH12-1",
+      "unit": "CH12",
+      "section": "数项级数的基本性质与柯西准则",
+      "topic": "加括号性质与柯西收敛准则的逻辑陷阱",
+      "difficulty": 2,
+      "tags": [
+        "数项级数",
+        "柯西准则",
+        "级数性质"
+      ],
+      "type": "single_choice",
+      "question": "关于数项级数 $\\sum_{n=1}^{\\infty} u_n$ 的收敛性与基本性质，下列说法中\\textbf{正确}的是：",
+      "options": [
+        {
+          "label": "A",
+          "text": "若 $\\lim_{n\\to\\infty} u_n = 0$，则级数 $\\sum_{n=1}^{\\infty} u_n$ 必定收敛"
+        },
+        {
+          "label": "B",
+          "text": "若在级数 $\\sum_{n=1}^{\\infty} u_n$ 的项中适当加括号后所得的新级数收敛，则原级数 $\\sum_{n=1}^{\\infty} u_n$ 必定收敛"
+        },
+        {
+          "label": "C",
+          "text": "若级数 $\\sum_{n=1}^{\\infty} u_n$ 收敛且和为 $S$，则在不改变项的次序的前提下任意加括号所得新级数必收敛，且和仍为 $S$"
+        },
+        {
+          "label": "D",
+          "text": "若对任意固定的正整数 $p$，均有 $\\lim_{n\\to\\infty}(u_{n+1} + u_{n+2} + \\cdots + u_{n+p}) = 0$，则级数 $\\sum_{n=1}^{\\infty} u_n$ 必定收敛"
+        }
+      ],
+      "answer": "C",
+      "explanation": "逐项分析：A 错，$\\lim u_n = 0$ 只是收敛的必要不充分条件（反例：调和级数 $\\sum\\frac{1}{n}$）；B 错，加括号后收敛不保证原级数收敛（反例：$\\sum(-1)^{n-1}$ 加括号为 $(1-1)+(1-1)+\\cdots=0$，但原级数发散）；C 正确，加括号后的部分和数列是原收敛部分和数列 $\\{S_n\\}$ 的子列，故必收敛于同一极限 $S$；D 错，柯西准则要求 $N$ 仅依赖 $\\varepsilon$ 而对\\textbf{所有}正整数 $p$ 一致成立，若先固定 $p$ 再令 $n\\to\\infty$，调和级数同样满足 $0 < \\sum_{k=1}^p \\frac{1}{n+k} \\le \\frac{p}{n+1} \\to 0$，却发散。"
+    },
+    {
+      "id": "CH12-2",
+      "unit": "CH12",
+      "section": "正项级数的收敛判别法",
+      "topic": "比式、根式、积分与拉贝判别法的综合应用",
+      "difficulty": 2,
+      "tags": [
+        "数项级数",
+        "正项级数",
+        "积分判别法",
+        "拉贝判别法"
+      ],
+      "type": "multiple_choice",
+      "question": "下列正项级数中，\\textbf{收敛}的有哪些？",
+      "options": [
+        {
+          "label": "A",
+          "text": "$\\sum_{n=2}^{\\infty} \\frac{1}{n(\\ln n)^2}$"
+        },
+        {
+          "label": "B",
+          "text": "$\\sum_{n=1}^{\\infty} \\frac{(2n-1)!!}{(2n)!!}\\cdot\\frac{1}{2n+1}$"
+        },
+        {
+          "label": "C",
+          "text": "$\\sum_{n=1}^{\\infty} \\left(\\frac{n}{n+1}\\right)^{n^2}$"
+        },
+        {
+          "label": "D",
+          "text": "$\\sum_{n=1}^{\\infty} \\frac{n!\\,3^n}{n^n}$"
+        }
+      ],
+      "answer": [
+        "A",
+        "B",
+        "C"
+      ],
+      "explanation": "逐项判定：A 项中 $f(x)=\\frac{1}{x(\\ln x)^2}$ 在 $[2,+\\infty)$ 上正值递减，且 $\\int_2^{+\\infty}\\frac{\\mathrm{d}x}{x(\\ln x)^2}=\\frac{1}{\\ln 2}<+\\infty$，由积分判别法知 A 收敛。B 项比式极限 $\\frac{u_{n+1}}{u_n}=\\frac{(2n+1)^2}{(2n+2)(2n+3)}\\to 1$ 无法判断，改用拉贝判别法：$n\\left(1-\\frac{u_{n+1}}{u_n}\\right)=n\\cdot\\frac{6n+5}{4n^2+10n+6}\\to\\frac{3}{2}>1$，故 B 收敛。C 项用根式判别法：$\\sqrt[n]{u_n}=\\left(\\frac{n}{n+1}\\right)^n = \\left(1+\\frac{1}{n}\\right)^{-n}\\to e^{-1}<1$，故 C 收敛。D 项用比式判别法：$\\frac{u_{n+1}}{u_n}=3\\cdot\\frac{(n+1)!\\,n^n}{(n+1)^{n+1}n!}=\\frac{3}{(1+1/n)^n}\\to\\frac{3}{e}>1$，故 D 发散。因此选 A、B、C。"
+    },
+    {
+      "id": "CH12-3",
+      "unit": "CH12",
+      "section": "交错级数与莱布尼茨判别法",
+      "topic": "莱布尼茨判别法中单调递减条件的不可省略性",
+      "difficulty": 2,
+      "tags": [
+        "数项级数",
+        "交错级数",
+        "莱布尼茨判别法"
+      ],
+      "type": "true_false",
+      "question": "对于任意正数列 $\\{u_n\\}$，只要满足 $\\lim_{n\\to\\infty} u_n = 0$，交错级数 $\\sum_{n=1}^{\\infty} (-1)^{n-1} u_n$ 就必定收敛。",
+      "answer": false,
+      "explanation": "错误！莱布尼茨判别法要求 $\\{u_n\\}$ 同时满足“单调递减”与“$\\lim_{n\\to\\infty} u_n = 0$”两个条件，缺一不可。反例：取 $u_{2k-1} = \\frac{1}{k}$，$u_{2k} = \\frac{1}{k^2}$（$k=1,2,\\dots$），显然 $u_n > 0$ 且 $\\lim_{n\\to\\infty} u_n = 0$，但其偶数阶部分和 $S_{2m} = \\sum_{k=1}^{m}\\left(\\frac{1}{k} - \\frac{1}{k^2}\\right) \\to +\\infty$（因 $\\sum\\frac{1}{k}$ 发散而 $\\sum\\frac{1}{k^2}=\\frac{\\pi^2}{6}$ 收敛），故该交错级数发散。"
+    },
+    {
+      "id": "CH12-4",
+      "unit": "CH12",
+      "section": "一般项级数与正项级数判别法匹配",
+      "topic": "四类典型数项级数与最适收敛判别法对应",
+      "difficulty": 2,
+      "tags": [
+        "数项级数",
+        "狄利克雷判别法",
+        "阿贝尔判别法",
+        "拉贝判别法"
+      ],
+      "type": "matching",
+      "question": "请将下列四个数项级数与最直接有效的收敛性判定方法及结论一一匹配：",
+      "prompts": [
+        "$\\sum_{n=1}^{\\infty} \\frac{\\sin(n\\theta)}{n}$（$0 < \\theta < 2\\pi$）",
+        "$\\sum_{n=1}^{\\infty} \\frac{(-1)^{n-1}}{n}\\left(1 + \\frac{1}{n}\\right)^n$",
+        "$\\sum_{n=1}^{\\infty} \\frac{(2n-1)!!}{(2n)!!}$",
+        "$\\sum_{n=1}^{\\infty} \\frac{\\cos(n^2)}{n^2}$"
+      ],
+      "options": [
+        {
+          "label": "A",
+          "text": "比式极限为 $1$，改用拉贝判别法得极限 $r = \\frac{1}{2} < 1$，判定级数发散"
+        },
+        {
+          "label": "B",
+          "text": "部分和 $\\sum_{k=1}^n \\sin(k\\theta)$ 有界且 $\\frac{1}{n}$ 单调趋于 $0$，由狄利克雷判别法判定收敛"
+        },
+        {
+          "label": "C",
+          "text": "通项绝对值满足 $\\left|\\frac{\\cos(n^2)}{n^2}\\right| \\le \\frac{1}{n^2}$，由比较原则判定绝对收敛"
+        },
+        {
+          "label": "D",
+          "text": "$\\sum\\frac{(-1)^{n-1}}{n}$ 收敛且 $\\left(1+\\frac{1}{n}\\right)^n$ 单调递增有界，由阿贝尔判别法判定收敛"
+        }
+      ],
+      "answer": [
+        "B",
+        "D",
+        "A",
+        "C"
+      ],
+      "explanation": "（1）当 $0 < \\theta < 2\\pi$ 时，$\\left|\\sum_{k=1}^n \\sin(k\\theta)\\right| = \\left|\\frac{\\cos(\\theta/2)-\\cos((n+1/2)\\theta)}{2\\sin(\\theta/2)}\\right| \\le \\frac{1}{|\\sin(\\theta/2)|}$ 有界，配合 $\\frac{1}{n}\\downarrow 0$ 由狄利克雷判别法收敛（选 B）。（2）交错调和级数收敛，且 $\\left(1+\\frac{1}{n}\\right)^n$ 严格单调递增并有上界 $e$，由阿贝尔判别法收敛（选 D）。（3）$\\frac{u_{n+1}}{u_n}=\\frac{2n+1}{2n+2}\\to 1$，拉贝判别法给出 $n\\left(1-\\frac{2n+1}{2n+2}\\right)=\\frac{n}{2n+2}\\to\\frac{1}{2}<1$，故发散（选 A）。（4）$\\left|\\frac{\\cos(n^2)}{n^2}\\right|\\le\\frac{1}{n^2}$ 且 $p$-级数 $\\sum\\frac{1}{n^2}$ 收敛，故绝对收敛（选 C）。"
+    },
+    {
+      "id": "CH12-5",
+      "unit": "CH12",
+      "section": "绝对收敛、重排与柯西乘积",
+      "topic": "柯西乘积定理的计算及绝对收敛条件的必要性",
+      "difficulty": 3,
+      "tags": [
+        "数项级数",
+        "绝对收敛",
+        "柯西乘积",
+        "级数重排"
+      ],
+      "type": "short_answer",
+      "question": "（1）已知两个等比级数 $\\sum_{n=0}^{\\infty} \\left(\\frac{1}{2}\\right)^n = 2$ 与 $\\sum_{n=0}^{\\infty} \\left(\\frac{1}{3}\\right)^n = \\frac{3}{2}$。求它们的柯西乘积级数 $\\sum_{n=0}^{\\infty} w_n$ 的通项 $w_n$（化为最简显式），并依据柯西乘积定理写出 $\\sum_{n=0}^{\\infty} w_n$ 的精确和。\n（2）若把柯西乘积定理中的“两个级数绝对收敛”放宽为“两个级数都收敛（允许条件收敛）”，乘积级数是否仍然必定收敛？请举出一个具体反例并加以证明。",
+      "answer": [
+        "\\textbf{（1）柯西乘积计算}：\n因为两个正项等比级数公比均满足 $|q|<1$，故均绝对收敛。其柯西乘积通项为\n$$w_n = \\sum_{k=0}^{n} \\left(\\frac{1}{2}\\right)^k \\left(\\frac{1}{3}\\right)^{n-k} = \\frac{1}{3^n}\\sum_{k=0}^{n}\\left(\\frac{3}{2}\\right)^k = \\frac{1}{3^n}\\cdot\\frac{\\left(\\frac{3}{2}\\right)^{n+1} - 1}{\\frac{3}{2} - 1} = 3\\left(\\frac{1}{2}\\right)^n - 2\\left(\\frac{1}{3}\\right)^n.$$\n由柯西乘积定理，$\\sum_{n=0}^{\\infty} w_n$ 绝对收敛且其和等于两原级数和之积：\n$$\\sum_{n=0}^{\\infty} w_n = \\left(\\sum_{n=0}^{\\infty}\\frac{1}{2^n}\\right)\\left(\\sum_{n=0}^{\\infty}\\frac{1}{3^n}\\right) = 2 \\times \\frac{3}{2} = 3.$$\n\n\\textbf{（2）条件收敛反例}：\\textbf{不一定收敛}。取两个相同的条件收敛交错级数 $u_n = v_n = \\frac{(-1)^n}{\\sqrt{n+1}}$（$n \\ge 0$），它们均由莱布尼茨判别法收敛。其柯西乘积通项为\n$$w_n = \\sum_{k=0}^{n} u_k v_{n-k} = (-1)^n \\sum_{k=0}^{n} \\frac{1}{\\sqrt{(k+1)(n-k+1)}}.$$\n由均值不等式 $\\sqrt{(k+1)(n-k+1)} \\le \\frac{(k+1) + (n-k+1)}{2} = \\frac{n+2}{2}$，得\n$$|w_n| = \\sum_{k=0}^{n} \\frac{1}{\\sqrt{(k+1)(n-k+1)}} \\ge \\sum_{k=0}^{n} \\frac{2}{n+2} = \\frac{2(n+1)}{n+2} \\xrightarrow{n\\to\\infty} 2 \\neq 0.$$\n因通项不趋于 $0$，故柯西乘积级数 $\\sum_{n=0}^{\\infty} w_n$ 发散。"
+      ],
+      "rubric": "满分10分：(1) 准确写出 $w_n = \\sum_{k=0}^n (1/2)^k(1/3)^{n-k}$ 并化简得 $3(1/2)^n - 2(1/3)^n$ 占 3 分，指出两级数绝对收敛并由柯西定理得出和为 $3$ 占 2 分；(2) 明确回答“不一定收敛”并给出 $u_n=v_n=\\frac{(-1)^n}{\\sqrt{n+1}}$ 反例占 2 分，利用均值不等式严格证得 $|w_n|\\ge \\frac{2(n+1)}{n+2}\\not\\to 0$ 从而发散占 3 分。",
+      "explanation": "绝对收敛是级数可任意重排且和不变、可做柯西乘积且绝对收敛于原和之积的核心保证；一旦退化为条件收敛，重排可能改变和（黎曼重排定理），柯西乘积甚至可能发散。"
+    },
+    {
+      "id": "CH13-1",
+      "unit": "CH13",
+      "section": "一致收敛与内闭一致收敛",
+      "topic": "上确界判别法与内闭一致收敛辨析",
+      "difficulty": 2,
+      "tags": [
+        "函数列",
+        "一致收敛",
+        "内闭一致收敛"
+      ],
+      "type": "single_choice",
+      "question": "考察定义在区间 $I = (0, +\\infty)$ 上的函数列 $f_n(x) = \\frac{nx}{1 + n^2 x^2}$（$n = 1, 2, \\dots$），其逐点极限函数为 $f(x) \\equiv 0$。下列说法\\textbf{正确}的是：",
+      "options": [
+        {
+          "label": "A",
+          "text": "$\\{f_n(x)\\}$ 在 $(0, +\\infty)$ 上一致收敛于 $0$"
+        },
+        {
+          "label": "B",
+          "text": "$\\{f_n(x)\\}$ 在 $(0, +\\infty)$ 上不一致收敛，但在 $(0, +\\infty)$ 上内闭一致收敛于 $0$"
+        },
+        {
+          "label": "C",
+          "text": "因为每个 $f_n$ 与极限函数 $f \\equiv 0$ 在 $[0, 1]$ 上均连续，故 $\\{f_n(x)\\}$ 在 $[0, 1]$ 上一致收敛于 $0$"
+        },
+        {
+          "label": "D",
+          "text": "存在闭子区间 $[a, b] \\subset (0, +\\infty)$，使得 $\\{f_n(x)\\}$ 在 $[a, b]$ 上不一致收敛"
+        }
+      ],
+      "answer": "B",
+      "explanation": "对固定的 $n$，取点列 $x_n = \\frac{1}{n} \\in (0, 1] \\subset (0, +\\infty)$，有 $|f_n(x_n) - 0| = \\frac{1}{2} \\not\\to 0$（且实际上 $\\sup_{x>0}|f_n(x)| = \\frac{1}{2}$），故 $\\{f_n\\}$ 在 $(0,+\\infty)$ 与 $[0,1]$ 上均不一致收敛（A、C 错；这也说明“极限函数连续”仅是一致收敛的必要非充分条件）。然而对任意闭子区间 $[a, b] \\subset (0, +\\infty)$，必有 $a > 0$，于是对所有 $x \\in [a, b]$ 有 $0 < f_n(x) = \\frac{nx}{1 + n^2 x^2} < \\frac{1}{nx} \\le \\frac{1}{na} \\to 0$（$n\\to\\infty$），故 $\\sup_{x\\in[a,b]}|f_n(x)-0| \\le \\frac{1}{na} \\to 0$，即 $\\{f_n\\}$ 在 $(0,+\\infty)$ 上内闭一致收敛于 $0$（B 正确、D 错）。"
+    },
+    {
+      "id": "CH13-2",
+      "unit": "CH13",
+      "section": "函数项级数的一致收敛判别法",
+      "topic": "M判别法、狄利克雷与阿贝尔一致收敛判别法综合判定",
+      "difficulty": 2,
+      "tags": [
+        "函数项级数",
+        "M判别法",
+        "狄利克雷判别法",
+        "阿贝尔判别法"
+      ],
+      "type": "multiple_choice",
+      "question": "下列函数项级数在其指定区间上\\textbf{一致收敛}的有哪些？",
+      "options": [
+        {
+          "label": "A",
+          "text": "$\\sum_{n=1}^{\\infty} \\frac{\\cos(nx)}{n^2 + x^2}$，区间 $(-\\infty, +\\infty)$"
+        },
+        {
+          "label": "B",
+          "text": "$\\sum_{n=1}^{\\infty} \\frac{\\sin(nx)}{n}$，区间 $[\\delta, 2\\pi - \\delta]$（其中 $0 < \\delta < \\pi$）"
+        },
+        {
+          "label": "C",
+          "text": "$\\sum_{n=1}^{\\infty} \\frac{(-1)^{n-1}}{n} e^{-nx}$，区间 $[0, +\\infty)$"
+        },
+        {
+          "label": "D",
+          "text": "$\\sum_{n=1}^{\\infty} x^n(1 - x)$，区间 $[0, 1]$"
+        }
+      ],
+      "answer": [
+        "A",
+        "B",
+        "C"
+      ],
+      "explanation": "逐项判定：A 项对一切 $x\\in\\mathbb{R}$ 有 $\\left|\\frac{\\cos(nx)}{n^2+x^2}\\right| \\le \\frac{1}{n^2}$，因正项级数 $\\sum\\frac{1}{n^2}$ 收敛，由魏尔斯特拉斯 $M$-判别法知在 $\\mathbb{R}$ 上一致收敛。B 项在 $[\\delta, 2\\pi-\\delta]$ 上部分和满足 $\\left|\\sum_{k=1}^n \\sin(kx)\\right| \\le \\frac{1}{\\sin(\\delta/2)}$（一致有界），且 $\\frac{1}{n}$ 关于 $n$ 单调并一致收敛于 $0$，由狄利克雷一致收敛判别法知一致收敛。C 项中 $\\sum\\frac{(-1)^{n-1}}{n}$ 与 $x$ 无关且收敛（故在 $[0,+\\infty)$ 上一致收敛），而 $v_n(x)=e^{-nx}$ 对每个 $x\\ge 0$ 关于 $n$ 单调递减且满足 $0 < e^{-nx} \\le 1$（一致有界），由阿贝尔一致收敛判别法知一致收敛。D 项部分和 $S_n(x) = x - x^{n+1}$ 在 $[0,1)$ 趋于 $x$、在 $x=1$ 趋于 $0$，和函数在 $x=1$ 处不连续，而每一项连续，故在 $[0,1]$ 上不一致收敛。因此选 A、B、C。"
+    },
+    {
+      "id": "CH13-3",
+      "unit": "CH13",
+      "section": "函数列逐项积分的条件辨析",
+      "topic": "一致收敛对逐项积分是充分不必要条件",
+      "difficulty": 2,
+      "tags": [
+        "函数列",
+        "逐项积分",
+        "一致收敛"
+      ],
+      "type": "true_false",
+      "question": "若连续函数列 $\\{f_n(x)\\}$ 在闭区间 $[0, 1]$ 上逐点收敛于连续函数 $f(x)$，且满足积分与极限可交换，即 $\\lim_{n\\to\\infty}\\int_0^1 f_n(x)\\,\\mathrm{d}x = \\int_0^1 f(x)\\,\\mathrm{d}x$，则 $\\{f_n(x)\\}$ 在 $[0, 1]$ 上必定一致收敛于 $f(x)$。",
+      "answer": false,
+      "explanation": "错误！一致收敛只是极限与积分可以交换的\\textbf{充分不必要条件}。反例：取 $f_n(x) = \\frac{nx}{1 + n^2 x^2}$（$x\\in[0,1]$），它在 $[0,1]$ 上逐点收敛于连续函数 $f(x) \\equiv 0$，且 $\\int_0^1 f_n(x)\\,\\mathrm{d}x = \\left.\\frac{1}{2n}\\ln(1 + n^2 x^2)\\right|_0^1 = \\frac{\\ln(1 + n^2)}{2n} \\to 0 = \\int_0^1 f(x)\\,\\mathrm{d}x$；但 $\\sup_{x\\in[0,1]}|f_n(x) - 0| = f_n\\left(\\frac{1}{n}\\right) = \\frac{1}{2} \\not\\to 0$，故在 $[0,1]$ 上并不一致收敛。"
+    },
+    {
+      "id": "CH13-4",
+      "unit": "CH13",
+      "section": "非一致收敛时极限与积分不可交换",
+      "topic": "计算先极限后积分与先积分后极限之差",
+      "difficulty": 2,
+      "tags": [
+        "函数列",
+        "逐项积分",
+        "极限交换"
+      ],
+      "type": "numeric",
+      "question": "设函数列 $f_n(x) = 4nx\\,e^{-nx^2}$ 定义在闭区间 $[0, 1]$ 上（$n = 1, 2, \\dots$）。试分别计算先求极限后积分 $\\int_0^1 \\left(\\lim_{n\\to\\infty} f_n(x)\\right)\\mathrm{d}x =$ ____，以及先积分后求极限 $\\lim_{n\\to\\infty}\\int_0^1 f_n(x)\\,\\mathrm{d}x =$ ____。",
+      "answer": [
+        "0",
+        "2"
+      ],
+      "explanation": "对任意固定的 $x \\in [0, 1]$：当 $x = 0$ 时 $f_n(0) = 0 \\to 0$；当 $x \\in (0, 1]$ 时因指数衰减快于线性增长，$\\lim_{n\\to\\infty} 4nx\\,e^{-nx^2} = 0$。故逐点极限函数 $f(x) \\equiv 0$，从而 $\\int_0^1 \\left(\\lim_{n\\to\\infty} f_n(x)\\right)\\mathrm{d}x = \\int_0^1 0\\,\\mathrm{d}x = 0$。另一方面，直接计算定积分得 $\\int_0^1 4nx\\,e^{-nx^2}\\,\\mathrm{d}x = \\left[-2e^{-nx^2}\\right]_0^1 = 2(1 - e^{-n})$，令 $n \\to \\infty$ 得 $\\lim_{n\\to\\infty}\\int_0^1 f_n(x)\\,\\mathrm{d}x = 2 \\neq 0$。两者不等的根源在于 $\\{f_n\\}$ 在 $[0,1]$ 上不一致收敛（峰值 $f_n(1/\\sqrt{2n}) = 2\\sqrt{2n}\\,e^{-1/2} \\to +\\infty$）。"
+    },
+    {
+      "id": "CH13-5",
+      "unit": "CH13",
+      "section": "函数项级数的逐项求导定理",
+      "topic": "逐项求导定理的完整条件辨析与级数可微性证明",
+      "difficulty": 3,
+      "tags": [
+        "函数项级数",
+        "逐项求导",
+        "M判别法",
+        "证明题"
+      ],
+      "type": "essay",
+      "question": "设函数项级数 $\\sum_{n=1}^{\\infty} u_n(x)$ 的每一项在闭区间 $[a, b]$ 上都具有连续导数。\n（1）请写出函数项级数逐项求导定理的完整充分条件与结论，并举例说明：为何仅有“原级数 $\\sum_{n=1}^{\\infty} u_n(x)$ 在 $[a,b]$ 上一致收敛”仍不足以保证可以逐项求导？\n（2）考察函数项级数 $S(x) = \\sum_{n=1}^{\\infty} \\frac{\\sin(nx)}{n^3}$（$x \\in \\mathbb{R}$）。证明 $S(x)$ 在 $(-\\infty, +\\infty)$ 上连续可微，并求出 $S'(0)$ 的精确值（可直接使用已知结论 $\\sum_{n=1}^{\\infty}\\frac{1}{n^2} = \\frac{\\pi^2}{6}$）。",
+      "answer": [
+        "\\textbf{（1）逐项求导定理条件及反例}：\n\\textbf{完整条件与结论}：若函数项级数 $\\sum_{n=1}^{\\infty} u_n(x)$ 满足：① 每一项 $u_n(x)$ 在 $[a, b]$ 上具有连续导数 $u_n'(x)$；② 在 $[a, b]$ 中\\textbf{至少存在一个收敛点} $x_0$ 使 $\\sum_{n=1}^{\\infty} u_n(x_0)$ 收敛；③ 导函数级数 $\\sum_{n=1}^{\\infty} u_n'(x)$ 在 $[a, b]$ 上\\textbf{一致收敛}；则原级数 $\\sum_{n=1}^{\\infty} u_n(x)$ 在 $[a, b]$ 上必自动一致收敛，且其和函数可微并可逐项求导：\n$$\\frac{\\mathrm{d}}{\\mathrm{d}x}\\left(\\sum_{n=1}^{\\infty} u_n(x)\\right) = \\sum_{n=1}^{\\infty} u_n'(x), \\qquad x \\in [a, b].$$\n注意定理中并不需要事先假设原级数一致收敛，关键在于\\textbf{导函数级数一致收敛}与\\textbf{至少一点收敛}。\n\\textbf{反例}：令 $u_1(x) = \\sin x$，$u_n(x) = \\frac{\\sin(nx)}{n} - \\frac{\\sin((n-1)x)}{n-1}$（$n \\ge 2$），则其部分和 $S_n(x) = \\frac{\\sin(nx)}{n}$ 在 $\\mathbb{R}$ 上一致收敛于 $S(x) \\equiv 0$（$|S_n(x)| \\le \\frac{1}{n} \\to 0$），故 $S'(0) = 0$；然而逐项求导后的部分和在 $x = 0$ 处为 $S_n'(0) = \\cos(0) = 1 \\neq 0 = S'(0)$，不能逐项求导。\n\n\\textbf{（2）$S(x) = \\sum_{n=1}^{\\infty} \\frac{\\sin(nx)}{n^3}$ 的连续可微性与 $S'(0)$}：\n记 $u_n(x) = \\frac{\\sin(nx)}{n^3}$，则每项在 $\\mathbb{R}$ 上具有连续导数 $u_n'(x) = \\frac{\\cos(nx)}{n^2}$。\n① 在 $x_0 = 0$ 处，$\\sum_{n=1}^{\\infty} u_n(0) = \\sum_{n=1}^{\\infty} 0 = 0$ 收敛（事实上由 $|u_n(x)| \\le \\frac{1}{n^3}$ 知原级数也在 $\\mathbb{R}$ 上一致收敛）。\n② 对导函数级数 $\\sum_{n=1}^{\\infty} \\frac{\\cos(nx)}{n^2}$，对一切 $x \\in \\mathbb{R}$ 均有 $\\left|\\frac{\\cos(nx)}{n^2}\\right| \\le \\frac{1}{n^2}$，而正项级数 $\\sum_{n=1}^{\\infty}\\frac{1}{n^2}$ 收敛，故由 $M$-判别法知 $\\sum_{n=1}^{\\infty} u_n'(x)$ 在 $\\mathbb{R}$（从而在任意闭区间 $[-A, A]$）上一致收敛。\n③ 由逐项求导定理，$S(x)$ 在任意闭区间 $[-A, A]$ 上可微，从而在 $\\mathbb{R}$ 上可微，且\n$$S'(x) = \\sum_{n=1}^{\\infty} \\frac{\\cos(nx)}{n^2}.$$\n又因每项 $\\frac{\\cos(nx)}{n^2}$ 连续且该导数级数在 $\\mathbb{R}$ 上一致收敛，故 $S'(x)$ 在 $\\mathbb{R}$ 上连续，即 $S(x)$ 在 $\\mathbb{R}$ 上连续可微。\n代入 $x = 0$ 即得：$S'(0) = \\sum_{n=1}^{\\infty} \\frac{\\cos 0}{n^2} = \\sum_{n=1}^{\\infty} \\frac{1}{n^2} = \\frac{\\pi^2}{6}$。"
+      ],
+      "rubric": "满分10分：(1) 完整准确陈述逐项求导定理三条件（各项有连续导数、至少一点收敛、导数级数一致收敛）及两结论（原级数一致收敛且可逐项求导）占 3 分，给出有效反例（如部分和 $S_n(x)=\\frac{\\sin(nx)}{n}$）占 2 分；(2) 用 $M$-判别法证得导数级数 $\\sum\\frac{\\cos(nx)}{n^2}$ 在 $\\mathbb{R}$ 上一致收敛占 2 分，结合一点收敛及连续性定理说明 $S(x)\\in C^1(\\mathbb{R})$ 占 2 分，算出 $S'(0)=\\frac{\\pi^2}{6}$ 占 1 分。",
+      "explanation": "特别留意：在逐项求导定理中，原级数在至少一点收敛 + 导数级数一致收敛就已经足以推出原级数一致收敛，无需把“原级数一致收敛”作为多余前提，更不可把“导数级数一致收敛”漏掉。"
+    },
+    {
+      "id": "CH14-1",
+      "unit": "CH14",
+      "section": "幂级数的阿贝尔定理",
+      "topic": "利用阿贝尔第一定理推断收敛半径范围与收敛点",
+      "difficulty": 2,
+      "tags": [
+        "幂级数",
+        "阿贝尔定理",
+        "收敛半径"
+      ],
+      "type": "single_choice",
+      "question": "已知幂级数 $\\sum_{n=0}^{\\infty} a_n (x - 1)^n$ 在 $x = 4$ 处收敛，在 $x = -3$ 处发散。根据阿贝尔定理，下列结论中\\textbf{必然成立}的是：",
+      "options": [
+        {
+          "label": "A",
+          "text": "该幂级数在 $x = -2$ 处必定绝对收敛"
+        },
+        {
+          "label": "B",
+          "text": "该幂级数在 $x = -1$ 处必定绝对收敛"
+        },
+        {
+          "label": "C",
+          "text": "该幂级数在 $x = 5$ 处必定发散"
+        },
+        {
+          "label": "D",
+          "text": "该幂级数的收敛半径必定等于 $3$"
+        }
+      ],
+      "answer": "B",
+      "explanation": "该幂级数的中心为 $x_0 = 1$。在 $x = 4$ 处收敛说明 $|4 - 1| = 3 \\le R$，由阿贝尔定理，对所有满足 $|x - 1| < 3$ 即 $x \\in (-2, 4)$ 的点，级数必定绝对收敛。在 $x = -3$ 处发散说明 $|-3 - 1| = 4 \\ge R$，故 $3 \\le R \\le 4$。逐项检查：$x = -1$ 满足 $|-1 - 1| = 2 < 3 \\le R$，故在 $x = -1$ 处必绝对收敛（B 正确）。$x = -2$ 满足 $|-2 - 1| = 3$，若 $R = 3$ 则可能是条件收敛或发散点（A 错）；$x = 5$ 满足 $|5 - 1| = 4$，若 $R = 4$ 则可能在 $x = 5$ 处收敛而在 $x = -3$ 处发散（C 错）；$R$ 只需落在 $[3, 4]$ 内，不必等于 $3$（D 错）。"
+    },
+    {
+      "id": "CH14-2",
+      "unit": "CH14",
+      "section": "柯西–阿达马公式与收敛域",
+      "topic": "振荡系数幂级数的上极限收敛半径与端点奇偶陷阱",
+      "difficulty": 2,
+      "tags": [
+        "幂级数",
+        "柯西-阿达马公式",
+        "收敛域"
+      ],
+      "type": "fill_blank",
+      "question": "利用柯西–阿达马公式求幂级数 $\\sum_{n=1}^{\\infty} \\frac{\\left[2 + (-1)^n\\right]^n}{n}\\,x^n$ 的收敛半径 $R =$ ____，并写出其精确收敛域（用区间表示）为 ____。",
+      "answer": [
+        "1/3",
+        "$(-\\frac{1}{3}, \\frac{1}{3})$"
+      ],
+      "accept": [
+        [
+          "$\\frac{1}{3}$",
+          "\\frac{1}{3}"
+        ],
+        [
+          "(-1/3, 1/3)",
+          "(-1/3,1/3)",
+          "$(-\\frac{1}{3},\\frac{1}{3})$",
+          "(-\\frac{1}{3},\\frac{1}{3})",
+          "(-\\frac{1}{3}, \\frac{1}{3})"
+        ]
+      ],
+      "explanation": "记系数 $c_n = \\frac{[2+(-1)^n]^n}{n}$。当 $n$ 为偶数时 $\\sqrt[n]{|c_n|} = \\frac{3}{n^{1/n}} \\to 3$；当 $n$ 为奇数时 $\\sqrt[n]{|c_n|} = \\frac{1}{n^{1/n}} \\to 1$。极限不存在，由柯西–阿达马定理取上极限 $\\rho = \\varlimsup_{n\\to\\infty}\\sqrt[n]{|c_n|} = 3$，故收敛半径 $R = \\frac{1}{3}$。检验端点：（1）当 $x = \\frac{1}{3}$ 时，偶次项为 $\\frac{1}{2k} > 0$，奇次项为 $\\frac{1}{(2k-1)3^{2k-1}} > 0$，因偶次项子级数 $\\sum\\frac{1}{2k}$ 发散，原正项级数发散。（2）当 $x = -\\frac{1}{3}$ 时，注意偶次项中 $\\left(-\\frac{1}{3}\\right)^{2k} = \\left(\\frac{1}{3}\\right)^{2k}$，故偶次项\\textbf{仍为正值} $+\\frac{1}{2k}$（和发散），而奇次项 $-\\frac{1}{(2k-1)3^{2k-1}}$ 绝对收敛（和为 $-\\operatorname{artanh}\\frac{1}{3}$）；发散级数与收敛级数相加必发散！因此两端点均发散，精确收敛域为 $\\left(-\\frac{1}{3}, \\frac{1}{3}\\right)$。"
+    },
+    {
+      "id": "CH14-3",
+      "unit": "CH14",
+      "section": "幂级数的逐项求导求积与阿贝尔端点连续性",
+      "topic": "由几何级数出发综合运用逐项微积分与阿贝尔第二定理求和",
+      "difficulty": 2,
+      "tags": [
+        "幂级数",
+        "逐项求导",
+        "逐项积分",
+        "阿贝尔端点连续性"
+      ],
+      "type": "compound",
+      "question": "已知在收敛区间 $(-1, 1)$ 内有几何级数 $\\sum_{n=0}^{\\infty} x^n = \\frac{1}{1 - x}$。利用幂级数在收敛区间内的逐项求导、逐项求积性质以及阿贝尔端点连续性定理，求下列三个数项级数的精确和（请填写精确整数或最简分数）：",
+      "prompts": [
+        "对几何级数逐项求导一次后令 $x = \\frac{1}{3}$，求 $\\sum_{n=1}^{\\infty} \\frac{n}{3^n} =$",
+        "对几何级数逐项求导两次后令 $x = \\frac{1}{2}$，求 $\\sum_{n=2}^{\\infty} \\frac{n(n-1)}{2^n} =$",
+        "两次逐项积分得 $S(x) = \\sum_{n=1}^{\\infty} \\frac{x^n}{n(n+1)} = 1 + \\frac{1-x}{x}\\ln(1-x)$（$0 < |x| < 1$），由阿贝尔端点连续性求 $\\sum_{n=1}^{\\infty} \\frac{1}{n(n+1)} = \\lim_{x\\to 1^-} S(x) =$"
+      ],
+      "answer": [
+        "3/4",
+        "4",
+        "1"
+      ],
+      "accept": [
+        [
+          "0.75",
+          "$\\frac{3}{4}$",
+          "\\frac{3}{4}"
+        ],
+        [],
+        []
+      ],
+      "explanation": "（1）在 $(-1,1)$ 内逐项求导得 $\\sum_{n=1}^{\\infty} n x^{n-1} = \\frac{1}{(1-x)^2}$，两边同乘 $x$ 得 $\\sum_{n=1}^{\\infty} n x^n = \\frac{x}{(1-x)^2}$。代入 $x = \\frac{1}{3}$ 得 $\\frac{1/3}{(2/3)^2} = \\frac{3}{4}$。（2）再逐项求导一次得 $\\sum_{n=2}^{\\infty} n(n-1)x^{n-2} = \\frac{2}{(1-x)^3}$，两边同乘 $x^2$ 得 $\\sum_{n=2}^{\\infty} n(n-1)x^n = \\frac{2x^2}{(1-x)^3}$。代入 $x = \\frac{1}{2}$ 得 $\\frac{2\\cdot(1/4)}{(1/2)^3} = 4$。（3）在 $x = 1$ 处级数 $\\sum_{n=1}^{\\infty}\\frac{1}{n(n+1)}$ 收敛，由阿贝尔第二定理（端点左连续性）知其和等于 $\\lim_{x\\to 1^-} S(x) = 1 + \\lim_{t\\to 0^+}\\frac{t\\ln t}{1-t} = 1 + 0 = 1$（也可直接裂项 $\\frac{1}{n}-\\frac{1}{n+1}$ 核验）。"
+    },
+    {
+      "id": "CH14-4",
+      "unit": "CH14",
+      "section": "函数的泰勒级数展开条件",
+      "topic": "任意阶可导函数不一定等于其麦克劳林级数的和函数",
+      "difficulty": 2,
+      "tags": [
+        "幂级数",
+        "泰勒级数",
+        "余项"
+      ],
+      "type": "true_false",
+      "question": "若实函数 $f(x)$ 在原点 $x = 0$ 的某邻域内任意阶可导，则 $f(x)$ 在该邻域内一定等于其麦克劳林级数 $\\sum_{n=0}^{\\infty} \\frac{f^{(n)}(0)}{n!} x^n$ 的和函数。",
+      "answer": false,
+      "explanation": "错误！由泰勒级数展开充要条件可知，任意阶可导函数 $f(x)$ 在区间 $I$ 上等于其泰勒级数的和函数，当且仅当泰勒余项满足 $\\lim_{n\\to\\infty} R_n(x) = 0$。经典反例：$f(x) = e^{-1/x^2}$（$x \\neq 0$），$f(0) = 0$。该函数在 $\\mathbb{R}$ 上任意阶可导且满足 $f^{(n)}(0) = 0$（$\\forall n \\ge 0$），因而其麦克劳林级数恒等于 $0$，仅在 $x = 0$ 一点与 $f(x)$ 相等，而在任何非零点处均不等于 $f(x)$。"
+    },
+    {
+      "id": "CH14-5",
+      "unit": "CH14",
+      "section": "泰勒余项的三种形式与展开证明",
+      "topic": "对比拉格朗日余项与柯西/积分余项证明对数函数麦克劳林展开",
+      "difficulty": 3,
+      "tags": [
+        "幂级数",
+        "泰勒余项",
+        "柯西余项",
+        "阿贝尔定理",
+        "证明题"
+      ],
+      "type": "essay",
+      "question": "考察函数 $f(x) = \\ln(1 + x)$（$x > -1$）。\n（1）写出 $f(x)$ 在 $x = 0$ 处的 $n$ 阶泰勒多项式及拉格朗日型余项，并说明为何仅用拉格朗日型余项可以处理 $x \\in [0, 1]$，却无法直接证明当 $x \\in (-1, -\\frac{1}{2}]$ 时余项趋于 $0$；\n（2）改用柯西型余项（或积分型余项），严格证明当 $-1 < x < 0$ 时 $\\lim_{n\\to\\infty} R_n(x) = 0$，从而证得当 $-1 < x \\le 1$ 时有展开式 $\\ln(1 + x) = \\sum_{n=1}^{\\infty} \\frac{(-1)^{n-1}}{n} x^n$，并说明借助阿贝尔端点连续性定理也可由 $(-1, 1)$ 上的展开推出 $\\sum_{n=1}^{\\infty} \\frac{(-1)^{n-1}}{n} = \\ln 2$。",
+      "answer": [
+        "\\textbf{证明}：\n（1）\\textbf{泰勒展开与拉格朗日余项分析}：对 $k \\ge 1$，依次求导得 $f^{(k)}(x) = \\frac{(-1)^{k-1}(k-1)!}{(1+x)^k}$，故 $f(0)=0$，$\\frac{f^{(k)}(0)}{k!} = \\frac{(-1)^{k-1}}{k}$。因此 $n$ 阶麦克劳林公式为\n$$\\ln(1+x) = \\sum_{k=1}^{n} \\frac{(-1)^{k-1}}{k} x^k + R_n(x).$$\n拉格朗日型余项为 $R_n(x) = \\frac{f^{(n+1)}(\\xi)}{(n+1)!} x^{n+1} = \\frac{(-1)^n}{n+1}\\left(\\frac{x}{1+\\xi}\\right)^{n+1}$（$\\xi$ 介于 $0$ 与 $x$ 之间）。\n• 当 $0 \\le x \\le 1$ 时，$0 \\le \\xi \\le x$，于是 $0 \\le \\frac{x}{1+\\xi} \\le x \\le 1$，故 $|R_n(x)| \\le \\frac{1}{n+1} \\to 0$（$n\\to\\infty$），展开式在 $[0, 1]$ 上成立。\n• 当 $-1 < x < 0$ 时，$x < \\xi < 0$，仅能推出 $1 + \\xi > 1 + x$，从而 $\\left|\\frac{x}{1+\\xi}\\right| < \\frac{|x|}{1+x}$。当 $-1 < x \\le -\\frac{1}{2}$ 时，上界 $\\frac{|x|}{1+x} \\ge 1$，无法控制其 $(n+1)$ 次幂趋于 $0$，这就是拉格朗日余项的局限性。\n\n（2）\\textbf{用柯西型余项证明 $-1 < x < 0$ 情形}：\n柯西型余项为 $R_n(x) = \\frac{1}{n!} f^{(n+1)}(\\theta x)(1-\\theta)^n x^{n+1}$（$\\theta \\in (0, 1)$），代入 $f^{(n+1)}(\\theta x) = \\frac{(-1)^n n!}{(1+\\theta x)^{n+1}}$ 得\n$$R_n(x) = (-1)^n \\frac{(1-\\theta)^n x^{n+1}}{(1+\\theta x)^{n+1}} = \\frac{(-1)^n x}{1+\\theta x}\\left(\\frac{(1-\\theta)x}{1+\\theta x}\\right)^n.$$\n当 $-1 < x < 0$ 时，$|x| = -x \\in (0, 1)$，于是 $1 + \\theta x = 1 - \\theta|x| > 1 - |x| > 0$；又因 $0 < \\theta < 1$ 且 $0 < |x| < 1$，有 $1 - \\theta < 1 - \\theta|x|$，即 $\\frac{1-\\theta}{1-\\theta|x|} < 1$。从而\n$$|R_n(x)| = \\frac{|x|}{1 - \\theta|x|}\\left(\\frac{1-\\theta}{1-\\theta|x|}\\cdot |x|\\right)^n < \\frac{|x|}{1 - |x|}\\,|x|^n \\xrightarrow{n\\to\\infty} 0.$$\n（亦可用积分型余项：$R_n(x) = (-1)^n \\int_0^x \\left(\\frac{x-t}{1+t}\\right)^n\\frac{\\mathrm{d}t}{1+t}$，在 $t\\in[x,0]$ 上 $\\left|\\frac{x-t}{1+t}\\right| = \\frac{t-x}{1+t} \\le |x|$，故 $|R_n(x)| \\le |x|^n |\\ln(1+x)| \\to 0$。）\n结合（1）知 $\\ln(1+x) = \\sum_{n=1}^{\\infty}\\frac{(-1)^{n-1}}{n} x^n$ 对一切 $x\\in(-1, 1]$ 成立。特别地，因交错调和级数 $\\sum_{n=1}^{\\infty}\\frac{(-1)^{n-1}}{n}$ 收敛，由阿贝尔第二定理（右端点左连续性）亦立得 $\\sum_{n=1}^{\\infty}\\frac{(-1)^{n-1}}{n} = \\lim_{x\\to 1^-}\\ln(1+x) = \\ln 2$。"
+      ],
+      "rubric": "满分10分：(1) 正确写出 $f^{(k)}(x)$、拉格朗日余项，证明 $0\\le x\\le 1$ 时 $|R_n(x)|\\le\\frac{1}{n+1}\\to 0$ 并指出 $x\\le -\\frac{1}{2}$ 时 $\\frac{|x|}{1+x}\\ge 1$ 失效占 4 分；(2) 正确写出柯西型余项（或积分型余项）并给出严格不等式放缩证得 $-1<x<0$ 时 $R_n(x)\\to 0$ 占 4 分；准确应用阿贝尔端点连续性（或 $x=1$ 处直接代入）推出 $\\sum_{n=1}^{\\infty}\\frac{(-1)^{n-1}}{n}=\\ln 2$ 占 2 分。",
+      "explanation": "柯西余项因把 $(1-\\theta)^n$ 与 $(1+\\theta x)^n$ 放在同一次幂下抵消，在处理 $x\\in(-1,0)$ 的对数与二项式 $(1+x)^\\alpha$ 展开时比拉格朗日余项强得多。"
+    },
+    {
+      "id": "CH15-1",
+      "unit": "CH15",
+      "section": "傅里叶级数的收敛定理",
+      "topic": "按段光滑2π周期函数在间断点及周期端点处的傅里叶级数和",
+      "difficulty": 1,
+      "tags": [
+        "傅里叶级数",
+        "收敛定理",
+        "周期延拓"
+      ],
+      "type": "single_choice",
+      "question": "设 $f(x)$ 是以 $2\\pi$ 为周期的函数，且在 $[-\\pi, \\pi)$ 上的表达式为\n$$f(x) = \\begin{cases} -1, & -\\pi \\le x < 0, \\\\ 2x + 1, & 0 \\le x < \\pi. \\end{cases}$$\n记 $S(x)$ 为 $f(x)$ 的傅里叶级数的和函数，则 $S(0)$ 与 $S(\\pi)$ 的值分别为：",
+      "options": [
+        {
+          "label": "A",
+          "text": "$S(0) = 1$，$S(\\pi) = 2\\pi + 1$"
+        },
+        {
+          "label": "B",
+          "text": "$S(0) = 0$，$S(\\pi) = \\pi$"
+        },
+        {
+          "label": "C",
+          "text": "$S(0) = 0$，$S(\\pi) = 2\\pi + 1$"
+        },
+        {
+          "label": "D",
+          "text": "$S(0) = 0$，$S(\\pi) = \\pi + \\frac{1}{2}$"
+        }
+      ],
+      "answer": "B",
+      "explanation": "$f(x)$ 以 $2\\pi$ 为周期且在 $[-\\pi, \\pi]$ 上按段光滑。由傅里叶级数收敛定理，对任意 $x \\in \\mathbb{R}$ 均有 $S(x) = \\frac{f(x+0) + f(x-0)}{2}$。在 $x = 0$ 处：$f(0-0) = -1$，$f(0+0) = 2\\cdot 0 + 1 = 1$，故 $S(0) = \\frac{-1 + 1}{2} = 0$。在 $x = \\pi$ 处，由 $2\\pi$-周期性有 $f(\\pi - 0) = 2\\pi + 1$，$f(\\pi + 0) = f(-\\pi + 0) = -1$，故 $S(\\pi) = \\frac{(2\\pi + 1) + (-1)}{2} = \\pi$。因此选 B。"
+    },
+    {
+      "id": "CH15-2",
+      "unit": "CH15",
+      "section": "三角级数与傅里叶级数核心定理",
+      "topic": "三角级数绝对一致收敛、奇偶展开与收敛定理辨析",
+      "difficulty": 2,
+      "tags": [
+        "傅里叶级数",
+        "三角级数",
+        "奇偶延拓",
+        "概念辨析"
+      ],
+      "type": "multiple_choice",
+      "question": "关于三角级数与傅里叶级数，下列说法中\\textbf{正确}的有哪些？",
+      "options": [
+        {
+          "label": "A",
+          "text": "若级数 $\\frac{|a_0|}{2} + \\sum_{n=1}^{\\infty} (|a_n| + |b_n|)$ 收敛，则三角级数 $\\frac{a_0}{2} + \\sum_{n=1}^{\\infty}(a_n\\cos nx + b_n\\sin nx)$ 在 $\\mathbb{R}$ 上绝对且一致收敛，其和函数 $f(x)$ 连续且以 $a_n, b_n$ 为傅里叶系数"
+        },
+        {
+          "label": "B",
+          "text": "若 $f(x)$ 是以 $2l$ 为周期的可积偶函数，则其傅里叶级数为余弦级数 $\\frac{a_0}{2} + \\sum_{n=1}^{\\infty} a_n\\cos\\frac{n\\pi x}{l}$，其中 $a_n = \\frac{2}{l}\\int_0^l f(x)\\cos\\frac{n\\pi x}{l}\\,\\mathrm{d}x$"
+        },
+        {
+          "label": "C",
+          "text": "只要 $f(x)$ 以 $2\\pi$ 为周期且在 $[-\\pi, \\pi]$ 上按段光滑，其傅里叶级数在每一点 $x \\in \\mathbb{R}$ 都必收敛于 $f(x)$ 本身"
+        },
+        {
+          "label": "D",
+          "text": "若 $f(x)$ 是以 $2l$ 为周期的奇函数且在 $[-l, l]$ 上按段光滑，则其傅里叶级数仅含正弦项，且在端点 $x = l$ 处该级数必收敛于 $0$"
+        }
+      ],
+      "answer": [
+        "A",
+        "B",
+        "D"
+      ],
+      "explanation": "逐项判定：A 正确，因 $|a_n\\cos nx + b_n\\sin nx| \\le |a_n| + |b_n|$，由 $M$-判别法得在 $\\mathbb{R}$ 上绝对一致收敛，和函数连续且可乘 $\\cos kx,\\sin kx$ 逐项积分还原出傅里叶系数 $a_k, b_k$。B 正确，偶函数乘 $\\sin\\frac{n\\pi x}{l}$ 为奇函数故 $b_n = 0$，乘 $\\cos\\frac{n\\pi x}{l}$ 为偶函数故积分区间减半乘 $2$。C 错，若 $f(x)$ 在 $x_0$ 处有第一类间断点（跳跃间断），傅里叶级数收敛于左右极限平均值 $\\frac{f(x_0+0)+f(x_0-0)}{2}$，不一定等于 $f(x_0)$；须额外要求 $f$ 连续才能处处收敛于 $f(x)$。D 正确，奇函数的傅里叶级数为纯正弦级数 $\\sum_{n=1}^{\\infty} b_n\\sin\\frac{n\\pi x}{l}$，代入 $x = l$ 每项均为 $\\sin(n\\pi)=0$（且左右极限平均 $\\frac{f(l-0)+f(-l+0)}{2} = \\frac{f(l-0)-f(l-0)}{2} = 0$）。因此选 A、B、D。"
+    },
+    {
+      "id": "CH15-3",
+      "unit": "CH15",
+      "section": "一般周期2l的傅里叶级数",
+      "topic": "周期为4的偶函数傅里叶系数计算",
+      "difficulty": 2,
+      "tags": [
+        "傅里叶级数",
+        "2l周期",
+        "余弦级数"
+      ],
+      "type": "fill_blank",
+      "question": "设 $f(x)$ 是以 $2l = 4$ 为周期的函数，且在 $[-2, 2]$ 上定义为 $f(x) = x^2$。将其展开为傅里叶级数 $\\frac{a_0}{2} + \\sum_{n=1}^{\\infty} a_n \\cos\\frac{n\\pi x}{2}$，则系数 $a_0 =$ ____，且对任意正整数 $n \\ge 1$ 有 $a_n =$ ____。",
+      "answer": [
+        "8/3",
+        "$\\frac{16(-1)^n}{n^2\\pi^2}$"
+      ],
+      "accept": [
+        [
+          "$\\frac{8}{3}$",
+          "\\frac{8}{3}"
+        ],
+        [
+          "\\frac{16(-1)^n}{n^2\\pi^2}",
+          "$\\frac{16(-1)^n}{\\pi^2 n^2}$",
+          "\\frac{16(-1)^n}{\\pi^2 n^2}",
+          "16(-1)^n/(n^2\\pi^2)"
+        ]
+      ],
+      "explanation": "因 $f(x) = x^2$ 在 $[-2, 2]$ 上为偶函数且 $l = 2$，故所有 $b_n = 0$，且 $a_0 = \\frac{2}{2}\\int_0^2 x^2\\,\\mathrm{d}x = \\left[\\frac{x^3}{3}\\right]_0^2 = \\frac{8}{3}$。对 $n \\ge 1$，两次分部积分得 $a_n = \\frac{2}{2}\\int_0^2 x^2\\cos\\frac{n\\pi x}{2}\\,\\mathrm{d}x = \\left[x^2\\frac{2}{n\\pi}\\sin\\frac{n\\pi x}{2} + 2x\\frac{4}{n^2\\pi^2}\\cos\\frac{n\\pi x}{2} - 2\\frac{8}{n^3\\pi^3}\\sin\\frac{n\\pi x}{2}\\right]_0^2 = \\frac{16\\cos(n\\pi)}{n^2\\pi^2} = \\frac{16(-1)^n}{n^2\\pi^2}$。验算：取 $x = 0$ 得 $\\frac{4}{3} + \\frac{16}{\\pi^2}\\left(-\\frac{\\pi^2}{12}\\right) = 0 = f(0)$，取 $x = 2$ 得 $\\frac{4}{3} + \\frac{16}{\\pi^2}\\cdot\\frac{\\pi^2}{6} = 4 = f(2)$，完全吻合。"
+    },
+    {
+      "id": "CH15-4",
+      "unit": "CH15",
+      "section": "奇延拓与偶延拓",
+      "topic": "半区间函数作奇偶延拓后的常数项系数及收敛值",
+      "difficulty": 2,
+      "tags": [
+        "傅里叶级数",
+        "奇延拓",
+        "偶延拓"
+      ],
+      "type": "numeric",
+      "question": "设函数 $f(x) = 1 + x$ 定义在区间 $[0, 2]$ 上。（1）将其偶延拓为以 $4$ 为周期的函数并展开成余弦级数 $\\frac{a_0}{2} + \\sum_{n=1}^{\\infty} a_n\\cos\\frac{n\\pi x}{2}$，则系数 $a_0 =$ ____；（2）将其奇延拓（在 $(-2, 0)$ 上令 $f_{\\mathrm{odd}}(x) = -f(-x)$）为以 $4$ 为周期的函数并展开成正弦级数 $\\sum_{n=1}^{\\infty} b_n\\sin\\frac{n\\pi x}{2}$，则该正弦级数在 $x = -1$ 处收敛于 ____，在 $x = 2$ 处收敛于 ____。",
+      "answer": [
+        "4",
+        "-2",
+        "0"
+      ],
+      "explanation": "（1）偶延拓周期 $2l = 4$（$l = 2$），故 $a_0 = \\frac{2}{l}\\int_0^l f(x)\\,\\mathrm{d}x = \\int_0^2 (1 + x)\\,\\mathrm{d}x = \\left[x + \\frac{x^2}{2}\\right]_0^2 = 2 + 2 = 4$（常数项 $\\frac{a_0}{2} = 2$）。（2）在 $(-2, 0)$ 上，奇延拓函数 $f_{\\mathrm{odd}}(x) = -f(-x) = -(1 - x) = x - 1$，在 $x = -1$ 处连续，故正弦级数收敛于 $f_{\\mathrm{odd}}(-1) = -f(1) = -2$。在端点 $x = 2$ 处，由周期性得 $f_{\\mathrm{odd}}(2-0) = 3$，$f_{\\mathrm{odd}}(2+0) = f_{\\mathrm{odd}}(-2+0) = -3$，故正弦级数收敛于左右极限平均值 $\\frac{3 + (-3)}{2} = 0$（直接代入 $\\sin(n\\pi) = 0$ 亦立得 $0$）。"
+    },
+    {
+      "id": "CH15-5",
+      "unit": "CH15",
+      "section": "余弦级数展开与数项级数求和",
+      "topic": "将线性函数展开为余弦级数并推导奇数倒数平方和",
+      "difficulty": 3,
+      "tags": [
+        "傅里叶级数",
+        "偶延拓",
+        "余弦级数",
+        "级数求和"
+      ],
+      "type": "short_answer",
+      "question": "将定义在 $[0, \\pi]$ 上的函数 $f(x) = \\pi - x$ 展开成余弦级数（即作偶延拓为以 $2\\pi$ 为周期的函数），指出该级数在 $[0, \\pi]$ 上是否处处收敛于 $f(x)$，并据此推导出数项级数 $\\sum_{k=0}^{\\infty} \\frac{1}{(2k+1)^2}$ 的精确值。",
+      "answer": [
+        "\\textbf{答案}：余弦级数展开式为\n$$\\pi - x = \\frac{\\pi}{2} + \\frac{4}{\\pi}\\sum_{k=0}^{\\infty} \\frac{\\cos\\big((2k+1)x\\big)}{(2k+1)^2}, \\qquad x \\in [0, \\pi],$$\n在 $[0, \\pi]$ 上处处收敛于 $f(x)$；由此得 $\\sum_{k=0}^{\\infty} \\frac{1}{(2k+1)^2} = \\frac{\\pi^2}{8}$。\n\n\\textbf{详细步骤}：\n1. \\textbf{偶延拓与收敛性}：将 $f(x)$ 偶延拓到 $[-\\pi, \\pi]$ 得 $f_{\\mathrm{even}}(x) = \\pi - |x|$，再以 $2\\pi$ 为周期延拓至全实轴。注意到 $f_{\\mathrm{even}}(-\\pi) = f_{\\mathrm{even}}(\\pi) = 0$，故延拓函数在 $(-\\infty, +\\infty)$ 上连续且按段光滑。由收敛定理推论，其傅里叶余弦级数在 $\\mathbb{R}$ 上（特别是 $[0, \\pi]$ 上）处处收敛于 $f_{\\mathrm{even}}(x)$。\n2. \\textbf{计算傅里叶余弦系数}（$b_n = 0$）：\n$$a_0 = \\frac{2}{\\pi}\\int_0^{\\pi} (\\pi - x)\\,\\mathrm{d}x = \\frac{2}{\\pi}\\cdot\\frac{\\pi^2}{2} = \\pi \\implies \\frac{a_0}{2} = \\frac{\\pi}{2}.$$\n对 $n \\ge 1$，分部积分得\n$$a_n = \\frac{2}{\\pi}\\int_0^{\\pi} (\\pi - x)\\cos(nx)\\,\\mathrm{d}x = \\frac{2}{\\pi}\\left[\\frac{(\\pi - x)\\sin(nx)}{n} - \\frac{\\cos(nx)}{n^2}\\right]_0^{\\pi} = \\frac{2\\big(1 - (-1)^n\\big)}{\\pi n^2}.$$\n当 $n$ 为偶数时 $a_n = 0$；当 $n = 2k + 1$（$k = 0, 1, 2, \\dots$）时 $a_{2k+1} = \\frac{4}{\\pi(2k+1)^2}$。于是对一切 $x \\in [0, \\pi]$ 有\n$$\\pi - x = \\frac{\\pi}{2} + \\frac{4}{\\pi}\\sum_{k=0}^{\\infty} \\frac{\\cos\\big((2k+1)x\\big)}{(2k+1)^2}.$$\n3. \\textbf{代入 $x = 0$ 求数项级数和}：在 $x = 0$ 处等式成立，代入得\n$$\\pi = \\frac{\\pi}{2} + \\frac{4}{\\pi}\\sum_{k=0}^{\\infty} \\frac{1}{(2k+1)^2} \\implies \\sum_{k=0}^{\\infty} \\frac{1}{(2k+1)^2} = \\frac{\\pi}{4}\\cdot\\frac{\\pi}{2} = \\frac{\\pi^2}{8}.$$"
+      ],
+      "rubric": "满分10分：(1) 写出偶延拓 $\\pi-|x|$ 并由全轴连续且按段光滑说明在 $[0,\\pi]$ 上处处收敛于 $f(x)$ 占 2 分；(2) 正确算出 $a_0=\\pi$ 与 $a_n = \\frac{2(1-(-1)^n)}{\\pi n^2}$ 并化出余弦级数展开式占 5 分；(3) 令 $x=0$（或 $x=\\pi$）严格推出 $\\sum_{k=0}^{\\infty}\\frac{1}{(2k+1)^2} = \\frac{\\pi^2}{8}$ 占 3 分。",
+      "explanation": "在 $x = \\pi$ 处同样可验证 $0 = \\frac{\\pi}{2} - \\frac{4}{\\pi}\\sum_{k=0}^{\\infty}\\frac{1}{(2k+1)^2}$，给出完全一致的结果 $\\frac{\\pi^2}{8}$；进一步结合偶项拆解即可导出巴塞尔问题 $\\sum_{n=1}^{\\infty}\\frac{1}{n^2} = \\frac{4}{3}\\cdot\\frac{\\pi^2}{8} = \\frac{\\pi^2}{6}$。"
+    }
+  ]
+}

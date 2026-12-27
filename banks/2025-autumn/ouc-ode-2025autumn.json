@@ -1,0 +1,991 @@
+{
+  "schema": "quiz-ledger/bank@1",
+  "id": "ouc-ode-2025autumn",
+  "course": {
+    "institution": "中国海洋大学",
+    "code": "常微分方程",
+    "title": "常微分方程",
+    "term": "2025-autumn",
+    "language": {
+      "question": "zh-CN",
+      "explanation": "zh-CN"
+    }
+  },
+  "meta": {
+    "version": "1.1.0",
+    "updated": "2026-12-14",
+    "authors": [
+      "课程命题与审校组"
+    ],
+    "source": "中国海洋大学海德学院《常微分方程》（Ordinary Differential Equation）2025秋第一、二章平日测验原卷及参考答案、第一、二章手写练习笔记、第2/3/5章讲义与习题、王高雄《常微分方程（第四版）》及两份海德学院课程笔记仓库",
+    "note": "含一套严格对标 2025 秋第一次测试规范（5 是非 [10分] + 5 选择 [15分] + 5 填空 [25分] + 4 求通解 [32分] + 2 综合求解 [18分] = 21 题 / 100 分，覆盖第 1–2 章）的原创模拟试卷、4 道针对第一、二章高频易错陷阱的专项辨析题（CS_DIAG），以及 17 道覆盖第 3–5 章（解的存在唯一性/延拓/奇解、高阶线性方程、线性微分方程组）的综合专题练习（共 42 题）；本地无期末实卷，故不模拟期末试卷格式。"
+  },
+  "units": [
+    {
+      "id": "Q1",
+      "title": "第一次测试模拟试卷（第1–2章）",
+      "group": "平日测试规范模拟"
+    },
+    {
+      "id": "CS_DIAG",
+      "title": "第一、二章易错辨析专项",
+      "group": "平日测试易错诊断"
+    },
+    {
+      "id": "CH3",
+      "title": "第三章 解的存在唯一性、延拓与奇解",
+      "group": "高阶理论与综合练习"
+    },
+    {
+      "id": "CH4",
+      "title": "第四章 高阶线性微分方程",
+      "group": "高阶理论与综合练习"
+    },
+    {
+      "id": "CH5",
+      "title": "第五章 线性微分方程组",
+      "group": "高阶理论与综合练习"
+    }
+  ],
+  "questions": [
+    {
+      "id": "Q1-TF1",
+      "unit": "Q1",
+      "section": "一、是非题（2分）",
+      "topic": "微分方程的阶与线性性",
+      "difficulty": 1,
+      "tags": [
+        "第一次测试模拟",
+        "是非题",
+        "微分方程概论"
+      ],
+      "type": "true_false",
+      "question": "判断正误：方程 $x\\left(\\dfrac{d^2y}{dx^2}\\right)^4 + y^3\\dfrac{dy}{dx} = e^x$ 是二阶非线性常微分方程。",
+      "answer": true,
+      "explanation": "正确。方程中未知函数 $y(x)$ 仅含单一自变量 $x$，出现的最高阶导数为二阶导数 $\\frac{d^2y}{dx^2}$（四次幂不改变方程的阶），故为二阶常微分方程；又因含非线性项 $\\left(\\frac{d^2y}{dx^2}\\right)^4$ 与 $y^3\\frac{dy}{dx}$，故是非线性方程。"
+    },
+    {
+      "id": "Q1-TF2",
+      "unit": "Q1",
+      "section": "一、是非题（2分）",
+      "topic": "通解与独立任意常数个数",
+      "difficulty": 2,
+      "tags": [
+        "第一次测试模拟",
+        "是非题",
+        "通解概念"
+      ],
+      "type": "true_false",
+      "question": "判断正误：函数族 $y = \\ln(C_1 e^x) + C_2$（其中 $C_1>0,\\; C_2\\in\\mathbb{R}$ 为任意常数）是二阶常微分方程 $y'' = 0$ 的通解。",
+      "answer": false,
+      "explanation": "错误。化简该表达式得 $y = x + (\\ln C_1 + C_2) = x + C$，其中两个常数合并为单一有效常数 $C=\\ln C_1+C_2$（雅可比行列式 $\\frac{\\partial(y,y')}{\\partial(C_1,C_2)}=\\begin{vmatrix}1/C_1&1\\\\0&0\\end{vmatrix}\\equiv 0$）。而二阶方程 $y''=0$ 的通解应为含两个相互独立任意常数的直线族 $y=Ax+B$，题设函数族只覆盖斜率为 $1$ 的子族。"
+    },
+    {
+      "id": "Q1-TF3",
+      "unit": "Q1",
+      "section": "一、是非题（2分）",
+      "topic": "一阶线性方程解的结构",
+      "difficulty": 2,
+      "tags": [
+        "第一次测试模拟",
+        "是非题",
+        "一阶线性方程"
+      ],
+      "type": "true_false",
+      "question": "判断正误：若 $y_1(x)$ 与 $y_2(x)$ 是一阶非齐次线性微分方程 $\\dfrac{dy}{dx} = P(x)y + Q(x)$ 的两个不同特解，则 $y_1(x) - y_2(x)$ 必为对应齐次线性方程 $\\dfrac{dy}{dx} = P(x)y$ 的一个非零解。",
+      "answer": true,
+      "explanation": "正确。将 $y_1, y_2$ 分别代入方程再相减，得 $(y_1-y_2)' = P(x)(y_1-y_2) + Q(x)-Q(x) = P(x)(y_1-y_2)$；又因 $y_1\\not\\equiv y_2$，故 $y_1-y_2$ 是对应齐次方程的非零解。"
+    },
+    {
+      "id": "Q1-TF4",
+      "unit": "Q1",
+      "section": "一、是非题（2分）",
+      "topic": "积分因子的不唯一性与结构定理",
+      "difficulty": 2,
+      "tags": [
+        "第一次测试模拟",
+        "是非题",
+        "积分因子"
+      ],
+      "type": "true_false",
+      "question": "判断正误：若 $\\mu(x,y)$ 是方程 $M(x,y)\\,dx + N(x,y)\\,dy = 0$ 的一个积分因子，且 $du(x,y) = \\mu M\\,dx + \\mu N\\,dy$，则对任意连续且非零的一元函数 $\\Phi(u)$，乘积 $\\Phi\\bigl(u(x,y)\\bigr)\\mu(x,y)$ 也是原方程的积分因子。",
+      "answer": true,
+      "explanation": "正确。以 $\\Phi(u)\\mu$ 乘原方程左端得 $\\Phi(u)\\mu(M\\,dx+N\\,dy)=\\Phi(u)\\,du=d\\!\\left(\\int \\Phi(u)\\,du\\right)$，恰为某一二元函数的全微分，因此 $\\Phi(u)\\mu$ 仍是积分因子。这也说明一阶微分方程的积分因子若存在必有无穷多个。"
+    },
+    {
+      "id": "Q1-TF5",
+      "unit": "Q1",
+      "section": "一、是非题（2分）",
+      "topic": "变量分离方程的失解辨析",
+      "difficulty": 2,
+      "tags": [
+        "第一次测试模拟",
+        "是非题",
+        "变量分离方程"
+      ],
+      "type": "true_false",
+      "question": "判断正误：对于变量分离方程 $\\dfrac{dy}{dx} = (y-1)^2$，通过分离变量积分得到的解族 $y = 1 - \\dfrac{1}{x+C}$（$C$ 为任意常数）包含了该方程的全部解。",
+      "answer": false,
+      "explanation": "错误。分离变量时两边除以 $(y-1)^2$ 隐含假设 $y\\neq 1$，从而漏掉了常数解 $y\\equiv 1$（该解无法由任何有限常数 $C$ 代入 $y=1-\\frac{1}{x+C}$ 得到）。求解变量分离方程 $\\frac{dy}{dx}=f(x)\\varphi(y)$ 时必须单独检验 $\\varphi(y)=0$。"
+    },
+    {
+      "id": "Q1-SC1",
+      "unit": "Q1",
+      "section": "二、选择题（3分）",
+      "topic": "线性常微分方程的识别",
+      "difficulty": 1,
+      "tags": [
+        "第一次测试模拟",
+        "选择题",
+        "微分方程概论"
+      ],
+      "type": "single_choice",
+      "question": "下列微分方程中，属于**线性常微分方程**的是（ ）。",
+      "options": [
+        {
+          "label": "A",
+          "text": "$y'' + y\\sin x = x^2$"
+        },
+        {
+          "label": "B",
+          "text": "$y' + xy^2 = \\cos x$"
+        },
+        {
+          "label": "C",
+          "text": "$\\dfrac{\\partial^2 u}{\\partial x^2} + \\dfrac{\\partial^2 u}{\\partial y^2} = 0$"
+        },
+        {
+          "label": "D",
+          "text": "$y'' + \\sin y = 0$"
+        }
+      ],
+      "answer": "A",
+      "explanation": "线性常微分方程要求未知函数仅含一个自变量，且未知函数及其各阶导数均只以一次幂线性出现（系数可以是非线性的自变量函数）。(A) 中 $y''$ 与 $y$ 均为一次线性，系数 $\\sin x$ 与右端 $x^2$ 仅依赖自变量 $x$，故为二阶非齐次线性常微分方程；(B) 含 $y^2$ 非线性；(C) 含偏导数是偏微分方程；(D) 含 $\\sin y$ 非线性。"
+    },
+    {
+      "id": "Q1-SC2",
+      "unit": "Q1",
+      "section": "二、选择题（3分）",
+      "topic": "变换自变量视角识别一阶线性方程",
+      "difficulty": 2,
+      "tags": [
+        "第一次测试模拟",
+        "选择题",
+        "一阶线性方程"
+      ],
+      "type": "single_choice",
+      "question": "已知微分方程 $\\dfrac{dy}{dx} = \\dfrac{1}{x\\cos y + \\sin 2y}$，若交换自变量与因变量（将 $x$ 视为 $y$ 的函数），则该方程属于（ ）。",
+      "options": [
+        {
+          "label": "A",
+          "text": "变量分离方程"
+        },
+        {
+          "label": "B",
+          "text": "齐次微分方程"
+        },
+        {
+          "label": "C",
+          "text": "一阶线性微分方程"
+        },
+        {
+          "label": "D",
+          "text": "恰当微分方程"
+        }
+      ],
+      "answer": "C",
+      "explanation": "两边取倒数将 $x$ 视作 $y$ 的函数，得 $\\dfrac{dx}{dy} = x\\cos y + \\sin 2y$，即 $\\dfrac{dx}{dy} - (\\cos y)x = \\sin 2y$，这正是关于 $x(y)$ 的一阶非齐次线性微分方程。又原式改写为 $dx-(x\\cos y+\\sin 2y)dy=0$ 时 $M_y=0\\neq N_x=-\\cos y$，故不是恰当方程，也不是变量分离或齐次方程。"
+    },
+    {
+      "id": "Q1-SC3",
+      "unit": "Q1",
+      "section": "二、选择题（3分）",
+      "topic": "由曲线族消常数建立微分方程",
+      "difficulty": 1,
+      "tags": [
+        "第一次测试模拟",
+        "选择题",
+        "微分方程概论"
+      ],
+      "type": "single_choice",
+      "question": "平面曲线族 $y = C x^3$（$C$ 为任意常数）所满足的一阶常微分方程是（ ）。",
+      "options": [
+        {
+          "label": "A",
+          "text": "$xy' + 3y = 0$"
+        },
+        {
+          "label": "B",
+          "text": "$xy' - 3y = 0$"
+        },
+        {
+          "label": "C",
+          "text": "$3xy' - y = 0$"
+        },
+        {
+          "label": "D",
+          "text": "$y' - 3x^2 y = 0$"
+        }
+      ],
+      "answer": "B",
+      "explanation": "对 $y=Cx^3$ 两边关于 $x$ 求导得 $y'=3Cx^2$。两边同乘 $x$ 得 $xy'=3Cx^3=3y$，移项即得 $xy'-3y=0$，故选 B。"
+    },
+    {
+      "id": "Q1-SC4",
+      "unit": "Q1",
+      "section": "二、选择题（3分）",
+      "topic": "齐次微分方程初值问题求解",
+      "difficulty": 2,
+      "tags": [
+        "第一次测试模拟",
+        "选择题",
+        "齐次方程"
+      ],
+      "type": "single_choice",
+      "question": "已知函数 $y(x)$ 在 $x>0$ 上满足齐次微分方程 $x\\dfrac{dy}{dx} = y + \\sqrt{x^2+y^2}$，且满足初值条件 $y(1)=0$，则 $y(2)$ 等于（ ）。",
+      "options": [
+        {
+          "label": "A",
+          "text": "$1$"
+        },
+        {
+          "label": "B",
+          "text": "$\\dfrac{3}{2}$"
+        },
+        {
+          "label": "C",
+          "text": "$2$"
+        },
+        {
+          "label": "D",
+          "text": "$\\dfrac{5}{2}$"
+        }
+      ],
+      "answer": "B",
+      "explanation": "因 $x>0$，令 $y=ux$，则 $y'=u+xu'$。代入原方程得 $x(u+xu')=ux+x\\sqrt{1+u^2}$，化简为 $x\\frac{du}{dx}=\\sqrt{1+u^2}$。分离变量并积分：\n$$\\int \\dfrac{du}{\\sqrt{1+u^2}}=\\int \\dfrac{dx}{x} \\implies \\ln\\bigl(u+\\sqrt{1+u^2}\\bigr)=\\ln x + \\ln C_1 \\implies u+\\sqrt{1+u^2}=C_1 x.$$\n由初值 $y(1)=0$ 得 $u(1)=0$，代入得 $C_1=1$。由 $\\sqrt{1+u^2}=x-u$ 两边平方得 $1+u^2=x^2-2ux+u^2$，解得 $u=\\frac{x^2-1}{2x}$，故 $y(x)=\\frac{x^2-1}{2}$。代入 $x=2$ 得 $y(2)=\\frac{4-1}{2}=\\frac{3}{2}$，故选 B。"
+    },
+    {
+      "id": "Q1-SC5",
+      "unit": "Q1",
+      "section": "二、选择题（3分）",
+      "topic": "积分方程化为初值问题",
+      "difficulty": 2,
+      "tags": [
+        "第一次测试模拟",
+        "选择题",
+        "积分方程"
+      ],
+      "type": "single_choice",
+      "question": "满足积分方程 $y(x) = 2 + \\displaystyle\\int_0^x (2t+1)y(t)\\,dt$ 的连续函数 $y(x)$ 是（ ）。",
+      "options": [
+        {
+          "label": "A",
+          "text": "$y(x) = 2e^{x^2+x}$"
+        },
+        {
+          "label": "B",
+          "text": "$y(x) = e^{x^2+x}$"
+        },
+        {
+          "label": "C",
+          "text": "$y(x) = 2e^{2x+1}$"
+        },
+        {
+          "label": "D",
+          "text": "$y(x) = 2 + x^2 + x$"
+        }
+      ],
+      "answer": "A",
+      "explanation": "令 $x=0$ 得初值 $y(0)=2$；对积分方程两边关于 $x$ 求导得 $y'(x)=(2x+1)y(x)$。分离变量积分得 $\\ln|y|=x^2+x+C$，结合 $y(0)=2$ 得 $y(x)=2e^{x^2+x}$，故选 A。"
+    },
+    {
+      "id": "Q1-B1",
+      "unit": "Q1",
+      "section": "三、填空题（5分）",
+      "topic": "由通解消常数求二阶常微分方程",
+      "difficulty": 2,
+      "tags": [
+        "第一次测试模拟",
+        "填空题",
+        "微分方程概论"
+      ],
+      "type": "short_answer",
+      "question": "以 $y = C_1 e^{2x} + C_2 e^{-x} + x$（$C_1, C_2$ 为任意常数）为通解的二阶线性常微分方程是？（写出消去任意常数后的标准形式）",
+      "answer": [
+        "$y'' - y' - 2y = -2x - 1$"
+      ],
+      "rubric": "正确消去 $C_1, C_2$ 得到等价方程 $y''-y'-2y=-2x-1$（或 $y''-y'-2y+2x+1=0$）得满分 5 分；仅求出齐次左端 $y''-y'-2y$ 而右端漏算或符号错误扣 2 分。",
+      "explanation": "令 $u=y-x=C_1 e^{2x}+C_2 e^{-x}$，其特征根为 $r_1=2, r_2=-1$，特征多项式为 $(r-2)(r+1)=r^2-r-2$，故 $u$ 满足 $u''-u'-2u=0$。将 $u=y-x$、$u'=y'-1$、$u''=y''$ 代入，得 $y''-(y'-1)-2(y-x)=0$，整理即得 $y''-y'-2y=-2x-1$。"
+    },
+    {
+      "id": "Q1-B2",
+      "unit": "Q1",
+      "section": "三、填空题（5分）",
+      "topic": "平面曲线族的正交轨线",
+      "difficulty": 2,
+      "tags": [
+        "第一次测试模拟",
+        "填空题",
+        "正交轨线"
+      ],
+      "type": "fill_blank",
+      "question": "平面上与抛物线族 $y = C x^2$（$C\\neq 0$ 为任意常数）正交的曲线族方程为 ____（化为最简隐式形式 $x^2 + ay^2 = K$，$K>0$ 为任意常数）。",
+      "answer": [
+        "$x^2+2y^2=K$"
+      ],
+      "accept": [
+        [
+          "x^2+2y^2=K",
+          "x^2 + 2y^2 = K",
+          "$x^2 + 2y^2 = K$",
+          "x^2+2y^2=C",
+          "$x^2+2y^2=C$"
+        ]
+      ],
+      "explanation": "由 $y=Cx^2$ 求导得 $y'=2Cx=\\dfrac{2y}{x}$。正交轨线的斜率 $y_\\perp'$ 满足 $y'\\cdot y_\\perp'=-1$，即\n$$y_\\perp'=-\\dfrac{x}{2y} \\implies 2y\\,dy + x\\,dx = 0.$$\n两边积分得 $y^2+\\frac{1}{2}x^2=C_1$，同乘 $2$ 即得椭圆族 $x^2+2y^2=K$（$K>0$）。"
+    },
+    {
+      "id": "Q1-B3",
+      "unit": "Q1",
+      "section": "三、填空题（5分）",
+      "topic": "求仅依赖于单一变量的积分因子",
+      "difficulty": 2,
+      "tags": [
+        "第一次测试模拟",
+        "填空题",
+        "积分因子"
+      ],
+      "type": "fill_blank",
+      "question": "一阶微分方程 $(3x^2 y + 2xy + y^3)\\,dx + (x^2 + y^2)\\,dy = 0$ 的一个仅与 $x$ 有关的积分因子 $\\mu(x) =$ ____。",
+      "answer": [
+        "$e^{3x}$"
+      ],
+      "accept": [
+        [
+          "e^{3x}",
+          "\\mathrm{e}^{3x}",
+          "Ce^{3x}",
+          "$Ce^{3x}$"
+        ]
+      ],
+      "explanation": "记 $M=3x^2y+2xy+y^3$，$N=x^2+y^2$，则 $M_y=3x^2+2x+3y^2$，$N_x=2x$。检验仅与 $x$ 有关的积分因子判别式：\n$$\\dfrac{M_y-N_x}{N}=\\dfrac{3x^2+3y^2}{x^2+y^2}=3,$$\n它仅与 $x$ 有关（为常数 $3$），故所求积分因子为 $\\mu(x)=e^{\\int 3\\,dx}=e^{3x}$。验算：$(e^{3x}M)_y = e^{3x}(3x^2+2x+3y^2) = (e^{3x}N)_x$。"
+    },
+    {
+      "id": "Q1-B4",
+      "unit": "Q1",
+      "section": "三、填空题（5分）",
+      "topic": "恰当微分方程求解",
+      "difficulty": 2,
+      "tags": [
+        "第一次测试模拟",
+        "填空题",
+        "恰当微分方程"
+      ],
+      "type": "short_answer",
+      "question": "求恰当微分方程 $(3x^2 + 2xy - 2y)\\,dx + (x^2 - 2x + 3y^2)\\,dy = 0$ 的隐式通解（常数记为 $C$）。",
+      "answer": [
+        "$x^3 + x^2 y - 2xy + y^3 = C$"
+      ],
+      "rubric": "正确检验 $M_y=N_x=2x-2$（1 分）并采用分项组合法或势函数积分法得出通解 $x^3+x^2y-2xy+y^3=C$（4 分；漏任意常数 $C$ 扣 1 分）。",
+      "explanation": "因为 $M_y=2x-2=N_x$，方程为恰当方程。采用分项组合法：\n$$(3x^2\\,dx) + (2xy\\,dx + x^2\\,dy) - 2(y\\,dx + x\\,dy) + (3y^2\\,dy) = d(x^3 + x^2y - 2xy + y^3) = 0,$$\n故隐式通解为 $x^3+x^2y-2xy+y^3=C$。"
+    },
+    {
+      "id": "Q1-B5",
+      "unit": "Q1",
+      "section": "三、填空题（5分）",
+      "topic": "微分方程通解的充要条件与常数独立性",
+      "difficulty": 2,
+      "tags": [
+        "第一次测试模拟",
+        "填空题",
+        "通解概念"
+      ],
+      "type": "short_answer",
+      "question": "写出含两个任意常数 $C_1, C_2$ 的函数族 $y = \\varphi(x, C_1, C_2)$ 成为二阶微分方程 $F(x, y, y', y'')=0$ 在区域内通解的两个核心条件（请明确写出关于常数的判别式，仅写“满足存在唯一性定理”不得分）。",
+      "answer": [
+        "（1）对任意合法的 $C_1, C_2$，将 $y=\\varphi(x,C_1,C_2)$ 代入方程 $F(x,y,y',y'')=0$ 恒成立（即它是方程的解族）；（2）两个任意常数 $C_1, C_2$ 相互独立且可由初值 $(y, y')$ 唯一确定，其充要判别条件为雅可比行列式 $\\dfrac{\\partial(y, y')}{\\partial(C_1, C_2)} = \\begin{vmatrix} \\partial\\varphi/\\partial C_1 & \\partial\\varphi/\\partial C_2 \\\\ \\partial\\varphi'/\\partial C_1 & \\partial\\varphi'/\\partial C_2 \\end{vmatrix} \\neq 0$。"
+      ],
+      "rubric": "1. 明确写出“代入原方程恒成立（是方程的解）”（2 分）；2. 明确写出“两个任意常数 $C_1,C_2$ 相互独立/可唯一确定”并给出雅可比行列式 $\\frac{\\partial(y,y')}{\\partial(C_1,C_2)}\\neq 0$（或秩为 2）（3 分）。",
+      "explanation": "此题紧扣 2025 秋第一次测试填空题 2 的核心评分标准：成为 $n$ 阶方程通解必须同时满足“是方程的解”和“$n$ 个任意常数相互独立（由 $(y,y',\\dots,y^{(n-1)})$ 对 $(C_1,\\dots,C_n)$ 的雅可比行列式非零保证）”两项条件。"
+    },
+    {
+      "id": "Q1-S1",
+      "unit": "Q1",
+      "section": "四、求微分方程通解（8分）",
+      "topic": "Bernoulli 方程求解",
+      "difficulty": 2,
+      "tags": [
+        "第一次测试模拟",
+        "求通解",
+        "Bernoulli方程"
+      ],
+      "type": "essay",
+      "question": "求微分方程\n$$\\dfrac{dy}{dx} + \\dfrac{2}{x}y = x^2 y^3 \\qquad (x > 0)$$\n的通解（注意讨论可能的特解/失解）。",
+      "answer": [
+        "解：这是一个 $n=3$ 的 Bernoulli 方程。\n\n第一步，讨论 $y\\equiv 0$：显然 $y(x)\\equiv 0$ 满足原方程，是方程的一个常数特解。\n\n第二步，当 $y\\neq 0$ 时，方程两边同除以 $y^3$，得\n$$y^{-3}\\dfrac{dy}{dx} + \\dfrac{2}{x}y^{-2} = x^2.$$\n作变量代换 $z = y^{-2}$，则 $\\dfrac{dz}{dx} = -2y^{-3}\\dfrac{dy}{dx}$，即 $y^{-3}\\dfrac{dy}{dx}=-\\dfrac{1}{2}\\dfrac{dz}{dx}$。代入上式整理得一阶线性微分方程：\n$$\\dfrac{dz}{dx} - \\dfrac{4}{x}z = -2x^2.$$\n\n第三步，用积分因子法（或常数变易法）求解该一阶线性方程。取积分因子\n$$\\mu(x) = e^{\\int (-4/x)\\,dx} = x^{-4} \\quad (x>0).$$\n两边同乘 $x^{-4}$，得\n$$\\dfrac{d}{dx}\\bigl(x^{-4}z\\bigr) = -2x^{-2}.$$\n两边积分得\n$$x^{-4}z = \\dfrac{2}{x} + C \\implies z = 2x^3 + Cx^4.$$\n\n回代 $z=y^{-2}$，得原方程的通解为\n$$y^{-2} = 2x^3 + Cx^4 \\quad\\text{（或 } y^2(2x^3+Cx^4)=1\\text{）},$$\n此外还有特解 $y\\equiv 0$（其中 $C$ 为任意常数）。"
+      ],
+      "rubric": "1. 识别 Bernoulli 方程并正确作代换 $z=y^{-2}$ 化为一阶线性方程 $z'-\\frac{4}{x}z=-2x^2$（3 分）；2. 正确求解一阶线性方程得 $z=2x^3+Cx^4$（3 分）；3. 正确回代并补充讨论失解 $y\\equiv 0$（2 分；漏 $y\\equiv 0$ 扣 1 分）。",
+      "explanation": "验算：由 $y=(2x^3+Cx^4)^{-1/2}$ 求导得 $y'=-\\frac{1}{2}(2x^3+Cx^4)^{-3/2}(6x^2+4Cx^3)=-y^3(3x^2+2Cx^3)$，故 $y'+\\frac{2}{x}y=y^3(-3x^2-2Cx^3+4x^2+2Cx^3)=x^2y^3$，完全成立。"
+    },
+    {
+      "id": "Q1-S2",
+      "unit": "Q1",
+      "section": "四、求微分方程通解（8分）",
+      "topic": "含变限积分方程化为一阶线性初值问题",
+      "difficulty": 3,
+      "tags": [
+        "第一次测试模拟",
+        "求通解",
+        "积分方程",
+        "一阶线性方程"
+      ],
+      "type": "essay",
+      "question": "求连续函数 $y(x)$，使其对一切 $x\\in\\mathbb{R}$ 满足积分方程\n$$\\int_0^x y(t)\\,dt + \\int_0^x (x-t)y(t)\\,dt = e^{2x} - 1 - x.$$",
+      "answer": [
+        "解：将方程改写为\n$$\\int_0^x y(t)\\,dt + x\\int_0^x y(t)\\,dt - \\int_0^x t y(t)\\,dt = e^{2x} - 1 - x.$$\n两边关于 $x$ 求导一次：\n$$y(x) + \\int_0^x y(t)\\,dt + x y(x) - x y(x) = 2e^{2x} - 1,$$\n即\n$$y(x) + \\int_0^x y(t)\\,dt = 2e^{2x} - 1. \\tag{1}$$\n在 $(1)$ 式中令 $x=0$，立得初值条件：\n$$y(0) = 2e^0 - 1 = 1.$$\n\n对 $(1)$ 式两边再关于 $x$ 求导一次，得一阶非齐次线性微分方程：\n$$y'(x) + y(x) = 4e^{2x}.$$\n乘以积分因子 $e^x$，化为\n$$\\bigl(e^x y(x)\\bigr)' = 4e^{3x}.$$\n积分得 $e^x y(x) = \\dfrac{4}{3}e^{3x} + C$，故通解为\n$$y(x) = \\dfrac{4}{3}e^{2x} + Ce^{-x}.$$\n代入初值 $y(0)=1$：$\\dfrac{4}{3}+C=1 \\implies C=-\\dfrac{1}{3}$。\n\n因此所求函数为：\n$$y(x) = \\dfrac{4}{3}e^{2x} - \\dfrac{1}{3}e^{-x}.$$\n（代回原积分方程在 $x=0$ 处两端均为 $0$，且一阶导数与二阶导数恒等，故确为唯一连续解。）"
+      ],
+      "rubric": "1. 正确拆开 $(x-t)y(t)$ 并求导一次得到 $y(x)+\\int_0^x y(t)\\,dt=2e^{2x}-1$ 及初值 $y(0)=1$（3 分）；2. 二次求导正确化为一阶线性方程 $y'+y=4e^{2x}$（2 分）；3. 正确求解并定常数得 $y(x)=\\frac{4}{3}e^{2x}-\\frac{1}{3}e^{-x}$（3 分）。",
+      "explanation": "含卷积核 $(x-t)$ 的变限积分求导有固定规律：$\\frac{d}{dx}\\int_0^x (x-t)g(t)\\,dt = \\int_0^x g(t)\\,dt$，熟记此式可避免求导展开失误。"
+    },
+    {
+      "id": "Q1-S3",
+      "unit": "Q1",
+      "section": "四、求微分方程通解（8分）",
+      "topic": "可化为齐次方程的分式一阶方程",
+      "difficulty": 2,
+      "tags": [
+        "第一次测试模拟",
+        "求通解",
+        "可化为齐次方程"
+      ],
+      "type": "essay",
+      "question": "求微分方程\n$$\\dfrac{dy}{dx} = \\dfrac{x + y - 3}{x - y - 1}$$\n的通解。",
+      "answer": [
+        "解：先解线性方程组\n$$\\begin{cases} x + y - 3 = 0, \\\\ x - y - 1 = 0, \\end{cases}$$\n得交点 $x_0=2$，$y_0=1$。\n\n作平移变换 $X = x-2$，$Y = y-1$（则 $dX=dx, dY=dy$），原方程化为齐次方程：\n$$\\dfrac{dY}{dX} = \\dfrac{X + Y}{X - Y}.$$\n\n令 $Y = uX$（即 $u = \\dfrac{Y}{X}$），则 $\\dfrac{dY}{dX} = u + X\\dfrac{du}{dX}$。代入上式：\n$$u + X\\dfrac{du}{dX} = \\dfrac{1+u}{1-u} \\implies X\\dfrac{du}{dX} = \\dfrac{1+u - u(1-u)}{1-u} = \\dfrac{1+u^2}{1-u}.$$\n分离变量得：\n$$\\dfrac{1-u}{1+u^2}\\,du = \\dfrac{dX}{X}.$$\n两边积分：\n$$\\int \\left(\\dfrac{1}{1+u^2} - \\dfrac{u}{1+u^2}\\right)du = \\int \\dfrac{dX}{X} \\implies \\arctan u - \\dfrac{1}{2}\\ln(1+u^2) = \\ln|X| + C_1.$$\n移项合并对数项，得\n$$\\dfrac{1}{2}\\ln\\bigl(X^2(1+u^2)\\bigr) - \\arctan u = C \\implies \\dfrac{1}{2}\\ln(X^2+Y^2) - \\arctan\\dfrac{Y}{X} = C.$$\n\n代回 $X=x-2$，$Y=y-1$，得原方程的隐式通解为：\n$$\\ln\\sqrt{(x-2)^2+(y-1)^2} - \\arctan\\dfrac{y-1}{x-2} = C \\quad (C\\in\\mathbb{R}).$$"
+      ],
+      "rubric": "1. 正确求出交点 $(2,1)$ 并通过平移 $X=x-2, Y=y-1$ 化为齐次方程（2 分）；2. 令 $Y=uX$ 正确分离变量得 $\\frac{1-u}{1+u^2}\\,du=\\frac{dX}{X}$（3 分）；3. 正确积分并回代原变量化简得通解（3 分）。",
+      "explanation": "平移后亦可用微分组合法速解：$(X-Y)\\,dY=(X+Y)\\,dX \\implies (X\\,dY-Y\\,dX)-(X\\,dX+Y\\,dY)=0$，同除以 $X^2+Y^2$ 直接得 $d\\left(\\arctan\\frac{Y}{X}-\\frac{1}{2}\\ln(X^2+Y^2)\\right)=0$。"
+    },
+    {
+      "id": "Q1-S4",
+      "unit": "Q1",
+      "section": "四、求微分方程通解（8分）",
+      "topic": "一阶隐式微分方程（Lagrange 方程）参数解法",
+      "difficulty": 3,
+      "tags": [
+        "第一次测试模拟",
+        "求通解",
+        "一阶隐式方程"
+      ],
+      "type": "essay",
+      "question": "求一阶隐式微分方程\n$$y = 2x y' + (y')^2$$\n的通解（以参数形式表示），并指出可能存在的特解，说明该方程是否存在奇解。",
+      "answer": [
+        "解：这是一个可解出 $y$ 的一阶隐式方程（Lagrange 方程）。引进参数 $p = y' = \\dfrac{dy}{dx}$，原方程写作：\n$$y = 2xp + p^2. \\tag{1}$$\n\n对 $(1)$ 式两边关于 $x$ 求导：\n$$p = 2p + 2x\\dfrac{dp}{dx} + 2p\\dfrac{dp}{dx} \\implies -p = 2(x+p)\\dfrac{dp}{dx}.$$\n\n情况 1：若 $p\\equiv 0$，代入 $(1)$ 式得常数解 $y\\equiv 0$。\n\n情况 2：当 $p\\neq 0$ 时，将 $x$ 视为 $p$ 的函数，改写为关于 $x(p)$ 的一阶线性微分方程：\n$$\\dfrac{dx}{dp} + \\dfrac{2}{p}x = -2.$$\n乘以积分因子 $p^2$，得\n$$\\dfrac{d}{dp}(p^2 x) = -2p^2 \\implies p^2 x = -\\dfrac{2}{3}p^3 + C \\implies x = \\dfrac{C}{p^2} - \\dfrac{2}{3}p.$$\n代入 $(1)$ 式求出 $y$：\n$$y = 2p\\left(\\dfrac{C}{p^2}-\\dfrac{2}{3}p\\right) + p^2 = \\dfrac{2C}{p} - \\dfrac{1}{3}p^2.$$\n因此，方程的参数形式通解为：\n$$\\begin{cases} x = \\dfrac{C}{p^2} - \\dfrac{2}{3}p, \\\\[6pt] y = \\dfrac{2C}{p} - \\dfrac{1}{3}p^2 \\end{cases} \\quad (p\\neq 0,\\; C\\text{ 为任意常数}),$$\n另有特解 $y\\equiv 0$（以及当 $C=0$ 时消去 $p$ 得到的抛物线解 $y=-\\dfrac{3}{4}x^2$）。\n\n检验奇解：令 $F(x,y,p)=p^2+2xp-y=0$，由 $F_p=2p+2x=0$ 得 $p=-x$，消去 $p$ 得 $p$-判别曲线 $y=-x^2$。将 $y=-x^2$（$y'=-2x$）代入原方程右端得 $2x(-2x)+(-2x)^2=0\\neq -x^2$，故 $p$-判别曲线不是方程的解，原方程**没有奇解**。"
+      ],
+      "rubric": "1. 引进参数 $p=y'$ 并正确求导得到 $-p=2(x+p)\\frac{dp}{dx}$（2 分）；2. 翻转自变量将方程化为线性方程 $\\frac{dx}{dp}+\\frac{2}{p}x=-2$ 并解出 $x(p)$ 与 $y(p)$ 参数通解（4 分）；3. 讨论 $p=0$ 得特解 $y\\equiv 0$ 并检验 $p$-判别曲线 $y=-x^2$ 不是解从而说明无奇解（2 分）。",
+      "explanation": "验算参数通解：$\\frac{dy/dp}{dx/dp}=\\frac{-2C/p^2-2p/3}{-2C/p^3-2/3}=p$，且 $2xp+p^2=\\frac{2C}{p}-\\frac{4}{3}p^2+p^2=y$，完全吻合。"
+    },
+    {
+      "id": "Q1-A1",
+      "unit": "Q1",
+      "section": "五、求解下列问题（9分）",
+      "topic": "几何面积条件建立一阶线性微分方程",
+      "difficulty": 3,
+      "tags": [
+        "第一次测试模拟",
+        "综合求解",
+        "几何应用",
+        "一阶线性方程"
+      ],
+      "type": "essay",
+      "question": "在第一象限内有一条经过点 $A(1,8)$ 的光滑曲线 $y = f(x)$（$x>0$）。已知对曲线上任意一点 $P(x, y)$，由曲线 $y=f(t)$、$x$ 轴以及直线 $t=0$ 与 $t=x$ 所围成的曲边梯形面积，等于以原点 $O(0,0)$ 和点 $P(x,y)$ 为对角顶点的矩形面积的 $\\dfrac{1}{3}$ 再加上 $x^2$（即 $\\displaystyle\\int_0^x f(t)\\,dt = \\dfrac{1}{3}x f(x) + x^2$）。求该曲线的方程 $y = f(x)$。",
+      "answer": [
+        "解：由题意，曲线方程 $y=f(x)$ 在 $x>0$ 上满足积分–代数关系：\n$$\\int_0^x f(t)\\,dt = \\dfrac{1}{3}x f(x) + x^2, \\qquad f(1) = 8.$$\n\n将方程两边关于 $x$ 求导：\n$$f(x) = \\dfrac{1}{3}f(x) + \\dfrac{1}{3}x f'(x) + 2x.$$\n整理化为一阶非齐次线性微分方程（$x>0$）：\n$$\\dfrac{1}{3}x f'(x) - \\dfrac{2}{3}f(x) = -2x \\implies f'(x) - \\dfrac{2}{x}f(x) = -6.$$\n\n用积分因子法求解：取 $\\mu(x) = e^{\\int (-2/x)\\,dx} = x^{-2}$（$x>0$），两边同乘 $x^{-2}$ 得：\n$$\\dfrac{d}{dx}\\left(\\dfrac{f(x)}{x^2}\\right) = -\\dfrac{6}{x^2}.$$\n积分得：\n$$\\dfrac{f(x)}{x^2} = \\dfrac{6}{x} + C \\implies f(x) = 6x + Cx^2.$$\n\n代入点 $A(1,8)$ 即 $f(1)=8$：$6 + C = 8 \\implies C = 2$。因此所求曲线方程为：\n$$y = f(x) = 6x + 2x^2 \\qquad (x > 0).$$\n\n检验：对一切 $x>0$，$f(x)>0$，且 $\\displaystyle\\int_0^x (6t+2t^2)\\,dt = 3x^2+\\dfrac{2}{3}x^3$，右端 $\\dfrac{1}{3}x(6x+2x^2)+x^2=3x^2+\\dfrac{2}{3}x^3$，完全吻合。"
+      ],
+      "rubric": "1. 正确对积分方程求导并化为一阶线性方程 $f'(x)-\\frac{2}{x}f(x)=-6$（3 分）；2. 正确利用积分因子法或常数变易法求得通解 $f(x)=6x+Cx^2$（4 分）；3. 代入初值 $f(1)=8$ 定出 $C=2$ 并写出最终方程 $y=6x+2x^2$（2 分）。",
+      "explanation": "本题与 2025 秋第一次测试第五题第 1 小题结构呼应，均需先对几何面积积分式求导，再解欧拉型一阶线性方程并结合定点条件确定常数。"
+    },
+    {
+      "id": "Q1-A2",
+      "unit": "Q1",
+      "section": "五、求解下列问题（9分）",
+      "topic": "由抽象函数方程与导数定义建立微分方程",
+      "difficulty": 3,
+      "tags": [
+        "第一次测试模拟",
+        "综合求解",
+        "函数方程"
+      ],
+      "type": "essay",
+      "question": "设函数 $f(x)$ 在 $\\mathbb{R}$ 上满足函数方程\n$$f(x+t) = f(x) + f(t) + 2f(x)f(t) \\qquad (\\forall x,t\\in\\mathbb{R}),$$\n且在原点处导数 $f'(0) = a$ 存在（其中常数 $a\\neq 0$）。证明 $f(x)$ 在 $\\mathbb{R}$ 上处处可导并求出 $f(x)$ 的表达式。",
+      "answer": [
+        "解：第一步，求初值 $f(0)$。在函数方程中令 $x=t=0$，得\n$$f(0) = 2f(0) + 2\\bigl(f(0)\\bigr)^2 \\implies f(0)\\bigl(1+2f(0)\\bigr)=0,$$\n故 $f(0)=0$ 或 $f(0)=-\\dfrac{1}{2}$。\n若 $f(0)=-\\dfrac{1}{2}$，则在原方程中令 $t=0$ 得 $f(x)=f(x)-\\dfrac{1}{2}-f(x)=-\\dfrac{1}{2}$，此时 $f$ 为常函数，推出 $f'(0)=0$，与题设 $a\\neq 0$ 矛盾！因此必有\n$$f(0) = 0.$$\n\n第二步，利用导数定义建立微分方程。对任意 $x\\in\\mathbb{R}$，考察差商：\n$$\\dfrac{f(x+t)-f(x)}{t} = \\dfrac{f(t)+2f(x)f(t)}{t} = \\bigl(1+2f(x)\\bigr)\\dfrac{f(t)-f(0)}{t}.$$\n令 $t\\to 0$，由于 $f'(0)=a$ 存在，上式右端极限存在，从而 $f(x)$ 在任意点 $x\\in\\mathbb{R}$ 处均可导，且满足初值问题：\n$$\\begin{cases} f'(x) = a\\bigl(1+2f(x)\\bigr), \\\\ f(0) = 0. \\end{cases}$$\n\n第三步，求解该一阶线性（或变量分离）微分方程。令 $g(x)=1+2f(x)$，则 $g'(x)=2f'(x)=2a g(x)$ 且 $g(0)=1$。直接解得\n$$g(x) = e^{2ax} \\implies 1 + 2f(x) = e^{2ax} \\implies f(x) = \\dfrac{e^{2ax}-1}{2}.$$\n\n检验：对 $f(x)=\\dfrac{e^{2ax}-1}{2}$，有 $1+2f(x)=e^{2ax}$，从而 $1+2f(x+t)=e^{2a(x+t)}=(1+2f(x))(1+2f(t))=1+2f(x)+2f(t)+4f(x)f(t)$，两边减 $1$ 除以 $2$ 即得原函数方程，且 $f'(0)=a$。"
+      ],
+      "rubric": "1. 令 $x=t=0$ 求出 $f(0)=0$，并说明排除 $f(0)=-\\frac{1}{2}$ 的理由（2 分）；2. 正确运用导数定义推出处处可导及微分方程 $f'(x)=a(1+2f(x))$（4 分）；3. 准确求解初值问题得到 $f(x)=\\frac{e^{2ax}-1}{2}$（3 分）。",
+      "explanation": "本题揭示了映射 $g(x)=1+2f(x)$ 将原函数方程转化为标准指数方程 $g(x+t)=g(x)g(t)$ 的代数本质；利用导数定义结合一阶线性方程即可严格免去 $1+2f(x)$ 可能取零的分离变量讨论。"
+    },
+    {
+      "id": "CH3-1",
+      "unit": "CH3",
+      "section": "第三章专项（填空/计算）",
+      "topic": "Picard 存在唯一性定理的存在区间半长",
+      "difficulty": 2,
+      "tags": [
+        "第三章",
+        "存在唯一性定理",
+        "存在区间"
+      ],
+      "type": "numeric",
+      "question": "考虑初值问题 $\\begin{cases} \\dfrac{dy}{dx} = x + 2y^2, \\\\ y(0) = 1 \\end{cases}$ 在矩形区域 $R: |x|\\le 2,\\; |y-1|\\le 1$ 上，按 Picard 解的存在唯一性定理给出的保证存在区间半长 $h = \\min\\left(a, \\dfrac{b}{M}\\right)$ 等于 ____。",
+      "answer": [
+        "1/10"
+      ],
+      "explanation": "在矩形区域 $R=\\{(x,y)\\mid -2\\le x\\le 2,\\; 0\\le y\\le 2\\}$ 上，$a=2$，$b=1$。计算右端函数 $f(x,y)=x+2y^2$ 在 $R$ 上的最大绝对值：\n$$M = \\max_{(x,y)\\in R}|x+2y^2| = 2 + 2\\times 2^2 = 10.$$\n因此 Picard 定理给出的存在区间半长为 $h = \\min\\left(2, \\dfrac{1}{10}\\right) = \\dfrac{1}{10}$（即存在区间为 $[-0.1, 0.1]$）。"
+    },
+    {
+      "id": "CH3-2",
+      "unit": "CH3",
+      "section": "第三章专项（计算）",
+      "topic": "Picard 逐步逼近法与误差估计",
+      "difficulty": 2,
+      "tags": [
+        "第三章",
+        "Picard逐步逼近",
+        "误差估计"
+      ],
+      "type": "essay",
+      "question": "考虑初值问题\n$$\\begin{cases} \\dfrac{dy}{dx} = 2x + y^2, \\\\ y(0) = 0 \\end{cases}$$\n在矩形区域 $R: |x|\\le 1,\\; |y|\\le 1$ 上：\n（1）求存在唯一性定理保证的存在区间 $[-h, h]$ 及 $f(x,y)$ 在 $R$ 上关于 $y$ 的 Lipschitz 常数 $L$；\n（2）取 $\\varphi_0(x)\\equiv 0$，用 Picard 逐步逼近法求出第二次近似解 $\\varphi_2(x)$；\n（3）利用误差估计公式 $|\\varphi(x)-\\varphi_n(x)|\\le \\dfrac{M L^n}{(n+1)!}h^{n+1}$，给出 $\\varphi_2(x)$ 在 $[-h,h]$ 上的误差上界。",
+      "answer": [
+        "解：（1）在矩形 $R: |x|\\le 1, |y|\\le 1$ 上，$a=1, b=1$。右端函数 $f(x,y)=2x+y^2$ 连续，其最大值模为：\n$$M = \\max_{(x,y)\\in R}|2x+y^2| = 2(1) + 1^2 = 3.$$\n故存在区间半长\n$$h = \\min\\left(a, \\dfrac{b}{M}\\right) = \\min\\left(1, \\dfrac{1}{3}\\right) = \\dfrac{1}{3},$$\n保证存在唯一解的区间为 $\\left[-\\dfrac{1}{3},\\; \\dfrac{1}{3}\\right]$。\n又 $\\dfrac{\\partial f}{\\partial y} = 2y$，在 $R$ 上 $|f_y(x,y)|\\le 2$，故可取关于 $y$ 的 Lipschitz 常数 $L = 2$。\n\n（2）由 Picard 迭代公式 $\\varphi_n(x) = y_0 + \\displaystyle\\int_{x_0}^x f\\bigl(t,\\varphi_{n-1}(t)\\bigr)\\,dt$：\n- $\\varphi_0(x) = 0$；\n- $\\varphi_1(x) = \\displaystyle\\int_0^x (2t + 0^2)\\,dt = x^2$；\n- $\\varphi_2(x) = \\displaystyle\\int_0^x \\bigl(2t + (t^2)^2\\bigr)\\,dt = \\int_0^x (2t + t^4)\\,dt = x^2 + \\dfrac{1}{5}x^5$。\n\n（3）对 $n=2$，将 $M=3, L=2, h=\\dfrac{1}{3}$ 代入误差估计公式：\n$$|\\varphi(x)-\\varphi_2(x)| \\le \\dfrac{M L^2}{3!} h^3 = \\dfrac{3\\times 2^2}{6}\\cdot\\left(\\dfrac{1}{3}\\right)^3 = 2\\cdot\\dfrac{1}{27} = \\dfrac{2}{27}\\quad \\left(|x|\\le\\dfrac{1}{3}\\right).$$"
+      ],
+      "rubric": "1. 准确算出 $M=3$、$h=\\frac{1}{3}$ 与 $L=2$（4 分）；2. 正确迭代求出 $\\varphi_1(x)=x^2$ 与 $\\varphi_2(x)=x^2+\\frac{1}{5}x^5$（3 分）；3. 正确代入误差估计式算出 $\\frac{2}{27}$（3 分）。",
+      "explanation": "误差估计式 $|\\varphi_n(x)-\\varphi(x)|\\le \\frac{ML^n}{(n+1)!}h^{n+1}$ 与王高雄教材第 3 章及课程讲义完全一致，由数学归纳法直接对 $|\\varphi_0(x)-\\varphi(x)|\\le M|x-x_0|$ 逐次积分得到。"
+    },
+    {
+      "id": "CH3-3",
+      "unit": "CH3",
+      "section": "第三章专项（计算与分析）",
+      "topic": "解的延拓定理与最大存在区间",
+      "difficulty": 3,
+      "tags": [
+        "第三章",
+        "解的延拓",
+        "最大存在区间"
+      ],
+      "type": "essay",
+      "question": "讨论自治微分方程 $\\dfrac{dy}{dx} = 1 - y^2$ 分别通过点（1）$(0,0)$ 和（2）$(0,2)$ 的特解及其最大存在区间，并结合解的延拓定理说明区间端点处的解的行为。",
+      "answer": [
+        "解：方程右端 $f(x,y)=1-y^2$ 在全平面 $\\mathbb{R}^2$ 上连续且对 $y$ 具有连续偏导数 $f_y=-2y$，故在 $\\mathbb{R}^2$ 任意有界区域内满足局部 Lipschitz 条件，过每一点的解局部存在唯一且可延拓至边界或无界。\n\n先求一般解：显然 $y\\equiv 1$ 与 $y\\equiv -1$ 是两条水平平衡解。当 $y\\neq \\pm 1$ 时分离变量：\n$$\\dfrac{dy}{1-y^2} = dx \\implies \\dfrac{1}{2}\\ln\\left|\\dfrac{1+y}{1-y}\\right| = x + C_0 \\implies \\dfrac{1+y}{1-y} = K e^{2x} \\quad (K\\neq 0).$$\n解出 $y$ 得：\n$$y(x) = \\dfrac{Ke^{2x}-1}{Ke^{2x}+1}.$$\n\n（1）过点 $(0,0)$：代入 $x=0, y=0$ 得 $K=1$，特解为\n$$y(x) = \\dfrac{e^{2x}-1}{e^{2x}+1} = \\tanh x.$$\n分母 $e^{2x}+1$ 恒大于 $0$，且该解夹在两条平衡解 $y=-1$ 与 $y=1$ 之间始终有界，因此最大存在区间为 $(-\\infty, +\\infty)$，满足 $\\lim_{x\\to+\\infty}y(x)=1$、$\\lim_{x\\to-\\infty}y(x)=-1$。\n\n（2）过点 $(0,2)$：代入 $x=0, y=2$ 得 $K=\\dfrac{1+2}{1-2}=-3$，特解为\n$$y(x) = \\dfrac{-3e^{2x}-1}{-3e^{2x}+1} = \\dfrac{3e^{2x}+1}{3e^{2x}-1}.$$\n分母零点满足 $3e^{2x}=1 \\iff x = -\\dfrac{1}{2}\\ln 3$。因为初值点 $x_0=0 > -\\dfrac{1}{2}\\ln 3$，故该解的最大存在区间为：\n$$\\left(-\\dfrac{1}{2}\\ln 3,\\; +\\infty\\right).$$\n在有限左端点处，$\\lim_{x\\to (-\\frac{1}{2}\\ln 3)^+} y(x) = +\\infty$（解在有限时间内趋于无穷大而无界，印证了无界区域 $\\mathbb{R}^2$ 上解的延拓定理推论）；向右则可延拓至 $+\\infty$ 且 $\\lim_{x\\to+\\infty}y(x)=1$。"
+      ],
+      "rubric": "1. 正确分离变量求出通解表达式（含 $y=\\pm 1$ 平衡解说明）（3 分）；2. 准确求得过 $(0,0)$ 的解 $y=\\tanh x$ 及最大存在区间 $(-\\infty,+\\infty)$（3 分）；3. 准确求得过 $(0,2)$ 的解 $y=\\frac{3e^{2x}+1}{3e^{2x}-1}$、最大存在区间 $(-\\frac{1}{2}\\ln 3, +\\infty)$ 及左端点无界爆破行为（4 分）。",
+      "explanation": "自治方程的相线分析亦直观验证该结果：在 $(-1,1)$ 内 $y'>0$ 且解被平衡点 $\\pm 1$ 封锁故全局存在；在 $y>1$ 区域 $y'<0$，沿 $x$ 减小方向解以二次速率增长，必在有限左端点爆破至 $+\\infty$。"
+    },
+    {
+      "id": "CH3-4",
+      "unit": "CH3",
+      "section": "第三章专项（计算）",
+      "topic": "解对初值的可微性定理",
+      "difficulty": 3,
+      "tags": [
+        "第三章",
+        "解对初值的可微性"
+      ],
+      "type": "short_answer",
+      "question": "设 $y = \\varphi(x, x_0, y_0)$ 是微分方程 $\\dfrac{dy}{dx} = \\dfrac{2y}{x} + \\sin y$（$x > 0$）满足初值 $\\varphi(x_0, x_0, y_0)=y_0$ 的解。利用解对初值的可微性公式，求在 $(x_0, y_0)=(1, 0)$ 处的偏导数 $\\dfrac{\\partial \\varphi}{\\partial y_0}$ 和 $\\dfrac{\\partial \\varphi}{\\partial x_0}$。",
+      "answer": [
+        "$\\left.\\dfrac{\\partial\\varphi}{\\partial y_0}\\right|_{(1,0)} = x^2 e^{x-1}$；$\\left.\\dfrac{\\partial\\varphi}{\\partial x_0}\\right|_{(1,0)} = 0$（$x>0$）。"
+      ],
+      "rubric": "1. 指出过 $(1,0)$ 的唯一解为 $\\varphi(x,1,0)\\equiv 0$ 并算出 $f_y(x,0)=\\frac{2}{x}+1$（3 分）；2. 正确套用公式 $\\frac{\\partial\\varphi}{\\partial y_0}=\\exp\\bigl(\\int_{x_0}^x f_y(t,\\varphi)\\,dt\\bigr)$ 算得 $x^2 e^{x-1}$（4 分）；3. 正确套用公式 $\\frac{\\partial\\varphi}{\\partial x_0}=-f(x_0,y_0)\\frac{\\partial\\varphi}{\\partial y_0}$ 算得 $0$（3 分）。",
+      "explanation": "记 $f(x,y)=\\frac{2y}{x}+\\sin y$，在 $x>0$ 上 $f$ 与 $f_y=\\frac{2}{x}+\\cos y$ 均连续。易见 $y\\equiv 0$ 满足方程及初值 $y(1)=0$，由唯一性知 $\\varphi(x,1,0)\\equiv 0$。沿该解有 $f_y(t,0)=\\frac{2}{t}+1$ 且 $f(1,0)=0$。由解对初值的可微性定理：\n$$\\left.\\dfrac{\\partial\\varphi}{\\partial y_0}\\right|_{(1,0)} = \\exp\\left(\\int_1^x \\left(\\dfrac{2}{t}+1\\right)dt\\right) = \\exp(2\\ln x + x - 1) = x^2 e^{x-1},$$\n$$\\left.\\dfrac{\\partial\\varphi}{\\partial x_0}\\right|_{(1,0)} = -f(1,0)\\cdot\\left.\\dfrac{\\partial\\varphi}{\\partial y_0}\\right|_{(1,0)} = 0.$$"
+    },
+    {
+      "id": "CH3-5",
+      "unit": "CH3",
+      "section": "第三章专项（计算与证明）",
+      "topic": "Clairaut 方程的奇解与包络",
+      "difficulty": 3,
+      "tags": [
+        "第三章",
+        "奇解",
+        "包络",
+        "p判别曲线"
+      ],
+      "type": "essay",
+      "question": "求一阶隐式微分方程\n$$y = x y' + \\dfrac{1}{y'} \\qquad (y'\\neq 0)$$\n的通解与奇解，并分别通过 $p$-判别曲线和通解族的 $C$-判别曲线（包络）加以验证。",
+      "answer": [
+        "解：这是一个 Clairaut 方程。令 $p = y'$（$p\\neq 0$），原方程写作 $y = xp + \\dfrac{1}{p}$。\n\n第一步，求通解：两边对 $x$ 求导得\n$$p = p + x\\dfrac{dp}{dx} - \\dfrac{1}{p^2}\\dfrac{dp}{dx} \\implies \\left(x - \\dfrac{1}{p^2}\\right)\\dfrac{dp}{dx} = 0.$$\n若 $\\dfrac{dp}{dx}=0$，则 $p=C$（$C\\neq 0$ 为任意常数），代入原方程得直线族通解：\n$$y = Cx + \\dfrac{1}{C} \\qquad (C\\neq 0).$$\n\n第二步，求 $p$-判别曲线并检验奇解：令 $F(x,y,p)=xp^2-yp+1=0$，联立\n$$\\begin{cases} xp^2 - yp + 1 = 0, \\\\ F_p = 2xp - y = 0. \\end{cases}$$\n由第二式得 $p=\\dfrac{y}{2x}$（$x>0$），代入第一式得 $\\dfrac{y^2}{4x}-\\dfrac{y^2}{2x}+1=0$，即抛物线：\n$$y^2 = 4x \\qquad (x > 0).$$\n验证它是方程的解：对 $y^2=4x$ 求导得 $2yy'=4 \\implies y'=\\dfrac{2}{y}$；代入原方程右端得 $x\\cdot\\dfrac{2}{y}+\\dfrac{y}{2}=\\dfrac{y^2}{4}\\cdot\\dfrac{2}{y}+\\dfrac{y}{2}=y$，恒成立！\n\n第三步，验证包络关系（$C$-判别曲线）：记通解族 $\\Phi(x,y,C)=Cx+\\dfrac{1}{C}-y=0$，由 $\\Phi_C=x-\\dfrac{1}{C^2}=0$ 得 $C=\\pm\\dfrac{1}{\\sqrt{x}}$（$x>0$），代入得 $y=\\pm 2\\sqrt{x}$，即 $y^2=4x$（$x>0$）。对抛物线上任一点 $(x_0, y_0)$（$x_0>0$），恰有通解族中的切线 $C_0=\\dfrac{2}{y_0}$ 在该点与抛物线相切（斜率同为 $\\dfrac{2}{y_0}$），故该解上每一点的唯一性均不成立。因此 $y^2=4x$（$x>0$）是通解族的包络，也是方程的**奇解**。"
+      ],
+      "rubric": "1. 正确求出通解 $y=Cx+\\frac{1}{C}$（$C\\neq 0$）（3 分）；2. 正确由 $p$-判别曲线求出候选曲线 $y^2=4x$ 并代入原方程验证其为解（4 分）；3. 通过 $C$-判别曲线/相切性说明 $y^2=4x$（$x>0$）是通解族的包络且每点破坏唯一性，确认为奇解（3 分）。",
+      "explanation": "几何上看，直线族 $y=Cx+\\frac{1}{C}$ 正是抛物线 $y^2=4x$ 的全体非竖直切线族，其包络自然是抛物线本身。"
+    },
+    {
+      "id": "CH3-6",
+      "unit": "CH3",
+      "section": "第三章专项（选择）",
+      "topic": "Lipschitz 条件与解的唯一性反例",
+      "difficulty": 2,
+      "tags": [
+        "第三章",
+        "存在唯一性定理",
+        "Lipschitz条件"
+      ],
+      "type": "single_choice",
+      "question": "考虑初值问题 $\\begin{cases} \\dfrac{dy}{dx} = 3y^{2/3}, \\\\ y(0) = 0, \\end{cases}$ 下列关于解的存在性与唯一性的结论正确的是（ ）。",
+      "options": [
+        {
+          "label": "A",
+          "text": "右端函数在原点邻域内连续且满足关于 $y$ 的 Lipschitz 条件，故初值问题存在唯一解"
+        },
+        {
+          "label": "B",
+          "text": "右端函数在原点邻域内连续但不满足关于 $y$ 的 Lipschitz 条件，该初值问题存在无穷多个解"
+        },
+        {
+          "label": "C",
+          "text": "右端函数在原点处不连续，故该初值问题无解"
+        },
+        {
+          "label": "D",
+          "text": "该初值问题在 $\\mathbb{R}$ 上仅有唯一解 $y(x)=x^3$"
+        }
+      ],
+      "answer": "B",
+      "explanation": "$f(x,y)=3y^{2/3}$ 在全平面连续，由 Peano 存在定理知解必存在；但在 $y=0$ 附近，$\\frac{|f(x,y)-f(x,0)|}{|y-0|}=3|y|^{-1/3}\\to+\\infty$（$y\\to 0$），故不满足关于 $y$ 的 Lipschitz 条件。事实上，对任意常数 $c\\ge 0$，分段函数 $y_c(x)=\\begin{cases} 0, & x\\le c, \\\\ (x-c)^3, & x>c \\end{cases}$ 均为 $C^1$ 连续可微解，故有无穷多解，选 B。"
+    },
+    {
+      "id": "CH4-1",
+      "unit": "CH4",
+      "section": "第四章专项（选择）",
+      "topic": "二阶非齐次线性微分方程解的结构",
+      "difficulty": 2,
+      "tags": [
+        "第四章",
+        "高阶线性方程",
+        "解的结构"
+      ],
+      "type": "single_choice",
+      "question": "设 $y_1(x), y_2(x), y_3(x)$ 是二阶非齐次线性微分方程 $y'' + p(x)y' + q(x)y = f(x)$ 的三个线性无关的特解，则该方程的通解可表示为（$C_1, C_2$ 为任意常数）（ ）。",
+      "options": [
+        {
+          "label": "A",
+          "text": "$C_1(y_1 - y_2) + C_2(y_2 - y_3)$"
+        },
+        {
+          "label": "B",
+          "text": "$C_1 y_1 + C_2 y_2 + y_3$"
+        },
+        {
+          "label": "C",
+          "text": "$C_1(y_1 - y_3) + C_2(y_2 - y_3) + y_3$"
+        },
+        {
+          "label": "D",
+          "text": "$C_1(y_1 + y_2) + C_2(y_2 + y_3) - y_3$"
+        }
+      ],
+      "answer": "C",
+      "explanation": "由叠加原理，$y_1-y_3$ 与 $y_2-y_3$ 是对应二阶齐次线性方程的两个解；又因 $y_1, y_2, y_3$ 线性无关，若 $k_1(y_1-y_3)+k_2(y_2-y_3)=0$，即 $k_1 y_1+k_2 y_2-(k_1+k_2)y_3=0$，必有 $k_1=k_2=0$，故它们构成齐次方程的基本解组。再加上非齐次特解 $y_3$，即得通解 $C_1(y_1-y_3)+C_2(y_2-y_3)+y_3$，选 C。（A 为齐次通解；B、D 系数和不为 1，代入右端不等于 $f(x)$。）"
+    },
+    {
+      "id": "CH4-2",
+      "unit": "CH4",
+      "section": "第四章专项（计算）",
+      "topic": "Liouville 公式与 Wronski 行列式求通解",
+      "difficulty": 2,
+      "tags": [
+        "第四章",
+        "Liouville公式",
+        "Wronski行列式"
+      ],
+      "type": "essay",
+      "question": "已知二阶齐次线性微分方程\n$$(x-1)y'' - x y' + y = 0 \\qquad (x > 1)$$\n有一个非零特解 $y_1(x) = e^x$。利用 Liouville 公式求出与 $y_1(x)$ 线性无关的另一个特解 $y_2(x)$，写出方程的通解，并验证它们的 Wronski 行列式 $W[y_1, y_2](x)$ 非零。",
+      "answer": [
+        "解：将方程化为首一标准形式（$x>1$）：\n$$y'' - \\dfrac{x}{x-1}y' + \\dfrac{1}{x-1}y = 0,$$\n其中 $a_1(x) = -\\dfrac{x}{x-1} = -1 - \\dfrac{1}{x-1}$。\n\n由 Liouville 公式，任意两个解 $y_1, y_2$ 的 Wronski 行列式满足：\n$$W[y_1, y_2](x) = C\\exp\\left(-\\int a_1(x)\\,dx\\right) = C\\exp\\left(\\int \\left(1+\\dfrac{1}{x-1}\\right)dx\\right) = C(x-1)e^x.$$\n取非零常数 $C=-1$（使结果更简洁），得 $W[y_1, y_2](x) = (1-x)e^x$。\n\n另一方面，由 Wronski 行列式定义：\n$$W[y_1, y_2](x) = y_1 y_2' - y_1' y_2 = y_1^2\\left(\\dfrac{y_2}{y_1}\\right)'.$$\n代入 $y_1(x)=e^x$，得：\n$$e^{2x}\\left(\\dfrac{y_2}{e^x}\\right)' = (1-x)e^x \\implies \\left(\\dfrac{y_2}{e^x}\\right)' = (1-x)e^{-x}.$$\n两边积分（分部积分：$\\int (1-x)e^{-x}\\,dx = x e^{-x} + C_0$），取 $C_0=0$ 得：\n$$\\dfrac{y_2}{e^x} = x e^{-x} \\implies y_2(x) = x.$$\n\n验证 Wronski 行列式：\n$$W[e^x, x] = \\begin{vmatrix} e^x & x \\\\ e^x & 1 \\end{vmatrix} = (1-x)e^x \\neq 0 \\quad (x>1),$$\n故 $y_1(x)=e^x$ 与 $y_2(x)=x$ 线性无关，构成基本解组。因此方程的通解为：\n$$y(x) = C_1 e^x + C_2 x \\qquad (C_1, C_2\\in\\mathbb{R}).$$"
+      ],
+      "rubric": "1. 正确化为首一形式并应用 Liouville 公式算出 $W(x)=C(x-1)e^x$（4 分，未除以 $(x-1)$ 扣 3 分）；2. 正确利用 $\\left(\\frac{y_2}{y_1}\\right)'=\\frac{W}{y_1^2}$ 积分求出第二特解 $y_2(x)=x$（或其非零倍数）（4 分）；3. 正确写出通解 $C_1e^x+C_2x$ 并验证 $W[y_1,y_2]=(1-x)e^x\\neq 0$（2 分）。",
+      "explanation": "使用 Liouville 公式时务必先将最高阶导数 $y''$ 的系数化为 $1$！检验 $y_2=x$：$(x-1)\\cdot 0 - x\\cdot 1 + x = 0$，确实是精确解。"
+    },
+    {
+      "id": "CH4-3",
+      "unit": "CH4",
+      "section": "第四章专项（计算）",
+      "topic": "常系数非齐次线性方程与待定系数法（重根共振）",
+      "difficulty": 2,
+      "tags": [
+        "第四章",
+        "常系数线性方程",
+        "待定系数法"
+      ],
+      "type": "essay",
+      "question": "求二阶常系数非齐次线性微分方程\n$$y'' - 4y' + 4y = (2x+1)e^{2x} + 4\\cos 2x$$\n的通解。",
+      "answer": [
+        "解：第一步，求对应齐次方程 $y''-4y'+4y=0$ 的通解。\n特征方程为 $r^2-4r+4=(r-2)^2=0$，有二重实特征根 $r_1=r_2=2$，故齐次通解为：\n$$y_h(x) = (C_1 + C_2 x)e^{2x}.$$\n\n第二步，利用叠加原理分别求两项自由项的特解。\n1. 对应右端 $f_1(x)=(2x+1)e^{2x}$：因为 $\\lambda=2$ 是特征方程的**二重根**，故设特解为\n$$y_{p1}(x) = x^2(Ax + B)e^{2x} = (Ax^3 + Bx^2)e^{2x}.$$\n利用微分算子平移性质 $(D-2)^2\\bigl[P(x)e^{2x}\\bigr]=P''(x)e^{2x}$，直接得：\n$$(Ax^3+Bx^2)'' e^{2x} = (6Ax + 2B)e^{2x} = (2x+1)e^{2x}.$$\n比较系数得 $6A=2 \\implies A=\\dfrac{1}{3}$，$2B=1 \\implies B=\\dfrac{1}{2}$，故\n$$y_{p1}(x) = \\left(\\dfrac{1}{3}x^3 + \\dfrac{1}{2}x^2\\right)e^{2x}.$$\n\n2. 对应右端 $f_2(x)=4\\cos 2x$：因为 $\\pm 2i$ 不是特征根，设特解为 $y_{p2}(x)=M\\cos 2x + N\\sin 2x$。求导代入：\n$$y_{p2}' = -2M\\sin 2x + 2N\\cos 2x,\\qquad y_{p2}'' = -4M\\cos 2x - 4N\\sin 2x,$$\n$$y_{p2}'' - 4y_{p2}' + 4y_{p2} = (-4M-8N+4M)\\cos 2x + (-4N+8M+4N)\\sin 2x = -8N\\cos 2x + 8M\\sin 2x.$$\n令其等于 $4\\cos 2x$，得 $-8N=4 \\implies N=-\\dfrac{1}{2}$，$8M=0 \\implies M=0$，故\n$$y_{p2}(x) = -\\dfrac{1}{2}\\sin 2x.$$\n\n第三步，叠加得原方程的通解：\n$$y(x) = (C_1 + C_2 x)e^{2x} + \\left(\\dfrac{1}{3}x^3 + \\dfrac{1}{2}x^2\\right)e^{2x} - \\dfrac{1}{2}\\sin 2x \\qquad (C_1, C_2\\in\\mathbb{R}).$$"
+      ],
+      "rubric": "1. 正确求出二重根 $r=2$ 及齐次通解 $(C_1+C_2x)e^{2x}$（2 分）；2. 正确识别二重共振设 $y_{p1}=x^2(Ax+B)e^{2x}$ 并解出 $A=\\frac{1}{3}, B=\\frac{1}{2}$（4 分）；3. 正确求出 $y_{p2}=-\\frac{1}{2}\\sin 2x$ 并叠加写出完整通解（4 分）。",
+      "explanation": "对于重根特征因子 $(D-\\lambda)^k$，使用算子移位公式 $(D-\\lambda)^k[P(x)e^{\\lambda x}]=P^{(k)}(x)e^{\\lambda x}$ 可省去繁琐的乘积求导，极大降低计算出错率。"
+    },
+    {
+      "id": "CH4-4",
+      "unit": "CH4",
+      "section": "第四章专项（计算）",
+      "topic": "二阶非齐次线性方程的常数变易法",
+      "difficulty": 3,
+      "tags": [
+        "第四章",
+        "常数变易法",
+        "高阶线性方程"
+      ],
+      "type": "essay",
+      "question": "用常数变易法求二阶非齐次线性微分方程\n$$y'' + y = \\sec x \\qquad \\left(-\\dfrac{\\pi}{2} < x < \\dfrac{\\pi}{2}\\right)$$\n的通解。",
+      "answer": [
+        "解：对应齐次方程 $y''+y=0$ 的特征根为 $r=\\pm i$，基本解组为 $y_1=\\cos x$，$y_2=\\sin x$，齐次通解为 $y_h=C_1\\cos x + C_2\\sin x$。\n\n用常数变易法，设非齐次方程的解为 $y(x)=C_1(x)\\cos x + C_2(x)\\sin x$，其中 $C_1'(x), C_2'(x)$ 满足线性方程组：\n$$\\begin{cases} C_1'(x)\\cos x + C_2'(x)\\sin x = 0, \\\\ -C_1'(x)\\sin x + C_2'(x)\\cos x = \\sec x. \\end{cases}$$\n系数行列式即 Wronski 行列式 $W(x)=\\cos^2 x + \\sin^2 x = 1$。由克莱姆法则解得：\n$$C_1'(x) = \\begin{vmatrix} 0 & \\sin x \\\\ \\sec x & \\cos x \\end{vmatrix} = -\\dfrac{\\sin x}{\\cos x} = -\\tan x,$$\n$$C_2'(x) = \\begin{vmatrix} \\cos x & 0 \\\\ -\\sin x & \\sec x \\end{vmatrix} = \\cos x\\cdot\\sec x = 1.$$\n\n在区间 $\\left(-\\dfrac{\\pi}{2},\\dfrac{\\pi}{2}\\right)$ 上 $\\cos x > 0$，分别积分得：\n$$C_1(x) = \\int (-\\tan x)\\,dx = \\ln(\\cos x) + K_1, \\qquad C_2(x) = \\int 1\\,dx = x + K_2.$$\n\n代回表达式，得原方程的通解为：\n$$y(x) = K_1\\cos x + K_2\\sin x + \\cos x\\ln(\\cos x) + x\\sin x \\qquad (K_1, K_2\\in\\mathbb{R}).$$"
+      ],
+      "rubric": "1. 正确写出齐次基本解组 $\\cos x, \\sin x$ 及常数变易法方程组（3 分）；2. 正确解出 $C_1'(x)=-\\tan x$ 与 $C_2'(x)=1$（3 分）；3. 正确积分并回代得到完整通解（4 分）。",
+      "explanation": "自由项 $\\sec x$ 不是多项式、指数与正余弦乘积形式，不能直接套用待定系数法，必须采用常数变易法。求导验算：$y_p'=\\cos x(-\\tan x)-\\sin x\\ln(\\cos x)+\\sin x+x\\cos x=-\\sin x\\ln(\\cos x)+x\\cos x$，$y_p''=-\\cos x\\ln(\\cos x)+\\frac{\\sin^2 x}{\\cos x}+\\cos x-x\\sin x$，从而 $y_p''+y_p=\\frac{\\sin^2 x+\\cos^2 x}{\\cos x}=\\sec x$。"
+    },
+    {
+      "id": "CH4-5",
+      "unit": "CH4",
+      "section": "第四章专项（计算）",
+      "topic": "Euler 方程求解",
+      "difficulty": 2,
+      "tags": [
+        "第四章",
+        "Euler方程",
+        "常系数线性方程"
+      ],
+      "type": "essay",
+      "question": "求二阶非齐次 Euler 方程\n$$x^2 y'' - 3x y' + 4y = x^2 \\ln x \\qquad (x > 0)$$\n的通解。",
+      "answer": [
+        "解：因 $x>0$，作 Euler 变换 $x = e^t$（即 $t = \\ln x$）。记 $\\dot{y}=\\dfrac{dy}{dt}$，$\\ddot{y}=\\dfrac{d^2y}{dt^2}$，则有关系：\n$$x y' = \\dot{y}, \\qquad x^2 y'' = \\ddot{y} - \\dot{y}.$$\n代入原方程，化为关于 $t$ 的常系数线性微分方程：\n$$(\\ddot{y} - \\dot{y}) - 3\\dot{y} + 4y = t e^{2t}, \\quad\\text{即}\\quad \\ddot{y} - 4\\dot{y} + 4y = t e^{2t}.$$\n\n对应齐次方程的特征方程为 $(r-2)^2=0$，二重根 $r=2$，故齐次通解为：\n$$y_h = (C_1 + C_2 t)e^{2t}.$$\n\n因 $\\lambda=2$ 为二重特征根，设特解 $y_p = t^2(At + B)e^{2t} = (At^3+Bt^2)e^{2t}$。由算子移位性质 $(D_t-2)^2\\bigl[(At^3+Bt^2)e^{2t}\\bigr] = (6At + 2B)e^{2t} = t e^{2t}$，比较系数得 $A=\\dfrac{1}{6}$，$B=0$，即\n$$y_p = \\dfrac{1}{6}t^3 e^{2t}.$$\n\n于是关于 $t$ 的通解为 $y = \\left(C_1 + C_2 t + \\dfrac{1}{6}t^3\\right)e^{2t}$。回代 $t=\\ln x$、$e^{2t}=x^2$，得原 Euler 方程的通解为：\n$$y(x) = x^2\\left(C_1 + C_2\\ln x + \\dfrac{1}{6}(\\ln x)^3\\right) \\qquad (C_1, C_2\\in\\mathbb{R}).$$"
+      ],
+      "rubric": "1. 正确作自变量替换 $x=e^t$ 并写出 $x^2 y''=\\ddot{y}-\\dot{y}$ 化为常系数方程 $\\ddot{y}-4\\dot{y}+4y=te^{2t}$（4 分）；2. 正确求出齐次通解与二重共振特解 $\\frac{1}{6}t^3e^{2t}$（4 分）；3. 准确回代变量 $x$ 得到最终通解（2 分）。",
+      "explanation": "也可直接代入 $y=x^r$ 得特征方程 $r(r-1)-3r+4=(r-2)^2=0$ 验证二重根 $r=2$。"
+    },
+    {
+      "id": "CH4-6",
+      "unit": "CH4",
+      "section": "第四章专项（计算）",
+      "topic": "不显含自变量的高阶方程降阶法",
+      "difficulty": 2,
+      "tags": [
+        "第四章",
+        "高阶方程降阶"
+      ],
+      "type": "essay",
+      "question": "用降阶法求二阶非线性微分方程初值问题\n$$\\begin{cases} y\\,y'' - (y')^2 = y^2 y', \\\\ y(0) = 1,\\quad y'(0) = 2 \\end{cases}$$\n的特解。",
+      "answer": [
+        "解：方程不显含自变量 $x$。令 $p = y' = \\dfrac{dy}{dx}$，将 $p$ 视为 $y$ 的函数，则 $y'' = p\\dfrac{dp}{dy}$。代入原方程得：\n$$y p\\dfrac{dp}{dy} - p^2 = y^2 p.$$\n由初值 $y'(0)=2\\neq 0$，在 $x=0$ 附近有 $p\\neq 0$ 且 $y>0$，两边同除以 $p$ 化为一阶线性方程：\n$$y\\dfrac{dp}{dy} - p = y^2 \\implies \\dfrac{dp}{dy} - \\dfrac{1}{y}p = y.$$\n两边同除以 $y$，左端恰好凑成商的导数：\n$$\\dfrac{d}{dy}\\left(\\dfrac{p}{y}\\right) = 1 \\implies \\dfrac{p}{y} = y + C_1 \\implies p = y^2 + C_1 y.$$\n\n代入初值 $y(0)=1, p(0)=y'(0)=2$，得 $2 = 1 + C_1 \\implies C_1 = 1$。因此\n$$\\dfrac{dy}{dx} = y(y+1).$$\n分离变量并拆分部分分式：\n$$\\left(\\dfrac{1}{y} - \\dfrac{1}{y+1}\\right)dy = dx \\implies \\ln\\left|\\dfrac{y}{y+1}\\right| = x + C_2.$$\n由 $y(0)=1$ 得 $\\ln\\dfrac{1}{2} = C_2$，从而 $\\dfrac{y}{y+1} = \\dfrac{1}{2}e^x$。解出 $y$：\n$$2y = e^x(y+1) \\implies y(x) = \\dfrac{e^x}{2 - e^x} \\qquad (x < \\ln 2).$$"
+      ],
+      "rubric": "1. 正确设 $p=y'$、$y''=p\\frac{dp}{dy}$ 将方程降阶为 $y\\frac{dp}{dy}-p=y^2$（3 分）；2. 准确解出 $p=y^2+C_1y$ 并代入初值定出 $C_1=1$（3 分）；3. 正确分离变量求解 $y'=y(y+1)$ 并定常数得特解 $y(x)=\\frac{e^x}{2-e^x}$（4 分）。",
+      "explanation": "验算：$y(0)=1$；$y'=\\frac{2e^x}{(2-e^x)^2}$ 故 $y'(0)=2$；且 $y' = y(y+1) \\implies y'' = (2y+1)y'$，代入左端 $yy''-(y')^2 = y(2y+1)y' - y(y+1)y' = y^2 y'$，完全满足原方程。"
+    },
+    {
+      "id": "CH5-1",
+      "unit": "CH5",
+      "section": "第五章专项（简答/转化）",
+      "topic": "高阶线性方程化为等价一阶线性方程组",
+      "difficulty": 1,
+      "tags": [
+        "第五章",
+        "线性微分方程组",
+        "方程组转化"
+      ],
+      "type": "short_answer",
+      "question": "将三阶线性微分方程初值问题\n$$x''' - 2t x'' + 5x' - e^t x = \\sin t, \\qquad x(0)=1,\\; x'(0)=-2,\\; x''(0)=3$$\n化为等价的一阶线性微分方程组初值问题 $\\vec{y}' = A(t)\\vec{y} + \\vec{f}(t),\\; \\vec{y}(0)=\\vec{y}_0$（明确写出变量替换、系数矩阵 $A(t)$、非齐次项 $\\vec{f}(t)$ 及初值向量 $\\vec{y}_0$）。",
+      "answer": [
+        "令 $y_1=x$，$y_2=x'$，$y_3=x''$，记 $\\vec{y}=(y_1, y_2, y_3)^T$，则等价一阶线性微分方程组为\n$$\\vec{y}' = \\begin{pmatrix} 0 & 1 & 0 \\\\ 0 & 0 & 1 \\\\ e^t & -5 & 2t \\end{pmatrix}\\vec{y} + \\begin{pmatrix} 0 \\\\ 0 \\\\ \\sin t \\end{pmatrix}, \\qquad \\vec{y}(0) = \\begin{pmatrix} 1 \\\\ -2 \\\\ 3 \\end{pmatrix}.$$"
+      ],
+      "rubric": "1. 正确引入状态向量 $y_1=x, y_2=x', y_3=x''$（2 分）；2. 准确写出伴随矩阵 $A(t)$（注意移项后第三行符号 $e^t, -5, 2t$）（5 分）；3. 准确写出非齐次向量 $\\vec{f}(t)=(0,0,\\sin t)^T$ 与初值向量 $\\vec{y}(0)=(1,-2,3)^T$（3 分）。",
+      "explanation": "由原方程解出最高阶导数 $x''' = e^t x - 5x' + 2t x'' + \\sin t = e^t y_1 - 5y_2 + 2t y_3 + \\sin t$，即得第三行元素，特别注意各项移至等号右端后的正负号变化。"
+    },
+    {
+      "id": "CH5-2",
+      "unit": "CH5",
+      "section": "第五章专项（计算）",
+      "topic": "线性微分方程组的 Picard 逐步逼近法",
+      "difficulty": 2,
+      "tags": [
+        "第五章",
+        "线性微分方程组",
+        "Picard逐步逼近"
+      ],
+      "type": "essay",
+      "question": "用逐步逼近法求一阶线性微分方程组初值问题\n$$\\vec{x}' = \\begin{pmatrix} 1 & 2 \\\\ 0 & 1 \\end{pmatrix}\\vec{x}, \\qquad \\vec{x}(0) = \\begin{pmatrix} 0 \\\\ 1 \\end{pmatrix}$$\n的第三次近似解 $\\vec{\\psi}_3(t)$，并写出精确解以验证 $\\vec{\\psi}_3(t)$ 恰为精确解的三阶 Maclaurin 多项式。",
+      "answer": [
+        "解：记 $A=\\begin{pmatrix} 1 & 2 \\\\ 0 & 1 \\end{pmatrix}$，初值 $\\vec{x}_0=\\begin{pmatrix} 0 \\\\ 1 \\end{pmatrix}$。由向量形式的 Picard 迭代公式 $\\vec{\\psi}_k(t)=\\vec{x}_0+\\displaystyle\\int_0^t A\\vec{\\psi}_{k-1}(s)\\,ds$：\n\n- 零次近似：$\\vec{\\psi}_0(t)=\\begin{pmatrix} 0 \\\\ 1 \\end{pmatrix}$；\n- 一次近似：\n$$\\vec{\\psi}_1(t)=\\begin{pmatrix} 0 \\\\ 1 \\end{pmatrix}+\\int_0^t \\begin{pmatrix} 1 & 2 \\\\ 0 & 1 \\end{pmatrix}\\begin{pmatrix} 0 \\\\ 1 \\end{pmatrix}ds = \\begin{pmatrix} 0 \\\\ 1 \\end{pmatrix}+\\int_0^t \\begin{pmatrix} 2 \\\\ 1 \\end{pmatrix}ds = \\begin{pmatrix} 2t \\\\ 1+t \\end{pmatrix};$$\n- 二次近似：\n$$\\vec{\\psi}_2(t)=\\begin{pmatrix} 0 \\\\ 1 \\end{pmatrix}+\\int_0^t \\begin{pmatrix} 2s + 2(1+s) \\\\ 1+s \\end{pmatrix}ds = \\begin{pmatrix} 0 \\\\ 1 \\end{pmatrix}+\\int_0^t \\begin{pmatrix} 2+4s \\\\ 1+s \\end{pmatrix}ds = \\begin{pmatrix} 2t+2t^2 \\\\ 1+t+\\frac{1}{2}t^2 \\end{pmatrix};$$\n- 三次近似：\n$$\\vec{\\psi}_3(t)=\\begin{pmatrix} 0 \\\\ 1 \\end{pmatrix}+\\int_0^t \\begin{pmatrix} (2s+2s^2)+2(1+s+\\frac{1}{2}s^2) \\\\ 1+s+\\frac{1}{2}s^2 \\end{pmatrix}ds = \\begin{pmatrix} 0 \\\\ 1 \\end{pmatrix}+\\int_0^t \\begin{pmatrix} 2+4s+3s^2 \\\\ 1+s+\\frac{1}{2}s^2 \\end{pmatrix}ds = \\begin{pmatrix} 2t+2t^2+t^3 \\\\ 1+t+\\frac{1}{2}t^2+\\frac{1}{6}t^3 \\end{pmatrix}.$$\n\n精确解验证：由第二式 $x_2'=x_2, x_2(0)=1$ 得 $x_2(t)=e^t$；代入第一式 $x_1'-x_1=2e^t, x_1(0)=0$ 得 $x_1(t)=2te^t$。将精确解展开：\n$$\\vec{x}(t)=\\begin{pmatrix} 2t e^t \\\\ e^t \\end{pmatrix} = \\begin{pmatrix} 2t+2t^2+t^3+\\frac{1}{3}t^4+\\cdots \\\\ 1+t+\\frac{1}{2}t^2+\\frac{1}{6}t^3+\\frac{1}{24}t^4+\\cdots \\end{pmatrix},$$\n可见 $\\vec{\\psi}_3(t)$ 与精确解在前三阶完全一致。"
+      ],
+      "rubric": "1. 正确写出 $\\vec{\\psi}_0, \\vec{\\psi}_1(t)$（3 分）；2. 正确迭代计算出 $\\vec{\\psi}_2(t)$ 与 $\\vec{\\psi}_3(t)$（5 分）；3. 正确求出精确解 $(2te^t, e^t)^T$ 并核对至 $t^3$ 项（2 分）。",
+      "explanation": "对于常系数齐次线性方程组 $\\vec{x}'=A\\vec{x}$，第 $k$ 次 Picard 近似恰为矩阵指数部分和 $\\sum_{j=0}^k \\frac{(At)^j}{j!}\\vec{x}_0$。"
+    },
+    {
+      "id": "CH5-3",
+      "unit": "CH5",
+      "section": "第五章专项（填空/计算）",
+      "topic": "线性方程组基解矩阵的 Liouville 公式",
+      "difficulty": 2,
+      "tags": [
+        "第五章",
+        "线性微分方程组",
+        "Liouville公式"
+      ],
+      "type": "numeric",
+      "question": "设 $\\Phi(t)$ 是线性齐次微分方程组 $\\vec{x}' = A(t)\\vec{x}$ 在 $t > -1$ 上的基解矩阵，其中 $A(t) = \\begin{pmatrix} \\dfrac{3}{t+1} & \\sin t \\\\ e^t & -\\dfrac{1}{t+1} \\end{pmatrix}$。已知 $\\det\\Phi(0) = 3$，则 $\\det\\Phi(1) =$ ____。",
+      "answer": [
+        "12"
+      ],
+      "explanation": "由线性微分方程组的 Liouville 公式，基解矩阵的行列式（Wronski 行列式）满足：\n$$\\det\\Phi(t) = \\det\\Phi(t_0)\\exp\\left(\\int_{t_0}^t \\operatorname{tr} A(s)\\,ds\\right).$$\n本题 $\\operatorname{tr} A(s) = \\dfrac{3}{s+1} - \\dfrac{1}{s+1} = \\dfrac{2}{s+1}$，故\n$$\\det\\Phi(1) = 3\\exp\\left(\\int_0^1 \\dfrac{2}{s+1}\\,ds\\right) = 3\\exp(2\\ln 2) = 3\\times 4 = 12.$$"
+    },
+    {
+      "id": "CH5-4",
+      "unit": "CH5",
+      "section": "第五章专项（计算）",
+      "topic": "非齐次线性微分方程组的常数变易公式",
+      "difficulty": 3,
+      "tags": [
+        "第五章",
+        "线性微分方程组",
+        "基解矩阵",
+        "常数变易法"
+      ],
+      "type": "essay",
+      "question": "考虑非齐次线性微分方程组初值问题\n$$\\vec{x}' = A\\vec{x} + \\vec{f}(t), \\qquad \\vec{x}(0) = \\begin{pmatrix} 2 \\\\ -1 \\end{pmatrix},$$\n其中 $A = \\begin{pmatrix} 3 & 1 \\\\ 0 & 3 \\end{pmatrix}$，$\\vec{f}(t) = \\begin{pmatrix} 0 \\\\ e^{3t} \\end{pmatrix}$。\n（1）验证 $\\Phi(t) = \\begin{pmatrix} e^{3t} & t e^{3t} \\\\ 0 & e^{3t} \\end{pmatrix}$ 是对应齐次方程组 $\\vec{x}'=A\\vec{x}$ 的基解矩阵；\n（2）利用非齐次线性方程组的常数变易公式求上述初值问题的解 $\\vec{\\varphi}(t)$。",
+      "answer": [
+        "解：（1）验证基解矩阵：\n逐项求导并计算矩阵乘积：\n$$\\Phi'(t) = \\begin{pmatrix} 3e^{3t} & (1+3t)e^{3t} \\\\ 0 & 3e^{3t} \\end{pmatrix}, \\qquad A\\Phi(t) = \\begin{pmatrix} 3 & 1 \\\\ 0 & 3 \\end{pmatrix}\\begin{pmatrix} e^{3t} & te^{3t} \\\\ 0 & e^{3t} \\end{pmatrix} = \\begin{pmatrix} 3e^{3t} & (3t+1)e^{3t} \\\\ 0 & 3e^{3t} \\end{pmatrix},$$\n故 $\\Phi'(t) = A\\Phi(t)$，即 $\\Phi(t)$ 是解矩阵。又 $\\det\\Phi(t) = e^{6t} \\neq 0$，因此 $\\Phi(t)$ 是齐次方程组的基解矩阵（且 $\\Phi(0)=I$，实为标准基解矩阵）。\n\n（2）先求逆矩阵 $\\Phi^{-1}(s)$：\n$$\\Phi^{-1}(s) = e^{-6s}\\begin{pmatrix} e^{3s} & -se^{3s} \\\\ 0 & e^{3s} \\end{pmatrix} = \\begin{pmatrix} e^{-3s} & -se^{-3s} \\\\ 0 & e^{-3s} \\end{pmatrix}.$$\n\n应用常数变易公式 $\\vec{\\varphi}(t) = \\Phi(t)\\Phi^{-1}(0)\\vec{x}_0 + \\Phi(t)\\displaystyle\\int_0^t \\Phi^{-1}(s)\\vec{f}(s)\\,ds$：\n先计算积分项：\n$$\\Phi^{-1}(s)\\vec{f}(s) = \\begin{pmatrix} e^{-3s} & -se^{-3s} \\\\ 0 & e^{-3s} \\end{pmatrix}\\begin{pmatrix} 0 \\\\ e^{3s} \\end{pmatrix} = \\begin{pmatrix} -s \\\\ 1 \\end{pmatrix},$$\n$$\\int_0^t \\Phi^{-1}(s)\\vec{f}(s)\\,ds = \\int_0^t \\begin{pmatrix} -s \\\\ 1 \\end{pmatrix}ds = \\begin{pmatrix} -\\frac{1}{2}t^2 \\\\ t \\end{pmatrix}.$$\n\n因为 $\\Phi^{-1}(0)=I$，代回得：\n$$\\vec{\\varphi}(t) = \\begin{pmatrix} e^{3t} & te^{3t} \\\\ 0 & e^{3t} \\end{pmatrix}\\left[\\begin{pmatrix} 2 \\\\ -1 \\end{pmatrix} + \\begin{pmatrix} -\\frac{1}{2}t^2 \\\\ t \\end{pmatrix}\\right] = \\begin{pmatrix} e^{3t} & te^{3t} \\\\ 0 & e^{3t} \\end{pmatrix}\\begin{pmatrix} 2-\\frac{1}{2}t^2 \\\\ t-1 \\end{pmatrix} = \\begin{pmatrix} \\left(2 - t + \\frac{1}{2}t^2\\right)e^{3t} \\\\ (t - 1)e^{3t} \\end{pmatrix}.$$"
+      ],
+      "rubric": "1. 正确验证 $\\Phi'(t)=A\\Phi(t)$ 且 $\\det\\Phi(t)=e^{6t}\\neq 0$（3 分）；2. 准确求出逆矩阵 $\\Phi^{-1}(s)$（特别注意指数符号为 $-3s$）（3 分）；3. 正确运用常数变易公式完成积分与矩阵乘法得最终解（4 分）。",
+      "explanation": "求逆矩阵 $\\Phi^{-1}(s)$ 时极易漏掉指数上的负号！代入原方程组验算：$x_2'=(1+3t-3)e^{3t}=3(t-1)e^{3t}+e^{3t}=3x_2+e^{3t}$，$x_1'=(-1+t+6-3t+\\frac{3}{2}t^2)e^{3t}=3(2-t+\\frac{1}{2}t^2)e^{3t}+(t-1)e^{3t}=3x_1+x_2$，且 $\\vec{\\varphi}(0)=(2,-1)^T$，全部精确吻合。"
+    },
+    {
+      "id": "CH5-5",
+      "unit": "CH5",
+      "section": "第五章专项（计算）",
+      "topic": "常系数齐次线性方程组的特征值特征向量法与标准基解矩阵",
+      "difficulty": 3,
+      "tags": [
+        "第五章",
+        "线性微分方程组",
+        "特征值法",
+        "矩阵指数"
+      ],
+      "type": "essay",
+      "question": "用特征值与特征向量法求常系数线性微分方程组\n$$\\begin{cases} \\dfrac{dx_1}{dt} = 4x_1 - 2x_2, \\\\[4pt] \\dfrac{dx_2}{dt} = x_1 + x_2 \\end{cases}$$\n的通解，并求其标准基解矩阵 $\\Psi(t) = e^{At}$（满足 $\\Psi(0) = I$）。",
+      "answer": [
+        "解：系数矩阵为 $A = \\begin{pmatrix} 4 & -2 \\\\ 1 & 1 \\end{pmatrix}$。\n\n第一步，求特征值与特征向量：\n特征多项式为\n$$\\det(\\lambda I - A) = \\begin{vmatrix} \\lambda - 4 & 2 \\\\ -1 & \\lambda - 1 \\end{vmatrix} = (\\lambda-4)(\\lambda-1)+2 = \\lambda^2 - 5\\lambda + 6 = (\\lambda-2)(\\lambda-3) = 0,$$\n故特征值为 $\\lambda_1 = 2$，$\\lambda_2 = 3$。\n\n- 当 $\\lambda_1 = 2$ 时，$(A-2I)\\vec{v}=\\begin{pmatrix} 2 & -2 \\\\ 1 & -1 \\end{pmatrix}\\vec{v}=0$，取特征向量 $\\vec{v}_1 = \\begin{pmatrix} 1 \\\\ 1 \\end{pmatrix}$；\n- 当 $\\lambda_2 = 3$ 时，$(A-3I)\\vec{v}=\\begin{pmatrix} 1 & -2 \\\\ 1 & -2 \\end{pmatrix}\\vec{v}=0$，取特征向量 $\\vec{v}_2 = \\begin{pmatrix} 2 \\\\ 1 \\end{pmatrix}$。\n\n第二步，写出通解与基解矩阵：\n方程组的通解为\n$$\\vec{x}(t) = C_1\\begin{pmatrix} 1 \\\\ 1 \\end{pmatrix}e^{2t} + C_2\\begin{pmatrix} 2 \\\\ 1 \\end{pmatrix}e^{3t} \\qquad (C_1, C_2\\in\\mathbb{R}).$$\n取基解矩阵 $\\Phi(t) = \\begin{pmatrix} e^{2t} & 2e^{3t} \\\\ e^{2t} & e^{3t} \\end{pmatrix}$。\n\n第三步，求标准基解矩阵 $\\Psi(t) = e^{At} = \\Phi(t)\\Phi^{-1}(0)$：\n因 $\\Phi(0)=\\begin{pmatrix} 1 & 2 \\\\ 1 & 1 \\end{pmatrix}$，其行列式为 $-1$，故 $\\Phi^{-1}(0)=\\begin{pmatrix} -1 & 2 \\\\ 1 & -1 \\end{pmatrix}$。于是\n$$\\Psi(t) = e^{At} = \\begin{pmatrix} e^{2t} & 2e^{3t} \\\\ e^{2t} & e^{3t} \\end{pmatrix}\\begin{pmatrix} -1 & 2 \\\\ 1 & -1 \\end{pmatrix} = \\begin{pmatrix} 2e^{3t}-e^{2t} & 2e^{2t}-2e^{3t} \\\\ e^{3t}-e^{2t} & 2e^{2t}-e^{3t} \\end{pmatrix}.$$"
+      ],
+      "rubric": "1. 正确求出特征值 $\\lambda_1=2, \\lambda_2=3$ 及对应特征向量 $\\vec{v}_1=(1,1)^T, \\vec{v}_2=(2,1)^T$（4 分）；2. 准确写出通解与基解矩阵 $\\Phi(t)$（2 分）；3. 正确计算 $\\Phi^{-1}(0)$ 并求得标准基解矩阵 $\\Psi(t)=\\Phi(t)\\Phi^{-1}(0)$（4 分）。",
+      "explanation": "快速检验标准基解矩阵的三项必要性质：$\\Psi(0)=\\begin{pmatrix}1&0\\\\0&1\\end{pmatrix}=I$，$\\Psi'(0)=\\begin{pmatrix}6-2&4-6\\\\3-2&4-3\\end{pmatrix}=\\begin{pmatrix}4&-2\\\\1&1\\end{pmatrix}=A$，且 $\\det\\Psi(t)=e^{5t}=e^{\\operatorname{tr}(A)t}$，完全正确。"
+    },
+    {
+      "id": "CS_DIAG-1",
+      "unit": "CS_DIAG",
+      "section": "易错辨析 · 选择题",
+      "topic": "通解中任意常数独立性与伪双常数陷阱",
+      "difficulty": 2,
+      "tags": [
+        "易错辨析",
+        "通解概念",
+        "任意常数独立性",
+        "雅可比行列式"
+      ],
+      "type": "single_choice",
+      "question": "考虑二阶常微分方程 $y'' - 4y = -1$。下列含有两个任意常数 $C_1, C_2$（取值均使表达式有意义）的函数族中，**确为**该方程通解（同时满足方程且两个任意常数相互独立）的是（ ）。",
+      "options": [
+        {
+          "label": "A",
+          "text": "$y = C_1 e^{2x + C_2} + \\dfrac{1}{4}$"
+        },
+        {
+          "label": "B",
+          "text": "$y = (C_1 + C_2) e^{2x} + \\dfrac{1}{4}$"
+        },
+        {
+          "label": "C",
+          "text": "$y = C_1 e^{2x} + C_2 e^{-2x} + \\dfrac{1}{4}$"
+        },
+        {
+          "label": "D",
+          "text": "$y = C_1 \\sin(2x + C_2) + \\dfrac{1}{4}$"
+        }
+      ],
+      "answer": "C",
+      "explanation": "判断二阶方程通解必须同时检验两件事：① 代入原方程恒成立；② 两个任意常数 $C_1, C_2$ 相互独立，即雅可比行列式 $\\dfrac{\\partial(y, y')}{\\partial(C_1, C_2)} \\not\\equiv 0$。\n- **A 错误（典型伪双常数陷阱）**：$C_1 e^{2x + C_2} = (C_1 e^{C_2})e^{2x} = C e^{2x}$，虽然代入 $y'' - 4y = -1$ 恒成立，但 $C_1, C_2$ 合并为单一有效常数 $C = C_1 e^{C_2}$，雅可比行列式\n  $$\\dfrac{\\partial(y, y')}{\\partial(C_1, C_2)} = \\begin{vmatrix} e^{2x+C_2} & C_1 e^{2x+C_2} \\\\ 2e^{2x+C_2} & 2C_1 e^{2x+C_2} \\end{vmatrix} \\equiv 0,$$\n  故它只是单参数解族而非二阶方程通解。\n- **B 错误**：$(C_1 + C_2)$ 同样合并为单一常数 $C$，雅可比行列式恒为 $0$。\n- **C 正确**：代入得 $y'' - 4y = 4C_1 e^{2x} + 4C_2 e^{-2x} - 4\\bigl(C_1 e^{2x} + C_2 e^{-2x} + \\tfrac{1}{4}\\bigr) = -1$ 恒成立，且雅可比行列式 $\\begin{vmatrix} e^{2x} & e^{-2x} \\\\ 2e^{2x} & -2e^{-2x} \\end{vmatrix} = -4 \\neq 0$，常数真正独立。\n- **D 错误**：虽然雅可比行列式 $-2C_1 \\not\\equiv 0$（常数独立），但代入左端得 $y'' - 4y = -8C_1\\sin(2x+C_2) - 1 \\neq -1$（它是 $y'' + 4y = 1$ 的通解，不满足本题方程）。"
+    },
+    {
+      "id": "CS_DIAG-2",
+      "unit": "CS_DIAG",
+      "section": "易错辨析 · 选择题",
+      "topic": "一阶线性微分方程积分因子正负号陷阱",
+      "difficulty": 2,
+      "tags": [
+        "易错辨析",
+        "一阶线性方程",
+        "积分因子",
+        "符号陷阱"
+      ],
+      "type": "single_choice",
+      "question": "考虑写作右端标准形式的一阶非齐次线性微分方程初值问题：\n$$\\dfrac{dy}{dx} = 2x\\,y + 4x e^{x^2}, \\qquad y(0) = 1.$$\n下列关于该方程的积分因子 $\\mu(x)$（使等式左端化为 $(\\mu y)'$）与初值问题特解 $y(x)$ 的结论，完全正确的是（ ）。",
+      "options": [
+        {
+          "label": "A",
+          "text": "$\\mu(x) = e^{-x^2}$，$y(x) = (2x^2 + 1)e^{x^2}$"
+        },
+        {
+          "label": "B",
+          "text": "$\\mu(x) = e^{x^2}$，$y(x) = (e^{2x^2} + 1)e^{-x^2}$"
+        },
+        {
+          "label": "C",
+          "text": "$\\mu(x) = e^{x^2}$，$y(x) = (2x^2 + 1)e^{x^2}$"
+        },
+        {
+          "label": "D",
+          "text": "$\\mu(x) = e^{-x^2}$，$y(x) = (2x^2 + 1)e^{-x^2}$"
+        }
+      ],
+      "answer": "A",
+      "explanation": "一阶线性微分方程有两种常见记法，积分因子指数上的正负号极易混淆：\n- 若方程写作 **左端形式** $y' + p(x)y = q(x)$，则积分因子为 $\\mu(x) = e^{+\\int p(x)\\,dx}$；\n- 若方程写作 **右端形式** $y' = P(x)y + Q(x)$，移项后为 $y' - P(x)y = Q(x)$（或写作 $(P(x)y+Q(x))dx - dy = 0$，由 $\\mu'(x) + \\mu(x)P(x) = 0$ 得 $\\frac{\\mu'}{\\mu} = -P(x)$），因此积分因子必须带负号：$\\mu(x) = e^{-\\int P(x)\\,dx}$！\n\n本题中 $P(x) = 2x$，移项得 $y' - 2xy = 4x e^{x^2}$，故\n$$\\mu(x) = e^{-\\int 2x\\,dx} = e^{-x^2}.$$\n两边同乘 $e^{-x^2}$ 得 $\\dfrac{d}{dx}\\bigl(e^{-x^2}y\\bigr) = 4x$，积分得 $e^{-x^2}y = 2x^2 + C$，从而 $y(x) = (2x^2 + C)e^{x^2}$。代入 $y(0) = 1$ 得 $C = 1$，故 $y(x) = (2x^2 + 1)e^{x^2}$。验算：$y' = 4x e^{x^2} + 2x(2x^2+1)e^{x^2} = 2xy + 4x e^{x^2}$，选 A。"
+    },
+    {
+      "id": "CS_DIAG-3",
+      "unit": "CS_DIAG",
+      "section": "易错辨析 · 排错与求解",
+      "topic": "恰当微分方程势函数折线积分交叉项重复计算陷阱",
+      "difficulty": 2,
+      "tags": [
+        "易错辨析",
+        "恰当微分方程",
+        "势函数",
+        "线积分路径"
+      ],
+      "type": "short_answer",
+      "question": "求解全平面上的恰当微分方程\n$$(4x + 3y - 2)\\,dx + (3x + 2y + 5)\\,dy = 0.$$\n某同学验证 $\\dfrac{\\partial M}{\\partial y} = 3 = \\dfrac{\\partial N}{\\partial x}$ 后，直接套用折线积分写作：\n$$u_{\\text{误}}(x, y) = \\int_0^x (4x + 3y - 2)\\,dx + \\int_0^y (3x + 2y + 5)\\,dy = 2x^2 + 6xy + y^2 - 2x + 5y,$$\n并据此给出通解 $2x^2 + 6xy + y^2 - 2x + 5y = C$。\n\n（1）通过计算 $\\dfrac{\\partial u_{\\text{误}}}{\\partial x}$ 与 $\\dfrac{\\partial u_{\\text{误}}}{\\partial y}$ 验证上述结果错误，并指出错误发生的根本原因；\n（2）写出从 $(0,0)$ 经 $(x,0)$ 到 $(x,y)$（或经 $(0,y)$ 到 $(x,y)$）的正确折线积分式，并给出原方程的正确隐式通解。",
+      "answer": [
+        "（1）求偏导检验：\n$$\\dfrac{\\partial u_{\\text{误}}}{\\partial x} = 4x + 6y - 2 \\neq M(x,y) = 4x + 3y - 2, \\qquad \\dfrac{\\partial u_{\\text{误}}}{\\partial y} = 6x + 2y + 5 \\neq N(x,y) = 3x + 2y + 5.$$\n**错误原因**：计算势函数折线积分时，第一段积分路径从 $(0,0)$ 到 $(x,0)$ 上纵坐标恒固定为 $y = 0$，必须将被积函数中的 $y$ 代入 $y = 0$（即积分 $M(t, 0)$），不能将 $y$ 仍保留在第一段积分里；该同学在两段积分中同时保留了交叉项，导致交叉项 $3xy$ 被重复计算为 $6xy$。\n\n（2）**正确折线积分与通解**：\n沿折线 $(0,0) \\to (x,0) \\to (x,y)$：\n$$u(x, y) = \\int_0^x M(t, 0)\\,dt + \\int_0^y N(x, s)\\,ds = \\int_0^x (4t - 2)\\,dt + \\int_0^y (3x + 2s + 5)\\,ds = (2x^2 - 2x) + (3xy + y^2 + 5y) = 2x^2 + 3xy + y^2 - 2x + 5y.$$\n（或沿折线 $(0,0) \\to (0,y) \\to (x,y)$：$u(x,y) = \\int_0^y N(0,s)\\,ds + \\int_0^x M(t,y)\\,dt = (y^2+5y) + (2x^2+3xy-2x)$，结果完全一致。）\n因此原方程的正确隐式通解为：\n$$2x^2 + 3xy + y^2 - 2x + 5y = C \\qquad (C\\in\\mathbb{R}).$$"
+      ],
+      "rubric": "（1）正确求出 $\\partial u_{\\text{误}}/\\partial x = 4x+6y-2$ 与 $\\partial u_{\\text{误}}/\\partial y = 6x+2y+5$ 说明不等于 $M, N$（2 分），准确指出第一段积分未固定 $y=0$ 导致交叉项 $3xy$ 被重复积分（2 分）；（2）写出正确的折线积分表达式（明确 $M(t,0)$ 或 $N(0,s)$）（3 分），并求出正确隐式通解 $2x^2 + 3xy + y^2 - 2x + 5y = C$（3 分，漏任意常数 $C$ 扣 1 分）。",
+      "explanation": "折线积分公式 $u(x,y) = \\int_{x_0}^x M(t, y_0)\\,dt + \\int_{y_0}^y N(x, s)\\,ds$ 中，第一段固定 $y = y_0$、第二段固定 $x$ 为终点横坐标；若不固定 $y_0$，则每出现一个混合偏导项 $a xy$ 就会被算两次！解题后顺手求一次 $u_x, u_y$ 核对 $M, N$ 是零成本防错利器。"
+    },
+    {
+      "id": "CS_DIAG-4",
+      "unit": "CS_DIAG",
+      "section": "易错辨析 · 综合求解",
+      "topic": "向上凸曲线弧与弦围成面积的积分方程化归与边界检验",
+      "difficulty": 3,
+      "tags": [
+        "易错辨析",
+        "几何应用",
+        "积分方程",
+        "一阶线性方程",
+        "凸性检验"
+      ],
+      "type": "essay",
+      "question": "设有连接原点 $O(0, 0)$ 与点 $A(1, 1)$ 的一条连续且在 $(0, 1]$ 上光滑、**向上凸**（即 $f''(x) < 0$）的曲线弧 $\\widehat{OA}$：$y = f(x)$（$x \\in [0, 1]$）。已知对曲线弧 $\\widehat{OA}$ 上任意一点 $P(x, y)$（$0 < x \\le 1$），由曲线弧 $\\widehat{OP}$ 与连接 $O, P$ 两点的直线段（弦）$\\overline{OP}$ 所围成封闭图形的面积恒等于 $\\dfrac{1}{2}x^2$。\n\n（1）结合曲线向上凸的几何性质，列出 $f(x)$ 满足的积分方程（说明被减项与减项的先后顺序依据）；\n（2）对该积分方程两边直接求导，化为关于 $y = f(x)$ 的一阶线性微分方程（切勿混淆原函数 $F(x)=\\int_0^x f(t)\\,dt$ 与曲线纵坐标 $y=f(x)$），并利用端点条件 $f(1) = 1$ 求出曲线弧 $\\widehat{OA}$ 的精确方程；\n（3）验证所求函数同时满足 $\\lim_{x\\to 0^+} f(x) = 0$、在 $(0, 1]$ 上严格向上凸（$f''(x) < 0$）以及原面积积分方程。",
+      "answer": [
+        "解：（1）**建立积分方程**：\n因为曲线弧 $\\widehat{OA}$ 在 $(0,1]$ 上向上凸（$f''(x) < 0$），所以对任意 $P(x, f(x))$（$0 < x \\le 1$），曲线弧 $\\widehat{OP}$ 严格位于弦 $\\overline{OP}$ 的上方。曲边梯形面积为 $\\displaystyle\\int_0^x f(t)\\,dt$，弦 $\\overline{OP}$ 与 $x$ 轴、直线 $t=x$ 围成的直角三角形面积为 $\\dfrac{1}{2}x f(x)$，故所围图形面积满足：\n$$\\int_0^x f(t)\\,dt - \\dfrac{1}{2}x f(x) = \\dfrac{1}{2}x^2 \\qquad (0 < x \\le 1).$$\n\n（2）**求导化为一阶线性微分方程并求解**：\n方程两边直接关于 $x$ 求导：\n$$f(x) - \\dfrac{1}{2}f(x) - \\dfrac{1}{2}x f'(x) = x \\implies \\dfrac{1}{2}f(x) - \\dfrac{1}{2}x f'(x) = x.$$\n整理得（$x > 0$）：\n$$x f'(x) - f(x) = -2x \\implies f'(x) - \\dfrac{1}{x}f(x) = -2.$$\n两边同乘积分因子 $\\mu(x) = e^{-\\int \\frac{1}{x}\\,dx} = \\dfrac{1}{x}$，得：\n$$\\dfrac{d}{dx}\\left(\\dfrac{f(x)}{x}\\right) = -\\dfrac{2}{x}.$$\n积分得 $\\dfrac{f(x)}{x} = -2\\ln x + C$，故通解为 $f(x) = x(C - 2\\ln x)$。\n代入终点 $A(1, 1)$ 即 $f(1) = 1$：$1\\cdot(C - 2\\ln 1) = 1 \\implies C = 1$。\n因此曲线弧 $\\widehat{OA}$ 的方程为：\n$$y = f(x) = \\begin{cases} x(1 - 2\\ln x), & 0 < x \\le 1, \\\\ 0, & x = 0. \\end{cases}$$\n\n（3）**全面验算**：\n- **原点连续性**：由洛必达法则，$\\lim_{x\\to 0^+} x(1 - 2\\ln x) = -2\\lim_{x\\to 0^+}\\dfrac{\\ln x}{1/x} = -2\\lim_{x\\to 0^+}(-x) = 0 = f(0)$，故曲线连续经过 $O(0,0)$。\n- **向上凸检验**：求导得 $f'(x) = (1 - 2\\ln x) + x\\left(-\\dfrac{2}{x}\\right) = -1 - 2\\ln x$，$f''(x) = -\\dfrac{2}{x} < 0$（对一切 $x \\in (0, 1]$ 恒成立），确为严格向上凸曲线，且在 $(0,1)$ 上 $f(x) - x = -2x\\ln x > 0$。\n- **面积积分方程验算**：用分部积分算得 $\\displaystyle\\int_0^x t(1 - 2\\ln t)\\,dt = \\left[\\dfrac{1}{2}t^2 - t^2\\ln t + \\dfrac{1}{2}t^2\\right]_{0^+}^{x} = x^2 - x^2\\ln x$，而 $\\dfrac{1}{2}x f(x) = \\dfrac{1}{2}x^2 - x^2\\ln x$，两者相减恰好为 $\\dfrac{1}{2}x^2$，完全满足题意。"
+      ],
+      "rubric": "（1）正确说明向上凸保证弧在弦上方，列出 $\\int_0^x f(t)\\,dt - \\frac{1}{2}xf(x) = \\frac{1}{2}x^2$（2 分）；（2）正确求导得到一阶线性方程 $xf'(x) - f(x) = -2x$（2 分），准确解出通解 $f(x) = x(C - 2\\ln x)$（2 分），代入 $f(1) = 1$ 定出 $C = 1$ 写出完整分段表达式（2 分）；（3）完整检验 $\\lim_{x\\to 0^+} f(x)=0$、$f''(x) = -2/x < 0$ 及代回原面积方程（2 分）。",
+      "explanation": "本题直击常见错因：部分同学设 $F(x) = \\int_0^x f(t)\\,dt$ 后得到 $F(x) - \\frac{1}{2}x F'(x) = \\frac{1}{2}x^2$，却在下一步误把 $F$ 改写为 $y$ 求解，结果把原函数当成了曲线方程且遗漏了 $f(1)=1$ 边界条件。直接对原积分方程求导一次，即可一步化为关于 $f(x)$ 的一阶线性方程，简洁且不易出错。"
+    }
+  ]
+}

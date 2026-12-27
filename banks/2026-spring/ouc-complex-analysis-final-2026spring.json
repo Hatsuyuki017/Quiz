@@ -1,0 +1,984 @@
+{
+  "schema": "quiz-ledger/bank@1",
+  "id": "ouc-complex-analysis-final-2026spring",
+  "course": {
+    "institution": "中国海洋大学",
+    "code": "复变函数",
+    "title": "复变函数",
+    "term": "2026-spring",
+    "language": {
+      "question": "zh-CN",
+      "explanation": "zh-CN"
+    }
+  },
+  "meta": {
+    "version": "1.1.0",
+    "updated": "2026-12-14",
+    "authors": [
+      "课程命题与审校组"
+    ],
+    "source": "中国海洋大学海德学院《复变函数》（Functions of Complex Variables）2025春A/B期末实卷、校内2021秋–2025春16套历年期末试题汇编、第1–7章课堂讲义，以及扫描全能王云端第6章扩展手写笔记（p8–p11）与第1–4章经典习题笔记（共9页）",
+    "note": "含两套严格对标海德学院2025春A/B实卷规范（一、填空6×3=18分 + 二、完成下列各题4×10=40分 + 三、证明题3×10+12=42分，共14题100分，闭卷无计算器）的原创期末模拟试卷、8道第1–6章高频核心巩固题，以及8道取材自扫描全能王扩展手写笔记与习题集的留数推广、幅角原理、儒歇定理与经典解析函数专题题。除特别说明外，所有围线积分均沿正向（逆时针）进行。"
+  },
+  "units": [
+    {
+      "id": "F1",
+      "title": "期末模拟试卷（一）",
+      "group": "期末规范模拟"
+    },
+    {
+      "id": "F2",
+      "title": "期末模拟试卷（二）",
+      "group": "期末规范模拟"
+    },
+    {
+      "id": "SP",
+      "title": "第1–6章核心专题强化",
+      "group": "章节专项巩固"
+    },
+    {
+      "id": "CS",
+      "title": "扩展专题：留数推广、幅角原理、儒歇定理与经典习题",
+      "group": "章节专项巩固"
+    }
+  ],
+  "questions": [
+    {
+      "id": "F1-B1",
+      "unit": "F1",
+      "section": "一、填空题（每题3分，共18分）",
+      "topic": "Cauchy-Riemann条件与解析函数导数模",
+      "difficulty": 1,
+      "tags": [
+        "期末模拟一",
+        "解析函数",
+        "C-R方程",
+        "填空题"
+      ],
+      "type": "numeric",
+      "question": "设复变函数 $f(z) = u(x,y) + i v(x,y)$ 在区域 $D$ 内解析，若在点 $z_0\\in D$ 处满足 $\\frac{\\partial u}{\\partial x}(z_0) = 3$，$\\frac{\\partial u}{\\partial y}(z_0) = -4$，则向量 $\\operatorname{grad} u(z_0)$ 与 $\\operatorname{grad} v(z_0)$ 的数量积 $\\operatorname{grad} u(z_0)\\cdot \\operatorname{grad} v(z_0) =$ ____，且导数模 $|f'(z_0)| =$ ____。",
+      "answer": [
+        "0",
+        "5"
+      ],
+      "explanation": "由 Cauchy–Riemann 方程得 $v_x = -u_y = 4$，$v_y = u_x = 3$。因此两梯度向量 $\\operatorname{grad} u=(u_x,u_y)=(3,-4)$ 与 $\\operatorname{grad} v=(v_x,v_y)=(4,3)$ 的内积恒为 $u_x v_x + u_y v_y = 3\\times 4 + (-4)\\times 3 = 0$（正交性对区域内一切解析点恒成立）。又 $f'(z_0)=u_x + iv_x = 3+4i$，故 $|f'(z_0)|=\\sqrt{3^2+4^2}=5$。"
+    },
+    {
+      "id": "F1-B2",
+      "unit": "F1",
+      "section": "一、填空题（每题3分，共18分）",
+      "topic": "柯西高阶导数积分公式",
+      "difficulty": 1,
+      "tags": [
+        "期末模拟一",
+        "柯西积分公式",
+        "填空题"
+      ],
+      "type": "fill_blank",
+      "question": "计算复围线积分 $\\frac{1}{2\\pi i}\\oint_{|z|=1}\\frac{e^{2z}}{z^{2026}}\\,\\mathrm{d}z =$ ____。",
+      "answer": [
+        "$\\frac{2^{2025}}{2025!}$"
+      ],
+      "accept": [
+        [
+          "2^{2025}/2025!",
+          "\\frac{2^{2025}}{2025!}"
+        ]
+      ],
+      "explanation": "令 $g(z)=e^{2z}$，其在 $|z|\\le 1$ 上解析，且 $g^{(n)}(0)=2^n$。由柯西高阶导数公式（或展开 $e^{2z}=\\sum_{n=0}^\\infty \\frac{2^n}{n!}z^n$ 读取 $z^{-1}$ 项系数），有 $\\frac{1}{2\\pi i}\\oint_{|z|=1}\\frac{e^{2z}}{z^{2026}}\\,\\mathrm{d}z = \\frac{g^{(2025)}(0)}{2025!} = \\frac{2^{2025}}{2025!}$。"
+    },
+    {
+      "id": "F1-B3",
+      "unit": "F1",
+      "section": "一、填空题（每题3分，共18分）",
+      "topic": "单极点留数与围线积分",
+      "difficulty": 1,
+      "tags": [
+        "期末模拟一",
+        "留数定理",
+        "围线积分",
+        "填空题"
+      ],
+      "type": "fill_blank",
+      "question": "计算复围线积分 $\\oint_{|z|=2}\\frac{z+2}{\\sin z}\\,\\mathrm{d}z =$ ____。",
+      "answer": [
+        "$4\\pi i$"
+      ],
+      "accept": [
+        [
+          "4\\pi i",
+          "4i\\pi",
+          "$4i\\pi$"
+        ]
+      ],
+      "explanation": "被积函数 $\\frac{z+2}{\\sin z}$ 的奇点为 $z = k\\pi$（$k\\in\\mathbb{Z}$）。由于 $\\pi \\approx 3.1416 > 2$，在围线 $|z|=2$ 内部仅有唯一孤立奇点 $z=0$，且为一级极点。其留数为 $\\operatorname{Res}_{z=0}\\frac{z+2}{\\sin z} = \\left.\\frac{z+2}{(\\sin z)'}\\right|_{z=0} = \\frac{2}{\\cos 0} = 2$。由留数定理得 $\\oint_{|z|=2}\\frac{z+2}{\\sin z}\\,\\mathrm{d}z = 2\\pi i \\cdot 2 = 4\\pi i$。"
+    },
+    {
+      "id": "F1-B4",
+      "unit": "F1",
+      "section": "一、填空题（每题3分，共18分）",
+      "topic": "利用泰勒展开求高阶极点留数",
+      "difficulty": 2,
+      "tags": [
+        "期末模拟一",
+        "留数计算",
+        "罗朗级数",
+        "填空题"
+      ],
+      "type": "numeric",
+      "question": "计算留数 $\\operatorname{Res}_{z=0}\\frac{\\sin(z^2)}{z^7} =$ ____。",
+      "answer": [
+        "-1/6"
+      ],
+      "accept": [
+        [
+          "$-\\frac{1}{6}$",
+          "-\\frac{1}{6}"
+        ]
+      ],
+      "explanation": "在 $z=0$ 的去心邻域内直接展开 $\\sin(z^2) = z^2 - \\frac{(z^2)^3}{3!} + \\frac{(z^2)^5}{5!} - \\cdots = z^2 - \\frac{z^6}{6} + \\frac{z^{10}}{120} - \\cdots$。除以 $z^7$ 得 $\\frac{\\sin(z^2)}{z^7} = \\frac{1}{z^5} - \\frac{1}{6z} + \\frac{z^3}{120} - \\cdots$。读取 $z^{-1}$ 项系数即得 $\\operatorname{Res}_{z=0}\\frac{\\sin(z^2)}{z^7} = -\\frac{1}{6}$。"
+    },
+    {
+      "id": "F1-B5",
+      "unit": "F1",
+      "section": "一、填空题（每题3分，共18分）",
+      "topic": "儒歇定理求圆域内方程根数",
+      "difficulty": 1,
+      "tags": [
+        "期末模拟一",
+        "儒歇定理",
+        "填空题"
+      ],
+      "type": "numeric",
+      "question": "设 $f(z)$ 在闭圆域 $|z|\\le 1$ 上解析且满足 $|f(z)| \\le \\frac{2}{3}$，根据儒歇定理，方程 $f(z) = z^3$ 在开圆域 $|z|<1$ 内恰有 ____ 个复数根（$k$ 重根算 $k$ 个根）。",
+      "answer": [
+        "3"
+      ],
+      "explanation": "令 $F(z) = z^3$，$G(z) = -f(z)$。在闭圆域 $|z|\\le 1$ 上 $F,G$ 均解析，且在边界圆周 $|z|=1$ 上有 $|F(z)| = 1 > \\frac{2}{3} \\ge |f(z)| = |G(z)|$。由儒歇定理，$F(z)+G(z)=z^3-f(z)$ 与 $F(z)=z^3$ 在 $|z|<1$ 内有相同个数的零点（计重数），而 $z^3$ 在 $|z|<1$ 内以 $z=0$ 为 $3$ 阶零点，故方程恰有 $3$ 个根。"
+    },
+    {
+      "id": "F1-B6",
+      "unit": "F1",
+      "section": "一、填空题（每题3分，共18分）",
+      "topic": "幅角原理计算对数导数积分",
+      "difficulty": 2,
+      "tags": [
+        "期末模拟一",
+        "幅角原理",
+        "填空题"
+      ],
+      "type": "numeric",
+      "question": "设 $f(z) = \\frac{z^2 e^{3z}}{\\left(z - \\frac{1}{2}\\right)^{2026}}$，根据幅角原理，复围线积分 $\\frac{1}{2\\pi i}\\oint_{|z|=1}\\frac{f'(z)}{f(z)}\\,\\mathrm{d}z =$ ____。",
+      "answer": [
+        "-2024"
+      ],
+      "explanation": "函数 $f(z)$ 在单位圆周 $|z|=1$ 上解析且无零点；在开单位圆 $|z|<1$ 内，$e^{3z}$ 处处不为零，故 $f(z)$ 仅有唯一零点 $z=0$（阶数 $N=2$）和唯一极点 $z=\\frac{1}{2}$（阶数 $P=2026$）。由幅角原理得 $\\frac{1}{2\\pi i}\\oint_{|z|=1}\\frac{f'(z)}{f(z)}\\,\\mathrm{d}z = N - P = 2 - 2026 = -2024$。"
+    },
+    {
+      "id": "F1-C1",
+      "unit": "F1",
+      "section": "二、完成下列各题（每题10分，共40分）",
+      "topic": "无穷远邻域罗朗级数与大圆周围线积分",
+      "difficulty": 2,
+      "tags": [
+        "期末模拟一",
+        "罗朗级数",
+        "围线积分",
+        "计算题"
+      ],
+      "type": "essay",
+      "question": "将函数 $f(z) = \\frac{z^7}{z^4 + 1}$ 在区域 $|z| > 1$ 内展开成罗朗级数，并据此计算复围线积分 $I = \\oint_{|z|=2026}\\frac{z^7}{z^4 + 1}\\,\\mathrm{d}z$。",
+      "answer": [
+        "1. **罗朗级数展开**：当 $|z| > 1$ 时，$\\left|\\frac{1}{z^4}\\right| < 1$。将分子分母同除以 $z^4$ 并利用几何级数展开：\n$$f(z) = \\frac{z^7}{z^4 + 1} = \\frac{z^3}{1 + \\frac{1}{z^4}} = z^3 \\sum_{n=0}^\\infty (-1)^n \\frac{1}{z^{4n}} = \\sum_{n=0}^\\infty (-1)^n z^{3-4n} = z^3 - \\frac{1}{z} + \\frac{1}{z^5} - \\frac{1}{z^9} + \\cdots \\quad (|z|>1).$$\n2. **计算围线积分**：因为 $f(z)$ 的全部有限奇点（$z^4=-1$ 的四个根）均位于单位圆周 $|z|=1$ 上，完全包含在围线 $|z|=2026$ 内部，且上述罗朗级数在 $|z|=2026$ 上一致收敛，可以逐项积分（或直接等价于 $2\\pi i \\cdot c_{-1}$）。在展开式中，$z^{-1}$ 项对应于 $3-4n=-1$ 即 $n=1$，其系数为 $c_{-1} = (-1)^1 = -1$。因此：\n$$I = \\oint_{|z|=2026}\\frac{z^7}{z^4 + 1}\\,\\mathrm{d}z = 2\\pi i \\cdot c_{-1} = -2\\pi i.$$"
+      ],
+      "rubric": "满分10分：(1) 正确改写为 $\\frac{z^3}{1+z^{-4}}$ 并展开得到 $\\sum_{n=0}^\\infty (-1)^n z^{3-4n}$（注明收敛域 $|z|>1$）占 6 分；(2) 准确识别 $c_{-1}=-1$ 并利用逐项积分或无穷远点留数 $\\operatorname{Res}_{z=\\infty}f(z)=-c_{-1}=1$ 算出 $I=-2\\pi i$ 占 4 分。",
+      "explanation": "也可用留数定理交叉核验：$z^4+1=0$ 的四个单极点 $z_k$ 处留数为 $\\frac{z_k^7}{4z_k^3}=\\frac{z_k^4}{4}=-\\frac{1}{4}$，四点之和为 $4\\times(-\\frac{1}{4})=-1$，故积分确为 $-2\\pi i$。"
+    },
+    {
+      "id": "F1-C2",
+      "unit": "F1",
+      "section": "二、完成下列各题（每题10分，共40分）",
+      "topic": "水平带域到单位圆盘的保形变换",
+      "difficulty": 2,
+      "tags": [
+        "期末模拟一",
+        "保形变换",
+        "分式线性变换",
+        "计算题"
+      ],
+      "type": "essay",
+      "question": "求将水平带域 $D = \\left\\{z\\in\\mathbb{C} : 0 < \\operatorname{Im} z < \\frac{\\pi}{2}\\right\\}$ 保形映照到单位圆盘 $|w| < 1$ 上的保形变换 $w = w(z)$，使其满足归一化条件：$w\\left(\\frac{\\pi}{4}i\\right) = 0$，且在 $z_0=\\frac{\\pi}{4}i$ 处的旋转角 $\\arg w'\\left(\\frac{\\pi}{4}i\\right) = -\\frac{\\pi}{2}$。",
+      "answer": [
+        "**答案**：$w(z) = -i\\,\\frac{e^{2z} - i}{e^{2z} + i}$（等价形式为 $w(z) = \\frac{1 + i e^{2z}}{i - e^{2z}}$）。\n**分步求解**：\n1. **带域到上半平面**：令 $\\zeta = e^{2z}$。对 $z=x+iy\\in D$，有 $0 < 2y < \\pi$，故 $\\zeta = e^{2x} e^{i(2y)}$ 将水平带域 $0<\\operatorname{Im}z<\\frac{\\pi}{2}$ 保形映照为上半平面 $\\operatorname{Im}\\zeta > 0$。此时给定内点 $z_0=\\frac{\\pi}{4}i$ 映为 $\\zeta_0 = e^{2\\cdot\\frac{\\pi}{4}i} = e^{i\\frac{\\pi}{2}} = i$。\n2. **上半平面到单位圆盘**：将上半平面 $\\operatorname{Im}\\zeta>0$ 保形映为单位圆盘 $|w|<1$ 且把 $\\zeta_0=i$ 映为 $0$ 的一般分式线性变换为\n$$w = e^{i\\alpha}\\frac{\\zeta - i}{\\zeta + i} = e^{i\\alpha}\\frac{e^{2z} - i}{e^{2z} + i} \\quad (\\alpha\\in\\mathbb{R}).$$\n3. **由旋转角定常数 $e^{i\\alpha}$**：求导得\n$$w'(z) = e^{i\\alpha}\\cdot \\frac{2i \\cdot (2e^{2z})}{(e^{2z} + i)^2} = e^{i\\alpha}\\frac{4i\\, e^{2z}}{(e^{2z} + i)^2}.$$\n代入 $z_0=\\frac{\\pi}{4}i$（此时 $e^{2z_0}=i$），得\n$$w'\\left(\\frac{\\pi}{4}i\\right) = e^{i\\alpha}\\frac{4i\\cdot i}{(2i)^2} = e^{i\\alpha}\\frac{-4}{-4} = e^{i\\alpha}.$$\n由 $\\arg w'\\left(\\frac{\\pi}{4}i\\right) = -\\frac{\\pi}{2}$ 知 $\\alpha = -\\frac{\\pi}{2}$（模 $2\\pi$），即 $e^{i\\alpha} = -i$。因此所求保形变换为\n$$w(z) = -i\\,\\frac{e^{2z} - i}{e^{2z} + i}.$$"
+      ],
+      "rubric": "满分10分：(1) 正确选取 $\\zeta=e^{2z}$ 将带域映为上半平面并求得 $\\zeta_0=i$ 占 3 分；(2) 正确写出上半平面到单位圆的一般变换 $e^{i\\alpha}\\frac{\\zeta-i}{\\zeta+i}$ 占 3 分；(3) 准确计算 $w'(\\frac{\\pi}{4}i)=e^{i\\alpha}$ 并由旋转角 $-\\frac{\\pi}{2}$ 定出 $e^{i\\alpha}=-i$ 占 4 分。",
+      "explanation": "验证边界：当 $z=x\\in\\mathbb{R}$ 时，$e^{2x}>0$，$|e^{2x}-i|=|e^{2x}+i|$ 故 $|w|=1$；当 $z=x+\\frac{\\pi}{2}i$ 时，$e^{2z}=-e^{2x}<0$，仍有 $|-e^{2x}-i|=|-e^{2x}+i|$ 故 $|w|=1$；内点 $z_0=\\frac{\\pi}{4}i$ 映至 $0$ 且 $w'(\\frac{\\pi}{4}i)=-i$，全部条件完全满足。"
+    },
+    {
+      "id": "F1-C3",
+      "unit": "F1",
+      "section": "二、完成下列各题（每题10分，共40分）",
+      "topic": "利用留数计算高阶极点有理实积分",
+      "difficulty": 2,
+      "tags": [
+        "期末模拟一",
+        "留数计算实积分",
+        "高阶极点",
+        "计算题"
+      ],
+      "type": "essay",
+      "question": "利用留数定理计算实积分 $I = \\int_{-\\infty}^{+\\infty}\\frac{x^2}{(x^2 + 4)^3}\\,\\mathrm{d}x$。",
+      "answer": [
+        "**答案**：$I = \\frac{\\pi}{64}$。\n**详细步骤**：\n1. 构造复函数 $f(z) = \\frac{z^2}{(z^2 + 4)^3} = \\frac{z^2}{(z-2i)^3(z+2i)^3}$。由于分母次数比分子高 $4 \\ge 2$ 且在实轴上无奇点，由上半平面大圆弧引理（沿上半圆周 $C_R$ 有 $\\left|\\int_{C_R} f(z)\\,\\mathrm{d}z\\right| \\le \\pi R \\cdot \\frac{R^2}{(R^2-4)^3}\\to 0$），积分等于 $2\\pi i$ 乘以 $f(z)$ 在上半平面全部奇点处的留数和。\n2. $f(z)$ 在上半平面仅有唯一孤立奇点 $z = 2i$，为 $3$ 阶极点。令 $\\varphi(z) = (z-2i)^3 f(z) = \\frac{z^2}{(z+2i)^3}$，由高阶极点留数公式：\n$$\\operatorname{Res}_{z=2i} f(z) = \\frac{1}{2!}\\,\\varphi''(2i).$$\n依次求导：\n$$\\varphi'(z) = \\frac{2z(z+2i) - 3z^2}{(z+2i)^4} = \\frac{4iz - z^2}{(z+2i)^4},$$\n$$\\varphi''(z) = \\frac{(4i - 2z)(z+2i) - 4(4iz - z^2)}{(z+2i)^5} = \\frac{2z^2 - 16iz - 8}{(z+2i)^5}.$$\n代入 $z = 2i$（注意到 $z+2i=4i$，$(4i)^5 = 1024i$）：\n$$2(2i)^2 - 16i(2i) - 8 = -8 + 32 - 8 = 16,$$\n故 $\\varphi''(2i) = \\frac{16}{1024i} = -\\frac{i}{64}$，从而 $\\operatorname{Res}_{z=2i} f(z) = \\frac{1}{2}\\left(-\\frac{i}{64}\\right) = -\\frac{i}{128}$。\n3. 由留数定理得：\n$$I = 2\\pi i \\cdot \\operatorname{Res}_{z=2i} f(z) = 2\\pi i \\left(-\\frac{i}{128}\\right) = \\frac{\\pi}{64}.$$"
+      ],
+      "rubric": "满分10分：(1) 建立上半平面半圆围线并说明大圆弧积分趋于 $0$（验证分母次数比分子高至少 $2$）占 2 分；(2) 正确识别 $z=2i$ 为 $3$ 阶极点并列出 $\\frac{1}{2!}\\varphi''(2i)$ 占 2 分；(3) 正确求得二阶导数及留数 $-\\frac{i}{128}$ 占 4 分；(4) 得出最终积分值 $\\frac{\\pi}{64}$ 占 2 分。",
+      "explanation": "也可通过令 $w=z-2i$ 展开 $\\frac{(w+2i)^2}{(w+4i)^3}$ 取 $w^2$ 项系数求留数，能有效减少分式二阶求导的计算出错率。"
+    },
+    {
+      "id": "F1-C4",
+      "unit": "F1",
+      "section": "二、完成下列各题（每题10分，共40分）",
+      "topic": "无穷远点处的留数计算",
+      "difficulty": 2,
+      "tags": [
+        "期末模拟一",
+        "无穷远点留数",
+        "留数和定理",
+        "计算题"
+      ],
+      "type": "essay",
+      "question": "求函数 $f(z) = \\frac{\\sin(2z)}{z^2 + 1}$ 在无穷远点 $z=\\infty$ 处的留数 $\\operatorname{Res}_{z=\\infty} f(z)$。",
+      "answer": [
+        "**答案**：$\\operatorname{Res}_{z=\\infty} f(z) = -\\sinh 2 = -\\frac{e^2 - e^{-2}}{2}$。\n**详细步骤**：\n1. **判定孤立奇点**：函数 $f(z) = \\frac{\\sin(2z)}{z^2+1}$ 在有限复平面 $\\mathbb{C}$ 上仅有 $z = i$ 与 $z = -i$ 两个有限孤立奇点（均为一级极点）。因此 $f(z)$ 在圆环域 $1 < |z| < +\\infty$ 内解析，从而 $z=\\infty$ 是 $f(z)$ 的孤立奇点（本性奇点）。\n2. **计算有限奇点留数**：由于 $z=\\pm i$ 均是简单极点，利用公式 $\\operatorname{Res}_{z=z_0}\\frac{P(z)}{Q(z)}=\\frac{P(z_0)}{Q'(z_0)}$：\n$$\\operatorname{Res}_{z=i} f(z) = \\frac{\\sin(2i)}{2i} = \\frac{i\\sinh 2}{2i} = \\frac{\\sinh 2}{2},$$\n$$\\operatorname{Res}_{z=-i} f(z) = \\frac{\\sin(-2i)}{-2i} = \\frac{-i\\sinh 2}{-2i} = \\frac{\\sinh 2}{2}.$$\n（其中用到 $\\sin(iy) = \\frac{e^{-y}-e^y}{2i} = i\\sinh y$。）\n3. **利用全复平面留数和定理**：由于 $f(z)$ 在扩充复平面 $\\widehat{\\mathbb{C}}$ 上只有有限个孤立奇点 $\\{i, -i, \\infty\\}$，其留数总和为零，故\n$$\\operatorname{Res}_{z=\\infty} f(z) = -\\left(\\operatorname{Res}_{z=i} f(z) + \\operatorname{Res}_{z=-i} f(z)\\right) = -\\left(\\frac{\\sinh 2}{2} + \\frac{\\sinh 2}{2}\\right) = -\\sinh 2 = \\frac{e^{-2} - e^2}{2}.$$"
+      ],
+      "rubric": "满分10分：(1) 明确指出全部有限奇点为 $z=\\pm i$（均为一级极点）且 $z=\\infty$ 为孤立奇点占 2 分；(2) 正确算出 $\\operatorname{Res}_{z=i}f = \\operatorname{Res}_{z=-i}f = \\frac{\\sinh 2}{2}$ 占 5 分；(3) 应用留数总和为零定理得出 $\\operatorname{Res}_{z=\\infty}f = -\\sinh 2$ 占 3 分。",
+      "explanation": "注意到 $\\sin(2z)$ 在 $\\infty$ 处无有限阶极点而是本性奇点，直接做 $z=1/t$ 罗朗展开会得到无穷级数，而利用扩充复平面留数总和为零定理化归为两个简单极点是最简捷严密的方法。"
+    },
+    {
+      "id": "F1-P1",
+      "unit": "F1",
+      "section": "三、证明题（本题10分）",
+      "topic": "最大模原理与儒歇定理证明零点存在性",
+      "difficulty": 2,
+      "tags": [
+        "期末模拟一",
+        "儒歇定理",
+        "最大模原理",
+        "证明题"
+      ],
+      "type": "essay",
+      "question": "设 $f(z)$ 在闭圆域 $|z|\\le 1$ 上解析，满足 $f(0) = 2$，且在圆周 $|z|=1$ 上恒有 $|f(z)| > 3$。证明：方程 $f(z) + 2z = 0$ 在单位开圆 $|z|<1$ 内至少有一个零点。",
+      "answer": [
+        "**证明**：分两步完成：\n1. **先证 $f(z)$ 在 $|z|<1$ 内至少有一个零点**：用反证法。假设 $f(z)$ 在 $|z|<1$ 内没有零点；又在 $|z|=1$ 上 $|f(z)|>3>0$，故 $f(z)$ 在闭圆域 $|z|\\le 1$ 上处处不为零。于是函数 $g(z) = \\frac{1}{f(z)}$ 在闭圆域 $|z|\\le 1$ 上解析。由最大模原理，$|g(z)|$ 在 $|z|\\le 1$ 上的最大值必在边界 $|z|=1$ 上取得，即\n$$\\left|g(0)\\right| \\le \\max_{|z|=1}\\left|g(z)\\right| = \\max_{|z|=1}\\frac{1}{|f(z)|} < \\frac{1}{3}.$$\n然而由已知 $f(0)=2$，有 $|g(0)| = \\frac{1}{|f(0)|} = \\frac{1}{2} > \\frac{1}{3}$，矛盾！因此 $f(z)$ 在 $|z|<1$ 内至少有一个零点。\n2. **再由儒歇定理推出 $f(z)+2z$ 有零点**：函数 $f(z)$ 与 $h(z)=2z$ 均在闭圆域 $|z|\\le 1$ 上解析，且在边界圆周 $|z|=1$ 上满足\n$$|h(z)| = |2z| = 2 < 3 < |f(z)|.$$\n由儒歇定理，$f(z)+2z$ 与 $f(z)$ 在开圆域 $|z|<1$ 内具有相同个数的零点（计重数）。结合第 1 步结论，方程 $f(z)+2z=0$ 在 $|z|<1$ 内至少有一个零点。证毕。"
+      ],
+      "rubric": "满分10分：(1) 反证法构造 $1/f(z)$ 并应用最大模原理（或直接应用最小模原理）证得 $f(z)$ 在 $|z|<1$ 内必有零点占 5 分；(2) 在 $|z|=1$ 上验证 $|2z|=2<3<|f(z)|$ 并正确应用儒歇定理得出 $f(z)+2z$ 必有零点占 5 分。",
+      "explanation": "本题是海德 2025 春 A 卷三.1 的经典同构变式，两步缺一不可：仅有儒歇定理只能得到 $f(z)+2z$ 与 $f(z)$ 零点数相同，必须先由最小模/最大模原理说明 $f(z)$ 自身至少有 $1$ 个零点。"
+    },
+    {
+      "id": "F1-P2",
+      "unit": "F1",
+      "section": "三、证明题（本题10分）",
+      "topic": "柯西高阶导数估计与广义Liouville定理",
+      "difficulty": 2,
+      "tags": [
+        "期末模拟一",
+        "柯西积分公式",
+        "整函数",
+        "证明题"
+      ],
+      "type": "essay",
+      "question": "设 $f(z)$ 是整函数，且存在常数 $M > 0$、$R_0 > 0$ 及非负整数 $m$，使得当 $|z| \\ge R_0$ 时有 $|f(z)| \\le M |z|^m$。试用柯西积分公式证明：当自然数 $n > m$ 时，$f^{(n)}(0) = 0$，从而 $f(z)$ 必为次数不超过 $m$ 的多项式。",
+      "answer": [
+        "**证明**：因为 $f(z)$ 是整函数，它在全复平面 $\\mathbb{C}$ 上解析。对任意 $R \\ge R_0$ 及任意正整数 $n > m$，在圆盘 $|z|\\le R$ 上应用柯西高阶导数积分公式：\n$$f^{(n)}(0) = \\frac{n!}{2\\pi i}\\oint_{|z|=R}\\frac{f(z)}{z^{n+1}}\\,\\mathrm{d}z.$$\n对积分取模估计，并利用当 $|z|=R\\ge R_0$ 时 $|f(z)| \\le M R^m$，得\n$$\\left|f^{(n)}(0)\\right| \\le \\frac{n!}{2\\pi}\\oint_{|z|=R}\\frac{|f(z)|}{|z|^{n+1}}\\,|\\mathrm{d}z| \\le \\frac{n!}{2\\pi}\\cdot \\frac{M R^m}{R^{n+1}}\\cdot 2\\pi R = \\frac{n!\\, M}{R^{n-m}}.$$\n由于 $n > m$，指数 $n - m \\ge 1$，令 $R \\to +\\infty$ 时有 $\\frac{n!\\, M}{R^{n-m}} \\to 0$。故对一切 $n > m$ 必有 $f^{(n)}(0) = 0$。\n又因整函数 $f(z)$ 在全复平面 $\\mathbb{C}$ 上可展开为 Maclaurin 泰勒级数 $f(z) = \\sum_{n=0}^\\infty \\frac{f^{(n)}(0)}{n!}z^n$，当 $n>m$ 系数全为零，于是 $f(z) = \\sum_{n=0}^m \\frac{f^{(n)}(0)}{n!}z^n$ 是次数不超过 $m$ 的多项式。证毕。"
+      ],
+      "rubric": "满分10分：(1) 对任意 $R\\ge R_0$ 正确写出 $f^{(n)}(0)$ 的柯西高阶导数积分公式占 3 分；(2) 利用积分模估计（ML 不等式）严格推导出 $|f^{(n)}(0)|\\le \\frac{n! M}{R^{n-m}}$ 占 4 分；(3) 令 $R\\to+\\infty$ 得 $f^{(n)}(0)=0$（$n>m$）并由整函数全平面泰勒展开推出多项式结论占 3 分。",
+      "explanation": "当 $m=0$ 时，本题即退化为经典的 Liouville 定理（有界整函数必为常数）。"
+    },
+    {
+      "id": "F1-P3",
+      "unit": "F1",
+      "section": "三、证明题（本题10分）",
+      "topic": "孤立奇点附近值聚点推出本性奇点",
+      "difficulty": 2,
+      "tags": [
+        "期末模拟一",
+        "本性奇点",
+        "唯一性定理",
+        "证明题"
+      ],
+      "type": "essay",
+      "question": "设非常数函数 $f(z)$ 在去心邻域 $0 < |z - a| < R$ 内解析（即以 $a$ 为孤立奇点），且存在一列异于 $a$ 的点 $z_n \\to a$（$z_n\\neq a$），使得 $f(z_n) = c$（$c$ 为给定复常数）。证明：$z = a$ 必是 $f(z)$ 的本性奇点。",
+      "answer": [
+        "**证明**：因为 $a$ 是 $f(z)$ 的孤立奇点，它只可能是可去奇点、极点或本性奇点三者之一。下面用反证法逐一排除极点与可去奇点：\n1. **排除极点**：若 $a$ 是 $f(z)$ 的极点，则必有 $\\lim_{z\\to a} f(z) = \\infty$。但沿点列 $z_n\\to a$（$z_n\\neq a$）有 $\\lim_{n\\to\\infty} f(z_n) = \\lim_{n\\to\\infty} c = c \\neq \\infty$，矛盾！故 $a$ 不是极点。\n2. **排除可去奇点**：若 $a$ 是 $f(z)$ 的可去奇点，则有限极限 $L = \\lim_{z\\to a} f(z)$ 存在，且沿子列 $z_n\\to a$ 必有 $L = \\lim_{n\\to\\infty} f(z_n) = c$。补充定义 $f(a)=c$ 后，$f(z)$ 在整个圆域 $|z-a|<R$ 内解析。考虑圆域 $|z-a|<R$ 内的解析函数 $h(z) = f(z) - c$，点列 $\\{z_n\\}$ 为 $h(z)$ 的零点列，且其聚点 $a$ 位于解析区域 $|z-a|<R$ 内部。由解析函数的唯一性定理（零点孤立性定理）必得 $h(z)\\equiv 0$，即 $f(z)\\equiv c$ 在 $0<|z-a|<R$ 内恒成立，与“$f(z)$ 是非常数函数”矛盾！故 $a$ 不是可去奇点。\n综上所述，$z=a$ 必为 $f(z)$ 的本性奇点。证毕。"
+      ],
+      "rubric": "满分10分：(1) 列出孤立奇点三分类占 1 分；(2) 由 $\\lim_{z\\to a}f(z)=\\infty$ 与 $f(z_n)=c$ 矛盾排除极点占 3 分；(3) 补充定义 $f(a)=c$ 使 $f-c$ 在 $|z-a|<R$ 解析，准确引用解析函数唯一性定理（或零点孤立性）推出 $f\\equiv c$ 矛盾从而排除可去奇点占 6 分。",
+      "explanation": "这是海德 2025 春 A 卷三.3 与校内 2024 秋 A 卷证明题的共同高频压轴，核心在于利用唯一性定理排除可去奇点。"
+    },
+    {
+      "id": "F1-P4",
+      "unit": "F1",
+      "section": "三、证明题（本题12分）",
+      "topic": "解析函数泰勒系数由实部与虚部的圆周积分表示",
+      "difficulty": 3,
+      "tags": [
+        "期末模拟一",
+        "柯西积分公式",
+        "泰勒系数",
+        "调和实虚部",
+        "证明题"
+      ],
+      "type": "essay",
+      "question": "设 $f(z) = u(z) + i v(z) = \\sum_{n=0}^\\infty c_n z^n$ 在圆域 $D: |z| < R$ 内解析（其中 $u, v$ 分别为 $f$ 的实部与虚部）。证明：当 $0 < \\rho < R$ 时，对任意正整数 $n \\ge 1$，均有\n$$c_n = \\frac{1}{\\pi\\rho^n}\\int_0^{2\\pi} u(\\rho e^{i\\theta}) e^{-in\\theta}\\,\\mathrm{d}\\theta = \\frac{i}{\\pi\\rho^n}\\int_0^{2\\pi} v(\\rho e^{i\\theta}) e^{-in\\theta}\\,\\mathrm{d}\\theta.$$",
+      "answer": [
+        "**证明**：固定 $0 < \\rho < R$ 与正整数 $n \\ge 1$。\n1. **由柯西积分公式写出 $c_n$**：因 $f(z)$ 在 $|z|\\le \\rho$ 上解析，泰勒系数为\n$$c_n = \\frac{1}{2\\pi i}\\oint_{|z|=\\rho}\\frac{f(z)}{z^{n+1}}\\,\\mathrm{d}z.$$\n令参数化 $z = \\rho e^{i\\theta}$（$0\\le \\theta\\le 2\\pi$），则 $\\mathrm{d}z = i\\rho e^{i\\theta}\\,\\mathrm{d}\\theta$，$\\frac{\\mathrm{d}z}{z^{n+1}} = \\frac{i}{\\rho^n} e^{-in\\theta}\\,\\mathrm{d}\\theta$，代入得\n$$c_n = \\frac{1}{2\\pi \\rho^n}\\int_0^{2\\pi} f(\\rho e^{i\\theta}) e^{-in\\theta}\\,\\mathrm{d}\\theta. \\tag{1}$$\n2. **构造对称零积分并取共轭**：因为 $n \\ge 1$，故 $n - 1 \\ge 0$，函数 $z^{n-1} f(z)$ 在闭圆域 $|z|\\le \\rho$ 上解析。由柯西积分定理得\n$$0 = \\frac{1}{2\\pi i}\\oint_{|z|=\\rho} z^{n-1} f(z)\\,\\mathrm{d}z = \\frac{\\rho^n}{2\\pi}\\int_0^{2\\pi} f(\\rho e^{i\\theta}) e^{in\\theta}\\,\\mathrm{d}\\theta.$$\n由于 $\\rho > 0$，两边消去 $\\rho^n$ 后取复共轭，并除以 $\\rho^n$，得\n$$0 = \\frac{1}{2\\pi \\rho^n}\\int_0^{2\\pi} \\overline{f(\\rho e^{i\\theta})} e^{-in\\theta}\\,\\mathrm{d}\\theta. \\tag{2}$$\n3. **加减消元**：将 $(1)$ 与 $(2)$ 相加，注意到 $f + \\overline{f} = 2u$，即得\n$$c_n = \\frac{1}{2\\pi \\rho^n}\\int_0^{2\\pi} 2 u(\\rho e^{i\\theta}) e^{-in\\theta}\\,\\mathrm{d}\\theta = \\frac{1}{\\pi \\rho^n}\\int_0^{2\\pi} u(\\rho e^{i\\theta}) e^{-in\\theta}\\,\\mathrm{d}\\theta.$$\n将 $(1)$ 与 $(2)$ 相减，注意到 $f - \\overline{f} = 2iv$，即得\n$$c_n = \\frac{1}{2\\pi \\rho^n}\\int_0^{2\\pi} 2i\\, v(\\rho e^{i\\theta}) e^{-in\\theta}\\,\\mathrm{d}\\theta = \\frac{i}{\\pi \\rho^n}\\int_0^{2\\pi} v(\\rho e^{i\\theta}) e^{-in\\theta}\\,\\mathrm{d}\\theta.$$\n两式均获证。（亦可直接把一致收敛级数 $f(\\rho e^{i\\theta})=\\sum_{k=0}^\\infty c_k\\rho^k e^{ik\\theta}$ 及其共轭代入三角正交系逐项积分证明，同样严密。）"
+      ],
+      "rubric": "满分12分：(1) 由柯西积分公式参数化得到式(1)占 4 分；(2) 利用 $z^{n-1}f(z)$（$n\\ge 1$）的柯西积分定理并取共轭推导出式(2)（或利用幂级数一致收敛逐项积分与三角正交性）占 5 分；(3) 利用 $f+\\overline{f}=2u$ 与 $f-\\overline{f}=2iv$ 分别推出两个等式并核对系数 $i$ 符号无误占 3 分。",
+      "explanation": "注意题中必须要求 $n \\ge 1$：当 $n=0$ 时，$z^{-1}f(z)$ 在原点有极点，式(2)不再为零（而是 $\\overline{c_0}$），此时只有平均值公式 $u(0)=\\frac{1}{2\\pi}\\int_0^{2\\pi} u(\\rho e^{i\\theta})\\,\\mathrm{d}\\theta$，而 $c_0 = u(0)+iv(0)$ 不能仅由 $u$ 决定（差一个虚常数）。"
+    },
+    {
+      "id": "F2-B1",
+      "unit": "F2",
+      "section": "一、填空题（每题3分，共18分）",
+      "topic": "双极点对称围线积分",
+      "difficulty": 1,
+      "tags": [
+        "期末模拟二",
+        "留数定理",
+        "围线积分",
+        "填空题"
+      ],
+      "type": "numeric",
+      "question": "计算复围线积分 $\\oint_{|z|=3}\\frac{1}{z^2 + 4}\\,\\mathrm{d}z =$ ____。",
+      "answer": [
+        "0"
+      ],
+      "explanation": "被积函数 $\\frac{1}{z^2+4}$ 的两个单极点 $z=2i$ 与 $z=-2i$ 均在围线 $|z|=3$ 内部，其留数分别为 $\\frac{1}{4i}$ 与 $-\\frac{1}{4i}$，相加为 $0$，故积分为 $0$。（亦可直接由无穷远点留数：当 $|z|\\to\\infty$ 时 $\\frac{1}{z^2+4}=O(z^{-2})$，$c_{-1}=0$，故 $\\operatorname{Res}_{z=\\infty}=0$，积分 $= -2\\pi i\\cdot 0 = 0$。）"
+    },
+    {
+      "id": "F2-B2",
+      "unit": "F2",
+      "section": "一、填空题（每题3分，共18分）",
+      "topic": "复合指数函数的高阶极点围线积分",
+      "difficulty": 1,
+      "tags": [
+        "期末模拟二",
+        "罗朗级数",
+        "围线积分",
+        "填空题"
+      ],
+      "type": "fill_blank",
+      "question": "计算复围线积分 $\\oint_{|z|=1}\\frac{e^{2z^2}}{z^5}\\,\\mathrm{d}z =$ ____。",
+      "answer": [
+        "$4\\pi i$"
+      ],
+      "accept": [
+        [
+          "4\\pi i",
+          "4i\\pi",
+          "$4i\\pi$"
+        ]
+      ],
+      "explanation": "展开 $e^{2z^2} = 1 + 2z^2 + \\frac{(2z^2)^2}{2!} + \\cdots = 1 + 2z^2 + 2z^4 + \\cdots$，除以 $z^5$ 得 $\\frac{e^{2z^2}}{z^5} = \\frac{1}{z^5} + \\frac{2}{z^3} + \\frac{2}{z} + \\cdots$。故在 $z=0$ 处留数为 $c_{-1}=2$，由留数定理得积分值为 $2\\pi i \\cdot 2 = 4\\pi i$。"
+    },
+    {
+      "id": "F2-B3",
+      "unit": "F2",
+      "section": "一、填空题（每题3分，共18分）",
+      "topic": "分式函数单极点留数",
+      "difficulty": 1,
+      "tags": [
+        "期末模拟二",
+        "留数计算",
+        "填空题"
+      ],
+      "type": "fill_blank",
+      "question": "计算留数 $\\operatorname{Res}_{z=i}\\frac{1}{z^4 - 1} =$ ____。",
+      "answer": [
+        "$\\frac{i}{4}$"
+      ],
+      "accept": [
+        [
+          "i/4",
+          "\\frac{i}{4}",
+          "\\frac{1}{4}i",
+          "$\\frac{1}{4}i$"
+        ]
+      ],
+      "explanation": "令 $Q(z)=z^4-1$，因 $Q(i)=i^4-1=0$ 且 $Q'(i)=4i^3=-4i\\neq 0$，故 $z=i$ 为一级极点。从而 $\\operatorname{Res}_{z=i}\\frac{1}{z^4-1} = \\frac{1}{Q'(i)} = \\frac{1}{-4i} = \\frac{i}{4}$。"
+    },
+    {
+      "id": "F2-B4",
+      "unit": "F2",
+      "section": "一、填空题（每题3分，共18分）",
+      "topic": "可去奇点与小圆周极限积分",
+      "difficulty": 2,
+      "tags": [
+        "期末模拟二",
+        "可去奇点",
+        "柯西积分公式",
+        "填空题"
+      ],
+      "type": "numeric",
+      "question": "设 $f(z)$ 以 $z=0$ 为孤立奇点，且 $\\lim_{z\\to 0} f(z) = 5$，则极限 $\\lim_{\\rho\\to 0^+}\\frac{1}{2\\pi i}\\oint_{|z|=\\rho}\\frac{f(z)}{z}\\,\\mathrm{d}z =$ ____。",
+      "answer": [
+        "5"
+      ],
+      "explanation": "由 $\\lim_{z\\to 0} f(z) = 5$（有限极限存在）可知 $z=0$ 为 $f(z)$ 的可去奇点。补充定义 $f(0)=5$ 后，$f(z)$ 在原点的某邻域 $|z|<r$ 内解析。对任意 $0<\\rho<r$，由柯西积分公式恒有 $\\frac{1}{2\\pi i}\\oint_{|z|=\\rho}\\frac{f(z)}{z}\\,\\mathrm{d}z = f(0) = 5$，故极限值为 $5$。"
+    },
+    {
+      "id": "F2-B5",
+      "unit": "F2",
+      "section": "一、填空题（每题3分，共18分）",
+      "topic": "儒歇定理求圆环内方程根数",
+      "difficulty": 2,
+      "tags": [
+        "期末模拟二",
+        "儒歇定理",
+        "圆环根数",
+        "填空题"
+      ],
+      "type": "numeric",
+      "question": "根据儒歇定理，方程 $z^8 + 9z^3 + 2z + 1 = 0$ 在圆环 $H: 1 < |z| < 2$ 内有 ____ 个复数根（$k$ 重根算 $k$ 个根）。",
+      "answer": [
+        "5"
+      ],
+      "explanation": "记 $P(z)=z^8+9z^3+2z+1$。\n(1) 在圆周 $|z|=1$ 上，取主项 $9z^3$，有 $|z^8+2z+1| \\le 1+2+1 = 4 < 9 = |9z^3|$。由儒歇定理，$P(z)$ 在 $|z|=1$ 上无根，且在 $|z|<1$ 内与 $9z^3$ 有相同零点数，即 $3$ 个根。\n(2) 在圆周 $|z|=2$ 上，取主项 $z^8$，有 $|9z^3+2z+1| \\le 9\\times 8 + 2\\times 2 + 1 = 77 < 256 = |z^8|$。由儒歇定理，$P(z)$ 在 $|z|=2$ 上无根，且在 $|z|<2$ 内有 $8$ 个根。\n相减即得 $P(z)=0$ 在圆环 $1<|z|<2$ 内有 $8 - 3 = 5$ 个根。"
+    },
+    {
+      "id": "F2-B6",
+      "unit": "F2",
+      "section": "一、填空题（每题3分，共18分）",
+      "topic": "幅角原理计算亚纯函数对数导数积分",
+      "difficulty": 1,
+      "tags": [
+        "期末模拟二",
+        "幅角原理",
+        "填空题"
+      ],
+      "type": "numeric",
+      "question": "设 $f(z) = \\frac{\\left(z - \\frac{1}{2}\\right)^2 e^z}{z^5}$，根据幅角原理，复围线积分 $\\frac{1}{2\\pi i}\\oint_{|z|=1}\\frac{f'(z)}{f(z)}\\,\\mathrm{d}z =$ ____。",
+      "answer": [
+        "-3"
+      ],
+      "explanation": "在 $|z|=1$ 上 $f(z)$ 解析且不为零；在 $|z|<1$ 内，$f(z)$ 仅有零点 $z=\\frac{1}{2}$（阶数 $N=2$）和极点 $z=0$（阶数 $P=5$）。由幅角原理得 $\\frac{1}{2\\pi i}\\oint_{|z|=1}\\frac{f'(z)}{f(z)}\\,\\mathrm{d}z = N - P = 2 - 5 = -3$。"
+    },
+    {
+      "id": "F2-C1",
+      "unit": "F2",
+      "section": "二、完成下列各题（每题10分，共40分）",
+      "topic": "含多极点围线积分与无穷远点留数巧算",
+      "difficulty": 2,
+      "tags": [
+        "期末模拟二",
+        "留数定理",
+        "无穷远点留数",
+        "计算题"
+      ],
+      "type": "essay",
+      "question": "计算复围线积分 $I = \\oint_{|z|=5}\\frac{z^3 + 1}{z(z-1)(z-2)(z-4)}\\,\\mathrm{d}z$。",
+      "answer": [
+        "**答案**：$I = 2\\pi i$。\n**方法一（利用无穷远点留数，最简捷）**：\n被积函数 $f(z) = \\frac{z^3 + 1}{z(z-1)(z-2)(z-4)}$ 的全部有限奇点为 $z = 0, 1, 2, 4$，它们均严格位于围线 $|z|=5$ 内部。因此 $f(z)$ 在外部区域 $|z| > 4$ 内解析，由留数定理与全平面留数和为零得\n$$I = 2\\pi i \\sum_{k\\in\\{0,1,2,4\\}} \\operatorname{Res}_{z=k} f(z) = -2\\pi i \\operatorname{Res}_{z=\\infty} f(z).$$\n利用无穷远点留数定义 $\\operatorname{Res}_{z=\\infty} f(z) = -\\operatorname{Res}_{t=0}\\left[\\frac{1}{t^2} f\\left(\\frac{1}{t}\\right)\\right]$：\n$$\\frac{1}{t^2} f\\left(\\frac{1}{t}\\right) = \\frac{1}{t^2}\\cdot \\frac{t^{-3}+1}{t^{-1}(t^{-1}-1)(t^{-1}-2)(t^{-1}-4)} = \\frac{1 + t^3}{t(1-t)(1-2t)(1-4t)}.$$\n可见 $t=0$ 为其一级极点，留数为 $\\lim_{t\\to 0}\\frac{1+t^3}{(1-t)(1-2t)(1-4t)} = 1$，故 $\\operatorname{Res}_{z=\\infty} f(z) = -1$。从而\n$$I = -2\\pi i \\cdot (-1) = 2\\pi i.$$\n**方法二（直接计算四个单极点留数求和核验）**：\n$\\operatorname{Res}_{z=0} f = \\frac{1}{(-1)(-2)(-4)} = -\\frac{1}{8}$；$\\operatorname{Res}_{z=1} f = \\frac{2}{1(-1)(-3)} = \\frac{2}{3}$；$\\operatorname{Res}_{z=2} f = \\frac{9}{2\\cdot 1\\cdot (-2)} = -\\frac{9}{4}$；$\\operatorname{Res}_{z=4} f = \\frac{65}{4\\cdot 3\\cdot 2} = \\frac{65}{24}$。\n通分求和：$-\\frac{3}{24} + \\frac{16}{24} - \\frac{54}{24} + \\frac{65}{24} = \\frac{24}{24} = 1$，故 $I = 2\\pi i \\cdot 1 = 2\\pi i$。"
+      ],
+      "rubric": "满分10分：两种方法任选其一均可满分。方法一：指出全部有限奇点均在 $|z|=5$ 内占 2 分，正确写出 $I=-2\\pi i\\operatorname{Res}_{z=\\infty}f(z)$ 并通过 $t=1/z$ 或渐近展开 $f(z)=\\frac{1}{z}+O(z^{-2})$ 求出 $\\operatorname{Res}_{z=\\infty}f=-1$ 占 6 分，得出 $2\\pi i$ 占 2 分。方法二：四个单极点留数各 2 分，求和并乘 $2\\pi i$ 占 2 分。",
+      "explanation": "当围线包含有理函数的全部有限极点时，使用无穷远点留数（仅需读取 $f(z)\\sim \\frac{a}{z}$ 的首项系数）往往比逐一求有限极点留数快得多且不易算错。"
+    },
+    {
+      "id": "F2-C2",
+      "unit": "F2",
+      "section": "二、完成下列各题（每题10分，共40分）",
+      "topic": "圆域到单位圆盘的分式线性变换",
+      "difficulty": 2,
+      "tags": [
+        "期末模拟二",
+        "分式线性变换",
+        "保形变换",
+        "计算题"
+      ],
+      "type": "essay",
+      "question": "求出将闭圆域 $|z - 3| \\le 3$ 保形映照到闭单位圆 $|w| \\le 1$ 上的分式线性变换 $w = w(z)$，使其满足条件：$w(1) = 0$ 且 $w(0) = -i$。",
+      "answer": [
+        "**答案**：$w(z) = 3i\\,\\frac{z - 1}{2z + 3}$。\n**详细步骤（对称点法）**：\n1. **求对称点**：圆周 $|z - 3| = 3$ 的圆心为 $z_c = 3$，半径为 $R = 3$。点 $z_1 = 1$ 在圆域内部（$|1-3|=2<3$），它关于圆周 $|z-3|=3$ 的对称点为\n$$z_1^* = z_c + \\frac{R^2}{\\overline{z_1 - z_c}} = 3 + \\frac{9}{\\overline{1 - 3}} = 3 - \\frac{9}{2} = -\\frac{3}{2}.$$\n2. **由保对称性写出通式**：由于 $w(z)$ 把圆周 $|z-3|=3$ 映为 $|w|=1$，并把 $z_1=1$ 映为 $0$，根据保对称性原理，$z_1^*=-\\frac{3}{2}$ 必被映为 $0$ 关于单位圆的对称点 $\\infty$。因此分式线性变换必具有形式\n$$w(z) = k\\,\\frac{z - 1}{z + \\frac{3}{2}} = k\\,\\frac{2(z - 1)}{2z + 3} \\quad (k\\in\\mathbb{C}\\setminus\\{0\\}).$$\n3. **利用边界条件定常数 $k$**：点 $z = 0$ 在边界圆周 $|z-3|=3$ 上，且已知 $w(0) = -i$（位于单位圆周 $|w|=1$ 上），代入得\n$$w(0) = k\\,\\frac{-2}{3} = -i \\implies k = \\frac{3}{2}i.$$\n故所求分式线性变换为\n$$w(z) = \\frac{3}{2}i\\cdot \\frac{2(z-1)}{2z+3} = 3i\\,\\frac{z - 1}{2z + 3}.$$\n4. **检验映照方向与边界**：取圆周上一点 $z=6$，得 $|w(6)|=\\left|3i\\cdot\\frac{5}{15}\\right|=|i|=1$；圆心 $z=3$ 映为 $w(3)=3i\\cdot\\frac{2}{9}=\\frac{2}{3}i$，满足 $|w(3)|=\\frac{2}{3}<1$，确将圆域内部映到单位圆内部。"
+      ],
+      "rubric": "满分10分：(1) 正确求出对称点 $z_1^*=-\\frac{3}{2}$（或先作平移缩放 $\\zeta=\\frac{z-3}{3}$ 再用单位圆自同构）占 4 分；(2) 正确写出通式并由 $w(0)=-i$ 解出 $k=\\frac{3}{2}i$ 得到 $w(z)=3i\\frac{z-1}{2z+3}$ 占 4 分；(3) 验证圆域内部映为 $|w|<1$（如检查 $w(1)=0$ 或圆周上另两点）占 2 分。",
+      "explanation": "另解（平移缩放法）：令 $\\zeta = \\frac{z-3}{3}$ 将 $|z-3|\\le 3$ 映为单位圆 $|\\zeta|\\le 1$，则 $z=1\\mapsto \\zeta_1=-\\frac{2}{3}$，$z=0\\mapsto -1$。套用单位圆自同构 $w=e^{i\\alpha}\\frac{\\zeta+\\frac{2}{3}}{1+\\frac{2}{3}\\zeta}=e^{i\\alpha}\\frac{3\\zeta+2}{2\\zeta+3}=e^{i\\alpha}\\frac{z-1}{\\frac{2}{3}z+1}=3e^{i\\alpha}\\frac{z-1}{2z+3}$，代入 $w(0)=-i$ 得 $-e^{i\\alpha}=-i\\Rightarrow e^{i\\alpha}=i$，结果完全一致。"
+    },
+    {
+      "id": "F2-C3",
+      "unit": "F2",
+      "section": "二、完成下列各题（每题10分，共40分）",
+      "topic": "利用留数计算含二阶极点与单极点的实积分",
+      "difficulty": 2,
+      "tags": [
+        "期末模拟二",
+        "留数计算实积分",
+        "计算题"
+      ],
+      "type": "essay",
+      "question": "利用留数定理计算实积分 $I = \\int_0^{+\\infty}\\frac{1}{(x^2 + 1)^2(x^2 + 4)}\\,\\mathrm{d}x$。",
+      "answer": [
+        "**答案**：$I = \\frac{\\pi}{18}$。\n**详细步骤**：\n1. 被积函数为偶函数，故 $I = \\frac{1}{2}\\int_{-\\infty}^{+\\infty}\\frac{1}{(x^2+1)^2(x^2+4)}\\,\\mathrm{d}x$。令 $f(z) = \\frac{1}{(z^2+1)^2(z^2+4)}$，其在实轴上无奇点，且分母次数比分子高 $6 \\ge 2$，由上半平面大圆弧引理得\n$$I = \\frac{1}{2}\\cdot 2\\pi i\\left(\\operatorname{Res}_{z=i} f(z) + \\operatorname{Res}_{z=2i} f(z)\\right) = \\pi i\\left(\\operatorname{Res}_{z=i} f(z) + \\operatorname{Res}_{z=2i} f(z)\\right).$$\n2. **计算 $z = 2i$（一级极点）处的留数**：\n$$\\operatorname{Res}_{z=2i} f(z) = \\left.\\frac{1}{(z^2+1)^2(z+2i)}\\right|_{z=2i} = \\frac{1}{(-3)^2(4i)} = \\frac{1}{36i} = -\\frac{i}{36}.$$\n3. **计算 $z = i$（二级极点）处的留数**：令 $\\varphi(z) = (z-i)^2 f(z) = \\frac{1}{(z+i)^2(z^2+4)}$，则\n$$\\varphi'(z) = -\\frac{2(z+i)(z^2+4) + (z+i)^2(2z)}{(z+i)^4(z^2+4)^2} = -\\frac{2(z^2+4) + 2z(z+i)}{(z+i)^3(z^2+4)^2}.$$\n代入 $z = i$（注意 $z+i=2i$，$(2i)^3=-8i$，$z^2+4=3$，$z(z+i)=-2$）：\n$$\\operatorname{Res}_{z=i} f(z) = \\varphi'(i) = -\\frac{2\\times 3 + 2\\times (-2)}{(-8i)\\times 3^2} = -\\frac{2}{-72i} = \\frac{1}{36i} = -\\frac{i}{36}.$$\n4. **求和得结果**：\n$$I = \\pi i\\left(-\\frac{i}{36} - \\frac{i}{36}\\right) = \\pi i\\left(-\\frac{i}{18}\\right) = \\frac{\\pi}{18}.$$"
+      ],
+      "rubric": "满分10分：(1) 利用偶函数化为 $\\frac{1}{2}\\int_{-\\infty}^{+\\infty}$ 并说明上半圆弧积分趋于 $0$ 占 2 分；(2) 正确算出单极点留数 $\\operatorname{Res}_{z=2i}f=-\\frac{i}{36}$ 占 3 分；(3) 正确算出二阶极点留数 $\\operatorname{Res}_{z=i}f=-\\frac{i}{36}$ 占 4 分；(4) 合并得出最终值 $\\frac{\\pi}{18}$ 占 1 分。",
+      "explanation": "本题同时考查单极点与二阶极点留数公式，注意系数 $\\frac{1}{2}\\cdot 2\\pi i = \\pi i$ 切勿漏掉因子 $\\frac{1}{2}$。"
+    },
+    {
+      "id": "F2-C4",
+      "unit": "F2",
+      "section": "二、完成下列各题（每题10分，共40分）",
+      "topic": "无穷远点处的留数计算（实轴单极点）",
+      "difficulty": 2,
+      "tags": [
+        "期末模拟二",
+        "无穷远点留数",
+        "留数和定理",
+        "计算题"
+      ],
+      "type": "essay",
+      "question": "求函数 $f(z) = \\frac{\\sin(2z)}{z^2 - 4}$ 在无穷远点 $z=\\infty$ 处的留数 $\\operatorname{Res}_{z=\\infty} f(z)$。",
+      "answer": [
+        "**答案**：$\\operatorname{Res}_{z=\\infty} f(z) = -\\frac{\\sin 4}{2}$。\n**详细步骤**：\n1. $f(z) = \\frac{\\sin(2z)}{z^2 - 4}$ 在有限复平面上仅有 $z = 2$ 与 $z = -2$ 两个孤立奇点，且 $\\sin(\\pm 4)\\neq 0$，故两者均为一级极点。在圆环域 $|z| > 2$ 内 $f(z)$ 解析，因此 $z=\\infty$ 为 $f(z)$ 的孤立奇点（本性奇点）。\n2. 分别计算两个一级极点处的留数：\n$$\\operatorname{Res}_{z=2} f(z) = \\left.\\frac{\\sin(2z)}{2z}\\right|_{z=2} = \\frac{\\sin 4}{4},$$\n$$\\operatorname{Res}_{z=-2} f(z) = \\left.\\frac{\\sin(2z)}{2z}\\right|_{z=-2} = \\frac{\\sin(-4)}{-4} = \\frac{\\sin 4}{4}.$$\n3. 由扩充复平面上全部孤立奇点留数之和为零的定理，得\n$$\\operatorname{Res}_{z=\\infty} f(z) = -\\left(\\operatorname{Res}_{z=2} f(z) + \\operatorname{Res}_{z=-2} f(z)\\right) = -\\left(\\frac{\\sin 4}{4} + \\frac{\\sin 4}{4}\\right) = -\\frac{\\sin 4}{2}.$$"
+      ],
+      "rubric": "满分10分：(1) 正确指出全部有限奇点为一级极点 $z=\\pm 2$ 且 $z=\\infty$ 为孤立奇点占 2 分；(2) 正确算出 $\\operatorname{Res}_{z=2}f=\\operatorname{Res}_{z=-2}f=\\frac{\\sin 4}{4}$ 占 5 分；(3) 应用留数总和为零定理得出 $-\\frac{\\sin 4}{2}$ 占 3 分。",
+      "explanation": "对比规律：$f(z)=\\frac{\\sin(2z)}{z^2-4}$ 为奇函数，其无穷远罗朗展式仅含奇次幂，故 $c_{-1}$ 一般不为 $0$；若是偶函数（如 $\\frac{\\cos(2z)}{z^2-4}$），则两个对称极点留数互为相反数，无穷远点留数恒为 $0$。"
+    },
+    {
+      "id": "F2-P1",
+      "unit": "F2",
+      "section": "三、证明题（本题10分）",
+      "topic": "儒歇定理证明多项式扰动方程根数",
+      "difficulty": 1,
+      "tags": [
+        "期末模拟二",
+        "儒歇定理",
+        "证明题"
+      ],
+      "type": "essay",
+      "question": "设 $f(z)$ 在闭圆域 $|z| \\le 1$ 上解析且在圆周 $|z| = 1$ 上满足 $|f(z)| < 3$。证明：对任意正整数 $n$，方程 $f(z) = 3z^n$ 在开圆域 $|z| < 1$ 内恰有 $n$ 个复数根（$k$ 重根算 $k$ 个根）。",
+      "answer": [
+        "**证明**：将方程改写为 $3z^n - f(z) = 0$。令\n$$F(z) = 3z^n, \\qquad G(z) = -f(z).$$\n1. 由题设，$F(z)$ 与 $G(z)$ 均在闭圆域 $|z|\\le 1$ 上解析（从而在开圆域 $|z|<1$ 内解析、在边界 $|z|=1$ 上连续，实则解析）。\n2. 在边界圆周 $|z| = 1$ 上，对一切点 $z$ 均有\n$$|F(z)| = |3z^n| = 3|z|^n = 3 > |f(z)| = |G(z)|.$$\n3. 根据儒歇定理，$F(z) + G(z) = 3z^n - f(z)$ 与 $F(z) = 3z^n$ 在开圆域 $|z| < 1$ 内具有相同个数的零点（$k$ 重零点计为 $k$ 个）。\n4. 显然 $F(z) = 3z^n$ 在 $|z| < 1$ 内仅有 $z = 0$ 为 $n$ 重零点，故方程 $f(z) = 3z^n$ 在 $|z| < 1$ 内恰有 $n$ 个复数根。证毕。"
+      ],
+      "rubric": "满分10分：(1) 合理拆分 $F(z)=3z^n$ 与 $G(z)=-f(z)$ 并验证闭圆域解析性占 3 分；(2) 在 $|z|=1$ 上严格验证 $|F(z)|=3>|G(z)|$ 占 4 分；(3) 准确引用儒歇定理并说明 $3z^n$ 在 $|z|<1$ 内有 $n$ 重零点占 3 分。",
+      "explanation": "注意儒歇定理只需在**边界** $|z|=1$ 上比较 $|F(z)|>|G(z)|$（严格不等式），无需内部比较；且 $k$ 重根计 $k$ 个根。"
+    },
+    {
+      "id": "F2-P2",
+      "unit": "F2",
+      "section": "三、证明题（本题10分）",
+      "topic": "本性奇点的分式线性变换不变性",
+      "difficulty": 2,
+      "tags": [
+        "期末模拟二",
+        "本性奇点",
+        "孤立奇点",
+        "证明题"
+      ],
+      "type": "essay",
+      "question": "设 $z = a$ 是函数 $f(z)$ 的本性奇点，且在 $a$ 的某去心邻域 $0 < |z - a| < r$ 内恒有 $f(z) \\neq A$（$A$ 为给定复常数）。证明：$z = a$ 也是函数 $g(z) = \\frac{1}{f(z) - A}$ 的本性奇点。",
+      "answer": [
+        "**证明**：\n1. **说明 $a$ 为 $g(z)$ 的孤立奇点**：因 $a$ 是 $f(z)$ 的本性奇点（特别地为孤立奇点），缩小 $r>0$ 可使 $f(z)$ 在 $0 < |z-a| < r$ 内解析且 $f(z) \\neq A$。因此分母 $f(z)-A$ 在 $0<|z-a|<r$ 内解析且不为零，故 $g(z)=\\frac{1}{f(z)-A}$ 在 $0<|z-a|<r$ 内解析，从而 $a$ 是 $g(z)$ 的孤立奇点。\n2. **反证排除可去奇点与极点**：注意到 $f(z) = A + \\frac{1}{g(z)}$（在 $0<|z-a|<r$ 内恒有 $g(z)\\neq 0$）。\n• 若 $a$ 是 $g(z)$ 的**极点**，则 $\\lim_{z\\to a} g(z) = \\infty$，从而 $\\lim_{z\\to a} f(z) = \\lim_{z\\to a}\\left(A + \\frac{1}{g(z)}\\right) = A$（有限极限），推出 $a$ 是 $f(z)$ 的可去奇点，与 $a$ 为 $f$ 的本性奇点矛盾！\n• 若 $a$ 是 $g(z)$ 的**可去奇点**，则有限极限 $B = \\lim_{z\\to a} g(z)$ 存在。\n  - 若 $B = 0$，则 $\\lim_{z\\to a} f(z) = \\lim_{z\\to a}\\left(A + \\frac{1}{g(z)}\\right) = \\infty$，推出 $a$ 是 $f(z)$ 的极点，矛盾！\n  - 若 $B \\neq 0$，则 $\\lim_{z\\to a} f(z) = A + \\frac{1}{B}$（有限极限），推出 $a$ 是 $f(z)$ 的可去奇点，亦矛盾！\n3. 综上，$a$ 既不是 $g(z)$ 的极点，也不是 $g(z)$ 的可去奇点，故必为 $g(z)$ 的本性奇点。证毕。"
+      ],
+      "rubric": "满分10分：(1) 利用 $f(z)\\neq A$ 论证 $g(z)$ 在去心邻域解析从而 $a$ 是孤立奇点占 2 分；(2) 反证排除 $g$ 的极点（推 $f$ 可去奇点矛盾）占 3 分；(3) 反证排除 $g$ 的可去奇点，须明确分 $B=0$（推 $f$ 极点）与 $B\\neq 0$（推 $f$ 可去奇点）两种情形占 5 分。",
+      "explanation": "注意题设 $f(z)\\neq A$ 至关重要：若去掉此条件，由 Picard 大定理 $f(z)-A$ 一般在 $a$ 的任意去心邻域内有无穷多个零点，从而 $a$ 将成为 $g(z)$ 的非孤立奇点（极点的聚点），不再是孤立奇点！"
+    },
+    {
+      "id": "F2-P3",
+      "unit": "F2",
+      "section": "三、证明题（本题10分）",
+      "topic": "无界区域解析函数的围线变形与模估计",
+      "difficulty": 3,
+      "tags": [
+        "期末模拟二",
+        "柯西积分定理",
+        "围线变形",
+        "模估计",
+        "证明题"
+      ],
+      "type": "essay",
+      "question": "设 $f(z)$ 在无界区域 $D : |z| > 1$ 上解析，且满足 $|f(z)| \\le \\frac{2}{|z|^2}$。对任意非负整数 $n$，记\n$$I_n = \\frac{1}{2\\pi i}\\oint_{|z|=2026} z^n f(z)\\,\\mathrm{d}z.$$\n证明：对一切非负整数 $n$ 均有 $|I_n| \\le 2$，且当 $n=0$ 时有 $I_0 = 0$。",
+      "answer": [
+        "**证明**：因为对任意非负整数 $n$，函数 $z^n f(z)$ 均在无界区域 $D: |z| > 1$ 内解析，所以在任意两个同心圆周 $|z|=r$（$r > 1$）与 $|z|=2026$ 所围成的闭圆环内 $z^n f(z)$ 处处解析。由复连通区域的柯西积分定理（围线变形原理），对任意 $r > 1$ 恒有\n$$I_n = \\frac{1}{2\\pi i}\\oint_{|z|=2026} z^n f(z)\\,\\mathrm{d}z = \\frac{1}{2\\pi i}\\oint_{|z|=r} z^n f(z)\\,\\mathrm{d}z.$$\n对圆周 $|z|=r$ 上的积分取模估计，并代入条件 $|f(z)| \\le \\frac{2}{|z|^2} = \\frac{2}{r^2}$，得\n$$|I_n| \\le \\frac{1}{2\\pi}\\oint_{|z|=r} |z|^n |f(z)|\\,|\\mathrm{d}z| \\le \\frac{1}{2\\pi}\\cdot r^n \\cdot \\frac{2}{r^2}\\cdot 2\\pi r = 2 r^{n-1}.$$\n下面分情形取极限：\n1. **当 $n = 0$ 时**：对任意 $r > 1$ 有 $|I_0| \\le \\frac{2}{r}$。令 $r \\to +\\infty$ 即得 $|I_0| \\le 0$，故 $I_0 = 0$（从而也满足 $|I_0| \\le 2$）。\n2. **当 $n \\ge 1$ 时**：对任意 $r > 1$ 有 $|I_n| \\le 2 r^{n-1}$。令 $r \\to 1^+$，即得 $|I_n| \\le \\lim_{r\\to 1^+} 2 r^{n-1} = 2$。\n综上，对一切非负整数 $n$ 均有 $|I_n| \\le 2$，且当 $n=0$ 时 $I_0=0$。证毕。"
+      ],
+      "rubric": "满分10分：(1) 应用复连通区域柯西定理将积分路径 $|z|=2026$ 变形为任意 $|z|=r$（$r>1$）占 4 分；(2) 利用 ML 不等式正确推导出 $|I_n|\\le 2 r^{n-1}$ 占 3 分；(3) 令 $r\\to 1^+$ 证得 $|I_n|\\le 2$（$n\\ge 1$）并令 $r\\to+\\infty$ 证得 $I_0=0$ 占 3 分。",
+      "explanation": "本题巧妙融合了围线向内收缩（$r\\to 1^+$）与向外扩张（$r\\to+\\infty$）两种估计技巧，且 $f(z)=\\frac{2}{z^2}$ 时 $I_1 = 2$，说明上界 $2$ 是精确不可再改进的。"
+    },
+    {
+      "id": "F2-P4",
+      "unit": "F2",
+      "section": "三、证明题（本题12分）",
+      "topic": "圆域解析函数导数的实部积分表示与实部有界整函数定理",
+      "difficulty": 3,
+      "tags": [
+        "期末模拟二",
+        "柯西积分公式",
+        "导数估计",
+        "Liouville推广",
+        "证明题"
+      ],
+      "type": "essay",
+      "question": "设 $f(z) = u(z) + i v(z)$ 在圆域 $D : |z - a| < R$ 内解析（$u, v$ 分别为 $f$ 的实部和虚部）。当 $0 < \\rho < R$ 时，证明：\n（1）$f'(a) = \\frac{1}{\\pi\\rho}\\int_0^{2\\pi} u(a + \\rho e^{i\\theta}) e^{-i\\theta}\\,\\mathrm{d}\\theta$；\n（2）若 $\\max_{|z-a|=\\rho} |u(z)| = M_\\rho$，则 $|f'(a)| \\le \\frac{2M_\\rho}{\\rho}$；\n（3）由此推得：若整函数 $f(z)=u(z)+iv(z)$ 的实部 $u(z)$ 在全复平面上有界，则 $f(z)$ 必为常数。",
+      "answer": [
+        "**证明**：\n（1）由柯西高阶导数积分公式，在圆周 $|z-a|=\\rho$ 上有\n$$f'(a) = \\frac{1}{2\\pi i}\\oint_{|z-a|=\\rho}\\frac{f(z)}{(z-a)^2}\\,\\mathrm{d}z.$$\n作参数化 $z = a + \\rho e^{i\\theta}$（$0\\le \\theta\\le 2\\pi$），$\\mathrm{d}z = i\\rho e^{i\\theta}\\,\\mathrm{d}\\theta$，代入化简得\n$$f'(a) = \\frac{1}{2\\pi \\rho}\\int_0^{2\\pi} f(a + \\rho e^{i\\theta}) e^{-i\\theta}\\,\\mathrm{d}\\theta. \\tag{1}$$\n另一方面，因为 $f(z)$ 在闭圆盘 $|z-a|\\le \\rho$ 上解析，由柯西积分定理得\n$$0 = \\frac{1}{2\\pi i}\\oint_{|z-a|=\\rho} f(z)\\,\\mathrm{d}z = \\frac{\\rho}{2\\pi}\\int_0^{2\\pi} f(a + \\rho e^{i\\theta}) e^{i\\theta}\\,\\mathrm{d}\\theta.$$\n两边除以 $\\rho$ 后取复共轭，再除以 $\\rho$，得\n$$0 = \\frac{1}{2\\pi \\rho}\\int_0^{2\\pi} \\overline{f(a + \\rho e^{i\\theta})} e^{-i\\theta}\\,\\mathrm{d}\\theta. \\tag{2}$$\n将 $(1)$ 与 $(2)$ 相加，利用 $f + \\overline{f} = 2u$，即得\n$$f'(a) = \\frac{1}{2\\pi\\rho}\\int_0^{2\\pi} 2 u(a+\\rho e^{i\\theta}) e^{-i\\theta}\\,\\mathrm{d}\\theta = \\frac{1}{\\pi\\rho}\\int_0^{2\\pi} u(a+\\rho e^{i\\theta}) e^{-i\\theta}\\,\\mathrm{d}\\theta.$$\n（2）对（1）的积分表达式两边取模，利用 $|e^{-i\\theta}|=1$ 及 $|u(a+\\rho e^{i\\theta})| \\le M_\\rho$：\n$$|f'(a)| \\le \\frac{1}{\\pi\\rho}\\int_0^{2\\pi} |u(a+\\rho e^{i\\theta})|\\,|e^{-i\\theta}|\\,\\mathrm{d}\\theta \\le \\frac{1}{\\pi\\rho}\\cdot 2\\pi M_\\rho = \\frac{2 M_\\rho}{\\rho}.$$\n（3）若 $f(z)=u(z)+iv(z)$ 为整函数且实部有界（即存在常数 $M>0$ 使对一切 $z\\in\\mathbb{C}$ 有 $|u(z)|\\le M$），则对任意固定点 $a\\in\\mathbb{C}$ 与任意半径 $\\rho > 0$，由（2）均有 $|f'(a)| \\le \\frac{2M}{\\rho}$。令 $\\rho \\to +\\infty$ 得 $f'(a) = 0$。由 $a\\in\\mathbb{C}$ 的任意性知 $f'(z)\\equiv 0$ 于 $\\mathbb{C}$，故 $f(z)$ 必为常数。证毕。"
+      ],
+      "rubric": "满分12分：(1) 由柯西导数公式与柯西定理取共轭相加严格证得 $f'(a)=\\frac{1}{\\pi\\rho}\\int_0^{2\\pi} u(a+\\rho e^{i\\theta})e^{-i\\theta}\\,\\mathrm{d}\\theta$ 占 6 分；(2) 正确放缩得出 $|f'(a)|\\le \\frac{2M_\\rho}{\\rho}$ 占 3 分；(3) 令 $\\rho\\to\\infty$ 证得 $f'(a)\\equiv 0$ 从而 $f$ 为常数占 3 分。",
+      "explanation": "（3）是 Liouville 定理的经典加强版：即使只知道整函数实部（或虚部）有界，甚至仅知道实部有上界（结合 Borel–Carathéodory 不等式或 $e^{f(z)}$），均可推出整函数必为常数。"
+    },
+    {
+      "id": "SP-1",
+      "unit": "SP",
+      "section": "专题一、复数与多值初等函数",
+      "topic": "一般复幂函数的多值与主值计算",
+      "difficulty": 1,
+      "tags": [
+        "核心专题",
+        "多值函数",
+        "复对数",
+        "计算题"
+      ],
+      "type": "short_answer",
+      "question": "计算复幂 $(-i)^i$ 的全部值及其主值。",
+      "answer": [
+        "全部值为 $(-i)^i = e^{\\frac{\\pi}{2} - 2k\\pi}$（$k\\in\\mathbb{Z}$），其主值为 $e^{\\frac{\\pi}{2}}$。\n推导：由一般复幂定义 $(-i)^i = e^{i\\operatorname{Ln}(-i)}$。因为 $|-i|=1$ 且 $\\operatorname{Arg}(-i) = -\\frac{\\pi}{2} + 2k\\pi$（$k\\in\\mathbb{Z}$），所以 $\\operatorname{Ln}(-i) = \\ln 1 + i\\left(-\\frac{\\pi}{2} + 2k\\pi\\right) = i\\left(-\\frac{\\pi}{2} + 2k\\pi\\right)$。于是 $(-i)^i = e^{i\\cdot i\\left(-\\frac{\\pi}{2} + 2k\\pi\\right)} = e^{\\frac{\\pi}{2} - 2k\\pi}$（$k\\in\\mathbb{Z}$），全部取值皆为正实数；取 $k=0$（即主幅角 $\\arg(-i)=-\\frac{\\pi}{2}\\in (-\\pi,\\pi]$）得主值 $e^{\\frac{\\pi}{2}}$。"
+      ],
+      "rubric": "满分6分：写出定义 $e^{i\\operatorname{Ln}(-i)}$ 占 1 分；准确写出 $\\operatorname{Ln}(-i)=i(-\\frac{\\pi}{2}+2k\\pi)$ 占 2 分；算出全部值 $e^{\\frac{\\pi}{2}-2k\\pi}$（$k\\in\\mathbb{Z}$）占 2 分；正确指出主值 $e^{\\frac{\\pi}{2}}$ 占 1 分。",
+      "explanation": "注意主幅角通常规定为 $-\\pi < \\arg z \\le \\pi$，因此 $\\arg(-i)=-\\frac{\\pi}{2}$，对应的主值为 $e^{\\pi/2}$。"
+    },
+    {
+      "id": "SP-2",
+      "unit": "SP",
+      "section": "专题二、解析函数与C-R条件",
+      "topic": "复变函数可微性与解析性判定",
+      "difficulty": 1,
+      "tags": [
+        "核心专题",
+        "C-R方程",
+        "可微与解析",
+        "解答题"
+      ],
+      "type": "essay",
+      "question": "讨论复变函数 $f(z) = x^2 + i y^2$（$z=x+iy$）在复平面上何处可微、何处解析，并在可微点处求出导数 $f'(z)$。",
+      "answer": [
+        "**答案**：仅在直线 $y = x$ 上处处可微，且导数为 $f'(x+ix) = 2x$；在复平面 $\\mathbb{C}$ 上**处处不解析**。\n**推导过程**：\n记 $u(x,y) = x^2$，$v(x,y) = y^2$。它们均为二元多项式，在全平面 $\\mathbb{R}^2$ 上连续可微，其一阶偏导数为\n$$u_x = 2x, \\quad u_y = 0, \\quad v_x = 0, \\quad v_y = 2y.$$\n检验 Cauchy–Riemann 方程：\n$$\\begin{cases} u_x = v_y \\iff 2x = 2y \\iff y = x,\\\\ u_y = -v_x \\iff 0 = 0 \\text{（恒成立）}.\\end{cases}$$\n由于 $u, v$ 在每一点均可微，故 $f(z)$ 在 $z=x+iy$ 处复可微的充要条件为满足 C–R 方程，即 $y = x$。在直线 $y=x$ 上的每一点 $z=x+ix$，导数为\n$$f'(z) = u_x + i v_x = 2x.$$\n又因为直线 $y=x$ 不包含任何二维开圆盘（内点为空），对复平面上任意点 $z_0$，其任意邻域内都存在 $y\\neq x$ 的不可微点，因此 $f(z)$ 在 $\\mathbb{C}$ 上处处不解析。"
+      ],
+      "rubric": "满分8分：(1) 写出 $u,v$ 偏导数并说明 $u,v$ 处处可微占 2 分；(2) 解 C–R 方程确定可微集合为直线 $y=x$ 并求出 $f'(z)=2x$ 占 3 分；(3) 由可微集不含任何内点（邻域内必有不可微点）得出处处不解析占 3 分。",
+      "explanation": "本题鲜明区分“在一点可微”与“在一点解析（某邻域内处处可微）”这两个复变核心概念。"
+    },
+    {
+      "id": "SP-3",
+      "unit": "SP",
+      "section": "专题二、解析函数与C-R条件",
+      "topic": "已知调和实部构造解析函数",
+      "difficulty": 2,
+      "tags": [
+        "核心专题",
+        "共轭调和函数",
+        "解析函数构造",
+        "计算题"
+      ],
+      "type": "essay",
+      "question": "验证 $u(x,y) = e^x(x\\cos y - y\\sin y)$ 在复平面上为调和函数，求以 $u(x,y)$ 为实部且满足 $f(0) = 0$ 的解析函数 $f(z) = u + iv$，并将最终结果表示为复变量 $z$ 的函数。",
+      "answer": [
+        "**答案**：$f(z) = z e^z$。\n**详细步骤**：\n1. **验证调和性**：依次求偏导数：\n$$u_x = e^x\\left((x+1)\\cos y - y\\sin y\\right), \\qquad u_{xx} = e^x\\left((x+2)\\cos y - y\\sin y\\right),$$\n$$u_y = e^x\\left(-x\\sin y - \\sin y - y\\cos y\\right), \\qquad u_{yy} = e^x\\left(-(x+2)\\cos y + y\\sin y\\right).$$\n故 $\\Delta u = u_{xx} + u_{yy} \\equiv 0$，即 $u(x,y)$ 在全复平面上调和。\n2. **由 C–R 方程求共轭调和函数 $v(x,y)$**：由 $v_y = u_x = e^x\\left((x+1)\\cos y - y\\sin y\\right)$，对 $y$ 积分（利用 $\\int y\\sin y\\,\\mathrm{d}y = \\sin y - y\\cos y$）得\n$$v(x,y) = e^x\\left((x+1)\\sin y - (\\sin y - y\\cos y)\\right) + \\varphi(x) = e^x(x\\sin y + y\\cos y) + \\varphi(x).$$\n再对 $x$ 求偏导并利用 $v_x = -u_y$：\n$$v_x = e^x\\left((x+1)\\sin y + y\\cos y\\right) + \\varphi'(x) = -u_y = e^x\\left((x+1)\\sin y + y\\cos y\\right),$$\n故 $\\varphi'(x) \\equiv 0$，$\\varphi(x) = C$（实常数）。由 $f(0)=u(0,0)+iv(0,0)=iC=0$ 得 $C=0$。\n3. **用复变量 $z$ 表示**：\n$$f(z) = e^x(x\\cos y - y\\sin y) + i e^x(x\\sin y + y\\cos y) = (x+iy) e^x(\\cos y + i\\sin y) = z e^z.$$\n（亦可用 Milne–Thomson 法：$f'(z) = u_x(z,0) - i u_y(z,0) = (z+1)e^z$，积分并代入 $f(0)=0$ 直接得 $f(z)=ze^z$。）"
+      ],
+      "rubric": "满分8分：(1) 正确计算 $u_{xx}, u_{yy}$ 并验证 $u_{xx}+u_{yy}=0$ 占 2 分；(2) 用 C–R 方程求得 $v(x,y)=e^x(x\\sin y + y\\cos y) + C$ 占 4 分；(3) 由 $f(0)=0$ 定出 $C=0$ 并化为复变量形式 $f(z)=ze^z$ 占 2 分。",
+      "explanation": "求出结果后用 $ze^z=(x+iy)e^x(\\cos y+i\\sin y)$ 展开核对实部，可瞬间确认计算完全正确。"
+    },
+    {
+      "id": "SP-4",
+      "unit": "SP",
+      "section": "专题三、复变函数的积分",
+      "topic": "非解析函数沿折线路径的复积分计算",
+      "difficulty": 1,
+      "tags": [
+        "核心专题",
+        "复积分",
+        "计算题"
+      ],
+      "type": "short_answer",
+      "question": "计算复积分 $\\int_C \\bar{z}\\,\\mathrm{d}z$，其中积分路径 $C$ 为从原点 $0$ 沿实轴至 $1$、再由 $1$ 沿铅直方向至 $1+i$ 的有向折线段。",
+      "answer": [
+        "**答案**：$1 + i$。\n**计算过程**：将折线 $C$ 分为 $C_1$（从 $0$ 到 $1$）与 $C_2$（从 $1$ 到 $1+i$）：\n• 在 $C_1$ 上：$z = x$（$0\\le x\\le 1$），$\\bar{z}=x$，$\\mathrm{d}z=\\mathrm{d}x$，故 $\\int_{C_1}\\bar{z}\\,\\mathrm{d}z = \\int_0^1 x\\,\\mathrm{d}x = \\frac{1}{2}$。\n• 在 $C_2$ 上：$z = 1 + iy$（$0\\le y\\le 1$），$\\bar{z} = 1 - iy$，$\\mathrm{d}z = i\\,\\mathrm{d}y$，故 $\\int_{C_2}\\bar{z}\\,\\mathrm{d}z = \\int_0^1 (1-iy)i\\,\\mathrm{d}y = \\int_0^1 (y+i)\\,\\mathrm{d}y = \\frac{1}{2} + i$。\n两段相加得 $\\int_C \\bar{z}\\,\\mathrm{d}z = \\frac{1}{2} + \\left(\\frac{1}{2} + i\\right) = 1 + i$。"
+      ],
+      "rubric": "满分8分：正确拆分两段路径参数化各 2 分；正确算出 $\\int_{C_1}=\\frac{1}{2}$ 与 $\\int_{C_2}=\\frac{1}{2}+i$ 各 2 分。",
+      "explanation": "对比：若沿从 $0$ 直接到 $1+i$ 的直线段积分，得 $\\int_0^1 t(1-i)(1+i)\\,\\mathrm{d}t = 1 \\neq 1+i$，直观体现了非解析函数 $\\bar{z}$ 的复积分依赖于路径。"
+    },
+    {
+      "id": "SP-5",
+      "unit": "SP",
+      "section": "专题四、幂级数与收敛半径",
+      "topic": "Cauchy-Hadamard公式求振荡系数幂级数收敛半径",
+      "difficulty": 2,
+      "tags": [
+        "核心专题",
+        "幂级数",
+        "收敛半径",
+        "填空题"
+      ],
+      "type": "numeric",
+      "question": "求复幂级数 $\\sum_{n=0}^\\infty \\left[3 + (-1)^n\\right]^n z^n$ 的收敛半径 $R =$ ____。",
+      "answer": [
+        "1/4"
+      ],
+      "accept": [
+        [
+          "0.25",
+          "$\\frac{1}{4}$",
+          "\\frac{1}{4}"
+        ]
+      ],
+      "explanation": "系数 $c_n = [3+(-1)^n]^n$，故 $\\sqrt[n]{|c_n|} = 3 + (-1)^n$：当 $n$ 为偶数时取 $4$，当 $n$ 为奇数时取 $2$。因此上极限 $\\overline{\\lim}_{n\\to\\infty}\\sqrt[n]{|c_n|} = 4$。由 Cauchy–Hadamard 公式，收敛半径 $R = \\frac{1}{\\overline{\\lim}_{n\\to\\infty}\\sqrt[n]{|c_n|}} = \\frac{1}{4}$。"
+    },
+    {
+      "id": "SP-6",
+      "unit": "SP",
+      "section": "专题五、罗朗级数与孤立奇点",
+      "topic": "有理函数在不同圆环域内的罗朗级数展开",
+      "difficulty": 2,
+      "tags": [
+        "核心专题",
+        "罗朗级数",
+        "计算题"
+      ],
+      "type": "essay",
+      "question": "将有理函数 $f(z) = \\frac{1}{(z-1)(z-3)}$ 分别在以下两个圆环域内展开成罗朗级数：\n（1）$1 < |z| < 3$；\n（2）$0 < |z - 1| < 2$。",
+      "answer": [
+        "先进行部分分式分解：\n$$f(z) = \\frac{1}{(z-1)(z-3)} = \\frac{1}{2}\\left(\\frac{1}{z-3} - \\frac{1}{z-1}\\right).$$\n（1）**在圆环 $1 < |z| < 3$ 内**，同时满足 $\\left|\\frac{z}{3}\\right| < 1$ 与 $\\left|\\frac{1}{z}\\right| < 1$：\n$$\\frac{1}{z-3} = -\\frac{1}{3}\\cdot\\frac{1}{1 - \\frac{z}{3}} = -\\sum_{n=0}^\\infty \\frac{z^n}{3^{n+1}}, \\qquad \\frac{1}{z-1} = \\frac{1}{z}\\cdot\\frac{1}{1 - \\frac{1}{z}} = \\sum_{n=0}^\\infty \\frac{1}{z^{n+1}}.$$\n代入合并得\n$$f(z) = -\\frac{1}{2}\\sum_{n=0}^\\infty \\frac{z^n}{3^{n+1}} - \\frac{1}{2}\\sum_{n=0}^\\infty \\frac{1}{z^{n+1}} \\qquad (1 < |z| < 3).$$\n（2）**在去心圆盘 $0 < |z-1| < 2$ 内**，令 $w = z - 1$，则 $0 < |w| < 2$ 即 $\\left|\\frac{w}{2}\\right| < 1$：\n$$f(z) = \\frac{1}{w(w - 2)} = -\\frac{1}{2w}\\cdot\\frac{1}{1 - \\frac{w}{2}} = -\\frac{1}{2w}\\sum_{n=0}^\\infty \\left(\\frac{w}{2}\\right)^n = -\\sum_{n=0}^\\infty \\frac{(z-1)^{n-1}}{2^{n+1}} \\qquad (0 < |z-1| < 2).$$\n（也可显式写出首项：$-\\frac{1}{2(z-1)} - \\sum_{k=0}^\\infty \\frac{(z-1)^k}{2^{k+2}}$。）"
+      ],
+      "rubric": "满分8分：部分分式分解占 1 分；(1) 正确分别按 $z/3$ 与 $1/z$ 展开并合并得双边级数占 4 分；(2) 正确以 $z-1$ 为中心按 $(z-1)/2$ 展开并保留主要部分 $-\\frac{1}{2(z-1)}$ 占 3 分。",
+      "explanation": "同一函数在不同圆环域或不同中心处的罗朗展式截然不同，核心原则是始终把每个分式改写为 $\\frac{1}{1-q}$ 且使 $|q|<1$。"
+    },
+    {
+      "id": "SP-7",
+      "unit": "SP",
+      "section": "专题六、留数的应用",
+      "topic": "留数计算三角函数有理式定积分",
+      "difficulty": 2,
+      "tags": [
+        "核心专题",
+        "留数计算实积分",
+        "三角有理积分",
+        "计算题"
+      ],
+      "type": "essay",
+      "question": "利用留数定理计算实积分 $I = \\int_0^{2\\pi}\\frac{\\mathrm{d}\\theta}{5 + 3\\cos\\theta}$。",
+      "answer": [
+        "**答案**：$I = \\frac{\\pi}{2}$。\n**详细步骤**：\n1. 作单位圆周换元 $z = e^{i\\theta}$（$0\\le \\theta\\le 2\\pi$），则 $\\cos\\theta = \\frac{z + z^{-1}}{2}$，$\\mathrm{d}\\theta = \\frac{\\mathrm{d}z}{iz}$，原积分化为沿正向单位圆周 $|z|=1$ 的围线积分：\n$$I = \\oint_{|z|=1}\\frac{1}{5 + \\frac{3}{2}(z + z^{-1})}\\cdot \\frac{\\mathrm{d}z}{iz} = \\frac{2}{i}\\oint_{|z|=1}\\frac{\\mathrm{d}z}{3z^2 + 10z + 3}.$$\n2. 分解分母：$3z^2 + 10z + 3 = (3z + 1)(z + 3)$，其根为 $z_1 = -\\frac{1}{3}$ 与 $z_2 = -3$。在单位圆 $|z| < 1$ 内部仅有唯一一级极点 $z_1 = -\\frac{1}{3}$。\n3. 计算该单极点处的留数：\n$$\\operatorname{Res}_{z=-1/3}\\frac{1}{(3z+1)(z+3)} = \\left.\\frac{1}{3(z+3)}\\right|_{z=-1/3} = \\frac{1}{3\\cdot \\frac{8}{3}} = \\frac{1}{8}.$$\n4. 由留数定理得：\n$$I = \\frac{2}{i}\\cdot 2\\pi i\\cdot \\frac{1}{8} = \\frac{\\pi}{2}.$$"
+      ],
+      "rubric": "满分8分：(1) 正确代入 $z=e^{i\\theta}$ 将定积分化为 $\\frac{2}{i}\\oint_{|z|=1}\\frac{\\mathrm{d}z}{3z^2+10z+3}$ 占 3 分；(2) 准确找出圆内唯一极点 $z=-\\frac{1}{3}$ 并计算留数 $\\frac{1}{8}$ 占 3 分；(3) 正确得出结果 $\\frac{\\pi}{2}$ 占 2 分。",
+      "explanation": "快速验算公式：对 $a > |b| > 0$，恒有 $\\int_0^{2\\pi}\\frac{\\mathrm{d}\\theta}{a+b\\cos\\theta}=\\frac{2\\pi}{\\sqrt{a^2-b^2}}$，此处 $\\frac{2\\pi}{\\sqrt{25-9}}=\\frac{2\\pi}{4}=\\frac{\\pi}{2}$。"
+    },
+    {
+      "id": "SP-8",
+      "unit": "SP",
+      "section": "专题六、留数的应用",
+      "topic": "Jordan引理与留数计算含余弦的反常实积分",
+      "difficulty": 3,
+      "tags": [
+        "核心专题",
+        "Jordan引理",
+        "留数计算实积分",
+        "计算题"
+      ],
+      "type": "essay",
+      "question": "利用留数定理与 Jordan 引理计算反常实积分 $I = \\int_{-\\infty}^{+\\infty}\\frac{\\cos(2x)}{(x^2 + 1)(x^2 + 4)}\\,\\mathrm{d}x$。",
+      "answer": [
+        "**答案**：$I = \\frac{\\pi}{6}\\left(2e^{-2} - e^{-4}\\right)$。\n**详细步骤**：\n1. 构造辅助复函数 $g(z) = \\frac{e^{2iz}}{(z^2 + 1)(z^2 + 4)}$。在实轴上 $\\operatorname{Re} g(x) = \\frac{\\cos(2x)}{(x^2+1)(x^2+4)}$，而由于 $2 > 0$ 且有理部分 $\\frac{1}{(z^2+1)(z^2+4)} \\to 0$（$|z|\\to\\infty$，一致成立），由 Jordan 引理知沿上半圆周 $C_R$ 有 $\\lim_{R\\to\\infty}\\int_{C_R} g(z)\\,\\mathrm{d}z = 0$。故\n$$I = \\operatorname{Re}\\left[2\\pi i\\left(\\operatorname{Res}_{z=i} g(z) + \\operatorname{Res}_{z=2i} g(z)\\right)\\right].$$\n2. $g(z)$ 在上半平面有两个一级极点 $z = i$ 与 $z = 2i$，分别计算留数：\n$$\\operatorname{Res}_{z=i} g(z) = \\left.\\frac{e^{2iz}}{(z+i)(z^2+4)}\\right|_{z=i} = \\frac{e^{-2}}{(2i)(3)} = -\\frac{i}{6}e^{-2},$$\n$$\\operatorname{Res}_{z=2i} g(z) = \\left.\\frac{e^{2iz}}{(z^2+1)(z+2i)}\\right|_{z=2i} = \\frac{e^{-4}}{(-3)(4i)} = \\frac{i}{12}e^{-4}.$$\n3. 求和并取实部：\n$$2\\pi i\\left(-\\frac{i}{6}e^{-2} + \\frac{i}{12}e^{-4}\\right) = 2\\pi\\left(\\frac{1}{6}e^{-2} - \\frac{1}{12}e^{-4}\\right) = \\frac{\\pi}{6}\\left(2e^{-2} - e^{-4}\\right).$$\n该结果为实数，故 $I = \\frac{\\pi}{6}\\left(2e^{-2} - e^{-4}\\right)$。"
+      ],
+      "rubric": "满分8分：(1) 正确引入辅助函数 $g(z)=\\frac{e^{2iz}}{(z^2+1)(z^2+4)}$（切忌直接把 $\\cos(2z)$ 代入上半平面围线，因 $\\cos(2z)$ 在上半平面无界！）并引用 Jordan 引理占 3 分；(2) 正确算出 $\\operatorname{Res}_{z=i}g=-\\frac{i}{6}e^{-2}$ 与 $\\operatorname{Res}_{z=2i}g=\\frac{i}{12}e^{-4}$ 占 3 分；(3) 准确化简得 $\\frac{\\pi}{6}(2e^{-2}-e^{-4})$ 占 2 分。",
+      "explanation": "易错警示：不可对 $\\frac{\\cos(2z)}{(z^2+1)(z^2+4)}$ 直接应用上半圆围线，因为当 $y\\to+\\infty$ 时 $|\\cos(2iy)|=\\cosh(2y)\\to+\\infty$，大圆弧积分不趋于 $0$；必须改用 $e^{2iz}$ 再取实部。"
+    },
+    {
+      "id": "CS-1",
+      "unit": "CS",
+      "section": "留数推广应用：挖去小半圆围线与狄利克雷型积分",
+      "topic": "小圆弧引理（引理4）与挖去原点半圆围线计算反常积分",
+      "difficulty": 3,
+      "tags": [
+        "扩展专题",
+        "小圆弧引理",
+        "Jordan引理",
+        "留数计算实积分",
+        "计算题"
+      ],
+      "type": "essay",
+      "question": "构造在原点处挖去小上半圆弧的围线 $C = [-R, -r] + \\Gamma_r^{-1} + [r, R] + \\Gamma_R$（其中 $0 < r < 1 < R$，$\\Gamma_r : z = r e^{i\\theta}$、$\\Gamma_R : z = R e^{i\\theta}$ 的幅角 $\\theta$ 均由 $0$ 增至 $\\pi$），结合小圆弧引理（引理 4）、Jordan 引理与留数定理，计算反常积分\n$$I = \\int_0^{+\\infty} \\frac{\\sin(2x)}{x(x^2 + 1)}\\,\\mathrm{d}x.$$",
+      "answer": [
+        "\\textbf{答案}：$I = \\frac{\\pi}{2}\\left(1 - e^{-2}\\right)$。\n\n\\textbf{详细步骤}：\n1. \\textbf{构造辅助复函数与围线积分}：令 $f(z) = \\frac{e^{2iz}}{z(z^2 + 1)}$。在围线 $C = [-R, -r] + \\Gamma_r^{-1} + [r, R] + \\Gamma_R$（正向逆时针）的内部，当 $0 < r < 1 < R$ 时，$f(z)$ 仅有唯一孤立奇点 $z = i$（一级极点），其留数为\n$$\\operatorname{Res}_{z=i} f(z) = \\left.\\frac{e^{2iz}}{z(z + i)}\\right|_{z=i} = \\frac{e^{-2}}{i(2i)} = -\\frac{e^{-2}}{2}.$$\n由留数定理得\n$$\\int_{-R}^{-r} \\frac{e^{2ix}}{x(x^2+1)}\\,\\mathrm{d}x + \\int_{\\Gamma_r^{-1}} f(z)\\,\\mathrm{d}z + \\int_r^R \\frac{e^{2ix}}{x(x^2+1)}\\,\\mathrm{d}x + \\int_{\\Gamma_R} f(z)\\,\\mathrm{d}z = 2\\pi i\\left(-\\frac{e^{-2}}{2}\\right) = -\\pi i e^{-2}.$$\n2. \\textbf{逐段取极限（$r \\to 0^+,\\, R \\to +\\infty$）}：\n• \\textbf{大圆弧 $\\Gamma_R$}：因 $2 > 0$ 且有理部分 $\\frac{1}{z(z^2+1)}$ 在 $|z| = R \\to +\\infty$ 时一致趋于 $0$，由 Jordan 引理得 $\\lim_{R\\to+\\infty}\\int_{\\Gamma_R} f(z)\\,\\mathrm{d}z = 0$。\n• \\textbf{挖去的小半圆弧 $\\Gamma_r^{-1}$}：在 $z = 0$ 处有 $\\lim_{z\\to 0} z f(z) = \\lim_{z\\to 0} \\frac{e^{2iz}}{z^2 + 1} = 1$。由小圆弧引理（引理 4），沿逆时针 $\\Gamma_r$ 有 $\\lim_{r\\to 0^+}\\int_{\\Gamma_r} f(z)\\,\\mathrm{d}z = i(\\pi - 0)\\cdot 1 = \\pi i$；因为围线 $C$ 沿顺时针 $\\Gamma_r^{-1}$ 绕行，故\n$$\\lim_{r\\to 0^+}\\int_{\\Gamma_r^{-1}} f(z)\\,\\mathrm{d}z = -\\pi i.$$\n• \\textbf{实轴两段}：将 $e^{2ix} = \\cos(2x) + i\\sin(2x)$ 拆分。实部 $\\frac{\\cos(2x)}{x(x^2+1)}$ 为奇函数，故 $\\int_{-R}^{-r} + \\int_r^R$ 的实部恒为 $0$；虚部 $\\frac{\\sin(2x)}{x(x^2+1)}$ 在 $x=0$ 处有可去奇点（极限为 $2$）且为偶函数，令 $r\\to 0^+, R\\to+\\infty$ 即得 $i\\int_{-\\infty}^{+\\infty}\\frac{\\sin(2x)}{x(x^2+1)}\\,\\mathrm{d}x$。\n3. \\textbf{合并求解}：将各段极限代回留数等式，得\n$$i\\int_{-\\infty}^{+\\infty}\\frac{\\sin(2x)}{x(x^2+1)}\\,\\mathrm{d}x - \\pi i + 0 = -\\pi i e^{-2} \\implies \\int_{-\\infty}^{+\\infty}\\frac{\\sin(2x)}{x(x^2+1)}\\,\\mathrm{d}x = \\pi\\left(1 - e^{-2}\\right).$$\n再由被积函数的偶性，即得\n$$I = \\int_0^{+\\infty} \\frac{\\sin(2x)}{x(x^2 + 1)}\\,\\mathrm{d}x = \\frac{\\pi}{2}\\left(1 - e^{-2}\\right).$$"
+      ],
+      "rubric": "满分10分：(1) 正确选取辅助函数 $f(z)=\\frac{e^{2iz}}{z(z^2+1)}$ 并求出上半平面单极点留数 $\\operatorname{Res}_{z=i}f=-\\frac{e^{-2}}{2}$ 占 3 分；(2) 正确应用 Jordan 引理说明 $\\int_{\\Gamma_R}\\to 0$ 占 2 分；(3) 准确应用小圆弧引理（引理 4）并注意顺时针方向 $\\Gamma_r^{-1}$ 给出 $-\\pi i$ 占 3 分；(4) 消去奇函数实部并利用偶性得出最终结果 $\\frac{\\pi}{2}(1-e^{-2})$ 占 2 分。",
+      "explanation": "本题也可拆成部分分式 $\\frac{\\sin(2x)}{x} - \\frac{x\\sin(2x)}{x^2+1}$ 后分别用狄利克雷积分 $\\frac{\\pi}{2}$ 与常规 Jordan 引理验证：$\\frac{\\pi}{2} - \\frac{\\pi}{2}e^{-2} = \\frac{\\pi}{2}(1-e^{-2})$，结果完全一致。"
+    },
+    {
+      "id": "CS-2",
+      "unit": "CS",
+      "section": "留数推广应用：扇形围线与菲涅尔型积分",
+      "topic": "利用π/4扇形围线与柯西积分定理计算菲涅尔型积分",
+      "difficulty": 3,
+      "tags": [
+        "扩展专题",
+        "扇形围线",
+        "菲涅尔积分",
+        "柯西积分定理",
+        "计算题"
+      ],
+      "type": "essay",
+      "question": "已知高斯积分 $\\int_0^{+\\infty} e^{-t^2}\\,\\mathrm{d}t = \\frac{\\sqrt{\\pi}}{2}$。请考察整函数 $f(z) = e^{-z^2/2}$ 在圆心角为 $\\frac{\\pi}{4}$ 的正向扇形围线 $C = \\overrightarrow{OA} + \\Gamma_R + \\overrightarrow{BO}$（其中 $A = R > 0$，$B = R e^{i\\pi/4}$，$\\Gamma_R : z = R e^{i\\theta}$ 且 $0 \\le \\theta \\le \\frac{\\pi}{4}$）上的积分，计算菲涅尔型反常积分\n$$I_1 = \\int_0^{+\\infty} \\cos\\left(\\frac{x^2}{2}\\right)\\mathrm{d}x, \\qquad I_2 = \\int_0^{+\\infty} \\sin\\left(\\frac{x^2}{2}\\right)\\mathrm{d}x.$$",
+      "answer": [
+        "\\textbf{答案}：$I_1 = I_2 = \\frac{\\sqrt{\\pi}}{2}$。\n\n\\textbf{详细步骤}：\n1. \\textbf{应用柯西积分定理}：因 $f(z) = e^{-z^2/2}$ 为全复平面上的整函数，在扇形围线 $C$ 及其内部解析，故\n$$\\oint_C e^{-z^2/2}\\,\\mathrm{d}z = \\int_{\\overrightarrow{OA}} e^{-z^2/2}\\,\\mathrm{d}z + \\int_{\\Gamma_R} e^{-z^2/2}\\,\\mathrm{d}z + \\int_{\\overrightarrow{BO}} e^{-z^2/2}\\,\\mathrm{d}z = 0.$$\n2. \\textbf{分别计算三段积分并令 $R \\to +\\infty$}：\n• \\textbf{实轴线段 $\\overrightarrow{OA}$}（$z = x$，$x: 0 \\to R$）：作换元 $t = \\frac{x}{\\sqrt{2}}$，得\n$$\\lim_{R\\to+\\infty}\\int_0^R e^{-x^2/2}\\,\\mathrm{d}x = \\sqrt{2}\\int_0^{+\\infty} e^{-t^2}\\,\\mathrm{d}t = \\sqrt{2}\\cdot\\frac{\\sqrt{\\pi}}{2} = \\frac{\\sqrt{2\\pi}}{2}.$$\n• \\textbf{圆弧段 $\\Gamma_R$}（$z = R e^{i\\theta}$，$\\theta: 0 \\to \\frac{\\pi}{4}$）：利用 $z^2 = R^2(\\cos 2\\theta + i\\sin 2\\theta)$ 及 $\\sin\\varphi \\ge \\frac{2}{\\pi}\\varphi$（$\\varphi \\in [0, \\frac{\\pi}{2}]$），作换元 $\\varphi = \\frac{\\pi}{2} - 2\\theta$ 进行放缩：\n$$\\left|\\int_{\\Gamma_R} e^{-z^2/2}\\,\\mathrm{d}z\\right| \\le R\\int_0^{\\pi/4} e^{-\\frac{R^2}{2}\\cos(2\\theta)}\\,\\mathrm{d}\\theta = \\frac{R}{2}\\int_0^{\\pi/2} e^{-\\frac{R^2}{2}\\sin\\varphi}\\,\\mathrm{d}\\varphi \\le \\frac{R}{2}\\int_0^{\\pi/2} e^{-\\frac{R^2}{\\pi}\\varphi}\\,\\mathrm{d}\\varphi = \\frac{\\pi}{2R}\\left(1 - e^{-R^2/2}\\right) \\xrightarrow{R\\to+\\infty} 0.$$\n• \\textbf{斜射线 $\\overrightarrow{BO}$}（$z = x e^{i\\pi/4}$，$x: R \\to 0$）：注意到 $z^2 = x^2 e^{i\\pi/2} = i x^2$，$\\mathrm{d}z = e^{i\\pi/4}\\,\\mathrm{d}x$，故\n$$\\int_{\\overrightarrow{BO}} e^{-z^2/2}\\,\\mathrm{d}z = e^{i\\pi/4}\\int_R^0 e^{-i x^2/2}\\,\\mathrm{d}x = -e^{i\\pi/4}\\int_0^R \\left[\\cos\\left(\\frac{x^2}{2}\\right) - i\\sin\\left(\\frac{x^2}{2}\\right)\\right]\\mathrm{d}x.$$\n3. \\textbf{分离实部与虚部}：令 $R \\to +\\infty$ 代入柯西积分定理得\n$$\\frac{\\sqrt{2\\pi}}{2} + 0 - e^{i\\pi/4}\\left(I_1 - i I_2\\right) = 0 \\implies I_1 - i I_2 = e^{-i\\pi/4}\\frac{\\sqrt{2\\pi}}{2} = \\frac{\\sqrt{2}}{2}(1 - i)\\cdot\\frac{\\sqrt{2\\pi}}{2} = \\frac{\\sqrt{\\pi}}{2} - i\\frac{\\sqrt{\\pi}}{2}.$$\n比较等式两端的实部与虚部，即得 $I_1 = I_2 = \\frac{\\sqrt{\\pi}}{2}$。"
+      ],
+      "rubric": "满分10分：(1) 由 $e^{-z^2/2}$ 整函数写出扇形围线柯西定理并正确算出实轴段极限 $\\frac{\\sqrt{2\\pi}}{2}$ 占 2 分；(2) 用换元 $2\\theta=\\frac{\\pi}{2}-\\varphi$ 与 Jordan 不等式 $\\sin\\varphi\\ge\\frac{2}{\\pi}\\varphi$ 严格证得弧段积分趋于 $0$ 占 4 分；(3) 准确参数化斜边 $\\overrightarrow{BO}$ 得到 $-e^{i\\pi/4}(I_1-iI_2)$ 并分离实虚部得出 $I_1=I_2=\\frac{\\sqrt{\\pi}}{2}$ 占 4 分。",
+      "explanation": "圆弧段估值中切忌只用 $|e^{-z^2/2}| \\le 1$（会得到发散上界 $\\frac{\\pi R}{4}$），必须借助 $\\cos(2\\theta) = \\sin(\\frac{\\pi}{2}-2\\theta) \\ge \\frac{2}{\\pi}(\\frac{\\pi}{2}-2\\theta)$ 的精细放缩才能得到 $O(1/R) \\to 0$。"
+    },
+    {
+      "id": "CS-3",
+      "unit": "CS",
+      "section": "对数留数与幅角原理的几何意义",
+      "topic": "含零极点抵消的对数留数与像曲线绕原点旋转圈数计算",
+      "difficulty": 2,
+      "tags": [
+        "扩展专题",
+        "对数留数",
+        "幅角原理",
+        "旋转圈数",
+        "填空题"
+      ],
+      "type": "numeric",
+      "question": "设亚纯函数 $f(z) = \\frac{(z - 1)^2 \\sin(\\pi z)}{(z + 1)^9 (z - 3)}$，考虑正向（逆时针）圆周 $C : |z| = \\frac{5}{2}$。在开圆域 $|z| < \\frac{5}{2}$ 内，计入重数后 $f(z)$ 的零点总数 $N =$ ____，极点总数 $P =$ ____；当 $z$ 沿 $C$ 正向绕行一周时，像曲线 $w = f(z)$ 绕 $w$ 平面原点逆时针转动的净圈数（顺时针记为负整数）$\\frac{\\Delta_C \\arg f(z)}{2\\pi} =$ ____。",
+      "answer": [
+        "6",
+        "8",
+        "-2"
+      ],
+      "explanation": "先检查边界 $C: |z| = \\frac{5}{2}$：$f(z)$ 的潜在零点为 $z = k \\in \\mathbb{Z}$，潜在极点为 $z = -1, 3$，均不在 $|z|=\\frac{5}{2}$ 上，故 $f(z)$ 在 $C$ 上解析非零。再逐一核查 $|z| < \\frac{5}{2}$ 内的零点与极点阶数（务必注意分子分母公因子抵消！）：\n• 分子 $\\sin(\\pi z)$ 在 $|z|<2.5$ 内有 $5$ 个一阶零点 $z = -2, -1, 0, 1, 2$；因子 $(z-1)^2$ 在 $z=1$ 有 $2$ 阶零点。\n• 在 $z = -1$ 处，分子 $\\sin(\\pi z)$ 的一阶零点与分母 $(z+1)^9$ 抵消一阶，故 $z = -1$ 实为 $f(z)$ 的 $8$ 阶极点（而非 $9$ 阶极点，也不是零点！）。\n• $z = 3$ 位于圆周外部（$|3| > 2.5$），不计入。\n• 因此圆内零点为 $z = -2$（1阶）、$z = 0$（1阶）、$z = 1$（$2+1=3$ 阶）、$z = 2$（1阶），总数 $N = 1 + 1 + 3 + 1 = 6$；圆内极点仅有 $z = -1$（8阶），总数 $P = 8$。\n由幅角原理及对数留数的几何意义，像曲线绕原点净转动的圈数为 $\\frac{\\Delta_C \\arg f(z)}{2\\pi} = \\frac{1}{2\\pi i}\\oint_C \\frac{f'(z)}{f(z)}\\,\\mathrm{d}z = N - P = 6 - 8 = -2$，即顺时针绕原点转 $2$ 圈。"
+    },
+    {
+      "id": "CS-4",
+      "unit": "CS",
+      "section": "儒歇定理求圆环内方程根数",
+      "topic": "儒歇定理证明多项式方程在非单位内径圆环内的根数",
+      "difficulty": 2,
+      "tags": [
+        "扩展专题",
+        "儒歇定理",
+        "圆环根数",
+        "证明题"
+      ],
+      "type": "short_answer",
+      "question": "利用儒歇定理证明：代数方程 $z^7 + 12z^2 + z + 1 = 0$ 在圆周 $|z| = \\frac{1}{2}$ 与 $|z| = 2$ 上均无根，且在圆环 $\\frac{1}{2} < |z| < 2$ 内恰有 $5$ 个复数根（$k$ 重根计 $k$ 个根）。",
+      "answer": [
+        "\\textbf{证明}：记 $P(z) = z^7 + 12z^2 + z + 1$。\n1. \\textbf{在圆周 $C_1 : |z| = \\frac{1}{2}$ 上比较模长}：取主项 $F_1(z) = 12z^2$，余项 $G_1(z) = z^7 + z + 1$。两者均为整函数（在 $|z| \\le \\frac{1}{2}$ 上解析），且在 $|z| = \\frac{1}{2}$ 上有\n$$|F_1(z)| = 12\\left(\\frac{1}{2}\\right)^2 = 3, \\qquad |G_1(z)| \\le |z|^7 + |z| + 1 = \\frac{1}{128} + \\frac{1}{2} + 1 = \\frac{193}{128} < 3 = |F_1(z)|.$$\n由此立即推出在 $|z| = \\frac{1}{2}$ 上 $|P(z)| \\ge |F_1(z)| - |G_1(z)| > 0$（故无根）；再由儒歇定理，$P(z) = F_1(z) + G_1(z)$ 与 $F_1(z) = 12z^2$ 在 $|z| < \\frac{1}{2}$ 内零点个数相同，即恰有 $2$ 个根。\n2. \\textbf{在圆周 $C_2 : |z| = 2$ 上比较模长}：取主项 $F_2(z) = z^7$，余项 $G_2(z) = 12z^2 + z + 1$。两者在 $|z| \\le 2$ 上解析，且在 $|z| = 2$ 上有\n$$|F_2(z)| = 2^7 = 128, \\qquad |G_2(z)| \\le 12\\cdot 2^2 + 2 + 1 = 51 < 128 = |F_2(z)|.$$\n故在 $|z| = 2$ 上 $P(z)$ 无根，且由儒歇定理，$P(z)$ 与 $z^7$ 在 $|z| < 2$ 内零点个数相同，即恰有 $7$ 个根。\n3. \\textbf{作差得圆环内根数}：因为 $P(z)$ 在内边界 $|z| = \\frac{1}{2}$ 上无根，所以 $P(z)$ 在圆环 $\\frac{1}{2} < |z| < 2$ 内的根数为 $7 - 2 = 5$ 个。证毕。"
+      ],
+      "rubric": "满分8分：(1) 在 $|z|=\\frac{1}{2}$ 上选 $F_1=12z^2$ 严格验证 $|G_1|\\le\\frac{193}{128}<3=|F_1|$，得出 $|z|=\\frac{1}{2}$ 上无根且 $|z|<\\frac{1}{2}$ 内有 $2$ 个根占 3 分；(2) 在 $|z|=2$ 上选 $F_2=z^7$ 严格验证 $|G_2|\\le 51<128=|F_2|$，得出 $|z|=2$ 上无根且 $|z|<2$ 内有 $7$ 个根占 3 分；(3) 强调内边界无根并相减得 $7-2=5$ 占 2 分。",
+      "explanation": "数值求根核验：$P(z)=0$ 的 $7$ 个根的模长分别约为 $0.2887$（2个）与 $1.6302, 1.6302, 1.6372, 1.6606, 1.6606$（5个），与儒歇定理结论完全吻合。"
+    },
+    {
+      "id": "CS-5",
+      "unit": "CS",
+      "section": "多值函数与割破平面上的单值解析分支",
+      "topic": "负实轴割破平面上立方根函数的单值解析分支求值",
+      "difficulty": 2,
+      "tags": [
+        "扩展专题",
+        "多值函数",
+        "支割线",
+        "单值解析分支",
+        "填空题"
+      ],
+      "type": "fill_blank",
+      "question": "设多值函数 $w = \\sqrt[3]{z}$ 定义在沿负实轴 $(-\\infty, 0]$ 割破的复平面 $G = \\mathbb{C}\\setminus(-\\infty, 0]$ 上，并在 $G$ 上取定满足 $w(-i) = i$ 的单值解析分支。则该分支在 $z = 8i$ 处的函数值 $w(8i) =$ ____（请化为代数形式 $a + bi$）。",
+      "answer": [
+        "$-\\sqrt{3} + i$"
+      ],
+      "accept": [
+        [
+          "-\\sqrt{3}+i",
+          "$-\\sqrt{3}+i$",
+          "-\\sqrt{3} + i",
+          "$i - \\sqrt{3}$",
+          "i-\\sqrt{3}",
+          "i - \\sqrt{3}"
+        ]
+      ],
+      "explanation": "在沿负实轴 $(-\\infty, 0]$ 割破的区域 $G$ 上，主幅角 $\\theta(z) = \\arg z \\in (-\\pi, \\pi)$ 单值连续，从而 $w = \\sqrt[3]{z}$ 在 $G$ 上分解为三个单值解析分支：$w_k(z) = \\sqrt[3]{|z|}\\,e^{i\\frac{\\theta(z) + 2k\\pi}{3}}$（$k = 0, 1, 2$）。代入 $z = -i$（此时 $|-i| = 1$，$\\theta(-i) = -\\frac{\\pi}{2}$），要求 $w_k(-i) = e^{i\\frac{-\\pi/2 + 2k\\pi}{3}} = i = e^{i\\frac{\\pi}{2}}$。逐一验证：$k = 0$ 时幅角为 $-\\frac{\\pi}{6}$；$k = 1$ 时幅角为 $\\frac{-\\pi/2 + 2\\pi}{3} = \\frac{\\pi}{2}$，恰得 $e^{i\\pi/2} = i$！故所选分支对应 $k = 1$，表达式为 $w(z) = \\sqrt[3]{|z|}\\,e^{i\\frac{\\theta(z) + 2\\pi}{3}}$。最后代入 $z = 8i$（$|8i| = 8$，$\\theta(8i) = \\frac{\\pi}{2}$），得 $w(8i) = \\sqrt[3]{8}\\,e^{i\\frac{\\pi/2 + 2\\pi}{3}} = 2 e^{i\\frac{5\\pi}{6}} = 2\\left(-\\frac{\\sqrt{3}}{2} + \\frac{1}{2}i\\right) = -\\sqrt{3} + i$。验算：$(-\\sqrt{3}+i)^3 = -3\\sqrt{3} + 9i + 3\\sqrt{3} - i = 8i$。"
+    },
+    {
+      "id": "CS-6",
+      "unit": "CS",
+      "section": "解析函数、C–R条件与施瓦茨对称解析性",
+      "topic": "仅在直线上可微、共轭解析判定常数及对称反射解析性综合辨析",
+      "difficulty": 2,
+      "tags": [
+        "扩展专题",
+        "C-R方程",
+        "解析函数",
+        "施瓦茨反射"
+      ],
+      "type": "multiple_choice",
+      "question": "设 $D$ 是复平面 $\\mathbb{C}$ 上的非空区域（连通开集）。关于复变函数的可微性与解析性，下列说法中\\textbf{正确}的有哪些？",
+      "options": [
+        {
+          "label": "A",
+          "text": "函数 $f(z) = x^3 + 3i y^3$（$z = x + iy$）仅在两条直线 $y = \\pm\\frac{\\sqrt{3}}{3} x$ 上处处复可微，但在复平面 $\\mathbb{C}$ 上处处不解析"
+        },
+        {
+          "label": "B",
+          "text": "若函数 $f(z)$ 与其复共轭 $\\overline{f(z)}$ 同时在区域 $D$ 内解析，则 $f(z)$ 在 $D$ 内必为常数"
+        },
+        {
+          "label": "C",
+          "text": "若函数 $f(z)$ 在上半平面 $\\operatorname{Im} z > 0$ 内解析，则函数 $g(z) = \\overline{f(\\bar{z})}$ 在下半平面 $\\operatorname{Im} z < 0$ 内解析"
+        },
+        {
+          "label": "D",
+          "text": "若函数 $f(z)$ 在区域 $D$ 内解析，则函数 $h(z) = \\overline{i\\,f(z)}$ 在区域 $D$ 内也必定解析"
+        }
+      ],
+      "answer": [
+        "A",
+        "B",
+        "C"
+      ],
+      "explanation": "逐项检验：A 正确，$u(x,y)=x^3, v(x,y)=3y^3$ 处处连续可微，C–R 方程为 $u_x = v_y \\iff 3x^2 = 9y^2 \\iff y = \\pm\\frac{\\sqrt{3}}{3}x$ 且 $u_y = -v_x = 0$ 恒成立；但两条直线不含任何内点，故处处不解析。B 正确，$f=u+iv$ 与 $\\overline{f}=u-iv$ 同在 $D$ 内满足 C–R 方程推出 $u_x = v_y = -v_y$ 且 $u_y = -v_x = v_x$，从而 $u_x=u_y=v_x=v_y\\equiv 0$，由 $D$ 连通知 $f$ 恒为常数。C 正确，对 $z=x+iy$（$y<0$）有 $\\bar{z}=x-iy$ 位于上半平面，记 $g(x+iy)=U(x,y)+iV(x,y)=u(x,-y)-iv(x,-y)$，由链式法则得 $U_x = u_x(x,-y) = v_y(x,-y) = V_y$ 且 $U_y = -u_y(x,-y) = v_x(x,-y) = -V_x$，满足 C–R 条件且偏导连续，故 $g$ 在下半平面解析。D 错！易错点在于把 $\\overline{f(\\bar{z})}$ 与 $\\overline{i f(z)} = -i\\overline{f(z)}$ 混淆；例如 $f(z)=z$ 整函数，但 $h(z)=\\overline{iz}=-i\\bar{z}=-y-ix$ 满足 $U_y + V_x = -1 + (-1) = -2 \\neq 0$，处处不解析（仅当 $f$ 为常数时 $\\overline{if(z)}$ 才解析）。因此选 A、B、C。"
+    },
+    {
+      "id": "CS-7",
+      "unit": "CS",
+      "section": "调和函数与拉普拉斯算子恒等式",
+      "topic": "解析函数模平方的拉普拉斯恒等式及其推论证明",
+      "difficulty": 2,
+      "tags": [
+        "扩展专题",
+        "拉普拉斯算子",
+        "调和函数",
+        "C-R方程",
+        "证明题"
+      ],
+      "type": "essay",
+      "question": "设函数 $f(z) = u(x, y) + i v(x, y)$ 在区域 $D$ 内解析，记拉普拉斯算子 $\\Delta = \\frac{\\partial^2}{\\partial x^2} + \\frac{\\partial^2}{\\partial y^2}$。\n（1）证明恒等式：$\\Delta\\left(|f(z)|^2\\right) = 4|f'(z)|^2$；\n（2）利用（1）的结论，直接证明：若 $|f(z)|$ 在区域 $D$ 内恒为常数，则 $f(z)$ 在 $D$ 内必为常数；并据此说明：对于区域 $D$ 内的非常数解析函数 $f(z)$，实函数 $|f(z)|^2$ 能否在 $D$ 内调和？",
+      "answer": [
+        "\\textbf{证明}：\n（1）因为 $f(z) = u(x, y) + i v(x, y)$ 在区域 $D$ 内解析，所以 $u, v$ 在 $D$ 内具有任意阶连续偏导数，满足 Cauchy–Riemann 方程 $u_x = v_y,\\, u_y = -v_x$，且均为调和函数：\n$$u_{xx} + u_{yy} = 0, \\qquad v_{xx} + v_{yy} = 0.$$\n记 $\\Phi(x, y) = |f(z)|^2 = u^2 + v^2$，依次求一阶与二阶偏导数：\n$$\\frac{\\partial \\Phi}{\\partial x} = 2 u u_x + 2 v v_x, \\qquad \\frac{\\partial^2 \\Phi}{\\partial x^2} = 2\\left(u_x^2 + u u_{xx} + v_x^2 + v v_{xx}\\right),$$\n$$\\frac{\\partial \\Phi}{\\partial y} = 2 u u_y + 2 v v_y, \\qquad \\frac{\\partial^2 \\Phi}{\\partial y^2} = 2\\left(u_y^2 + u u_{yy} + v_y^2 + v v_{yy}\\right).$$\n两式相加，先利用调和性消去二阶偏导项，再代入 C–R 方程 $u_y^2 + v_y^2 = (-v_x)^2 + u_x^2 = u_x^2 + v_x^2$，得\n$$\\Delta\\left(|f(z)|^2\\right) = 2u(u_{xx}+u_{yy}) + 2v(v_{xx}+v_{yy}) + 2\\left(u_x^2 + v_x^2 + u_y^2 + v_y^2\\right) = 4\\left(u_x^2 + v_x^2\\right).$$\n又因 $f'(z) = u_x + i v_x$，有 $|f'(z)|^2 = u_x^2 + v_x^2$，故 $\\Delta\\left(|f(z)|^2\\right) = 4|f'(z)|^2$。证毕。\n\n（2）\\textbf{推论与调和性判定}：\n• 若 $|f(z)| \\equiv C$（常数）于 $D$，则 $|f(z)|^2 \\equiv C^2$，于是 $\\Delta\\left(|f(z)|^2\\right) \\equiv 0$。由（1）立得 $4|f'(z)|^2 \\equiv 0$，即 $f'(z) \\equiv 0$ 于区域 $D$。因 $D$ 是连通开集，故 $f(z)$ 在 $D$ 内必为常数。\n• 若 $f(z)$ 在 $D$ 内是\\textbf{非常数}解析函数，则 $f'(z)$ 在 $D$ 内不恒为零，故必存在某点 $z_0 \\in D$ 使得 $|f'(z_0)| > 0$，从而 $\\Delta\\left(|f(z)|^2\\right)(z_0) = 4|f'(z_0)|^2 > 0 \\neq 0$。因此 $|f(z)|^2$ \\textbf{不可能}在 $D$ 内成为调和函数。"
+      ],
+      "rubric": "满分10分：(1) 正确计算 $\\Phi_{xx}$ 与 $\\Phi_{yy}$ 占 3 分，准确利用调和性 $u_{xx}+u_{yy}=v_{xx}+v_{yy}=0$ 与 C–R 方程化简为 $4(u_x^2+v_x^2)=4|f'(z)|^2$ 占 4 分；(2) 由 $|f|$ 为常数推出 $f'\\equiv 0$ 从而 $f$ 为常数占 2 分，指出非常数解析函数必有某点 $f'(z_0)\\neq 0$ 故 $|f|^2$ 不可能调和占 1 分。",
+      "explanation": "用 Wirtinger 微分算子 $\\Delta = 4\\frac{\\partial^2}{\\partial z\\,\\partial\\bar{z}}$ 可一步洞察本质：$\\Delta(f\\bar{f}) = 4\\frac{\\partial f}{\\partial z}\\cdot\\frac{\\partial\\bar{f}}{\\partial\\bar{z}} = 4 f'(z)\\overline{f'(z)} = 4|f'(z)|^2$。"
+    },
+    {
+      "id": "CS-8",
+      "unit": "CS",
+      "section": "Liouville定理的单侧有界加强版",
+      "topic": "利用指数复合函数证明实部有下界或虚部有上界的整函数必为常数",
+      "difficulty": 3,
+      "tags": [
+        "扩展专题",
+        "Liouville定理",
+        "整函数",
+        "证明题"
+      ],
+      "type": "essay",
+      "question": "设 $f(z) = u(x, y) + i v(x, y)$ 是全复平面 $\\mathbb{C}$ 上的整函数。\n（1）若存在实常数 $m$，使得对一切 $z \\in \\mathbb{C}$ 均有 $\\operatorname{Re} f(z) \\ge m$，试构造辅助整函数 $G(z) = e^{-f(z)}$ 并运用 Liouville 定理证明：$f(z)$ 必为常数；\n（2）若存在实常数 $M$，使得对一切 $z \\in \\mathbb{C}$ 均有 $\\operatorname{Im} f(z) \\le M$，试说明为何此时应构造 $H(z) = e^{-i f(z)}$（而非 $e^{i f(z)}$），并据此严格证明 $f(z)$ 亦必为常数。",
+      "answer": [
+        "\\textbf{证明}：\n（1）\\textbf{实部有下界情形}（$\\operatorname{Re} f(z) \\ge m$）：\n构造复合函数 $G(z) = e^{-f(z)}$。因为 $f(z)$ 与指数函数 $e^w$ 均为全复平面 $\\mathbb{C}$ 上的整函数，所以复合函数 $G(z)$ 也是整函数。对任意 $z \\in \\mathbb{C}$，由复指数模长公式及题设 $\\operatorname{Re} f(z) \\ge m$，有\n$$|G(z)| = \\left|e^{-f(z)}\\right| = e^{\\operatorname{Re}(-f(z))} = e^{-\\operatorname{Re} f(z)} \\le e^{-m}.$$\n（注意右端上界为正实数 $e^{-m}$，切不可漏写指数底而误写为 $-m$。）\n由此可知整函数 $G(z)$ 在全复平面上有界。由 Liouville 定理，$G(z)$ 必恒为常数 $C$。\n进一步求导以严谨过渡到 $f(z)$ 为常数（避开复对数多值性）：对 $G(z) = e^{-f(z)} \\equiv C$ 两端求导得\n$$G'(z) = -f'(z) e^{-f(z)} \\equiv 0, \\qquad z \\in \\mathbb{C}.$$\n因对一切 $z \\in \\mathbb{C}$ 均有 $e^{-f(z)} \\neq 0$，故必有 $f'(z) \\equiv 0$ 于全复平面 $\\mathbb{C}$，从而 $f(z)$ 必为常数。\n\n（2）\\textbf{虚部有上界情形}（$\\operatorname{Im} f(z) \\le M$）：\n计算复数模长时注意 $i f(z) = i(u + iv) = -v + iu$，故\n$$\\left|e^{i f(z)}\\right| = e^{-\\operatorname{Im} f(z)}, \\qquad \\left|e^{-i f(z)}\\right| = e^{\\operatorname{Im} f(z)}.$$\n当已知 $\\operatorname{Im} f(z) \\le M$（有\\textbf{上}界）时，$e^{-\\operatorname{Im} f(z)} \\ge e^{-M}$ 仅有下界而未必有上界，无法直接套用 Liouville 定理；而应构造整函数 $H(z) = e^{-i f(z)}$（等价于对整函数 $g(z) = i f(z)$ 验证 $\\operatorname{Re} g(z) = -\\operatorname{Im} f(z) \\ge -M$ 后再套用（1）），此时对一切 $z \\in \\mathbb{C}$ 均有\n$$|H(z)| = \\left|e^{-i f(z)}\\right| = e^{\\operatorname{Im} f(z)} \\le e^M.$$\n由 Liouville 定理知 $H(z) = e^{-i f(z)}$ 为常数，两边求导得 $H'(z) = -i f'(z) e^{-i f(z)} \\equiv 0$。因 $e^{-i f(z)} \\neq 0$，故 $f'(z) \\equiv 0$ 于 $\\mathbb{C}$，即 $f(z)$ 必为常数。证毕。"
+      ],
+      "rubric": "满分10分：(1) 构造整函数 $G(z)=e^{-f(z)}$ 并准确推得 $|G(z)| = e^{-\\operatorname{Re} f(z)} \\le e^{-m}$ 占 3 分，由 Liouville 定理得 $G(z)\\equiv C$ 并通过求导 $G'=-f'e^{-f}\\equiv 0$ 严格推出 $f$ 为常数占 2 分；(2) 辨析 $\\left|e^{if(z)}\\right|=e^{-\\operatorname{Im}f(z)}$ 与 $\\left|e^{-if(z)}\\right|=e^{\\operatorname{Im}f(z)}$ 的符号差异占 2 分，构造 $H(z)=e^{-if(z)}$（或令 $g(z)=if(z)$ 化归为（1））并完成证明占 3 分。",
+      "explanation": "四种单侧有界情形的对应指数构造一览：$\\operatorname{Re} f \\le M \\to e^{f(z)}$；$\\operatorname{Re} f \\ge m \\to e^{-f(z)}$；$\\operatorname{Im} f \\le M \\to e^{-if(z)}$；$\\operatorname{Im} f \\ge m \\to e^{if(z)}$。牢记 $|e^w| = e^{\\operatorname{Re} w}$ 即可永不混淆符号。"
+    }
+  ]
+}

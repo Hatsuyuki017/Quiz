@@ -1,90 +1,282 @@
-<!DOCTYPE html>
-<html lang="zh-CN" data-palette="warm">
+<!doctype html>
+<html lang="zh-CN" data-palette="markov-blackboard" data-paper="dark">
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Quiz Ledger</title>
-<meta name="description" content="A question-bank practice site for university courses: pick courses, practise with LaTeX-rendered questions, review mistakes.">
-<link rel="stylesheet" href="css/fonts.css?v=553d5afd6f7f">
-<link rel="stylesheet" href="vendor/katex/katex.min.css?v=f0dbfcc2940b">
-<link rel="stylesheet" href="css/themes.css?v=99682aead1a7">
-<link rel="stylesheet" href="css/app.css?v=99ff8d38545a">
-<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='5' fill='%238b1a1a'/><path d='M9 16.5l4.5 4.5L23 11' fill='none' stroke='%23f5f0eb' stroke-width='3'/></svg>">
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#103536">
+  <title>Quiz Ledger · 大学课程题库与练习</title>
+  <meta name="description" content="按学校、课程和学期查找大学题库，组合练习，记录解题思路，重做错题。先用一道马尔可夫链试试手。">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23103536'/%3E%3Cpath d='M5 8q6-2 11 2 5-4 11-2v15q-6-2-11 2-5-4-11-2zM16 10v15' stroke='%23f4cc8f' fill='none' stroke-width='2'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="css/fonts.css?v=553d5afd6f7f">
+  <link rel="stylesheet" href="landing/home.css?v=19c185187b2b">
+  <link rel="stylesheet" href="landing/effects.css?v=bfd785d89bed">
+  <script src="js/palettes.js?v=835e6fb6d51c"></script>
+  <script src="js/store.js?v=1738c9b3f669"></script>
+  <script src="js/theme.js?v=757febbb86af"></script>
+  <script src="landing/language.js?v=4ce0da08f37c"></script>
+  <script src="landing/home.js?v=49f67fe0caa9"></script>
+  <script src="js/ornaments.js?v=5e91916b94ff" defer></script>
+  <script src="landing/solar.js?v=38952190d317" defer></script>
 </head>
-<body>
+<body id="top">
+  <svg xmlns="http://www.w3.org/2000/svg" class="symbols" aria-hidden="true">
+    <symbol viewBox="0 0 24 24" id="book"><path d="M12 6Q8 3 2 4v15q6-1 10 2 4-3 10-2V4q-6-1-10 2v15"/></symbol>
+    <symbol viewBox="0 0 32 32" id="logo">
+      <path fill="var(--gold)" stroke="none" d="M1 6Q9 4 15 9v19Q9 23 1 25zM31 6Q23 4 17 9v19q6-5 14-3z"/>
+      <path d="M7 12q2-.1 5 1.6M7 16q2-.1 5 1.6" stroke="var(--paper)" stroke-width="1.6"/>
+      <path stroke="none" fill="var(--coral)" d="M22 3.8l5-1v14l-2.5-2-2.5 3z"/>
+    </symbol>
+    <symbol viewBox="0 0 24 24" id="arrow"><path d="M4 12h16m-7-7 7 7-7 7"/></symbol>
+    <symbol viewBox="0 0 24 24" id="external"><path d="M5 19 19 5M6 5h13v13"/></symbol>
+    <symbol viewBox="0 0 24 24" id="down"><path d="m6 9 6 6 6-6"/></symbol>
+    <symbol viewBox="0 0 24 24" id="tick"><path d="m4 12 5 5L20 6"/></symbol>
+    <symbol viewBox="0 0 24 24" id="pen"><path d="m3 21 1-5L17 3q1-1 2 0l2 2q1 1 0 2L8 20zM14 6l4 4M4 16l4 4"/></symbol>
+    <symbol viewBox="0 0 24 24" id="bulb"><path d="M9 17c0-4-4-4-4-9a7 7 0 0 1 14 0c0 5-4 5-4 9zM10 21h4"/></symbol>
+    <symbol viewBox="0 0 24 24" id="lens"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></symbol>
+    <symbol viewBox="0 0 24 24" id="cap"><path d="m1 9 11-5 11 5-11 5zM5 11v6q7 6 14 0v-6m4-2v7"/></symbol>
+    <symbol viewBox="0 0 24 24" id="pause"><path d="M8 5v14m8-14v14" stroke-width="3"/></symbol>
+    <symbol viewBox="0 0 24 24" id="play"><path d="m6 4 13 8-13 8z"/></symbol>
+    <symbol viewBox="0 0 24 24" id="repeat"><path d="M3 10a9 9 0 1 1 1 7m-1-7V4m0 6h6"/></symbol>
+    <symbol viewBox="0 0 24 24" id="menu"><path d="M3 7h18M3 17h18"/></symbol>
+    <symbol viewBox="0 0 24 24" id="close"><path d="m5 5 14 14M5 19 19 5"/></symbol>
+    <symbol viewBox="0 0 24 24" id="layers"><path d="m2 7 10-5 10 5-10 5zM2 12l10 5 10-5M2 17l10 5 10-5"/></symbol>
+  </svg>
 
-<button class="skip" id="skip" type="button" data-act="skip">跳到正文</button>
-
-<div class="shell">
-  <aside class="spine">
-    <div class="spine__mark">
-      <span class="spine__no" id="spineIcon" aria-hidden="true"></span>
-      <h1 class="spine__title">Quiz Ledger</h1>
-      <p class="spine__sub" id="tagline">题目，逐一过手</p>
-    </div>
-    <nav class="nav" id="nav" aria-label="Views"></nav>
-    <div class="spine__motif" id="spineMotif" aria-hidden="true"></div>
-    <div class="spine__meter" id="meter" aria-live="polite"></div>
-    <footer class="spine__foot">
-      <button class="linkbtn" id="btnSettings" type="button" data-act="open-settings">备份与设置</button>
-      <span class="spine__dot">·</span>
-      <button class="linkbtn" id="btnHelp" type="button" data-act="open-help">帮助</button>
-    </footer>
-  </aside>
-
-  <main class="main" id="main" tabindex="-1">
-    <header class="topbar">
-      <div class="topbar__left">
-        <h2 class="topbar__title" id="viewTitle">题库</h2>
-        <p class="topbar__sub" id="viewSub"></p>
+  <div class="ambient" aria-hidden="true">
+    <div class="ambient-grid"></div>
+    <div class="ambient-glow glow-a"></div>
+    <div class="ambient-glow glow-b"></div>
+    <div class="cursor-glow"></div>
+  </div>
+  <header>
+    <div class="wrap bar">
+      <a class="brand" href="#top"><svg><use href="#logo"/></svg>Quiz&nbsp;<i>Ledger</i></a>
+      <nav id="navigation" aria-label="主导航">
+        <details id="features">
+          <summary>产品功能 <svg><use href="#down"/></svg></summary>
+          <div class="picker">
+            <a href="#try">互动试题<small>查看图解，试答五道例题</small></a>
+            <a href="#courses">课程题库<small>按学校、课程和学期筛选</small></a>
+            <a href="#review">错题复习<small>查看错误率和复习记录</small></a>
+            <a href="practice.html#home">试卷与题单<small>进入题库，按专题组卷</small></a>
+          </div>
+        </details>
+        <a href="#appearance">练习配色</a>
+        <a href="https://github.com/Hatsuyuki017/Quiz#readme">使用文档 <svg><use href="#external"/></svg></a>
+        <a class="mobile-login" href="https://account.hatsuyuki.app/#account">登录与同步</a>
+        <a href="https://github.com/Hatsuyuki017/Quiz" target="_blank" rel="noopener">GitHub <svg><use href="#external"/></svg></a>
+      </nav>
+      <div class="actions">
+        <button class="btn ghost" type="button" lang="en" id="language">EN</button>
+        <details id="themes">
+          <summary aria-label="切换配色"><span class="dots"><i></i><i></i><i></i></span><span id="themeName">马尔可夫的黑板</span><svg><use href="#down"/></svg></summary>
+          <div class="picker">
+            <div class="picker-title"><strong>选择配色</strong><span id="themeCount"></span></div>
+            <input id="themeSearch" type="search" placeholder="搜索配色" aria-label="搜索配色">
+            <div id="themeList" role="group" aria-label="可用配色"></div>
+          </div>
+        </details>
+        <a class="signin" href="https://account.hatsuyuki.app/#account">登录</a>
+        <a class="btn primary" href="practice.html">打开题库 <svg><use href="#external"/></svg></a>
+        <button class="icon burger" type="button" aria-expanded="false" aria-controls="navigation" aria-label="导航菜单"><svg><use href="#menu"/></svg></button>
       </div>
-      <div class="topbar__right" id="viewRight"></div>
-    </header>
-    <div class="view" id="view"></div>
+    </div>
+  </header>
+  <main>
+    <section class="hero hero-inner" aria-labelledby="headline">
+      <div class="drawings" aria-hidden="true">
+        <svg class="integral" viewBox="0 0 380 300">
+          <defs>
+            <pattern id="hatch" width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(27)">
+              <path d="M2 0v8" stroke="var(--gold)" opacity=".75" stroke-width="1.6"/>
+            </pattern>
+          </defs>
+          <g transform="rotate(-9 176 170)">
+            <path class="fine" d="M21 200q141-2 300 1m-10-5 10 5-10 4M69 241q-1-97 1-206l-5 10m5-10 4 10"/>
+            <path d="M70 200C132 28 184 28 247 200Z" fill="url(#hatch)" opacity=".56"/>
+            <path class="chalk" d="M45 264C83 170 110 72 158 71S231 157 255 218Q278 276 301 278"/>
+            <path class="guide" d="M69 71h89v129m89 0v15"/>
+            <g class="math"><text x="49" y="76">1</text><text x="47" y="222">0</text><text x="240" y="226">π</text><text x="326" y="206">x</text><text x="77" y="33">y</text></g>
+            <text x="189" y="59" class="formula">y = sin x</text>
+          </g>
+        </svg>
+        <svg class="cube" viewBox="0 0 350 300">
+          <g transform="rotate(8 170 145)">
+            <path fill="var(--mint)" opacity=".09" d="M81 90 185 45 281 87 174 136Z"/>
+            <path fill="url(#hatch)" opacity=".35" d="M81 90 174 136 174 252 81 208Z"/>
+            <path class="guide" d="m81 208 104-46 96 40M185 45v117"/>
+            <path class="fine" d="M81 90 185 45 281 87 174 136ZM81 90v118l93 44 107-50V87M174 136v116"/>
+            <path class="guide" d="m81 208 200-6M174 252l11-207"/>
+            <path class="chalk" d="M81 208Q158 158 281 87l-15 1m15-1-7 14"/>
+            <circle cx="81" cy="208" r="4" fill="var(--gold)"/>
+            <text class="formula" x="16" y="71">v = (x, y, z)</text>
+            <path class="fine" d="M15 46h16l-5-4"/>
+            <g class="math"><text x="116" y="251">x</text><text x="236" y="251">y</text><text x="294" y="150">z</text></g>
+          </g>
+        </svg>
+      </div>
+      <a class="badge hero-pill" href="#courses">
+        <span class="pill-dot" aria-hidden="true"></span>
+        <span class="pill-badge">Quiz</span>
+        <span class="pill-text" id="bankFacts">浏览大学课程题库</span>
+        <svg><use href="#arrow"/></svg>
+      </a>
+      <h1 id="headline" class="hero-title" aria-label="从一道题开始，吃透一门课">
+        <span class="title-row row-1">
+          <span class="title-solid">从</span>
+          <button type="button" class="hero-pick is-selected" id="heroPick" aria-label="重播「一道题」输入与框选动效" title="点击重播输入与框选动效">
+            <span class="pick-sizer" aria-hidden="true">一道题</span>
+            <span class="pick-typed" aria-hidden="true"><span id="pickText">一道题</span><i class="pick-caret"></i></span>
+            <span class="pick-box" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
+          </button>
+          <span class="title-solid">开始</span>
+        </span>
+        <span class="title-row row-2">
+          <span class="title-dim">吃透</span>
+          <a class="hero-who" href="#courses" aria-label="一门课，浏览课程题库">
+            <span class="who-text">一门课</span>
+            <span class="who-pop" aria-hidden="true">
+              <span class="who-stack">
+                <span class="who-badge b-mint"><svg><use href="#book"/></svg></span>
+                <span class="who-badge b-gold"><svg><use href="#pen"/></svg></span>
+                <span class="who-badge b-orange"><svg><use href="#layers"/></svg></span>
+              </span>
+              <span class="who-caption">选课 · 组卷 · 错题复习</span>
+            </span>
+          </a>
+        </span>
+      </h1>
+      <p class="hero-lead">按学校和课程选题，自由组卷、即时判分。<br class="small-only">记下解题思路，回头专练错题。</p>
+      <div class="buttons hero-cta">
+        <a class="btn primary" href="practice.html">免费开始练习 <svg><use href="#external"/></svg></a>
+        <a class="btn ghost cta-stack-btn" href="#try">
+          <span class="cta-minis" aria-hidden="true">
+            <i><svg><use href="#book"/></svg></i>
+            <i><svg><use href="#pen"/></svg></i>
+            <i><svg><use href="#tick"/></svg></i>
+          </span>试做一道题
+        </a>
+      </div>
+      <div class="hero-facts">
+        <span><i class="fact-dot"></i>11 种题型</span>
+        <span><i class="fact-dot"></i>即时判分</span>
+        <span><i class="fact-dot"></i>错题复习</span>
+        <span><i class="fact-dot"></i>本地保存进度</span>
+      </div>
+    </section>
+
+    <section class="wrap window spotlight-card" id="try" aria-label="互动试题">
+      <div class="toolbar">
+        <span class="lights" aria-hidden="true"><i></i><i></i><i></i></span>
+        <span class="crumb"><svg><use href="#book"/></svg>随堂练习 <b>/</b></span>
+        <label class="subject nb-wheel" title="滚动或点选示例题">
+          <span class="wheel-drum" id="wheelDrum" aria-hidden="true">
+            <span class="wheel-ghost wheel-prev" id="wheelPrev"></span>
+            <span class="wheel-current"><strong id="courseName"></strong></span>
+            <span class="wheel-ghost wheel-next" id="wheelNext"></span>
+          </span>
+          <svg><use href="#down"/></svg>
+          <select id="subject" aria-label="切换示例题"></select>
+        </label>
+        <div class="pager">
+          <button type="button" class="icon" id="prev" aria-label="上一题"><svg class="back"><use href="#down"/></svg></button>
+          <span id="counter"></span>
+          <button type="button" class="icon" id="next" aria-label="下一题"><svg class="forward"><use href="#down"/></svg></button>
+        </div>
+      </div>
+      <div class="workbench">
+        <div class="diagram">
+          <div class="plot-title"><i></i><span id="figureName"></span></div>
+          <button type="button" class="icon" id="motion" aria-label="暂停动画"><svg><use href="#pause"/></svg></button>
+          <svg viewBox="0 0 560 288" id="plot" role="img"></svg>
+          <div id="caption"></div>
+        </div>
+        <div class="exercise">
+          <div class="meta"><span>单选题</span><span id="topic"></span><button type="button" id="hintButton" aria-expanded="false" aria-controls="hint"><svg><use href="#bulb"/></svg>提示</button></div>
+          <h2 id="prompt" aria-live="polite"></h2>
+          <p id="hint" hidden></p>
+          <div id="answers" role="group" aria-labelledby="prompt"></div>
+          <div id="feedback" role="status"></div>
+          <div class="submit-line">
+            <span id="trialNote">试做不计入正式练习记录</span>
+            <button id="retry" type="button" hidden><svg><use href="#repeat"/></svg>再做一次</button>
+            <button class="btn primary" type="button" id="submit" disabled>提交答案 <svg><use href="#arrow"/></svg></button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <div class="ecosystem">
+      <div class="wrap ecosystem-inner">
+        <p class="ecosystem-label">从一道例题认识一门课</p>
+        <div class="logos" id="examples"></div>
+      </div>
+    </div>
+    <div class="wrap palette-divider" aria-hidden="true"><div class="palette-rule" id="paletteRule"></div></div>
+    <section class="wrap section" id="courses">
+      <div class="kicker"><span>01</span> 课程题库</div>
+      <h2>找到你这学期的课</h2>
+      <p>从一门课开始，也可以在题库里把不同课程的题目组合成一轮练习。</p>
+      <div class="catalog-tools">
+        <div class="segmented" id="schools" role="group" aria-label="按学校筛选"></div>
+        <label class="search"><svg><use href="#lens"/></svg><input id="search" type="search" placeholder="搜索课程、代码或学期" aria-label="搜索课程、代码或学期"></label>
+      </div>
+      <div id="catalog"></div>
+      <div class="catalog-bottom"><span id="results" role="status"></span><button class="expand" id="more" type="button" hidden>显示更多</button></div>
+    </section>
+
+    <div class="wrap palette-divider" aria-hidden="true"><div class="palette-rule"></div></div>
+    <section class="wrap section review" id="review">
+      <div>
+        <div class="kicker"><span>02</span> 错题复习</div>
+        <h2>再做一遍，直到会做</h2>
+        <p>正式练习里，错误率高于 30% 的题会自动加入错题集。重做后，错误率降到 30% 或更低，这道题就会移出。</p>
+        <p>试着连续答对两次，看看这道题的错误率怎么变。</p>
+        <a class="inline" href="practice.html#wrong">查看我的错题集 <svg><use href="#arrow"/></svg></a>
+      </div>
+      <div class="review-demo spotlight-card">
+        <div class="review-title"><svg><use href="#layers"/></svg>错题集模拟 <button type="button" class="icon" id="reset" aria-label="重置模拟"><svg><use href="#repeat"/></svg></button></div>
+        <div class="review-body">
+          <div class="gauge"><b id="errorRate"></b><span>错误率</span></div>
+          <div><strong id="membership" role="status"></strong><div id="history"></div><span id="attempts"></span></div>
+        </div>
+        <div class="simulate">
+          <button class="btn ghost" id="miss" type="button"><svg><use href="#close"/></svg>又答错了</button>
+          <button class="btn ghost" id="hit" type="button"><svg><use href="#tick"/></svg>这次答对了</button>
+        </div>
+      </div>
+    </section>
+
+    <div class="wrap palette-divider" aria-hidden="true"><div class="palette-rule"></div></div>
+    <section class="wrap section" id="appearance">
+      <div class="kicker"><span>03</span> 练习配色</div>
+      <h2>给练习册换张纸</h2>
+      <p>点选配色即可预览。进入题库后，你可以继续用这套配色做题。</p>
+      <div id="swatches" role="group" aria-label="精选配色"></div>
+    </section>
+    <section class="wrap closing" aria-label="开始练习">
+      <div class="closing-box spotlight-card" id="closingBox">
+        <canvas id="solarCanvas" class="solar-canvas" aria-hidden="true"></canvas>
+        <div class="closing-scrim" aria-hidden="true"></div>
+        <div class="closing-content">
+          <span class="closing-mark"><svg><use href="#logo"/></svg></span>
+          <h2>今天，先做一道题</h2>
+          <div class="closing-cta">
+            <a class="btn primary" href="practice.html">进入 Quiz Ledger <svg><use href="#external"/></svg></a>
+            <a class="btn ghost" href="#courses">浏览课程题库</a>
+          </div>
+        </div>
+        <span class="solar-hint" id="solarHint" aria-hidden="true">移动或拖动探索轨道 · 点击脉冲加速</span>
+      </div>
+    </section>
   </main>
-</div>
-
-<dialog class="sheet" id="sheet">
-  <div class="sheet__form">
-    <header class="sheet__head">
-      <h3 class="sheet__title" id="sheetTitle"></h3>
-      <button class="iconbtn" type="button" data-act="close-sheet" aria-label="Close">✕</button>
-    </header>
-    <div class="sheet__body" id="sheetBody"></div>
-  </div>
-</dialog>
-
-<dialog class="sheet" id="confirmSheet" style="width:min(420px, calc(100vw - 32px))">
-  <div class="sheet__form">
-    <div class="sheet__body"><p id="confirmText"></p></div>
-    <footer class="sheet__foot">
-      <span class="spacer"></span>
-      <button class="btn btn--ghost" id="confirmNo" type="button">取消</button>
-      <button class="btn btn--solid" id="confirmYes" type="button">确定</button>
-    </footer>
-  </div>
-</dialog>
-
-<input type="file" id="importFile" accept=".json,application/json" hidden>
-<div class="peek pal-scope" id="peek" aria-hidden="true"></div>
-<div class="toast" id="toast" role="status" aria-live="polite"></div>
-
-<!-- Use the local build on every host, including the account service. -->
-<script src="vendor/katex/katex.min.js?v=e6bfe5deebd4"></script>
-<script src="js/config.js?v=b7e351cb5ac5"></script>
-<script src="js/validation.js?v=2a53b1ae0e6b"></script>
-<script src="js/i18n.js?v=24e0c5e7c7be"></script>
-<script src="js/palettes.js?v=1cf717b075ac"></script>
-<script src="js/tex.js?v=b156b1a58876"></script>
-<script src="js/md.js?v=a17fe82a67f0"></script>
-<script src="js/store.js?v=adb81569225a"></script>
-<script src="js/fonts.js?v=e24c798f2e84"></script>
-<script src="banks/bundle.js?v=2a511197240e"></script>
-<script src="js/bank.js?v=2b7d36414402"></script>
-<script src="js/quiz.js?v=10bc4732a8e6"></script>
-<script src="js/views.js?v=3570423dd95b"></script>
-<script src="js/sync.js?v=9e74f6165aae"></script>
-<script src="js/community.js?v=8763ade438ac"></script>
-<script src="js/app.js?v=264d1963ce87"></script>
+  <footer class="wrap">
+    <a class="brand" href="#top"><svg><use href="#logo"/></svg>Quiz&nbsp;<i>Ledger</i></a>
+    <a href="practice.html#contribute">分享题库</a>
+    <a href="https://github.com/Hatsuyuki017/Quiz#readme">使用文档</a>
+    <a href="https://omnii.dev/">Omni <svg><use href="#external"/></svg></a>
+    <a href="#top">回到顶部 ↑</a>
+  </footer>
+  <script src="landing/board.js?v=6669accbc51a"></script>
 </body>
 </html>

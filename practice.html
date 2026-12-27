@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-palette="markov-blackboard" data-paper="dark" data-tex="grid">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Quiz Ledger</title>
+<meta name="description" content="A question-bank practice site for university courses: pick courses, practise with LaTeX-rendered questions, review mistakes.">
+<link rel="stylesheet" href="css/fonts.css?v=553d5afd6f7f">
+<link rel="stylesheet" href="vendor/katex/katex.min.css?v=f0dbfcc2940b">
+<link rel="stylesheet" href="css/themes.css?v=b85f98016d34">
+<link rel="stylesheet" href="css/app.css?v=abb47b08316a">
+<link rel="stylesheet" href="css/folio.css?v=1d16ca0cfaee">
+<link rel="stylesheet" href="css/templates.css?v=96f85ce0913d">
+<link rel="stylesheet" href="css/exam.css?v=de09c89716b2">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='5' fill='%238b1a1a'/><path d='M9 16.5l4.5 4.5L23 11' fill='none' stroke='%23f5f0eb' stroke-width='3'/></svg>">
+<!-- Resolve saved colours before painting the page, including on slow connections. -->
+<script src="js/palettes.js?v=835e6fb6d51c"></script>
+<script src="js/store.js?v=1738c9b3f669"></script>
+<script src="js/theme.js?v=757febbb86af"></script>
+</head>
+<body>
+
+<button class="skip" id="skip" type="button" data-act="skip">跳到正文</button>
+
+<div class="shell">
+  <aside class="spine">
+    <div class="spine__mark">
+      <span class="spine__no" id="spineIcon" aria-hidden="true"></span>
+      <a class="profile-link" id="profileLink" href="#account" aria-label="个人主页">
+        <span class="profile-identity">
+          <span id="profileLabel" dir="auto">个人主页</span>
+          <small id="profileUid" hidden></small>
+        </span>
+        <span class="portrait" id="profileAvatar" aria-hidden="true"></span>
+      </a>
+      <h1 class="spine__title">Quiz Ledger</h1>
+      <p class="spine__sub" id="tagline">题目，逐一过手</p>
+    </div>
+    <nav class="nav" id="nav" aria-label="Views"></nav>
+    <div class="spine__motif" id="spineMotif" aria-hidden="true"></div>
+    <div class="spine__meter" id="meter" aria-live="polite"></div>
+    <footer class="spine__foot">
+      <button class="linkbtn" type="button" id="switchLanguage" data-act="lang" data-arg="en" lang="en">English</button>
+      <button class="linkbtn" id="btnSettings" type="button" data-act="open-settings">备份与设置</button>
+      <span class="spine__dot">·</span>
+      <button class="linkbtn" id="btnHelp" type="button" data-act="open-help">帮助</button>
+      <button class="linkbtn menu-reveal" id="showNav" type="button" aria-controls="nav">菜单</button>
+    </footer>
+  </aside>
+
+  <main class="main" id="main" tabindex="-1">
+    <header class="topbar">
+      <div class="topbar__left">
+        <h2 class="topbar__title" id="viewTitle">题库</h2>
+        <p class="topbar__sub" id="viewSub"></p>
+      </div>
+      <div class="topbar__right" id="viewRight"></div>
+      <div class="palette-rule" id="paletteRule" aria-hidden="true"></div>
+    </header>
+    <div class="view" id="view"></div>
+  </main>
+</div>
+
+<dialog class="sheet" id="sheet">
+  <div class="sheet__form">
+    <header class="sheet__head">
+      <h3 class="sheet__title" id="sheetTitle"></h3>
+      <button class="iconbtn" type="button" data-act="close-sheet" aria-label="Close">✕</button>
+    </header>
+    <div class="sheet__body" id="sheetBody"></div>
+  </div>
+</dialog>
+
+<dialog class="sheet" id="confirmSheet" style="width:min(420px, calc(100vw - 32px))">
+  <div class="sheet__form">
+    <div class="sheet__body"><p id="confirmText"></p></div>
+    <footer class="sheet__foot">
+      <span class="spacer"></span>
+      <button class="btn btn--ghost" id="confirmNo" type="button">取消</button>
+      <button class="btn btn--solid" id="confirmYes" type="button">确定</button>
+    </footer>
+  </div>
+</dialog>
+
+<input type="file" id="importFile" accept=".json,application/json" hidden>
+<div class="peek pal-scope" id="peek" aria-hidden="true"></div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<div id="copyFeedback" role="status" aria-live="polite" aria-atomic="true"></div>
+
+<!-- Use the local build on every host, including the account service. -->
+<script src="vendor/katex/katex.min.js?v=e6bfe5deebd4"></script>
+<script src="js/config.js?v=b7e351cb5ac5"></script>
+<script src="js/types.js?v=74b8d94badeb"></script>
+<script src="js/validation.js?v=382ef1113f1f"></script>
+<script src="js/i18n.js?v=fe8d4ebf4b39"></script>
+<script src="js/tex.js?v=3cd065214317"></script>
+<script src="js/md.js?v=bc11c853056e"></script>
+<script src="js/fonts.js?v=e24c798f2e84"></script>
+<script src="js/offline.js?v=8a0ba30b13dd"></script>
+<script src="js/bank.js?v=fd83f52728b3"></script>
+<script src="js/legacy.js?v=7ce7f2ad46a5"></script>
+<script src="js/quiz.js?v=4d9f0cf79fee"></script>
+<script src="js/response.js?v=425609e2aa01"></script>
+<script src="js/views.js?v=563215376d24"></script>
+<script src="js/ornaments.js?v=5e91916b94ff"></script>
+<script src="js/sync.js?v=451848b33bd3"></script>
+<script src="js/avatars.js?v=1de2848f423f"></script>
+<script src="js/folio.js?v=66331ce17535"></script>
+<script src="js/community.js?v=4ed28e1a63f6"></script>
+<script src="js/rankings.js?v=659f111d810f"></script>
+<script src="js/search.js?v=06c2a268c9f8"></script>
+<script src="js/templates.js?v=ff98d9cf58cc"></script>
+<script src="js/exam-model.js?v=8adf7a6126ee"></script>
+<script src="js/exam-print.js?v=8c90a93ceeea"></script>
+<script src="js/exam.js?v=4bb687f87527"></script>
+<script src="js/app.js?v=8323e715e5fb"></script>
+</body>
+</html>

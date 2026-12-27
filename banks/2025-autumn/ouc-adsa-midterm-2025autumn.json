@@ -1,0 +1,719 @@
+{
+  "schema": "quiz-ledger/bank@1",
+  "id": "ouc-adsa-midterm-2025autumn",
+  "course": {
+    "institution": "中国海洋大学",
+    "code": "ADSA · Midterm",
+    "title": "Algorithm & Data Structure Analysis",
+    "term": "2025-autumn",
+    "language": {
+      "question": "en",
+      "explanation": "en"
+    }
+  },
+  "meta": {
+    "version": "1.1.0",
+    "updated": "2026-12-14",
+    "authors": [
+      "Course Exam Authoring & Review Team"
+    ],
+    "source": "OUC Haide College Algorithm & Data Structure Analysis (ADSA) 2025 Autumn Midterm Exam A, Lectures 03–23, Assignment 3 (Linked Lists, Queues and Stacks), Assessment 3, and Midterm Review Notes",
+    "note": "Contains one full 100-mark Midterm Mock strictly mirroring the 2025 Autumn Algorithm & Data Structure Analysis Midterm structure (5 sections: 25 + 15 + 18 + 34 + 8 = 100 marks, open-book with 1 double-sided A4 handwritten note sheet), 7 targeted midterm algorithm drills (D1), and 6 additional Assignment 3 & core ADT/sorting/hashing/graph drills (U3) for 30 pure-English questions in total."
+  },
+  "units": [
+    {
+      "id": "M1",
+      "title": "Midterm Mock Exam (100 Marks)",
+      "group": "Midterm Exam Simulation"
+    },
+    {
+      "id": "D1",
+      "title": "Midterm Algorithm & Data Structure Drills",
+      "group": "Targeted Drills"
+    },
+    {
+      "id": "U3",
+      "title": "Assignment 3 & Core ADT/Hashing Drills",
+      "group": "Targeted Drills"
+    }
+  ],
+  "questions": [
+    {
+      "id": "M1-1a",
+      "unit": "M1",
+      "section": "1. Sorting and Search — (1) [7 marks]",
+      "topic": "Insertion Sort Step-by-Step Trace",
+      "difficulty": 2,
+      "tags": [
+        "Midterm Mock",
+        "Sorting",
+        "Insertion Sort"
+      ],
+      "type": "short_answer",
+      "question": "Assume $N = 5$ elements are passed to standard Insertion Sort in the initial array `{7, 3, 9, 2, 5}` (0-indexed). Insertion Sort performs $N - 1 = 4$ outer iterations for $i = 1, 2, 3, 4$. Write the complete array state after each iteration $i = 1, 2, 3, 4$, and state the total number of element-to-element key comparisons executed.",
+      "answer": [
+        "Initial: `[7, 3, 9, 2, 5]`\n- After `i = 1`: `[3, 7, 9, 2, 5]` (1 comparison: `7 > 3`)\n- After `i = 2`: `[3, 7, 9, 2, 5]` (1 comparison: `7 <= 9`)\n- After `i = 3`: `[2, 3, 7, 9, 5]` (3 comparisons: `9 > 2`, `7 > 2`, `3 > 2`)\n- After `i = 4`: `[2, 3, 5, 7, 9]` (3 comparisons: `9 > 5`, `7 > 5`, `3 <= 5`)\nTotal key comparisons: `8`."
+      ],
+      "rubric": "1.5 marks per correct array state after each iteration `i = 1..4` (6 marks total); 1 mark for the correct comparison count (`8`). Deduct marks if selection sort or bubble sort passes are produced instead of insertion sort.",
+      "explanation": "In iteration $i$, Insertion Sort inserts `A[i]` into the already sorted prefix `A[0..i-1]`. At `i = 1`, `3` shifts left of `7`. At `i = 2`, `9 >= 7` so no shift occurs. At `i = 3`, `2` shifts past `9, 7, 3`. At `i = 4`, `5` shifts past `9, 7` and stops after comparing against `3`. Total comparisons: $1 + 1 + 3 + 3 = 8$."
+    },
+    {
+      "id": "M1-1b",
+      "unit": "M1",
+      "section": "1. Sorting and Search — (2) [7 marks]",
+      "topic": "Quicksort Divide-and-Conquer Trace",
+      "difficulty": 2,
+      "tags": [
+        "Midterm Mock",
+        "Sorting",
+        "Quicksort"
+      ],
+      "type": "essay",
+      "question": "Illustrate the complete process of sorting the list `{7, 3, 9, 2, 5}` using **Quicksort**. Always choose the **first element** of each subarray as the pivot. Clearly show each partition into elements `< pivot`, `[pivot]`, and `>= pivot`, every recursive call, and the final combined sorted list.",
+      "answer": [
+        "1. **Top-level call** on `[7, 3, 9, 2, 5]`: choose pivot `7`.\n   - Partition: `< 7` gives `[3, 2, 5]`; pivot is `[7]`; `>= 7` gives `[9]`.\n2. **Left recursive call** on `[3, 2, 5]`: choose pivot `3`.\n   - Partition: `< 3` gives `[2]`; pivot is `[3]`; `>= 3` gives `[5]`.\n   - Base cases: `[2]` and `[5]` have length 1, already sorted.\n   - Combine left branch: `[2] + [3] + [5] = [2, 3, 5]`.\n3. **Right recursive call** on `[9]`: base case of length 1, already sorted (`[9]`).\n4. **Combine at root**: `[2, 3, 5] + [7] + [9] = [2, 3, 5, 7, 9]`."
+      ],
+      "rubric": "2 marks for explicitly stating the pivot choice (`7`) and producing the correct first partition `[3, 2, 5]`, `[7]`, `[9]`; 3 marks for correctly partitioning `[3, 2, 5]` with pivot `3` into `[2]`, `[3]`, `[5]` and identifying base cases; 2 marks for accurately showing the recursive recombination into `[2, 3, 5, 7, 9]`.",
+      "explanation": "Quicksort follows divide-and-conquer: pick a pivot, partition remaining elements into sublists smaller and larger than the pivot, recursively sort both sublists, and concatenate. With the first element as pivot, only two non-trivial partition steps occur on this 5-element input."
+    },
+    {
+      "id": "M1-1c",
+      "unit": "M1",
+      "section": "1. Sorting and Search — (3) [7 marks]",
+      "topic": "Quicksort vs. Insertion Sort Comparison",
+      "difficulty": 1,
+      "tags": [
+        "Midterm Mock",
+        "Sorting",
+        "Algorithm Comparison"
+      ],
+      "type": "short_answer",
+      "question": "State **one major advantage** and **one major disadvantage** of Quicksort compared to Insertion Sort, briefly explaining each.",
+      "answer": [
+        "- **Advantage of Quicksort**: On large, randomly ordered datasets, Quicksort runs in $\\Theta(n \\log n)$ expected/average time, which is asymptotically much faster than Insertion Sort's $\\Theta(n^2)$ average time.\n- **Disadvantage of Quicksort**: Standard Quicksort is **not stable** (equal keys may change relative order), whereas Insertion Sort is stable. (Other valid disadvantages: Quicksort has larger recursion/overhead on very small or nearly sorted arrays, where Insertion Sort achieves $\\Theta(n)$ best-case time; or Quicksort requires $O(\\log n)$ average / $O(n)$ worst-case stack space versus $O(1)$ auxiliary space for Insertion Sort.)"
+      ],
+      "rubric": "3.5 marks for a valid, well-explained advantage (e.g., $\\Theta(n \\log n)$ average time vs. $\\Theta(n^2)$ for Insertion Sort); 3.5 marks for a valid, well-explained disadvantage (e.g., instability, poor performance on nearly sorted arrays compared to Insertion Sort's $\\Theta(n)$, or recursion stack overhead).",
+      "explanation": "In practice, high-performance hybrid libraries (such as introsort) use Quicksort at top levels for $\\Theta(n \\log n)$ speed and switch to Insertion Sort on small subarrays where Insertion Sort's low constant factor and near-linear behavior excel."
+    },
+    {
+      "id": "M1-1d-i",
+      "unit": "M1",
+      "section": "1. Sorting and Search — (4)(i) [2 marks]",
+      "topic": "Bucket Sort Distribution Sensitivity",
+      "difficulty": 1,
+      "tags": [
+        "Midterm Mock",
+        "Sorting",
+        "Bucket Sort",
+        "True/False"
+      ],
+      "type": "true_false",
+      "question": "State whether the following statement is True or False: Bucket sort achieves better performance when the input keys are spread roughly evenly across the buckets (so each bucket holds approximately the same number of elements).",
+      "answer": true,
+      "explanation": "True. When $n$ elements are distributed roughly uniformly across $n$ buckets, each bucket has expected size $O(1)$, so sorting individual buckets takes $O(1)$ expected time per bucket and $O(n)$ total time. Highly skewed distributions overload a single bucket and degrade performance."
+    },
+    {
+      "id": "M1-1d-ii",
+      "unit": "M1",
+      "section": "1. Sorting and Search — (4)(ii) [2 marks]",
+      "topic": "Bucket Sort Worst-Case Complexity",
+      "difficulty": 2,
+      "tags": [
+        "Midterm Mock",
+        "Sorting",
+        "Bucket Sort",
+        "True/False"
+      ],
+      "type": "true_false",
+      "question": "State whether the following statement is True or False: When insertion sort is used to sort each bucket, bucket sort guarantees $O(n \\log n)$ worst-case running time for all possible inputs.",
+      "answer": false,
+      "explanation": "False. Although bucket sort runs in $\\Theta(n)$ expected time under a uniform input distribution (faster than Quicksort's $\\Theta(n \\log n)$), in the worst case all $n$ elements hash into the same bucket, and sorting that single bucket with insertion sort takes $\\Theta(n^2)$ time."
+    },
+    {
+      "id": "M1-2a",
+      "unit": "M1",
+      "section": "2. Linked Lists, Stacks, Queues and Hash Tables — (1) [5 marks]",
+      "topic": "Stack vs. Queue ADT",
+      "difficulty": 1,
+      "tags": [
+        "Midterm Mock",
+        "Stack",
+        "Queue",
+        "Linear Structures"
+      ],
+      "type": "short_answer",
+      "question": "What is the fundamental difference between a **Stack** and a **Queue**? Briefly describe the ordering rule and the main insertion/deletion operations of each.",
+      "answer": [
+        "- A **Stack** follows the **LIFO (Last-In, First-Out)** principle: both insertions (`push`) and deletions (`pop`) occur at the same end, called the **top**, each in $O(1)$ time.\n- A **Queue** follows the **FIFO (First-In, First-Out)** principle: insertions (`enqueue`) occur at the **rear/back** and deletions (`dequeue`) occur at the **front**, each in $O(1)$ time."
+      ],
+      "rubric": "2.5 marks for accurately defining Stack (LIFO, push/pop at the top); 2.5 marks for accurately defining Queue (FIFO, enqueue at rear, dequeue at front).",
+      "explanation": "Both Stack and Queue are restricted linear ADTs supporting $O(1)$ access, differing strictly in whether the newest element (LIFO) or the oldest element (FIFO) is removed next."
+    },
+    {
+      "id": "M1-2b",
+      "unit": "M1",
+      "section": "2. Linked Lists, Stacks, Queues and Hash Tables — (2) [10 marks]",
+      "topic": "Hash Table with Chaining",
+      "difficulty": 2,
+      "tags": [
+        "Midterm Mock",
+        "Hashing",
+        "Chaining"
+      ],
+      "type": "essay",
+      "question": "Insert the keys `12, 25, 8, 19, 31, 4, 15, 22, 10`, in that exact order, into an initially empty hash table with $m = 7$ slots (indexed `0` through `6`) using **chaining** and hash function $h(k) = k \\bmod 7$. Append each colliding key to the tail of its slot's linked list. Show the hash value of each key, list the final linked list at every slot `0..6`, and state the load factor $\\alpha$.",
+      "answer": [
+        "Hash values $h(k) = k \\bmod 7$:\n- $h(12) = 5$, $h(25) = 4$, $h(8) = 1$, $h(19) = 5$, $h(31) = 3$, $h(4) = 4$, $h(15) = 1$, $h(22) = 1$, $h(10) = 3$.\n\nFinal hash table (slots `0..6`):\n- Slot `0`: `empty`\n- Slot `1`: `8 -> 15 -> 22`\n- Slot `2`: `empty`\n- Slot `3`: `31 -> 10`\n- Slot `4`: `25 -> 4`\n- Slot `5`: `12 -> 19`\n- Slot `6`: `empty`\n\nLoad factor: $\\alpha = n / m = 9 / 7 \\approx 1.29$."
+      ],
+      "rubric": "3 marks for correctly computing $k \\bmod 7$ for all 9 keys; 6 marks for constructing all 7 slots with exact chain order; 1 mark for stating $\\alpha = 9/7$.",
+      "explanation": "With chaining, collisions do not overflow the table even when $\\alpha = 9/7 > 1$. Keys `8, 15, 22` all satisfy $k \\equiv 1 \\pmod 7$ and form a chain of length 3 in slot `1`."
+    },
+    {
+      "id": "M1-3a",
+      "unit": "M1",
+      "section": "3. Graphs and Trees — (1) [10 marks]",
+      "topic": "Directed Graph Adjacency List and Adjacency Matrix",
+      "difficulty": 2,
+      "tags": [
+        "Midterm Mock",
+        "Graphs",
+        "Adjacency List",
+        "Adjacency Matrix"
+      ],
+      "type": "essay",
+      "question": "Consider the unweighted directed graph $G = (V, E)$ with vertex set $V = \\{1, 2, 3, 4, 5, 6\\}$ and directed edge set\n$$E = \\{(1,2),\\,(1,3),\\,(2,4),\\,(3,2),\\,(3,5),\\,(4,5),\\,(4,6),\\,(5,6),\\,(6,3)\\}.$$\nWrite down: (a) the **adjacency list** representation of $G$ (listing each vertex's outgoing neighbors in ascending numerical order); and (b) the $6 \\times 6$ **adjacency matrix** $A$ of $G$ (where $A_{ij} = 1$ if $(i, j) \\in E$ and $0$ otherwise).",
+      "answer": [
+        "(a) **Adjacency List**:\n- `1 -> 2 -> 3`\n- `2 -> 4`\n- `3 -> 2 -> 5`\n- `4 -> 5 -> 6`\n- `5 -> 6`\n- `6 -> 3`\n\n(b) **$6 \\times 6$ Adjacency Matrix** (rows and columns ordered `1, 2, 3, 4, 5, 6`):\n$$A = \\begin{pmatrix} 0 & 1 & 1 & 0 & 0 & 0 \\\\ 0 & 0 & 0 & 1 & 0 & 0 \\\\ 0 & 1 & 0 & 0 & 1 & 0 \\\\ 0 & 0 & 0 & 0 & 1 & 1 \\\\ 0 & 0 & 0 & 0 & 0 & 1 \\\\ 0 & 0 & 1 & 0 & 0 & 0 \\end{pmatrix}$$"
+      ],
+      "rubric": "5 marks for the complete, accurate adjacency list of all 6 vertices; 5 marks for the exact $6 \\times 6$ adjacency matrix (deduct 1 mark per incorrect/missing entry or accidental symmetrization).",
+      "explanation": "In a directed graph, edge $(u, v)$ places $v$ only in `Adj[u]` and sets only $A_{uv} = 1$ (not $A_{vu}$). The total number of list nodes and the total number of `1` entries in $A$ both equal $|E| = 9$."
+    },
+    {
+      "id": "M1-3b",
+      "unit": "M1",
+      "section": "3. Graphs and Trees — (2) [8 marks]",
+      "topic": "Expression Tree In-fix and Post-fix Representations",
+      "difficulty": 2,
+      "tags": [
+        "Midterm Mock",
+        "Trees",
+        "Expression Tree"
+      ],
+      "type": "short_answer",
+      "question": "An arithmetic expression binary tree is structured as follows:\n- Root is `+`.\n- Left child of `+` is `*`, whose left child is leaf `4` and right child is `-` (with left child leaf `9` and right child leaf `2`).\n- Right child of `+` is `/`, whose left child is leaf `12` and right child is leaf `3`.\n\nGive: (a) the properly parenthesized **in-fix** expression; (b) the **post-fix** (Reverse Polish) expression; and (c) the evaluated numeric value of the expression.",
+      "answer": [
+        "- (a) **In-fix**: `4 * (9 - 2) + 12 / 3` (or fully parenthesized: `((4 * (9 - 2)) + (12 / 3))`)\n- (b) **Post-fix**: `4 9 2 - * 12 3 / +`\n- (c) **Numeric value**: `32`"
+      ],
+      "rubric": "3 marks for the correct in-fix expression with necessary parentheses around `9 - 2`; 4 marks for the exact post-fix traversal `4 9 2 - * 12 3 / +`; 1 mark for evaluating `4 * 7 + 4 = 32`.",
+      "explanation": "In-order traversal (`Left, Node, Right`) yields the in-fix expression, requiring parentheses around `(9 - 2)` because `-` has lower precedence than `*`. Post-order traversal (`Left, Right, Node`) recursively visits `4`, then `9 2 -`, then `*`, then `12 3 /`, and finally `+`, requiring no parentheses: `4 9 2 - * 12 3 / +`."
+    },
+    {
+      "id": "M1-4a-i",
+      "unit": "M1",
+      "section": "4. Binary Search Trees and Heaps — (1)(i) [1 mark]",
+      "topic": "Binary Tree Definition",
+      "difficulty": 1,
+      "tags": [
+        "Midterm Mock",
+        "Binary Tree",
+        "True/False"
+      ],
+      "type": "true_false",
+      "question": "State whether the following statement is True or False: In a binary tree, every node has at most 2 children (i.e., 0, 1, or 2 children).",
+      "answer": true,
+      "explanation": "True. By definition, each node in a binary tree has a left child pointer and a right child pointer, so its degree (number of children) is 0, 1, or 2."
+    },
+    {
+      "id": "M1-4a-ii",
+      "unit": "M1",
+      "section": "4. Binary Search Trees and Heaps — (1)(ii) [1 mark]",
+      "topic": "BST Insertion Complexity",
+      "difficulty": 1,
+      "tags": [
+        "Midterm Mock",
+        "BST",
+        "True/False"
+      ],
+      "type": "true_false",
+      "question": "State whether the following statement is True or False: The worst-case running time of inserting a key into a binary search tree of height $h$ and $n$ nodes is $O(h)$.",
+      "answer": true,
+      "explanation": "True. BST insertion descends a single root-to-leaf path, performing $O(1)$ work per level, which takes $O(h)$ time (note that for an unbalanced BST, $h$ can be as large as $n - 1$, making worst-case insertion $O(n)$ in terms of $n$)."
+    },
+    {
+      "id": "M1-4a-iii",
+      "unit": "M1",
+      "section": "4. Binary Search Trees and Heaps — (1)(iii) [1 mark]",
+      "topic": "BST In-order Traversal Property",
+      "difficulty": 1,
+      "tags": [
+        "Midterm Mock",
+        "BST",
+        "True/False"
+      ],
+      "type": "true_false",
+      "question": "State whether the following statement is True or False: An in-order traversal of any valid binary search tree visits its keys in sorted (non-decreasing) order.",
+      "answer": true,
+      "explanation": "True. Because all keys in a node's left subtree are smaller than the node's key and all keys in its right subtree are larger, visiting `Left -> Node -> Right` recursively outputs the keys in ascending order."
+    },
+    {
+      "id": "M1-4a-iv",
+      "unit": "M1",
+      "section": "4. Binary Search Trees and Heaps — (1)(iv) [1 mark]",
+      "topic": "BST Order Property",
+      "difficulty": 1,
+      "tags": [
+        "Midterm Mock",
+        "BST",
+        "True/False"
+      ],
+      "type": "true_false",
+      "question": "State whether the following statement is True or False: In a binary search tree, the right subtree of every node contains only keys strictly smaller than the node's own key.",
+      "answer": false,
+      "explanation": "False. In a BST, the **left** subtree contains keys smaller than the node's key, whereas the **right** subtree contains keys greater than the node's key."
+    },
+    {
+      "id": "M1-4b",
+      "unit": "M1",
+      "section": "4. Binary Search Trees and Heaps — (2) [12 marks]",
+      "topic": "AVL Tree Insertions and Rotations",
+      "difficulty": 3,
+      "tags": [
+        "Midterm Mock",
+        "AVL Tree",
+        "Rotations"
+      ],
+      "type": "essay",
+      "question": "Show the **AVL tree** that results after each of the integer keys `14, 30, 52, 20, 18` is inserted, in that exact order, into an initially empty AVL tree. Clearly describe the tree structure (parent and left/right children) after every insertion and explicitly identify every rotation performed (imbalanced node and rotation type: LL, RR, LR, or RL).",
+      "answer": [
+        "Notation: `parent(left, right)` where `.` denotes an empty child.\n\n1. **Insert `14`**:\n   - Tree: `14` (balanced).\n2. **Insert `30`**:\n   - Tree: `14(., 30)` (balanced; balance factor of `14` is `-1`).\n3. **Insert `52`**:\n   - Unbalanced tree: `14(., 30(., 52))`. Node `14` has balance factor `-2` (right-right / **RR** case).\n   - Perform a **Single Left Rotation at node `14`**.\n   - Balanced tree: `30(14, 52)` (root `30`, left child `14`, right child `52`).\n4. **Insert `20`**:\n   - Placed as right child of `14`: `30(14(., 20), 52)` (balanced; heights of left/right subtrees of `30` are `2` and `1`).\n5. **Insert `18`**:\n   - Placed as left child of `20`: `30(14(., 20(18, .)), 52)`.\n   - Node `14` becomes unbalanced with balance factor `-2` and right child `20` has balance factor `+1` (right-left / **RL** case).\n   - Perform a **Right-Left (RL) Double Rotation at node `14`**: first a **Right Rotation at `20`** (yielding `14(., 18(., 20))`), then a **Left Rotation at `14`** (yielding `18(14, 20)`).\n   - Final balanced AVL tree: `30(18(14, 20), 52)` (root `30`; left child `18` with children `14` and `20`; right child `52`)."
+      ],
+      "rubric": "2 marks for Steps 1–2; 4 marks for Step 3 (detecting RR imbalance at `14`, applying Single Left Rotation, producing `30(14, 52)`); 1 mark for Step 4; 5 marks for Step 5 (detecting RL imbalance at `14`, specifying Right at `20` then Left at `14`, and producing final tree `30(18(14, 20), 52)`).",
+      "explanation": "An AVL tree maintains $|h(L) - h(R)| \\le 1$ at every node. Inserting `52` creates a straight right-right chain requiring a single left rotation, while inserting `18` creates a zig-zag right-left chain under `14` requiring a double RL rotation that promotes the median key `18`."
+    },
+    {
+      "id": "M1-4c",
+      "unit": "M1",
+      "section": "4. Binary Search Trees and Heaps — (3) [6 marks]",
+      "topic": "Binary Min-Heap Properties",
+      "difficulty": 2,
+      "tags": [
+        "Midterm Mock",
+        "Binary Heap",
+        "Conceptual"
+      ],
+      "type": "short_answer",
+      "question": "With reference to binary **min-heaps**:\n(i) State the two defining properties of a binary min-heap (the structural property and the heap-order property).\n(ii) Does the heap-order property imply that the level-order array representation of a min-heap is sorted in ascending order? Briefly justify your answer with a concrete counterexample.",
+      "answer": [
+        "(i) **Two properties of a binary min-heap**:\n- **Structural (shape) property**: It is a complete binary tree—all levels are completely filled except possibly the bottom level, which is filled continuously from left to right.\n- **Heap-order property**: Every node's key is less than or equal to the keys of its children (equivalently, the minimum element is always at the root of every subtree).\n\n(ii) **No.** The heap-order property constrains only parent-child relationships, not the relative ordering between siblings or nodes in different subtrees. **Counterexample**: The array `[2, 5, 3, 6, 7]` satisfies the min-heap property (`2 <= 5`, `2 <= 3`, `5 <= 6`, `5 <= 7`), yet `5` appears before `3`, so the array is not sorted."
+      ],
+      "rubric": "3 marks for (i) (1.5 marks structural completeness + 1.5 marks parent <= children order); 3 marks for (ii) (1 mark for 'No', 1 mark for explaining no sibling/cross-subtree order, 1 mark for a valid counterexample).",
+      "explanation": "A min-heap only enforces a partial order along root-to-leaf paths. Obtaining a fully sorted sequence requires repeated `DeleteMin` operations ($O(n \\log n)$ total, i.e., Heapsort)."
+    },
+    {
+      "id": "M1-4d",
+      "unit": "M1",
+      "section": "4. Binary Search Trees and Heaps — (4) [12 marks]",
+      "topic": "Bottom-Up BuildHeap and DeleteMin Trace",
+      "difficulty": 3,
+      "tags": [
+        "Midterm Mock",
+        "Binary Heap",
+        "BuildHeap",
+        "DeleteMin"
+      ],
+      "type": "essay",
+      "question": "Consider the 1-indexed input array `[21, 12, 30, 9, 6, 15]` ($n = 6$):\n(a) Construct a binary **min-heap** by running the bottom-up `BuildHeap` algorithm. Clearly show the initial complete binary tree (array) and each `siftDown` step from index $i = \\lfloor n/2 \\rfloor = 3$ down to $i = 1$.\n(b) Starting from the min-heap obtained in (a), trace one `DeleteMin` operation, clearly stating how the root is replaced and every `siftDown` swap performed until the min-heap property is restored.",
+      "answer": [
+        "(a) **Bottom-up `BuildHeap`** on initial 1-indexed array `[21, 12, 30, 9, 6, 15]` (root `21`; children of `21` are `12, 30`; children of `12` are `9, 6`; left child of `30` is `15`):\n- **Step `i = 3`** (node `30`, left child `15`): `15 < 30`, swap indices `3` and `6` -> `[21, 12, 15, 9, 6, 30]`.\n- **Step `i = 2`** (node `12`, children `9` and `6`): smaller child is `6` at index `5`; `6 < 12`, swap indices `2` and `5` -> `[21, 6, 15, 9, 12, 30]`.\n- **Step `i = 1`** (node `21`, children `6` and `15`): smaller child is `6` at index `2`; swap indices `1` and `2` -> `[6, 21, 15, 9, 12, 30]`. Continue sifting `21` at index `2` (children `9` and `12`): smaller child is `9` at index `4`; swap indices `2` and `4` -> `[6, 9, 15, 21, 12, 30]`.\n- **Final min-heap array**: `[6, 9, 15, 21, 12, 30]` (root `6`, children `9, 15`; children of `9` are `21, 12`; left child of `15` is `30`).\n\n(b) **`DeleteMin`** on `[6, 9, 15, 21, 12, 30]`:\n1. Remove minimum element `6` at root (index `1`) and move the last element `30` (index `6`) to index `1`, reducing size to $n = 5$: `[30, 9, 15, 21, 12]`.\n2. Sift down `30` from index `1` (children `9, 15`): smaller child is `9` (index `2`); swap `30` and `9` -> `[9, 30, 15, 21, 12]`.\n3. Sift down `30` from index `2` (children `21, 12`): smaller child is `12` (index `5`); swap `30` and `12` -> `[9, 12, 15, 21, 30]`.\n- **Final heap after `DeleteMin`**: `[9, 12, 15, 21, 30]` (root `9`, children `12, 15`; children of `12` are `21, 30`)."
+      ],
+      "rubric": "Part (a) 7 marks: 1 mark for initial tree/array, 2 marks each for `i=3`, `i=2`, and `i=1` sift-down steps leading to `[6, 9, 15, 21, 12, 30]` (deduct heavily if successive top-down insertions are used instead of `BuildHeap`). Part (b) 5 marks: 1 mark for moving last element `30` to root, 2 marks per sift-down swap (`30<->9`, `30<->12`) yielding `[9, 12, 15, 21, 30]`.",
+      "explanation": "Bottom-up `BuildHeap` ignores leaves (indices `4..6`) and restores heap order from index `3` down to `1` in $\\Theta(n)$ total time. `DeleteMin` always promotes the last leaf to preserve completeness and then sifts down along the smaller child at each level in $O(\\log n)$ time."
+    },
+    {
+      "id": "M1-5",
+      "unit": "M1",
+      "section": "5. Data Structure Selection and Trade-offs [8 marks]",
+      "topic": "Workload-Driven Data Structure Selection",
+      "difficulty": 2,
+      "tags": [
+        "Midterm Mock",
+        "Complexity Trade-offs",
+        "BST",
+        "Linked List"
+      ],
+      "type": "essay",
+      "question": "Suppose you must store data records whose keys follow a uniform random distribution (so a standard binary search tree is expected to remain well balanced with $O(\\log n)$ height). Your three options are:\n- (i) an **unsorted sequential list** (dynamic array),\n- (ii) an **unsorted singly linked list** (with head insertion),\n- (iii) a **binary search tree (BST)**.\n\nFor each scenario below, select the best data structure and justify your choice using operation time complexities:\n- **Scenario A**: `500,000` insertions followed by `5` searches.\n- **Scenario B**: `2,000` insertions interspersed with `2,000` searches.\n- **Scenario C**: `2,000` insertions followed by `500,000` searches.",
+      "answer": [
+        "- **Scenario A (`500,000` insertions, `5` searches)**: Choose **(ii) unsorted linked list** (or **(i) unsorted dynamic array**, both providing $O(1)$ insertion at head/tail; a linked list avoids dynamic array resizing copies, while an array has better cache locality). Total cost is $O(n)$ for the $500{,}000$ insertions plus $5 \\cdot O(n) = O(n)$ for the 5 linear searches, which beats the BST's $\\Theta(n \\log n)$ insertion cost.\n- **Scenario B (`2,000` insertions interspersed with `2,000` searches)**: Choose **(iii) binary search tree**. With uniformly random keys, each insertion and each search takes $O(\\log n)$ expected time, giving $O(n \\log n)$ total work ($\\approx 4000 \\times 11$ steps), whereas an unsorted array or linked list requires $\\Theta(n)$ per search and $\\Theta(n^2)$ total ($\\approx 2 \\times 10^6$ comparisons).\n- **Scenario C (`2,000` insertions, `500,000` searches)**: Choose **(iii) binary search tree**. Building the tree takes $O(n \\log n)$ for $n = 2000$, and each of the $500{,}000$ searches takes only $O(\\log n)$ time instead of $O(n)$ linear scanning, giving orders-of-magnitude speedup over unsorted lists."
+      ],
+      "rubric": "Scenario A: 3 marks (selecting unsorted linked list or unsorted array with $O(1)$ insertion and explaining why 5 linear searches do not outweigh saving $\\log n$ on 500,000 insertions). Scenario B: 2.5 marks (selecting BST and contrasting $O(n \\log n)$ vs. $O(n^2)$). Scenario C: 2.5 marks (selecting BST and emphasizing $O(\\log n)$ vs. $O(n)$ across 500,000 searches).",
+      "explanation": "When insertions vastly outnumber searches (Scenario A), $O(1)$ insertion dominates. As soon as searches scale with $n$ or vastly exceed insertions (Scenarios B and C), maintaining an ordered index structure with $O(\\log n)$ lookup time decisively wins."
+    },
+    {
+      "id": "D1-Q1",
+      "unit": "D1",
+      "section": "Drills · Sorting Complexity",
+      "topic": "Insertion Sort Worst-Case Comparisons",
+      "difficulty": 1,
+      "tags": [
+        "Drill",
+        "Insertion Sort",
+        "Complexity"
+      ],
+      "type": "numeric",
+      "question": "How many element-to-element key comparisons does standard Insertion Sort perform in the worst case (a strictly decreasing input) on an array of $N = 12$ distinct elements? ____",
+      "answer": [
+        "66"
+      ],
+      "explanation": "In the worst case, iteration $i$ ($i = 1, 2, \\dots, N-1$) compares `A[i]` with all $i$ elements in `A[0..i-1]`. The total number of comparisons is $\\sum_{i=1}^{N-1} i = \\frac{N(N-1)}{2} = \\frac{12 \\times 11}{2} = 66$."
+    },
+    {
+      "id": "D1-Q2",
+      "unit": "D1",
+      "section": "Drills · Open Addressing Hashing",
+      "topic": "Hash Table Linear Probing",
+      "difficulty": 2,
+      "tags": [
+        "Drill",
+        "Hashing",
+        "Linear Probing"
+      ],
+      "type": "fill_blank",
+      "question": "Consider an initially empty hash table of size $m = 7$ (slots `0..6`) using open addressing with **linear probing** $h(k, i) = (k + i) \\bmod 7$ for probe index $i = 0, 1, 2, \\dots$. Insert the keys `10, 17, 24, 3` in that exact order. Key `10` is placed in slot ____, key `17` in slot ____, key `24` in slot ____, and key `3` in slot ____.",
+      "answer": [
+        "3",
+        "4",
+        "5",
+        "6"
+      ],
+      "explanation": "All four keys satisfy $k \\bmod 7 = 3$. Key `10` takes slot `3` ($i=0$); `17` probes `3` (occupied) and takes `4` ($i=1$); `24` probes `3, 4` and takes `5` ($i=2$); `3` probes `3, 4, 5` and takes `6` ($i=3$). This illustrates primary clustering in linear probing."
+    },
+    {
+      "id": "D1-Q3",
+      "unit": "D1",
+      "section": "Drills · Sorting Properties",
+      "topic": "Stability and Worst-Case Guarantees",
+      "difficulty": 2,
+      "tags": [
+        "Drill",
+        "Sorting",
+        "Stability"
+      ],
+      "type": "single_choice",
+      "question": "Which of the following comparison-based sorting algorithms is both **stable** (in its standard implementation) and guaranteed to run in $\\Theta(n \\log n)$ **worst-case** time?",
+      "options": [
+        {
+          "label": "A",
+          "text": "Quicksort"
+        },
+        {
+          "label": "B",
+          "text": "Heapsort"
+        },
+        {
+          "label": "C",
+          "text": "Mergesort"
+        },
+        {
+          "label": "D",
+          "text": "Insertion Sort"
+        }
+      ],
+      "answer": "C",
+      "explanation": "Mergesort guarantees $\\Theta(n \\log n)$ time in all cases (best, average, and worst) and is stable when ties break in favor of the left half during merging. Quicksort is unstable and $O(n^2)$ worst case; Heapsort is $\\Theta(n \\log n)$ worst case but unstable; Insertion Sort is stable but $\\Theta(n^2)$ worst case."
+    },
+    {
+      "id": "D1-Q4",
+      "unit": "D1",
+      "section": "Drills · Binary Heap Indexing",
+      "topic": "1-Indexed Heap Array Arithmetic",
+      "difficulty": 1,
+      "tags": [
+        "Drill",
+        "Binary Heap",
+        "Array Representation"
+      ],
+      "type": "numeric",
+      "question": "In a 1-indexed array representation of a binary heap with $n = 15$ elements, the parent of the node at index `11` is at index ____, and the right child of the node at index `6` is at index ____.",
+      "answer": [
+        "5",
+        "13"
+      ],
+      "explanation": "In a 1-indexed complete binary tree array, `parent(i) = floor(i / 2)`, `left(i) = 2i`, and `right(i) = 2i + 1`. Thus `parent(11) = floor(11/2) = 5` and `right(6) = 2 * 6 + 1 = 13`."
+    },
+    {
+      "id": "D1-Q5",
+      "unit": "D1",
+      "section": "Drills · Stack Trace",
+      "topic": "Stack Operations Execution",
+      "difficulty": 1,
+      "tags": [
+        "Drill",
+        "Stack"
+      ],
+      "type": "fill_blank",
+      "question": "Starting with an empty stack `S`, execute the sequence: `PUSH(S, 5)`, `PUSH(S, 8)`, `POP(S)`, `PUSH(S, 3)`, `PUSH(S, 9)`, `POP(S)`. After all operations finish, the top element of `S` is ____, and the number of elements remaining in `S` is ____.",
+      "answer": [
+        "3",
+        "2"
+      ],
+      "explanation": "Step-by-step stack (bottom -> top): `[5]` -> `[5, 8]` -> `[5]` -> `[5, 3]` -> `[5, 3, 9]` -> `[5, 3]`. Thus the top element is `3` and there are `2` elements remaining."
+    },
+    {
+      "id": "D1-Q6",
+      "unit": "D1",
+      "section": "Drills · Linked Lists",
+      "topic": "Doubly Linked List Deletion Complexity",
+      "difficulty": 1,
+      "tags": [
+        "Drill",
+        "Linked List",
+        "Complexity"
+      ],
+      "type": "single_choice",
+      "question": "Given a direct pointer to an interior node `p` in a **doubly linked list** (where each node stores `prev` and `next` pointers), what is the worst-case time complexity to delete node `p` from the list?",
+      "options": [
+        {
+          "label": "A",
+          "text": "$O(1)$"
+        },
+        {
+          "label": "B",
+          "text": "$O(\\log n)$"
+        },
+        {
+          "label": "C",
+          "text": "$O(n)$"
+        },
+        {
+          "label": "D",
+          "text": "$O(n \\log n)$"
+        }
+      ],
+      "answer": "A",
+      "explanation": "Because `p->prev` directly references the predecessor, deleting `p` requires only updating `p->prev->next = p->next` and `p->next->prev = p->prev` and freeing `p`, taking $O(1)$ time (unlike a singly linked list without a predecessor pointer, which takes $O(n)$ to locate the predecessor)."
+    },
+    {
+      "id": "D1-Q7",
+      "unit": "D1",
+      "section": "Drills · Heap Construction Complexity",
+      "topic": "Bottom-Up BuildHeap vs. Repeated Insertion",
+      "difficulty": 2,
+      "tags": [
+        "Drill",
+        "Binary Heap",
+        "BuildHeap",
+        "Complexity"
+      ],
+      "type": "single_choice",
+      "question": "What are the tight worst-case time complexities of (1) building a binary heap on $n$ elements using bottom-up `BuildHeap`, and (2) building a binary heap by inserting $n$ elements one by one into an initially empty heap?",
+      "options": [
+        {
+          "label": "A",
+          "text": "(1) $\\Theta(n \\log n)$, (2) $\\Theta(n \\log n)$"
+        },
+        {
+          "label": "B",
+          "text": "(1) $\\Theta(n)$, (2) $\\Theta(n \\log n)$"
+        },
+        {
+          "label": "C",
+          "text": "(1) $\\Theta(n)$, (2) $\\Theta(n)$"
+        },
+        {
+          "label": "D",
+          "text": "(1) $\\Theta(\\log n)$, (2) $\\Theta(n \\log n)$"
+        }
+      ],
+      "answer": "B",
+      "explanation": "In bottom-up `BuildHeap`, most nodes lie near the leaves and sift down only a small height: $\\sum_{h=0}^{\\lfloor\\log n\\rfloor} \\lceil n / 2^{h+1} \\rceil \\cdot O(h) = \\Theta(n)$. In contrast, inserting $n$ elements one by one in worst-case order (e.g., strictly decreasing into a min-heap) sifts each new leaf up to the root, totaling $\\sum_{k=1}^n \\lfloor \\log_2 k \\rfloor = \\Theta(n \\log n)$."
+    },
+    {
+      "id": "U3-Q1",
+      "unit": "U3",
+      "section": "Assignment 3 Drills · Linked List Lazy Deletion",
+      "topic": "Lazy Deletion Singly Linked List Implementation and Complexity",
+      "difficulty": 3,
+      "tags": [
+        "Drill",
+        "Linked List",
+        "Lazy Deletion",
+        "C++ Pseudocode",
+        "Amortized Analysis"
+      ],
+      "type": "essay",
+      "question": "Consider a singly linked list using **lazy deletion**, defined by:\n```cpp\nstruct Node { int data; Node *next; bool is_deleted; };\nstruct List { Node *head = nullptr; };\nint num_total = 0;   // total nodes currently allocated in L\nint num_deleted = 0; // nodes currently marked is_deleted == true\n```\nAssume `Insert(int x, List *L)` prepends a new node with `is_deleted = false` and increments `num_total`, and `Search(int x, List *L)` returns the first node with `P->data == x && !P->is_deleted` (or `nullptr` if absent).\n\nWhenever a deletion causes the number of live (non-deleted) nodes to equal the number of marked deleted nodes (`num_total - num_deleted == num_deleted`), a full physical cleanup `Deletion(List *L)` is invoked.\n\n(a) Complete the function `void Lazy_Deletion(int x, List *L)` using `Search(x, L)` and `Deletion(L)`.\n(b) Complete the physical cleanup function `void Deletion(List *L)` so that it traverses `L` in a single pass, unlinks and frees every node with `is_deleted == true` (properly handling head deletions and consecutive deleted nodes without dereferencing freed memory), updates `num_total`, and resets `num_deleted = 0`.\n(c) State **one advantage** and **one disadvantage** of lazy deletion, and give (i) the worst-case time complexity of a single `Lazy_Deletion` call and (ii) the amortized physical-cleanup cost per deletion (excluding the linear `Search`).",
+      "answer": [
+        "(a) **`Lazy_Deletion`**:\n```cpp\nvoid Lazy_Deletion(int x, List *L) {\n    Node *P = Search(x, L);\n    if (P != nullptr) {\n        P->is_deleted = true;\n        num_deleted++;\n        if (num_total - num_deleted == num_deleted) {\n            Deletion(L);\n        }\n    }\n}\n```\n\n(b) **Physical `Deletion`**:\n```cpp\nvoid Deletion(List *L) {\n    Node *current = L->head;\n    Node *previous = nullptr;\n    while (current != nullptr) {\n        if (current->is_deleted) {\n            Node *temp = current;\n            if (previous == nullptr) {\n                L->head = current->next;\n            } else {\n                previous->next = current->next;\n            }\n            current = current->next;\n            delete temp;\n            num_total--;\n        } else {\n            previous = current;\n            current = current->next;\n        }\n    }\n    num_deleted = 0;\n}\n```\n\n(c) **Trade-offs and Complexity**:\n- **Advantage**: Deletion logic is simpler to implement (no immediate pointer surgery on ordinary deletes), and if a deleted key is subsequently reinserted (in a structure that reuses marked slots/nodes), work and allocation can be saved.\n- **Disadvantage**: Deleted nodes continue to occupy memory (up to half the list) and slow down traversals/searches until a physical cleanup runs, plus each node requires an extra status flag.\n- **Complexity**: A single `Lazy_Deletion` call takes $\\Theta(n)$ worst-case time (both `Search` and a triggered full-list `Deletion` scan at most $n$ nodes). Excluding `Search`, a physical `Deletion` scanning $n$ nodes is only triggered once $n/2$ nodes have been marked deleted since the previous cleanup, so the amortized physical-cleanup cost per deletion is $\\frac{\\Theta(n)}{n/2} = O(1)$."
+      ],
+      "rubric": "Part (a) 3 marks: marks `P->is_deleted = true` (1), increments `num_deleted++` (1), and checks `num_total - num_deleted == num_deleted` to invoke `Deletion(L)` (1). Part (b) 5 marks: handles head deletion `previous == nullptr` (1.5), handles interior deletion `previous->next = current->next` without advancing `previous` when deleting (1.5), advances `current` safely before `delete temp` (1), decrements `num_total--` per freed node and resets `num_deleted = 0` (1). Part (c) 2 marks: states one valid advantage and one valid disadvantage (1) and gives $\\Theta(n)$ worst-case single-call time plus $O(1)$ amortized cleanup time (1).",
+      "explanation": "A classic pitfall in `Deletion(L)` is advancing `previous = current` even when `current` is deleted—that breaks consecutive deletions and creates dangling pointers. Also note that `num_total` must be decremented for every physically freed node so future threshold tests remain exact (and using `num_deleted >= num_total - num_deleted` would additionally handle deleting the sole remaining node of a 1-node list)."
+    },
+    {
+      "id": "U3-Q2",
+      "unit": "U3",
+      "section": "Assignment 3 Drills · List ADT Complexity",
+      "topic": "Array vs. Linked List Known-Position Insert/Delete Complexity",
+      "difficulty": 2,
+      "tags": [
+        "Drill",
+        "Array",
+        "Linked List",
+        "Complexity",
+        "Matching"
+      ],
+      "type": "matching",
+      "question": "Suppose a list currently stores $n$ elements and we need to insert or delete an element at a **known position**—given either as an array index `i` (for an array with spare capacity, ignoring resizing) or as a direct pointer allowing local relinking (e.g., a node pointer in a doubly linked list, or predecessor pointer in a singly linked list). Match each operation case below to its tight asymptotic time complexity.",
+      "prompts": [
+        "Array implementation — **Best case** (inserting/deleting at the rear end, index $n$ or $n-1$)",
+        "Array implementation — **Worst case** (inserting/deleting at the front, index $0$)",
+        "Array implementation — **Average case** (inserting/deleting at a uniformly random index)",
+        "Linked list implementation (with direct local-relink pointer) — **Best case**",
+        "Linked list implementation (with direct local-relink pointer) — **Worst case**",
+        "Linked list implementation (with direct local-relink pointer) — **Average case**"
+      ],
+      "options": [
+        {
+          "label": "A",
+          "text": "$\\Theta(1)$"
+        },
+        {
+          "label": "B",
+          "text": "$\\Theta(\\log n)$"
+        },
+        {
+          "label": "C",
+          "text": "$\\Theta(n)$"
+        },
+        {
+          "label": "D",
+          "text": "$\\Theta(n \\log n)$"
+        }
+      ],
+      "answer": [
+        "A",
+        "C",
+        "C",
+        "A",
+        "A",
+        "A"
+      ],
+      "explanation": "In a contiguous array, inserting or deleting at the tail requires $0$ element shifts, giving $\\Theta(1)$ best-case time. Inserting/deleting at index $0$ shifts all $n$ (or $n-1$) remaining elements, taking $\\Theta(n)$ worst-case time; at a uniformly random position, $\\frac{1}{n+1}\\sum_{k=0}^{n} k = \\frac{n}{2}$ shifts occur on average, which is still $\\Theta(n)$. In contrast, once the pointer to the splice location is already known (e.g., doubly linked list node pointer or singly linked list predecessor pointer), insertion or deletion only rewires a constant number of pointers—$\\Theta(1)$ in the best, worst, and average cases."
+    },
+    {
+      "id": "U3-Q3",
+      "unit": "U3",
+      "section": "Core Hashing Drills · Open Addressing Deletion",
+      "topic": "Linear Probing Shift-Repair Deletion and Circular Wrap-Around",
+      "difficulty": 3,
+      "tags": [
+        "Drill",
+        "Hashing",
+        "Linear Probing",
+        "Deletion",
+        "Wrap-Around"
+      ],
+      "type": "short_answer",
+      "question": "Consider a hash table `t[0..6]` of size $m = 7$ using open addressing with **linear probing** $h(k) = k \\bmod 7$ (wrapping cyclically modulo $7$). After inserting the keys `13, 20, 7, 27` in that order into an empty table, the table contents are:\n- `t[0] = 20` ($h = 6$), `t[1] = 7` ($h = 0$), `t[2] = 27` ($h = 6$), `t[3..5] = empty`, `t[6] = 13` ($h = 6$).\n\nNow suppose we delete key `20` from slot `0` using backward-shift repair (without tombstones), starting with hole `i = 0` and scanning `j = (i + 1) mod 7` until an empty slot is reached.\n(a) Explain why the naive non-cyclic test `if (h(t[j]) <= i)` **fails** during this deletion, and identify which key becomes unreachable by `Search`.\n(b) Give the **correct circular condition** (in terms of `i`, `j`, `h = h(t[j])`, and `m`) for shifting `t[j]` into hole `i`, and show the final contents of all 7 slots `t[0..6]` after deleting `20`.",
+      "answer": [
+        "(a) **Failure of naive `h(t[j]) <= i`**:\n- Initially hole `i = 0`, `j = 1`: `t[1] = 7` has $h(7) = 0 \\le 0$, so `7` is moved to `t[0]` and the hole moves to `i = 1`.\n- Next `j = 2`: `t[2] = 27` has $h(27) = 6$. The naive check tests `6 <= 1`, which is **false**, so `27` is NOT moved and `t[1]` remains empty.\n- Consequently, `Search(27)` probes slot `6` (`13`), wraps to slot `0` (`7`), hits empty slot `1`, and **falsely reports `27` is absent**.\n\n(b) **Correct circular shift condition & final table**:\n- Move `t[j]` into hole `i` if and only if hole `i` lies strictly closer to home slot `h` than `j` does along the circular probe sequence:\n  $$((i - h) \\bmod m) < ((j - h) \\bmod m)$$\n  (equivalently: `(i < j && (h <= i || h > j)) || (i > j && (h <= i && h > j))`, where modular remainders are in $\\{0, \\dots, m-1\\}$).\n- Tracing with the cyclic condition: at `i = 1, j = 2, h(27) = 6`, we have $(1 - 6) \\bmod 7 = 2 < (2 - 6) \\bmod 7 = 3$ (true!), so `27` moves into `t[1]`, `t[2]` becomes empty, and `j = 3` is empty so the loop terminates.\n- **Final table**: `t[0] = 7`, `t[1] = 27`, `t[2..5] = empty`, `t[6] = 13`."
+      ],
+      "rubric": "Part (a) 4 marks: correctly traces moving `7` to `t[0]` (`i = 1`) (1), identifies that naive `h(27) = 6 <= 1` evaluates false leaving `t[1]` empty (2), and shows `Search(27)` terminates early at empty `t[1]` (1). Part (b) 4 marks: states a valid circular condition such as `((i - h) mod m) < ((j - h) mod m)` or the equivalent two-branch `i < j` / `i > j` predicate (2), and produces the exact final table `t[0]=7, t[1]=27, t[2..5]=empty, t[6]=13` (2).",
+      "explanation": "In linear probing, backward-shift deletion must preserve the invariant that no empty slot exists on the cyclic probe path from `h(k)` to the current position of any stored key `k`. The simplified inequality `h <= i` assumes no wrap-around past index `m - 1`; once keys wrap from slot `6` to slots `0, 1, 2`, distance must be compared modulo `m`."
+    },
+    {
+      "id": "U3-Q4",
+      "unit": "U3",
+      "section": "Core Hashing Drills · Universal Hashing",
+      "topic": "c-Universal Hash Family Collision Probability and Expected Chain Length",
+      "difficulty": 2,
+      "tags": [
+        "Drill",
+        "Hashing",
+        "Universal Hashing",
+        "Chaining"
+      ],
+      "type": "numeric",
+      "question": "A family $\\mathcal{H}$ of hash functions mapping keys to $\\{0, 1, \\dots, m - 1\\}$ is called **$c$-universal** if for every pair of distinct keys $x \\neq y$, $\\Pr_{h \\in \\mathcal{H}}[h(x) = h(y)] \\le \\dfrac{c}{m}$.\n\nSuppose a hash table with **chaining** has $m = 20$ slots and currently stores $n = 60$ distinct keys, using a hash function $h$ chosen uniformly at random from a **$2$-universal** family ($c = 2$). Then:\n(1) The tightest upper bound guaranteed by $2$-universality on the collision probability $\\Pr[h(x) = h(y)]$ of two distinct keys is ____ (enter a fraction or exact decimal).\n(2) For a query key $k$ **not** currently stored in the table (unsuccessful search), the tightest upper bound guaranteed by $2$-universality on the expected number of keys in slot $h(k)$ is ____.",
+      "answer": [
+        "1/10",
+        "6"
+      ],
+      "explanation": "(1) Directly from the definition of a $c$-universal hash family with $c = 2$ and $m = 20$: $\\Pr_{h \\in \\mathcal{H}}[h(x) = h(y)] \\le \\frac{c}{m} = \\frac{2}{20} = \\frac{1}{10} = 0.1$.\n(2) Let the $n = 60$ stored keys be $x_1, x_2, \\dots, x_{60}$ (all distinct from $k$), and define indicator random variables $I_j = 1$ if $h(k) = h(x_j)$ and $0$ otherwise. By linearity of expectation, the expected chain length at slot $h(k)$ satisfies $\\mathbb{E}\\!\\left[\\sum_{j=1}^{60} I_j\\right] = \\sum_{j=1}^{60} \\Pr[h(k) = h(x_j)] \\le 60 \\cdot \\frac{2}{20} = c\\alpha = 6$, where $\\alpha = n/m = 3$ is the load factor."
+    },
+    {
+      "id": "U3-Q5",
+      "unit": "U3",
+      "section": "Core Sorting Drills · Stability & Complexity",
+      "topic": "Comprehensive Sorting Algorithm Stability and Complexity Comparison",
+      "difficulty": 2,
+      "tags": [
+        "Drill",
+        "Sorting",
+        "Stability",
+        "Complexity",
+        "Multiple Choice"
+      ],
+      "type": "multiple_choice",
+      "question": "Which of the following statements about standard sorting algorithms (on arrays of $n$ keys) are **TRUE**?",
+      "options": [
+        {
+          "label": "A",
+          "text": "Standard **Insertion Sort** and optimized **Bubble Sort** (with an early-exit no-swap flag) are both **stable** and achieve $\\Theta(n)$ **best-case** time on already sorted input."
+        },
+        {
+          "label": "B",
+          "text": "Standard swap-based **Selection Sort** runs in $\\Theta(n^2)$ time in the best, average, and worst cases and is **not stable**."
+        },
+        {
+          "label": "C",
+          "text": "**Heapsort** runs in $\\Theta(n \\log n)$ worst-case time and is **stable**."
+        },
+        {
+          "label": "D",
+          "text": "**Mergesort** is **stable** and guarantees $\\Theta(n \\log n)$ time in all cases (best, average, and worst), whereas its standard array implementation requires $\\Theta(n)$ auxiliary space."
+        },
+        {
+          "label": "E",
+          "text": "Standard **Quicksort** guarantees $\\Theta(n \\log n)$ **worst-case** time even when the first element is always chosen as pivot on an already sorted input."
+        }
+      ],
+      "answer": [
+        "A",
+        "B",
+        "D"
+      ],
+      "explanation": "- **A is True**: Both Insertion Sort and early-exit Bubble Sort preserve the relative order of equal keys (stable) and make only $n - 1$ comparisons with zero swaps/shifts on an already sorted array ($\\Theta(n)$ best case).\n- **B is True**: Selection Sort always scans the entire unsorted suffix to find the minimum regardless of initial order ($\\Theta(n^2)$ in best, average, and worst cases), and long-distance swapping of the minimum element with `A[i]` can jump over an equal key, breaking stability.\n- **C is False**: Heapsort guarantees $O(n \\log n)$ worst-case time ($\\Theta(n \\log n)$ on distinct keys), but heap sift swaps destroy relative order of equal keys—it is **not stable**.\n- **D is True**: Mergesort achieves $\\Theta(n \\log n)$ in all cases and is stable (breaking ties in favor of the left subarray), at the cost of $\\Theta(n)$ extra buffer space (and slightly larger constant factors than in-place Quicksort).\n- **E is False**: Always choosing the first element as pivot on an already sorted array produces unbalanced partitions of sizes $0$ and $n - 1$, degrading Quicksort to $\\Theta(n^2)$ worst-case time."
+    },
+    {
+      "id": "U3-Q6",
+      "unit": "U3",
+      "section": "Core Trees & Graphs Drills · Bounds & Representations",
+      "topic": "BST vs. AVL Height Bounds and Adjacency Matrix vs. List Trade-offs",
+      "difficulty": 2,
+      "tags": [
+        "Drill",
+        "AVL Tree",
+        "BST",
+        "Graphs",
+        "Adjacency Matrix",
+        "Adjacency List"
+      ],
+      "type": "compound",
+      "question": "Compare tree height bounds and graph representations quantitatively using the two concrete instances below:\n- **Tree instance**: $n = 1024 = 2^{10}$ distinct keys stored in either an unbalanced Binary Search Tree (BST) or an AVL tree.\n- **Graph instance**: a sparse unweighted directed graph $G = (V, E)$ with $|V| = 100$ vertices and $|E| = 300$ directed edges.\n\nProvide the exact numerical value for each item below:",
+      "prompts": [
+        "Worst-case height (measured as the number of **edges** on the longest root-to-leaf path, where a 1-node tree has height $0$) of an unbalanced BST with $n = 1024$ nodes",
+        "Numerical value of the standard AVL height upper bound $1.44 \\log_2 n$ evaluated at $n = 1024$",
+        "Total number of matrix cells stored in the $|V| \\times |V|$ **adjacency matrix** of $G$",
+        "Total number of linked-list edge nodes stored across all $|V|$ outgoing **adjacency lists** of $G$"
+      ],
+      "answer": [
+        "1023",
+        "14.4",
+        "10000",
+        "300"
+      ],
+      "explanation": "1. **BST worst-case height**: Inserting $n = 1024$ sorted keys into an unbalanced BST creates a degenerate chain with $n - 1 = 1023$ edges (so search/insert/delete degrade to $\\Theta(n)$).\n2. **AVL height bound**: Because AVL rebalancing maintains $|h(L) - h(R)| \\le 1$ at every node, the height satisfies $h(T) \\le 1.44 \\log_2 n$. At $n = 1024 = 2^{10}$, $1.44 \\log_2(1024) = 1.44 \\times 10 = 14.4$ (indeed, from the Fibonacci minimum-node recurrence $N(h) = N(h-1)+N(h-2)+1$ with $N(0)=1, N(1)=2$, we have $N(13)=986 \\le 1024 < 1596 = N(14)$, so the true maximum edge-height is $13$, guaranteeing $\\Theta(\\log n)$ worst-case search, insertion, and deletion).\n3. **Adjacency Matrix**: Stores $|V|^2 = 100^2 = 10{,}000$ entries even for a sparse graph; it provides $O(1)$ edge query, insertion, and deletion, but scanning all edges or computing degrees takes $\\Theta(|V|)$ per vertex ($\\Theta(|V|^2)$ overall).\n4. **Adjacency List**: Stores an array of $|V| = 100$ list heads plus exactly $|E| = 300$ directed edge nodes across all lists ($\\Theta(|V| + |E|)$ total space), making it far more memory-efficient for sparse graphs while supporting $O(1)$ head edge insertion and $O(\\deg^+(u))$ neighbor traversal/query."
+    }
+  ]
+}

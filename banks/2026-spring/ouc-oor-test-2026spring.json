@@ -1,0 +1,645 @@
+{
+  "schema": "quiz-ledger/bank@1",
+  "id": "ouc-oor-test-2026spring",
+  "course": {
+    "institution": "中国海洋大学",
+    "code": "OOR · Test",
+    "title": "Optimisation and Operations Research",
+    "term": "2026-spring",
+    "language": {
+      "question": "en",
+      "explanation": "en"
+    }
+  },
+  "meta": {
+    "version": "1.0.0",
+    "updated": "2026-12-14",
+    "authors": [
+      "Course Assessment & Review Team"
+    ],
+    "source": "Original English online-test practice aligned with OUC Haide College Optimisation and Operations Research Cloudcampus Test format, lecture notes, and tutorials.",
+    "note": "Contains two complete 6-question / 10-mark timed Online Test Mocks mirroring the exact structure of the Cloudcampus Test (Q1: LP objective MCQ 1 mark; Q2: Feasible region vertex optimum numeric 2 marks; Q3: Simplex Phase II pivot location MCQ 2 marks; Q4: Dual objective MCQ 2 marks; Q5: Greedy 0-1 knapsack numeric 2 marks; Q6: Branch-and-Bound branching rule MCQ 1 mark), plus 8 targeted rapid-check drills."
+  },
+  "units": [
+    {
+      "id": "TEST-M1",
+      "title": "Online Test Mock 1 [6 Questions / 10 Marks]",
+      "group": "Cloudcampus Test Mocks"
+    },
+    {
+      "id": "TEST-M2",
+      "title": "Online Test Mock 2 [6 Questions / 10 Marks]",
+      "group": "Cloudcampus Test Mocks"
+    },
+    {
+      "id": "TEST-DRILL",
+      "title": "Quick-Check Objective Drills",
+      "group": "Rapid Drills"
+    }
+  ],
+  "questions": [
+    {
+      "id": "T1-Q1",
+      "unit": "TEST-M1",
+      "section": "Mock 1 — Question 1 [1 mark]",
+      "topic": "LP Objective Formulation",
+      "difficulty": 1,
+      "tags": [
+        "online-test-mock-1",
+        "1-mark",
+        "lp-modelling",
+        "topic-1"
+      ],
+      "type": "single_choice",
+      "question": "A nutritionist prepares a trail-mix pack using three types of snack cubes:\n- oat cube ($x_1$): weight $15\\text{ g}$, sugar $6\\text{ g}$;\n- berry cube ($x_2$): weight $12\\text{ g}$, sugar $9\\text{ g}$;\n- nut cube ($x_3$): weight $20\\text{ g}$, sugar $3\\text{ g}$.\n\nThe nutritionist wants to produce a pack with the **smallest total sugar** possible, provided the total weight does not exceed $300\\text{ g}$ and the total number of cubes is at least $18$.\n\nWhat is the objective of this linear program?",
+      "options": [
+        {
+          "label": "A",
+          "text": "$\\max z = 6x_1 + 9x_2 + 3x_3$"
+        },
+        {
+          "label": "B",
+          "text": "$\\min z = 6x_1 + 9x_2 + 3x_3$"
+        },
+        {
+          "label": "C",
+          "text": "$\\min z = 15x_1 + 12x_2 + 20x_3$"
+        },
+        {
+          "label": "D",
+          "text": "$\\max z = 15x_1 + 12x_2 + 20x_3$"
+        },
+        {
+          "label": "E",
+          "text": "$\\min z = x_1 + x_2 + x_3$"
+        },
+        {
+          "label": "F",
+          "text": "$\\max z = x_1 + x_2 + x_3$"
+        }
+      ],
+      "answer": "B",
+      "explanation": "The goal is to minimise total sugar content. Since the sugar per cube is $6\\text{ g}$, $9\\text{ g}$, and $3\\text{ g}$ for $x_1, x_2, x_3$ respectively, the objective is $\\min z = 6x_1 + 9x_2 + 3x_3$. The weight ($15x_1 + 12x_2 + 20x_3 \\le 300$) and cube count ($x_1 + x_2 + x_3 \\ge 18$) are constraints, not the objective."
+    },
+    {
+      "id": "T1-Q2",
+      "unit": "TEST-M1",
+      "section": "Mock 1 — Question 2 [2 marks]",
+      "topic": "Optimal Value over a 2D Feasible Region",
+      "difficulty": 1,
+      "tags": [
+        "online-test-mock-1",
+        "2-marks",
+        "feasible-region",
+        "topic-1"
+      ],
+      "type": "numeric",
+      "question": "Consider the linear programming problem:\n$$\\max z = 4x_1 + 5x_2$$\nsubject to a bounded convex polygonal feasible region whose vertices $(x_1, x_2)$ are $(0, 1)$, $(2, 0)$, $(5, 2)$, $(4, 6)$, and $(1, 5)$.\n\nWhat is the optimal objective value $z^*$ of this problem? Enter your integer-valued answer.",
+      "answer": [
+        "46"
+      ],
+      "explanation": "By the fundamental theorem of linear programming, the maximum over a bounded polygon is attained at a vertex. Evaluating $z = 4x_1 + 5x_2$ at each vertex:\n- $(0, 1): 0 + 5 = 5$;\n- $(2, 0): 8 + 0 = 8$;\n- $(5, 2): 20 + 10 = 30$;\n- $(4, 6): 16 + 30 = 46$;\n- $(1, 5): 4 + 25 = 29$.\nThe maximum value is $z^* = 46$ at $(4, 6)$."
+    },
+    {
+      "id": "T1-Q3",
+      "unit": "TEST-M1",
+      "section": "Mock 1 — Question 3 [2 marks]",
+      "topic": "Simplex Phase II Mandatory Pivot Location",
+      "difficulty": 2,
+      "tags": [
+        "online-test-mock-1",
+        "2-marks",
+        "simplex-phase-ii",
+        "topic-2"
+      ],
+      "type": "single_choice",
+      "question": "Consider the following Simplex tableau in feasible canonical form:\n$$\\begin{array}{cccccc|c|c} x_1 & x_2 & x_3 & x_4 & x_5 & x_6 & z & b \\\\ \\hline 6 & 4 & 3 & 1 & 0 & 0 & 0 & 30 \\\\ -4 & 9 & 5 & 0 & 1 & 0 & 0 & 8 \\\\ 5 & 7 & 2 & 0 & 0 & 1 & 0 & 15 \\\\ \\hline -3 & 8 & 6 & 0 & 0 & 0 & 1 & 0 \\end{array}$$\nApplying the mandatory rules for Simplex Phase II from the course notes, what is the location of the appropriate pivot?",
+      "options": [
+        {
+          "label": "A",
+          "text": "row 1, column 1"
+        },
+        {
+          "label": "B",
+          "text": "row 2, column 1"
+        },
+        {
+          "label": "C",
+          "text": "row 3, column 1"
+        },
+        {
+          "label": "D",
+          "text": "row 1, column 2"
+        },
+        {
+          "label": "E",
+          "text": "row 2, column 2"
+        },
+        {
+          "label": "F",
+          "text": "row 3, column 2"
+        },
+        {
+          "label": "G",
+          "text": "row 1, column 3"
+        },
+        {
+          "label": "H",
+          "text": "row 2, column 3"
+        },
+        {
+          "label": "I",
+          "text": "row 3, column 3"
+        }
+      ],
+      "answer": "C",
+      "explanation": "Mandatory column rule: choose a column with $-c_j < 0$. Only column 1 ($x_1$) has a negative entry ($-3$) in the $z$-row. Mandatory row rule: consider only rows with $a_{i1} > 0$ and minimise $b_i / a_{i1}$. Row 2 has $a_{21} = -4 < 0$ and is excluded. Row 1 gives $30/6 = 5$; Row 3 gives $15/5 = 3$. The minimum ratio is in row 3, so the pivot is at **row 3, column 1**."
+    },
+    {
+      "id": "T1-Q4",
+      "unit": "TEST-M1",
+      "section": "Mock 1 — Question 4 [2 marks]",
+      "topic": "Dual Objective from Standard Equality Form",
+      "difficulty": 2,
+      "tags": [
+        "online-test-mock-1",
+        "2-marks",
+        "duality",
+        "topic-2"
+      ],
+      "type": "single_choice",
+      "question": "Consider the following linear program in standard equality form:\n$$\\max z = -4x_1 + 7x_2 - 3x_3 + 2x_4$$\nsubject to\n$$\\begin{aligned} 3x_1 + x_2 - x_3 + 2x_4 &= -6, \\\\ -2x_2 + 4x_3 + x_5 &= 9, \\\\ 5x_1 + 3x_5 &= 11, \\end{aligned}$$\nwith $x_1, x_2, x_3, x_4, x_5 \\ge 0$.\n\nWhat is the objective of the dual of this linear program?",
+      "options": [
+        {
+          "label": "A",
+          "text": "$\\min w = -6y_1 + 9y_2 + 11y_3$"
+        },
+        {
+          "label": "B",
+          "text": "$\\min w = 6y_1 - 9y_2 - 11y_3$"
+        },
+        {
+          "label": "C",
+          "text": "$\\min w = -4y_1 + 7y_2 - 3y_3 + 2y_4$"
+        },
+        {
+          "label": "D",
+          "text": "$\\min w = 4y_1 - 7y_2 + 3y_3 - 2y_4$"
+        }
+      ],
+      "answer": "A",
+      "explanation": "For a primal in standard equality form $\\max z = c^T x$ subject to $Ax = b, x \\ge 0$, the dual objective is $\\min w = b^T y$ where $b = (-6, 9, 11)^T$ is the vector of right-hand sides. Thus $\\min w = -6y_1 + 9y_2 + 11y_3$ (with $y_1, y_2, y_3$ free)."
+    },
+    {
+      "id": "T1-Q5",
+      "unit": "TEST-M1",
+      "section": "Mock 1 — Question 5 [2 marks]",
+      "topic": "0-1 Knapsack Greedy Heuristic",
+      "difficulty": 2,
+      "tags": [
+        "online-test-mock-1",
+        "2-marks",
+        "knapsack",
+        "greedy-heuristic",
+        "topic-4"
+      ],
+      "type": "numeric",
+      "question": "A hiker can carry at most $500\\text{ g}$ of snacks and wants to maximise total protein (in grams), taking at most one pack of each snack:\n\n| Snack | Weight (g) | Protein (g) |\n|---|---|---|\n| Almonds | $80$ | $18$ |\n| Jerky | $60$ | $24$ |\n| Tofu bar | $150$ | $27$ |\n| Cheese | $120$ | $30$ |\n| Oat bar | $200$ | $20$ |\n| Soy nuts | $100$ | $32$ |\n\nApply the course greedy heuristic (sorting by protein-to-weight ratio descending). What is the resulting total protein (in g)? Enter your integer-valued answer.",
+      "answer": [
+        "104"
+      ],
+      "explanation": "Compute protein-to-weight ratios $v_i/w_i$:\n1. Jerky: $24/60 = 0.400$\n2. Soy nuts: $32/100 = 0.320$\n3. Cheese: $30/120 = 0.250$\n4. Almonds: $18/80 = 0.225$\n5. Tofu bar: $27/150 = 0.180$\n6. Oat bar: $20/200 = 0.100$\n\nPacking greedily up to $500\\text{ g}$: Jerky ($60\\text{ g}, 24\\text{ g}$) $\\to$ Soy nuts ($160\\text{ g}, 56\\text{ g}$) $\\to$ Cheese ($280\\text{ g}, 86\\text{ g}$) $\\to$ Almonds ($360\\text{ g}, 104\\text{ g}$). Remaining capacity is $140\\text{ g}$, so neither Tofu bar ($150\\text{ g}$) nor Oat bar ($200\\text{ g}$) fits. Total protein $= 104\\text{ g}$."
+    },
+    {
+      "id": "T1-Q6",
+      "unit": "TEST-M1",
+      "section": "Mock 1 — Question 6 [1 mark]",
+      "topic": "Branch and Bound Branching Variable Selection",
+      "difficulty": 1,
+      "tags": [
+        "online-test-mock-1",
+        "1-mark",
+        "branch-and-bound",
+        "topic-5"
+      ],
+      "type": "single_choice",
+      "question": "You are solving an integer linear program (ILP) using Branch and Bound. The optimal solution to the LP relaxation is\n$$(x_1, x_2, x_3, x_4) = (3.08,\\; 7,\\; 2.47,\\; 4.92).$$\nApplying the branching variable selection rule from the course notes (choose the most infeasible variable, furthest from an integer), which variable should you branch on?",
+      "options": [
+        {
+          "label": "A",
+          "text": "$x_1$"
+        },
+        {
+          "label": "B",
+          "text": "$x_2$"
+        },
+        {
+          "label": "C",
+          "text": "$x_3$"
+        },
+        {
+          "label": "D",
+          "text": "$x_4$"
+        }
+      ],
+      "answer": "C",
+      "explanation": "Compute the distance of each variable from its nearest integer: $x_1 = 3.08$ is $0.08$ away from $3$; $x_2 = 7$ is already integer ($0$ away); $x_3 = 2.47$ is $0.47$ away from $2$; $x_4 = 4.92$ is $0.08$ away from $5$. The most infeasible variable (furthest from an integer / closest to a half-integer) is $x_3$."
+    },
+    {
+      "id": "T2-Q1",
+      "unit": "TEST-M2",
+      "section": "Mock 2 — Question 1 [1 mark]",
+      "topic": "LP Constraint Formulation",
+      "difficulty": 1,
+      "tags": [
+        "online-test-mock-2",
+        "1-mark",
+        "lp-modelling",
+        "topic-1"
+      ],
+      "type": "single_choice",
+      "question": "A workshop makes three electronic kits:\n- Basic ($x_1$): profit \\$25, assembly time $2\\text{ h}$, copper $4\\text{ g}$;\n- Standard ($x_2$): profit \\$40, assembly time $3\\text{ h}$, copper $5\\text{ g}$;\n- Pro ($x_3$): profit \\$65, assembly time $5\\text{ h}$, copper $8\\text{ g}$.\n\nThe workshop wants to maximise total profit, subject to at most $120\\text{ h}$ of assembly time and at least $200\\text{ g}$ of copper used from a surplus batch. Which of the following is the **assembly-time constraint**?",
+      "options": [
+        {
+          "label": "A",
+          "text": "$2x_1 + 3x_2 + 5x_3 \\le 120$"
+        },
+        {
+          "label": "B",
+          "text": "$2x_1 + 3x_2 + 5x_3 \\ge 120$"
+        },
+        {
+          "label": "C",
+          "text": "$4x_1 + 5x_2 + 8x_3 \\le 120$"
+        },
+        {
+          "label": "D",
+          "text": "$25x_1 + 40x_2 + 65x_3 \\le 120$"
+        },
+        {
+          "label": "E",
+          "text": "$2x_1 + 3x_2 + 5x_3 = 200$"
+        },
+        {
+          "label": "F",
+          "text": "$4x_1 + 5x_2 + 8x_3 \\ge 200$"
+        }
+      ],
+      "answer": "A",
+      "explanation": "Assembly time per unit is $2, 3, 5\\text{ h}$ for $x_1, x_2, x_3$, and 'at most $120\\text{ h}$' corresponds to $\\le 120$. Hence $2x_1 + 3x_2 + 5x_3 \\le 120$. Option F is the copper constraint, not assembly time."
+    },
+    {
+      "id": "T2-Q2",
+      "unit": "TEST-M2",
+      "section": "Mock 2 — Question 2 [2 marks]",
+      "topic": "Minimisation over a 2D Feasible Region",
+      "difficulty": 1,
+      "tags": [
+        "online-test-mock-2",
+        "2-marks",
+        "feasible-region",
+        "topic-1"
+      ],
+      "type": "numeric",
+      "question": "Consider the linear programming problem:\n$$\\min z = 5x_1 + 3x_2$$\nsubject to a bounded convex polygonal feasible region whose vertices $(x_1, x_2)$ are $(1, 6)$, $(2, 3)$, $(4, 1)$, $(7, 2)$, and $(6, 6)$.\n\nWhat is the optimal (minimum) objective value $z^*$? Enter your integer-valued answer.",
+      "answer": [
+        "19"
+      ],
+      "explanation": "Evaluating $z = 5x_1 + 3x_2$ at each vertex:\n- $(1, 6): 5 + 18 = 23$;\n- $(2, 3): 10 + 9 = 19$;\n- $(4, 1): 20 + 3 = 23$;\n- $(7, 2): 35 + 6 = 41$;\n- $(6, 6): 30 + 18 = 48$.\nThe minimum objective value is $z^* = 19$, attained uniquely at $(2, 3)$."
+    },
+    {
+      "id": "T2-Q3",
+      "unit": "TEST-M2",
+      "section": "Mock 2 — Question 3 [2 marks]",
+      "topic": "Simplex Phase II Pivot Selection with Bland's Rule",
+      "difficulty": 2,
+      "tags": [
+        "online-test-mock-2",
+        "2-marks",
+        "simplex-phase-ii",
+        "blands-rule",
+        "topic-2"
+      ],
+      "type": "single_choice",
+      "question": "Consider the following Simplex tableau in feasible canonical form:\n$$\\begin{array}{cccccc|c|c} x_1 & x_2 & x_3 & x_4 & x_5 & x_6 & z & b \\\\ \\hline 2 & 3 & 1 & 1 & 0 & 0 & 0 & 6 \\\\ 4 & 1 & 2 & 0 & 1 & 0 & 0 & 12 \\\\ 0 & 5 & -1 & 0 & 0 & 1 & 0 & 10 \\\\ \\hline -5 & -5 & 2 & 0 & 0 & 0 & 1 & 0 \\end{array}$$\nApplying the mandatory rules of Simplex Phase II together with **Bland's rule** (smallest variable index to break ties for entering and leaving variables), what is the pivot location?",
+      "options": [
+        {
+          "label": "A",
+          "text": "row 1, column 1"
+        },
+        {
+          "label": "B",
+          "text": "row 2, column 1"
+        },
+        {
+          "label": "C",
+          "text": "row 3, column 1"
+        },
+        {
+          "label": "D",
+          "text": "row 1, column 2"
+        },
+        {
+          "label": "E",
+          "text": "row 2, column 2"
+        },
+        {
+          "label": "F",
+          "text": "row 3, column 2"
+        }
+      ],
+      "answer": "A",
+      "explanation": "In the $z$-row, both $x_1$ and $x_2$ have $-5 < 0$. By Bland's rule, choose the smallest variable index to enter: column 1 ($x_1$). Checking positive entries in column 1: Row 1 has $a_{11} = 2 > 0$ with ratio $6/2 = 3$ (current basic variable $x_4$); Row 2 has $a_{21} = 4 > 0$ with ratio $12/4 = 3$ (current basic variable $x_5$); Row 3 has $a_{31} = 0$ (excluded). There is a ratio tie between Row 1 ($x_4$) and Row 2 ($x_5$). By Bland's rule, the leaving basic variable with the smallest index is $x_4$ (row 1). Thus we pivot at **row 1, column 1**."
+    },
+    {
+      "id": "T2-Q4",
+      "unit": "TEST-M2",
+      "section": "Mock 2 — Question 4 [2 marks]",
+      "topic": "Dual Sign Restrictions for Mixed Constraints",
+      "difficulty": 2,
+      "tags": [
+        "online-test-mock-2",
+        "2-marks",
+        "duality",
+        "topic-2"
+      ],
+      "type": "single_choice",
+      "question": "Consider the primal linear program:\n$$\\max z = 2x_1 + 5x_2 + 3$$\nsubject to\n$$x_1 + 3x_2 \\le 12, \\qquad 2x_1 - x_2 = 7, \\qquad x_1 \\ge 0,\\; x_2 \\ge 0.$$\nWhich of the following correctly states the dual objective and dual variable sign restrictions?",
+      "options": [
+        {
+          "label": "A",
+          "text": "$\\min w = 12y_1 + 7y_2 + 3$, with $y_1 \\ge 0$ and $y_2$ free"
+        },
+        {
+          "label": "B",
+          "text": "$\\min w = 12y_1 + 7y_2 + 3$, with $y_1 \\ge 0$ and $y_2 \\ge 0$"
+        },
+        {
+          "label": "C",
+          "text": "$\\min w = 12y_1 + 7y_2$, with $y_1$ free and $y_2 \\ge 0$"
+        },
+        {
+          "label": "D",
+          "text": "$\\min w = 2y_1 + 5y_2 + 3$, with $y_1 \\ge 0$ and $y_2$ free"
+        }
+      ],
+      "answer": "A",
+      "explanation": "The primal maximisation problem has objective constant $+3$ and RHS values $12$ and $7$, so the dual objective is $\\min w = 12y_1 + 7y_2 + 3$. In a maximisation primal, a $\\le$ constraint corresponds to a non-negative dual variable ($y_1 \\ge 0$) and an $=$ constraint corresponds to an unrestricted (free) dual variable ($y_2$ free)."
+    },
+    {
+      "id": "T2-Q5",
+      "unit": "TEST-M2",
+      "section": "Mock 2 — Question 5 [2 marks]",
+      "topic": "0-1 Knapsack Greedy Heuristic",
+      "difficulty": 2,
+      "tags": [
+        "online-test-mock-2",
+        "2-marks",
+        "knapsack",
+        "greedy-heuristic",
+        "topic-4"
+      ],
+      "type": "numeric",
+      "question": "A CubeSat payload bay can hold at most $120\\text{ kg}$ of instruments (at most one unit of each instrument) to maximise total scientific score:\n\n| Instrument | Mass (kg) | Scientific Score |\n|---|---|---|\n| Spectrometer | $25$ | $95$ |\n| Magnetometer | $15$ | $48$ |\n| Radar | $40$ | $100$ |\n| Camera | $20$ | $90$ |\n| Transponder | $30$ | $84$ |\n| Battery | $35$ | $70$ |\n\nApply Dantzig's greedy heuristic (descending score-to-mass ratio). What is the resulting total scientific score? Enter your integer-valued answer.",
+      "answer": [
+        "317"
+      ],
+      "explanation": "Score-to-mass ratios $v_i/w_i$:\n1. Camera: $90/20 = 4.50$\n2. Spectrometer: $95/25 = 3.80$\n3. Magnetometer: $48/15 = 3.20$\n4. Transponder: $84/30 = 2.80$\n5. Radar: $100/40 = 2.50$\n6. Battery: $70/35 = 2.00$\n\nGreedy loading up to $120\\text{ kg}$: Camera ($20\\text{ kg}, 90$) $\\to$ Spectrometer ($45\\text{ kg}, 185$) $\\to$ Magnetometer ($60\\text{ kg}, 233$) $\\to$ Transponder ($90\\text{ kg}, 317$). Remaining capacity is $30\\text{ kg}$, so Radar ($40\\text{ kg}$) and Battery ($35\\text{ kg}$) do not fit. Total score $= 317$."
+    },
+    {
+      "id": "T2-Q6",
+      "unit": "TEST-M2",
+      "section": "Mock 2 — Question 6 [1 mark]",
+      "topic": "Branch and Bound Fathoming Criterion",
+      "difficulty": 1,
+      "tags": [
+        "online-test-mock-2",
+        "1-mark",
+        "branch-and-bound",
+        "topic-5"
+      ],
+      "type": "single_choice",
+      "question": "While solving a maximisation ILP via Branch and Bound, you have already found an integer feasible solution with incumbent objective value $z_{ip} = 42$. You next solve the LP relaxation of subproblem IP5 and obtain $\\mathbf{x}_R = (3.4, 5.2)$ with relaxed objective $z_R = 41.6$. What should you do with IP5?",
+      "options": [
+        {
+          "label": "A",
+          "text": "Fathom IP5 by bounding, because $z_R = 41.6 \\le z_{ip} = 42$."
+        },
+        {
+          "label": "B",
+          "text": "Branch on $x_1$ because $3.4$ is furthest from an integer."
+        },
+        {
+          "label": "C",
+          "text": "Update the incumbent to $z_{ip} = 41.6$ and fathom IP5 as integer feasible."
+        },
+        {
+          "label": "D",
+          "text": "Fathom IP5 as infeasible because $\\mathbf{x}_R$ has non-integer coordinates."
+        }
+      ],
+      "answer": "A",
+      "explanation": "Since IP5's LP relaxation provides an upper bound $z_R = 41.6$ on every integer feasible solution inside IP5's subtree, and $41.6 \\le 42 = z_{ip}$, no descendant of IP5 can improve on the incumbent. Therefore IP5 is immediately fathomed (pruned) by bounding without branching."
+    },
+    {
+      "id": "TD-1",
+      "unit": "TEST-DRILL",
+      "section": "Quick-Check Drill",
+      "topic": "Feasible Canonical Form Recognition",
+      "difficulty": 1,
+      "tags": [
+        "drill",
+        "feasible-canonical-form",
+        "topic-2"
+      ],
+      "type": "true_false",
+      "question": "True or False: The following Simplex tableau is in feasible canonical form.\n$$\\begin{array}{cccc|c|c} x_1 & x_2 & x_3 & x_4 & z & b \\\\ \\hline 2 & 1 & 1 & 0 & 0 & 5 \\\\ -1 & 3 & 0 & 1 & 0 & -2 \\\\ \\hline -4 & -1 & 0 & 0 & 1 & 0 \\end{array}$$",
+      "answer": false,
+      "explanation": "False. Although $x_3$ and $x_4$ form a full set of basic unit columns, the second right-hand-side entry is $b_2 = -2 < 0$, which gives $x_4 = -2 < 0$ (violating non-negativity). Hence the tableau is in canonical form, but NOT feasible canonical form."
+    },
+    {
+      "id": "TD-2",
+      "unit": "TEST-DRILL",
+      "section": "Quick-Check Drill",
+      "topic": "Simplex Termination Diagnosis",
+      "difficulty": 1,
+      "tags": [
+        "drill",
+        "simplex-unbounded",
+        "topic-2"
+      ],
+      "type": "single_choice",
+      "question": "Consider the feasible canonical Simplex tableau:\n$$\\begin{array}{ccccc|c|c} x_1 & x_2 & x_3 & x_4 & x_5 & z & b \\\\ \\hline -2 & 1 & 1 & 0 & 0 & 0 & 5 \\\\ 0 & 3 & 0 & 1 & 0 & 0 & 4 \\\\ -1 & 2 & 0 & 0 & 1 & 0 & 6 \\\\ \\hline -3 & 2 & 0 & 0 & 0 & 1 & 10 \\end{array}$$\nWhat does Simplex Phase II conclude at this tableau?",
+      "options": [
+        {
+          "label": "A",
+          "text": "The LP is unbounded."
+        },
+        {
+          "label": "B",
+          "text": "The current BFS is optimal with $z^* = 10$."
+        },
+        {
+          "label": "C",
+          "text": "Pivot at row 2, column 2."
+        },
+        {
+          "label": "D",
+          "text": "The LP is infeasible."
+        }
+      ],
+      "answer": "A",
+      "explanation": "Column 1 ($x_1$) has $-c_1 = -3 < 0$, so $x_1$ is chosen to enter. However, all entries in column 1 are $\\le 0$ ($-2, 0, -1$). Thus no leaving row can be chosen, Simplex Phase II terminates, and the LP is unbounded."
+    },
+    {
+      "id": "TD-3",
+      "unit": "TEST-DRILL",
+      "section": "Quick-Check Drill",
+      "topic": "Reading Exact Optimal Values from a Tableau",
+      "difficulty": 1,
+      "tags": [
+        "drill",
+        "optimal-solution",
+        "topic-2"
+      ],
+      "type": "numeric",
+      "question": "From the optimal Simplex tableau below, what is the exact optimal value of $x_2^*$? (Enter an exact fraction or integer.)\n$$\\begin{array}{ccccc|c|c} x_1 & x_2 & x_3 & x_4 & x_5 & z & b \\\\ \\hline 0 & 1 & 0 & 2/3 & -1/3 & 0 & 7/4 \\\\ 1 & 0 & 2 & -1/3 & 1/3 & 0 & 5/2 \\\\ \\hline 0 & 0 & 3 & 1/3 & 5/3 & 1 & 31/4 \\end{array}$$",
+      "answer": [
+        "7/4"
+      ],
+      "explanation": "Column $x_2 = (1, 0, 0)^T$ is the basic column for row 1, so reading the row 1 RHS gives $x_2^* = 7/4$ (with $x_1^* = 5/2$, $x_3^* = x_4^* = x_5^* = 0$, and $z^* = 31/4$)."
+    },
+    {
+      "id": "TD-4",
+      "unit": "TEST-DRILL",
+      "section": "Quick-Check Drill",
+      "topic": "Selecting All Basic Variables",
+      "difficulty": 1,
+      "tags": [
+        "drill",
+        "basic-variables",
+        "topic-2"
+      ],
+      "type": "multiple_choice",
+      "question": "Select ALL variables that are **basic** in the following Simplex tableau:\n$$\\begin{array}{ccccc|c|c} x_1 & x_2 & x_3 & x_4 & x_5 & z & b \\\\ \\hline 0 & 1 & 2 & 0 & -1 & 0 & 3 \\\\ 1 & 0 & -1 & 0 & 4 & 0 & 5 \\\\ 0 & 0 & 3 & 1 & 2 & 0 & 1 \\\\ \\hline 0 & 0 & -2 & 0 & 6 & 1 & 9 \\end{array}$$",
+      "options": [
+        {
+          "label": "A",
+          "text": "$x_1$"
+        },
+        {
+          "label": "B",
+          "text": "$x_2$"
+        },
+        {
+          "label": "C",
+          "text": "$x_3$"
+        },
+        {
+          "label": "D",
+          "text": "$x_4$"
+        },
+        {
+          "label": "E",
+          "text": "$x_5$"
+        }
+      ],
+      "answer": [
+        "A",
+        "B",
+        "D"
+      ],
+      "explanation": "The columns forming the $3 \\times 3$ identity matrix with $0$ in the $z$-row are $x_1 = (0,1,0,0)^T$, $x_2 = (1,0,0,0)^T$, and $x_4 = (0,0,1,0)^T$. Thus the basic variables are $x_1$, $x_2$, and $x_4$."
+    },
+    {
+      "id": "TD-5",
+      "unit": "TEST-DRILL",
+      "section": "Quick-Check Drill",
+      "topic": "Complementary Slackness Quick Calculation",
+      "difficulty": 2,
+      "tags": [
+        "drill",
+        "complementary-slackness",
+        "duality",
+        "topic-2"
+      ],
+      "type": "numeric",
+      "question": "Consider the primal LP $\\max z = 4x_1 + 5x_2$ subject to $2x_1 + x_2 \\le 10$, $x_1 + 3x_2 \\le 15$, $x_1, x_2 \\ge 0$. Its unique optimal solution is $(x_1^*, x_2^*) = (3, 4)$. Using the Complementary Slackness Relations, what is the exact optimal value of the first dual variable $y_1^*$? (Enter an exact fraction or finite decimal.)",
+      "answer": [
+        "7/5"
+      ],
+      "explanation": "Since $x_1^* = 3 > 0$ and $x_2^* = 4 > 0$, both dual constraints must be tight: $2y_1^* + y_2^* = 4$ and $y_1^* + 3y_2^* = 5$. Multiplying the first by $3$ and subtracting the second gives $5y_1^* = 7 \\implies y_1^* = 7/5 = 1.4$ (and $y_2^* = 6/5 = 1.2$, giving $w^* = 10(7/5) + 15(6/5) = 14 + 18 = 32 = z^*$)."
+    },
+    {
+      "id": "TD-6",
+      "unit": "TEST-DRILL",
+      "section": "Quick-Check Drill",
+      "topic": "Shadow Price RHS Perturbation",
+      "difficulty": 2,
+      "tags": [
+        "drill",
+        "sensitivity-analysis",
+        "shadow-prices",
+        "topic-2"
+      ],
+      "type": "numeric",
+      "question": "The optimal Simplex tableau for $\\max z = 10x_1 + 14x_2$ subject to $2x_1 + x_2 \\le 16$ (slack $s_1$) and $x_1 + 3x_2 \\le 18$ (slack $s_2$) is:\n$$\\begin{array}{cccc|c|c} x_1 & x_2 & s_1 & s_2 & z & b \\\\ \\hline 1 & 0 & 3/5 & -1/5 & 0 & 6 \\\\ 0 & 1 & -1/5 & 2/5 & 0 & 4 \\\\ \\hline 0 & 0 & 16/5 & 18/5 & 1 & 116 \\end{array}$$\nIf the right-hand side of the first constraint increases from $16$ to $21$ (the optimal basis remains feasible), what is the new optimal objective value $z^*$?",
+      "answer": [
+        "132"
+      ],
+      "explanation": "The shadow price of constraint 1 is the $z$-row entry under $s_1$, namely $y_1^* = 16/5$. Increasing $b_1$ by $\\Delta b_1 = 21 - 16 = 5$ keeps the basis feasible ($x_1 = 6 + (3/5)(5) = 9 \\ge 0$, $x_2 = 4 - (1/5)(5) = 3 \\ge 0$) and increases the optimal objective by $5 \\times \\frac{16}{5} = 16$, giving $z_{\\text{new}}^* = 116 + 16 = 132$."
+    },
+    {
+      "id": "TD-7",
+      "unit": "TEST-DRILL",
+      "section": "Quick-Check Drill",
+      "topic": "Dijkstra Shortest Path Distance",
+      "difficulty": 2,
+      "tags": [
+        "drill",
+        "dijkstra",
+        "networks",
+        "topic-4"
+      ],
+      "type": "single_choice",
+      "question": "In an undirected weighted graph on vertices $\\{1, 2, 3, 4, 5\\}$ with edges $(1,2)=4$, $(1,3)=2$, $(2,3)=1$, $(2,4)=5$, $(3,4)=8$, $(3,5)=11$, and $(4,5)=3$, what is the shortest path distance from node $1$ to node $5$?",
+      "options": [
+        {
+          "label": "A",
+          "text": "$10$"
+        },
+        {
+          "label": "B",
+          "text": "$11$"
+        },
+        {
+          "label": "C",
+          "text": "$12$"
+        },
+        {
+          "label": "D",
+          "text": "$13$"
+        }
+      ],
+      "answer": "B",
+      "explanation": "Running Dijkstra from node 1: $d(1)=0$; label $3$ with $d(3)=2$; relax $(3,2)$ giving $d(2)=\\min(4, 2+1)=3$ and label $2$; relax $(2,4)$ giving $d(4)=3+5=8$ and label $4$; relax $(4,5)$ giving $d(5)=\\min(13, 8+3)=11$. The shortest path is $1 \\to 3 \\to 2 \\to 4 \\to 5$ of total length $2 + 1 + 5 + 3 = 11$."
+    },
+    {
+      "id": "TD-8",
+      "unit": "TEST-DRILL",
+      "section": "Quick-Check Drill",
+      "topic": "Optimality of Greedy Heuristic for 0-1 Knapsack",
+      "difficulty": 1,
+      "tags": [
+        "drill",
+        "knapsack",
+        "greedy-heuristic",
+        "topic-4"
+      ],
+      "type": "true_false",
+      "question": "True or False: For any 0-1 integer knapsack problem with positive weights and values, Dantzig's greedy heuristic (selecting items in descending order of $v_i/w_i$ whenever they fit) is guaranteed to produce an optimal integer solution.",
+      "answer": false,
+      "explanation": "False. Dantzig's greedy algorithm is guaranteed to solve the *fractional* knapsack problem optimally, but for the 0-1 *integer* knapsack problem (which is NP-hard) it is only a heuristic and can miss the true optimum when a slightly lower-ratio item fills the remaining capacity more effectively."
+    }
+  ]
+}

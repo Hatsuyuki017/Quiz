@@ -1,0 +1,721 @@
+{
+  "schema": "quiz-ledger/bank@1",
+  "id": "ouc-smi-theory-test-2026spring",
+  "course": {
+    "institution": "中国海洋大学",
+    "code": "SMI · Theory Test",
+    "title": "Statistical Modeling and Inference",
+    "term": "2026-spring",
+    "language": {
+      "question": "en",
+      "explanation": "en"
+    }
+  },
+  "meta": {
+    "version": "1.0.0",
+    "updated": "2026-12-14",
+    "authors": [
+      "Course Exam Authoring & Review Team"
+    ],
+    "source": "Aligned with OUC Haide College Statistical Modeling and Inference (STATS 2107) 2023 & 2025 Spring Theory Tests (100-minute open-book format), Modules 1-3 lectures, and Assignments 1-2.",
+    "note": "Original pure-English mock bank strictly scoped to verified Theory Test topics: estimator bias/variance/MSE, one- and two-sample z/t/F inference, sampling distributions and pivotal quantities for linear combinations of normal means, and simple linear regression (OLS, residual unbiasedness, inference, and prediction). Excludes topics outside the course syllabus."
+  },
+  "units": [
+    {
+      "id": "TT1",
+      "title": "Estimator Properties: Bias, Variance & MSE",
+      "group": "Theory Test Mock"
+    },
+    {
+      "id": "TT2",
+      "title": "One- & Two-Sample Hypothesis Tests, CIs & Variance F-Test",
+      "group": "Theory Test Mock"
+    },
+    {
+      "id": "TT3",
+      "title": "Sampling Distributions & Pivotal Inference",
+      "group": "Theory Test Mock"
+    },
+    {
+      "id": "TT4",
+      "title": "Simple Linear Regression: OLS, Residuals & Prediction",
+      "group": "Theory Test Mock"
+    }
+  ],
+  "questions": [
+    {
+      "id": "TT1-Q1",
+      "unit": "TT1",
+      "section": "Part 1: Point Estimation & MSE",
+      "topic": "Bias of a Binomial Shrinkage Estimator",
+      "difficulty": 1,
+      "tags": [
+        "theory-test",
+        "estimation",
+        "bias",
+        "binomial"
+      ],
+      "type": "numeric",
+      "question": "Let $X \\sim \\mathrm{Bin}(12, p)$ and consider the shrinkage estimator $\\tilde{p} = \\frac{X + 2}{16}$ for $p$. When the true parameter value is $p = \\frac{1}{4}$, compute the exact bias $b_{\\tilde{p}}\\!\\left(\\frac{1}{4}\\right) = E[\\tilde{p}] - \\frac{1}{4}$ as a simplified fraction.",
+      "answer": [
+        "1/16"
+      ],
+      "explanation": "Since $E[X] = np = 12p$, we have\n$$E[\\tilde{p}] = \\frac{E[X] + 2}{16} = \\frac{12p + 2}{16}.$$\nTherefore the bias is\n$$b_{\\tilde{p}}(p) = \\frac{12p + 2}{16} - p = \\frac{2 - 4p}{16} = \\frac{1 - 2p}{8}.$$\nEvaluating at $p = \\frac{1}{4}$ gives $b_{\\tilde{p}}\\!\\left(\\frac{1}{4}\\right) = \\frac{1 - 1/2}{8} = \\frac{1}{16}$."
+    },
+    {
+      "id": "TT1-Q2",
+      "unit": "TT1",
+      "section": "Part 1: Point Estimation & MSE",
+      "topic": "MSE of a Linear Unbiased Estimator",
+      "difficulty": 2,
+      "tags": [
+        "theory-test",
+        "estimation",
+        "mse",
+        "linear-estimator"
+      ],
+      "type": "numeric",
+      "question": "Let $Y_1, Y_2, Y_3$ be independent and identically distributed random variables with unknown mean $\\mu$ and variance $\\sigma^2 = 18$. Consider the weighted estimator $\\hat{\\mu}_w = \\frac{1}{2}Y_1 + \\frac{1}{4}Y_2 + \\frac{1}{4}Y_3$. Compute the exact mean squared error $\\mathrm{MSE}_{\\hat{\\mu}_w}(\\mu)$ as a simplified fraction.",
+      "answer": [
+        "27/4"
+      ],
+      "explanation": "First check unbiasedness:\n$$E[\\hat{\\mu}_w] = \\frac{1}{2}\\mu + \\frac{1}{4}\\mu + \\frac{1}{4}\\mu = \\mu,$$\nso $b_{\\hat{\\mu}_w}(\\mu) = 0$. By independence,\n$$\\mathrm{MSE}_{\\hat{\\mu}_w}(\\mu) = \\mathrm{Var}(\\hat{\\mu}_w) + 0^2 = \\left(\\frac{1}{4} + \\frac{1}{16} + \\frac{1}{16}\\right)\\sigma^2 = \\frac{3}{8} \\times 18 = \\frac{27}{4} = 6.75.$$"
+    },
+    {
+      "id": "TT1-Q3",
+      "unit": "TT1",
+      "section": "Part 1: Point Estimation & MSE",
+      "topic": "Comparing Estimators by MSE",
+      "difficulty": 2,
+      "tags": [
+        "theory-test",
+        "estimation",
+        "mse",
+        "binomial"
+      ],
+      "type": "single_choice",
+      "question": "Let $Y \\sim \\mathrm{Bin}(n, p)$ ($n \\ge 1$) and compare two estimators of $p$: $\\hat{p}_1 = \\frac{Y}{n}$ and $\\hat{p}_2 = \\frac{Y + 2}{n + 4}$. When $p = \\frac{1}{2}$, which estimator is preferred under the MSE criterion, and what is $\\mathrm{MSE}_{\\hat{p}_2}\\!\\left(\\frac{1}{2}\\right)$?",
+      "options": [
+        {
+          "label": "A",
+          "text": "$\\hat{p}_2$ is preferred, with $\\mathrm{MSE}_{\\hat{p}_2}\\!\\left(\\frac{1}{2}\\right) = \\dfrac{n}{4(n+4)^2}$."
+        },
+        {
+          "label": "B",
+          "text": "$\\hat{p}_1$ is preferred, with $\\mathrm{MSE}_{\\hat{p}_2}\\!\\left(\\frac{1}{2}\\right) = \\dfrac{n + 4}{4(n+4)^2}$."
+        },
+        {
+          "label": "C",
+          "text": "$\\hat{p}_2$ is preferred, with $\\mathrm{MSE}_{\\hat{p}_2}\\!\\left(\\frac{1}{2}\\right) = \\dfrac{1}{4(n+4)}$."
+        },
+        {
+          "label": "D",
+          "text": "Both have identical MSE equal to $\\dfrac{1}{4n}$ at $p = \\frac{1}{2}$."
+        }
+      ],
+      "answer": "A",
+      "explanation": "For $\\hat{p}_1$, $E[\\hat{p}_1] = p$ and $\\mathrm{MSE}_{\\hat{p}_1}(p) = \\frac{p(1-p)}{n}$, so at $p = \\frac{1}{2}$ we have $\\mathrm{MSE}_{\\hat{p}_1}(1/2) = \\frac{1}{4n}$. For $\\hat{p}_2$, the bias is $b_{\\hat{p}_2}(p) = \\frac{np+2}{n+4} - p = \\frac{2(1-2p)}{n+4}$, which vanishes at $p = \\frac{1}{2}$. Hence\n$$\\mathrm{MSE}_{\\hat{p}_2}\\!\\left(\\frac{1}{2}\\right) = \\mathrm{Var}(\\hat{p}_2) + 0 = \\frac{n(1/4)}{(n+4)^2} = \\frac{n}{4(n+4)^2} < \\frac{1}{4n}$$\nfor all $n \\ge 1$, because $(n+4)^2 = n^2 + 8n + 16 > n^2$. Thus $\\hat{p}_2$ is strictly preferred at $p = 1/2$."
+    },
+    {
+      "id": "TT1-Q4",
+      "unit": "TT1",
+      "section": "Part 1: Point Estimation & MSE",
+      "topic": "Bias-Variance Trade-off",
+      "difficulty": 1,
+      "tags": [
+        "theory-test",
+        "estimation",
+        "bias",
+        "mse"
+      ],
+      "type": "true_false",
+      "question": "A biased estimator $T$ of a parameter $\\theta$ can have strictly smaller mean squared error $\\mathrm{MSE}_T(\\theta)$ than an unbiased estimator of $\\theta$ over a region of the parameter space.",
+      "answer": true,
+      "explanation": "True. Since $\\mathrm{MSE}_T(\\theta) = \\mathrm{Var}(T) + b_T(\\theta)^2$, introducing a small bias can reduce variance enough that the total MSE is strictly smaller than that of an unbiased competitor (for example, $\\hat{p}_2 = (Y+1)/(n+2)$ beats $\\hat{p}_1 = Y/n$ near $p = 0.5$)."
+    },
+    {
+      "id": "TT1-Q5",
+      "unit": "TT1",
+      "section": "Part 1: Point Estimation & MSE",
+      "topic": "Constructing an Unbiased Estimator",
+      "difficulty": 2,
+      "tags": [
+        "theory-test",
+        "estimation",
+        "unbiasedness"
+      ],
+      "type": "fill_blank",
+      "question": "Suppose an estimator $\\hat{\\theta}$ of an unknown scalar parameter $\\theta$ satisfies $E[\\hat{\\theta}] = 3\\theta - 5$. To obtain an unbiased estimator of the linear form $\\hat{\\theta}^* = a\\hat{\\theta} + b$, set $a =$ ____ and $b =$ ____ (enter exact simplified fractions).",
+      "answer": [
+        "1/3",
+        "5/3"
+      ],
+      "explanation": "We require $E[a\\hat{\\theta} + b] = a(3\\theta - 5) + b = 3a\\theta + (b - 5a) = \\theta$ for all $\\theta$. Equating coefficients gives $3a = 1 \\implies a = 1/3$ and $b - 5a = 0 \\implies b = 5/3$, so $\\hat{\\theta}^* = \\frac{\\hat{\\theta} + 5}{3}$."
+    },
+    {
+      "id": "TT1-Q6",
+      "unit": "TT1",
+      "section": "Part 1: Point Estimation & MSE",
+      "topic": "Minimizing MSE Over Scaled Estimators",
+      "difficulty": 2,
+      "tags": [
+        "theory-test",
+        "estimation",
+        "mse",
+        "exponential"
+      ],
+      "type": "numeric",
+      "question": "Let $Y_1, Y_2, Y_3, Y_4$ be an i.i.d. random sample of size $n = 4$ from an $\\mathrm{Exp}(\\lambda)$ distribution with mean $\\theta = 1/\\lambda$ and variance $\\theta^2 = 1/\\lambda^2$. Consider scaled estimators of the form $T_c = c\\bar{Y}$ for $c > 0$. Find the exact value of $c$ that minimizes $\\mathrm{MSE}_{T_c}(\\theta)$ for all $\\theta > 0$ (enter a simplified fraction or exact decimal).",
+      "answer": [
+        "4/5"
+      ],
+      "explanation": "Since $E[\\bar{Y}] = \\theta$ and $\\mathrm{Var}(\\bar{Y}) = \\theta^2/4$, we have $b_{T_c}(\\theta) = (c-1)\\theta$ and $\\mathrm{Var}(T_c) = c^2\\theta^2/4$. Hence\n$$\\mathrm{MSE}_{T_c}(\\theta) = \\theta^2\\!\\left[\\frac{c^2}{4} + (c-1)^2\\right].$$\nDifferentiating with respect to $c$ gives $\\theta^2\\!\\left(\\frac{c}{2} + 2(c-1)\\right) = 0 \\implies \\frac{5}{2}c = 2 \\implies c = \\frac{4}{5}$. The second derivative is $\\frac{5}{2}\\theta^2 > 0$, confirming a global minimum."
+    },
+    {
+      "id": "TT1-Q7",
+      "unit": "TT1",
+      "section": "Part 1: Point Estimation & MSE",
+      "topic": "Full Derivation: Bias, MSE & Estimator Comparison",
+      "difficulty": 3,
+      "tags": [
+        "theory-test",
+        "estimation",
+        "proof",
+        "mse",
+        "binomial"
+      ],
+      "type": "essay",
+      "question": "Let $Y \\sim \\mathrm{Bin}(n, p)$ and consider two estimators of $p$: $\\hat{p}_1 = \\frac{Y}{n}$ and $\\hat{p}_2 = \\frac{Y + 1.5}{n + 3}$.\n(a) Show that $\\hat{p}_1$ is unbiased for $p$.\n(b) Derive the bias $b_{\\hat{p}_2}(p)$.\n(c) Prove that $\\mathrm{MSE}_T(p) = \\mathrm{Var}(T) + b_T(p)^2$, and derive $\\mathrm{MSE}_{\\hat{p}_1}(p)$ and $\\mathrm{MSE}_{\\hat{p}_2}(p)$.\n(d) For $n = 20$, determine which estimator has smaller MSE when $p = 0.5$ and when $p = 0.05$.",
+      "answer": [
+        "(a) $E[\\hat{p}_1] = \\frac{1}{n}E[Y] = \\frac{np}{n} = p$, so $b_{\\hat{p}_1}(p) = 0$.\n(b) $b_{\\hat{p}_2}(p) = E\\!\\left[\\frac{Y+1.5}{n+3}\\right] - p = \\frac{np + 1.5 - p(n+3)}{n+3} = \\frac{1.5(1 - 2p)}{n+3} = \\frac{3(1-2p)}{2(n+3)}$.\n(c) Writing $T - p = (T - E[T]) + (E[T] - p)$ and expanding $E[(T-p)^2]$ yields $\\mathrm{Var}(T) + 2b_T(p)E[T-E[T]] + b_T(p)^2 = \\mathrm{Var}(T) + b_T(p)^2$. Therefore $\\mathrm{MSE}_{\\hat{p}_1}(p) = \\frac{p(1-p)}{n}$ and $\\mathrm{MSE}_{\\hat{p}_2}(p) = \\frac{np(1-p) + \\frac{9}{4}(1-2p)^2}{(n+3)^2}$.\n(d) At $n=20, p=0.5$: $\\mathrm{MSE}_{\\hat{p}_1}(0.5) = \\frac{1}{80} = 0.0125$ whereas $\\mathrm{MSE}_{\\hat{p}_2}(0.5) = \\frac{5}{529} \\approx 0.009452$, so $\\hat{p}_2$ is preferred. At $n=20, p=0.05$: $\\mathrm{MSE}_{\\hat{p}_1}(0.05) = \\frac{0.0475}{20} = 0.002375$ whereas $\\mathrm{MSE}_{\\hat{p}_2}(0.05) = \\frac{20(0.0475) + 2.25(0.81)}{529} = \\frac{2.7725}{529} \\approx 0.005241$, so $\\hat{p}_1$ is preferred."
+      ],
+      "rubric": "Award marks for: (a) linearity of expectation and $E[Y]=np$; (b) exact simplification to $3(1-2p)/(2(n+3))$; (c) clean proof that cross term $E[T-E[T]]=0$ and both MSE formulas; (d) correct numerical MSE evaluations at $p=0.5$ and $p=0.05$ with clear preference conclusions.",
+      "explanation": "This question mirrors Question 1 of the 2023 and 2025 Theory Tests. Notice that shrinkage toward $0.5$ reduces variance uniformly by a factor of $n^2/(n+3)^2$, so $\\hat{p}_2$ dominates near $p = 0.5$ where bias is negligible, whereas near the boundaries ($p=0.05$) the squared bias $\\frac{9(1-2p)^2}{4(n+3)^2}$ dominates and makes $\\hat{p}_1$ superior."
+    },
+    {
+      "id": "TT2-Q1",
+      "unit": "TT2",
+      "section": "Part 2: One- & Two-Sample Inference",
+      "topic": "One-Sample z-Test & Power Sample Size",
+      "difficulty": 2,
+      "tags": [
+        "theory-test",
+        "hypothesis-testing",
+        "z-test",
+        "sample-size",
+        "power"
+      ],
+      "type": "compound",
+      "question": "An oceanography laboratory tests $n = 144$ autonomous buoy batteries and observes a sample mean operating lifetime of $\\bar{y} = 51.8$ hours, with known population standard deviation $\\sigma = 9.6$ hours. A manufacturer claims the mean lifetime is at most $50$ hours, and the lab tests $H_0: \\mu \\le 50$ versus $H_a: \\mu > 50$ at $\\alpha = 0.025$ ($z_{0.025} = 1.960$). Useful standard normal quantiles: $z_{0.01} = 2.3263$, $z_{0.05} = 1.6449$, and $\\Phi(2.25) = 0.9878$.",
+      "prompts": [
+        "(a) Compute the exact observed $z$-test statistic.",
+        "(b) Compute the one-sided $P$-value (round to 4 decimal places).",
+        "(c) Find the minimum integer sample size $n$ required so that a one-sided $z$-test has $\\alpha = 0.01$ and Type II error $\\beta = 0.05$ when the true mean is $\\mu_a = 52.5$ hours."
+      ],
+      "answer": [
+        "2.25",
+        "0.0122",
+        "233"
+      ],
+      "tolerance": [
+        null,
+        {
+          "absolute": 0.0005
+        },
+        null
+      ],
+      "explanation": "(a) The standard error is $\\sigma/\\sqrt{n} = 9.6/12 = 0.8$, so\n$$z_{\\mathrm{obs}} = \\frac{51.8 - 50}{0.8} = \\frac{1.8}{0.8} = 2.25.$$\n(Since $2.25 > 1.960$, we reject $H_0$ at $\\alpha = 0.025$.)\n(b) For an upper-tailed test, $P\\text{-value} = P(Z \\ge 2.25) = 1 - \\Phi(2.25) = 1 - 0.9878 = 0.0122$.\n(c) Using the one-sided normal sample-size formula:\n$$n = \\left\\lceil \\frac{(z_{0.01} + z_{0.05})^2 \\sigma^2}{(\\mu_a - \\mu_0)^2} \\right\\rceil = \\left\\lceil \\frac{(2.3263 + 1.6449)^2 \\times 9.6^2}{(52.5 - 50)^2} \\right\\rceil = \\lceil 232.544 \\rceil = 233.$$"
+    },
+    {
+      "id": "TT2-Q2",
+      "unit": "TT2",
+      "section": "Part 2: One- & Two-Sample Inference",
+      "topic": "Pooled vs Non-Pooled Two-Sample t-Test",
+      "difficulty": 1,
+      "tags": [
+        "theory-test",
+        "two-sample-t",
+        "rule-of-thumb"
+      ],
+      "type": "single_choice",
+      "question": "Two independent random samples from normal populations yield sample variances $s_1^2 = 19.36$ ($n_1 = 22$) and $s_2^2 = 4.00$ ($n_2 = 25$). According to the course rule of thumb for comparing two means, which test should be used and why?",
+      "options": [
+        {
+          "label": "A",
+          "text": "A non-pooled (Welch) $t$-test, because $\\dfrac{\\max\\{s_1, s_2\\}}{\\min\\{s_1, s_2\\}} = \\dfrac{4.4}{2.0} = 2.2 \\ge 2$."
+        },
+        {
+          "label": "B",
+          "text": "A pooled $t$-test, because $\\dfrac{\\max\\{s_1, s_2\\}}{\\min\\{s_1, s_2\\}} = 2.2 < 4$."
+        },
+        {
+          "label": "C",
+          "text": "A non-pooled (Welch) $t$-test, because $\\dfrac{s_1^2}{s_2^2} = 4.84 > 2$ is compared directly against $2$."
+        },
+        {
+          "label": "D",
+          "text": "A paired $t$-test, because the sample sizes are close ($22$ and $25$)."
+        }
+      ],
+      "answer": "A",
+      "explanation": "The course rule of thumb compares the ratio of sample **standard deviations** against $2$: pool if $\\max\\{s_1, s_2\\}/\\min\\{s_1, s_2\\} < 2$, otherwise do not pool. Here $s_1 = \\sqrt{19.36} = 4.4$ and $s_2 = \\sqrt{4.00} = 2.0$, giving $4.4/2.0 = 2.2 \\ge 2$, so a non-pooled (Welch) two-sample $t$-test is required."
+    },
+    {
+      "id": "TT2-Q3",
+      "unit": "TT2",
+      "section": "Part 2: One- & Two-Sample Inference",
+      "topic": "Two-Sample Pooled t-Test & 95% CI",
+      "difficulty": 2,
+      "tags": [
+        "theory-test",
+        "two-sample-t",
+        "confidence-interval",
+        "pooled"
+      ],
+      "type": "compound",
+      "question": "An aquaculture trial compares mean harvest weights (in grams) of sea bass raised on Feed A versus Feed B. Independent normal samples give: Feed A: $n_1 = 28$, $\\bar{x}_1 = 412.6$, $s_1^2 = 34.81$; Feed B: $n_2 = 24$, $\\bar{x}_2 = 408.1$, $s_2^2 = 23.04$. We test $H_0: \\mu_1 - \\mu_2 = 0$ versus $H_a: \\mu_1 - \\mu_2 \\neq 0$ at $\\alpha = 0.05$. Useful quantiles: $t_{50, 0.025} = 2.009$, $t_{51, 0.025} = 2.008$, $t_{52, 0.025} = 2.007$. Since $\\sqrt{34.81}/\\sqrt{23.04} = 5.9/4.8 \\approx 1.229 < 2$, use the pooled two-sample $t$-procedure and round all answers to 3 decimal places.",
+      "prompts": [
+        "(a) Compute the pooled sample variance $s_p^2$ (round to 3 decimal places).",
+        "(b) Compute the observed pooled $t$-statistic $t_{\\mathrm{obs}}$ (round to 3 decimal places).",
+        "(c) Using $t_{50, 0.025} = 2.009$, compute the lower bound of the 95% confidence interval for $\\mu_1 - \\mu_2$ (round to 3 decimal places).",
+        "(d) Using $t_{50, 0.025} = 2.009$, compute the upper bound of the 95% confidence interval for $\\mu_1 - \\mu_2$ (round to 3 decimal places)."
+      ],
+      "answer": [
+        "29.396",
+        "2.984",
+        "1.470",
+        "7.530"
+      ],
+      "tolerance": [
+        {
+          "absolute": 0.005
+        },
+        {
+          "absolute": 0.005
+        },
+        {
+          "absolute": 0.005
+        },
+        {
+          "absolute": 0.005
+        }
+      ],
+      "explanation": "(a) The degrees of freedom are $\\nu = n_1 + n_2 - 2 = 28 + 24 - 2 = 50$, and\n$$s_p^2 = \\frac{27(34.81) + 23(23.04)}{50} = \\frac{939.87 + 529.92}{50} = \\frac{1469.79}{50} = 29.3958 \\approx 29.396.$$\n(b) The standard error is $\\mathrm{SE} = \\sqrt{29.3958\\left(\\frac{1}{28} + \\frac{1}{24}\\right)} \\approx 1.5082$, giving\n$$t_{\\mathrm{obs}} = \\frac{412.6 - 408.1}{1.5082} = \\frac{4.5}{1.5082} \\approx 2.984.$$\nSince $|t_{\\mathrm{obs}}| = 2.984 > t_{50,0.025} = 2.009$, we reject $H_0$ at $\\alpha = 0.05$.\n(c)–(d) The 95% CI is $4.5 \\pm 2.009 \\times 1.5082 = 4.5 \\pm 3.030 = (1.470, 7.530)$, which excludes $0$, confirming the rejection of $H_0$."
+    },
+    {
+      "id": "TT2-Q4",
+      "unit": "TT2",
+      "section": "Part 2: One- & Two-Sample Inference",
+      "topic": "Computing Two-Sided P-Value in R",
+      "difficulty": 2,
+      "tags": [
+        "theory-test",
+        "r-code",
+        "p-value",
+        "two-sample-t"
+      ],
+      "type": "single_choice",
+      "question": "In a two-sided pooled two-sample $t$-test with $n_1 = 28$ and $n_2 = 24$, the observed test statistic is $t_{\\mathrm{obs}} = -2.145$. Which R expression correctly computes the two-sided $P$-value?",
+      "options": [
+        {
+          "label": "A",
+          "text": "`2 * pt(-2.145, 50)`"
+        },
+        {
+          "label": "B",
+          "text": "`2 * (1 - pt(-2.145, 50))`"
+        },
+        {
+          "label": "C",
+          "text": "`pt(-2.145, 50)`"
+        },
+        {
+          "label": "D",
+          "text": "`2 * pt(-2.145, 51)`"
+        }
+      ],
+      "answer": "A",
+      "explanation": "The pooled degrees of freedom are $n_1 + n_2 - 2 = 50$. Because $t_{\\mathrm{obs}} = -2.145 < 0$ and the $t_{50}$ distribution is symmetric about $0$, the two-sided $P$-value is $P(|T_{50}| \\ge 2.145) = 2P(T_{50} \\le -2.145) = 2 \\times \\texttt{pt(-2.145, 50)}$ (equivalently `2 * (1 - pt(2.145, 50))`). Option B evaluates to $2(1 - 0.0184) > 1$, which is impossible for a probability."
+    },
+    {
+      "id": "TT2-Q5",
+      "unit": "TT2",
+      "section": "Part 2: One- & Two-Sample Inference",
+      "topic": "Welch-Satterthwaite Degrees of Freedom",
+      "difficulty": 2,
+      "tags": [
+        "theory-test",
+        "welch-t",
+        "degrees-of-freedom"
+      ],
+      "type": "numeric",
+      "question": "Two independent normal samples have unequal variances: $n_1 = 16, s_1^2 = 64$ and $n_2 = 21, s_2^2 = 16$. Compute the Welch–Satterthwaite approximate degrees of freedom $\\nu$ for the non-pooled two-sample $t$-test (round to 3 decimal places).",
+      "answer": [
+        "20.695"
+      ],
+      "tolerance": {
+        "absolute": 0.005
+      },
+      "explanation": "Let $w_1 = s_1^2/n_1 = 64/16 = 4$ and $w_2 = s_2^2/n_2 = 16/21 \\approx 0.761905$. Then\n$$\\nu = \\frac{(w_1 + w_2)^2}{\\dfrac{w_1^2}{n_1 - 1} + \\dfrac{w_2^2}{n_2 - 1}} = \\frac{(4 + 16/21)^2}{\\dfrac{16}{15} + \\dfrac{(16/21)^2}{20}} = \\frac{(100/21)^2}{1.066667 + 0.029025} \\approx 20.695.$$"
+    },
+    {
+      "id": "TT2-Q6",
+      "unit": "TT2",
+      "section": "Part 2: One- & Two-Sample Inference",
+      "topic": "Two-Sample F-Test for Equality of Variances",
+      "difficulty": 2,
+      "tags": [
+        "theory-test",
+        "f-test",
+        "variance-inference"
+      ],
+      "type": "compound",
+      "question": "A quality engineer tests whether Manufacturing Line 1 has strictly larger variance than Line 2: $H_0: \\sigma_1^2 \\le \\sigma_2^2$ versus $H_a: \\sigma_1^2 > \\sigma_2^2$ at $\\alpha = 0.05$. Independent normal samples yield $n_1 = 25, s_1^2 = 14.28$ and $n_2 = 21, s_2^2 = 6.80$. Given upper-tail quantiles $F_{24, 20, 0.05} = 2.082$ and $F_{20, 24, 0.05} = 2.027$, answer the following using the test statistic $F = S_1^2/S_2^2$:",
+      "prompts": [
+        "(a) State the numerator degrees of freedom $d_1$.",
+        "(b) State the denominator degrees of freedom $d_2$.",
+        "(c) Compute the exact observed value $f_{\\mathrm{obs}} = s_1^2 / s_2^2$."
+      ],
+      "answer": [
+        "24",
+        "20",
+        "2.1"
+      ],
+      "explanation": "Under the boundary of $H_0$ ($\\sigma_1^2 = \\sigma_2^2$), $F = S_1^2/S_2^2 \\sim F_{n_1-1, n_2-1} = F_{24, 20}$. Thus $d_1 = 24$, $d_2 = 20$, and $f_{\\mathrm{obs}} = 14.28 / 6.80 = 2.1$. Because the test is right-tailed, the rejection region is $f_{\\mathrm{obs}} > F_{24, 20, 0.05} = 2.082$; since $2.1 > 2.082$, there is sufficient evidence at the $5\\%$ level to conclude that $\\sigma_1^2 > \\sigma_2^2$."
+    },
+    {
+      "id": "TT2-Q7",
+      "unit": "TT2",
+      "section": "Part 2: One- & Two-Sample Inference",
+      "topic": "Paired-Sample t-Test",
+      "difficulty": 2,
+      "tags": [
+        "theory-test",
+        "paired-t",
+        "hypothesis-testing"
+      ],
+      "type": "numeric",
+      "question": "Sixteen swimmers ($n = 16$) are timed before and after a four-week stroke-technique clinic. Let $D_i = \\text{Before}_i - \\text{After}_i$ denote the improvement (in seconds) for swimmer $i$. Assume $D_i \\stackrel{\\text{i.i.d.}}{\\sim} N(\\mu_d, \\sigma_d^2)$, and the observed sample gives $\\bar{d} = 4.20$ seconds and $s_d = 6.40$ seconds. Compute the exact observed $t$-statistic for testing $H_0: \\mu_d = 0$ versus $H_a: \\mu_d \\neq 0$.",
+      "answer": [
+        "2.625"
+      ],
+      "explanation": "For a paired $t$-test with $\\nu = n - 1 = 15$ degrees of freedom,\n$$t_{\\mathrm{obs}} = \\frac{\\bar{d} - 0}{s_d / \\sqrt{n}} = \\frac{4.20}{6.40 / \\sqrt{16}} = \\frac{4.20}{1.60} = \\frac{21}{8} = 2.625.$$"
+    },
+    {
+      "id": "TT3-Q1",
+      "unit": "TT3",
+      "section": "Part 3: Sampling Distributions & Pivotal Inference",
+      "topic": "Variance of a Linear Combination of Sample Means",
+      "difficulty": 2,
+      "tags": [
+        "theory-test",
+        "sampling-distributions",
+        "linear-combination"
+      ],
+      "type": "numeric",
+      "question": "Let $Y_{11}, \\dots, Y_{1,10} \\stackrel{\\text{i.i.d.}}{\\sim} N(\\mu_1, \\sigma^2)$ and independently $Y_{21}, \\dots, Y_{2,15} \\stackrel{\\text{i.i.d.}}{\\sim} N(\\mu_2, \\sigma^2)$, with common variance $\\sigma^2 = 30$. Define the estimator $\\hat{\\theta} = 2\\bar{Y}_1 - 3\\bar{Y}_2$ for $\\theta = 2\\mu_1 - 3\\mu_2$. Compute the exact variance $\\mathrm{Var}(\\hat{\\theta})$.",
+      "answer": [
+        "30"
+      ],
+      "explanation": "By independence of the two samples,\n$$\\mathrm{Var}(\\hat{\\theta}) = 2^2 \\mathrm{Var}(\\bar{Y}_1) + (-3)^2 \\mathrm{Var}(\\bar{Y}_2) = \\sigma^2\\!\\left(\\frac{4}{10} + \\frac{9}{15}\\right) = 30\\left(\\frac{2}{5} + \\frac{3}{5}\\right) = 30.$$"
+    },
+    {
+      "id": "TT3-Q2",
+      "unit": "TT3",
+      "section": "Part 3: Sampling Distributions & Pivotal Inference",
+      "topic": "Pooled Chi-Squared & t-Pivot for Three Normal Samples",
+      "difficulty": 2,
+      "tags": [
+        "theory-test",
+        "sampling-distributions",
+        "chi-square",
+        "t-distribution"
+      ],
+      "type": "single_choice",
+      "question": "Let $Y_{ij} \\stackrel{\\text{i.i.d.}}{\\sim} N(\\mu_i, \\sigma^2)$ independently across three groups ($i = 1, 2, 3$) with $n_1 = 8$, $n_2 = 10$, and $n_3 = 12$. Define $S_p^2 = \\frac{7S_1^2 + 9S_2^2 + 11S_3^2}{27}$ and $\\hat{\\theta} = \\bar{Y}_1 + \\bar{Y}_2 - 2\\bar{Y}_3$ estimating $\\theta = \\mu_1 + \\mu_2 - 2\\mu_3$. What are the exact distributions of $W = \\frac{27S_p^2}{\\sigma^2}$ and $T = \\frac{\\hat{\\theta} - \\theta}{S_p\\sqrt{\\frac{1}{8} + \\frac{1}{10} + \\frac{4}{12}}}$?",
+      "options": [
+        {
+          "label": "A",
+          "text": "$W \\sim \\chi^2_{27}$ and $T \\sim t_{27}$."
+        },
+        {
+          "label": "B",
+          "text": "$W \\sim \\chi^2_{30}$ and $T \\sim t_{30}$."
+        },
+        {
+          "label": "C",
+          "text": "$W \\sim \\chi^2_{27}$ and $T \\sim t_{29}$."
+        },
+        {
+          "label": "D",
+          "text": "$W \\sim \\chi^2_{28}$ and $T \\sim N(0, 1)$."
+        }
+      ],
+      "answer": "A",
+      "explanation": "For each group, $(n_i - 1)S_i^2/\\sigma^2 \\sim \\chi^2_{n_i-1}$ independently, so by additivity of independent chi-squared variables, $W = \\frac{7S_1^2 + 9S_2^2 + 11S_3^2}{\\sigma^2} \\sim \\chi^2_{7+9+11} = \\chi^2_{27}$. Moreover, $Z = \\frac{\\hat{\\theta}-\\theta}{\\sigma\\sqrt{1/8 + 1/10 + 4/12}} \\sim N(0,1)$ is independent of $(S_1^2, S_2^2, S_3^2)$ and hence of $W$, so $T = Z / \\sqrt{W/27} \\sim t_{27}$."
+    },
+    {
+      "id": "TT3-Q3",
+      "unit": "TT3",
+      "section": "Part 3: Sampling Distributions & Pivotal Inference",
+      "topic": "Exact Sampling Distributions from Normal Populations",
+      "difficulty": 2,
+      "tags": [
+        "theory-test",
+        "sampling-distributions",
+        "matching"
+      ],
+      "type": "matching",
+      "question": "Let $Y_{11},\\dots,Y_{1n_1} \\stackrel{\\text{i.i.d.}}{\\sim} N(\\mu_1, \\sigma^2)$ and independently $Y_{21},\\dots,Y_{2n_2} \\stackrel{\\text{i.i.d.}}{\\sim} N(\\mu_2, \\sigma^2)$ with common variance $\\sigma^2$, sample means $\\bar{Y}_1, \\bar{Y}_2$, sample variances $S_1^2, S_2^2$, and pooled variance $S_p^2$. Match each random quantity to its exact sampling distribution.",
+      "prompts": [
+        "$\\dfrac{\\bar{Y}_1 - \\mu_1}{\\sigma / \\sqrt{n_1}}$",
+        "$\\dfrac{(n_1 - 1)S_1^2}{\\sigma^2}$",
+        "$\\dfrac{(\\bar{Y}_1 - \\bar{Y}_2) - (\\mu_1 - \\mu_2)}{S_p\\sqrt{\\frac{1}{n_1} + \\frac{1}{n_2}}}$",
+        "$\\dfrac{S_1^2}{S_2^2}$"
+      ],
+      "options": [
+        {
+          "label": "A",
+          "text": "$N(0, 1)$"
+        },
+        {
+          "label": "B",
+          "text": "$\\chi^2_{n_1 - 1}$"
+        },
+        {
+          "label": "C",
+          "text": "$t_{n_1 + n_2 - 2}$"
+        },
+        {
+          "label": "D",
+          "text": "$F_{n_1 - 1,\\, n_2 - 1}$"
+        }
+      ],
+      "answer": [
+        "A",
+        "B",
+        "C",
+        "D"
+      ],
+      "explanation": "Standardizing a normal sample mean with known $\\sigma$ gives $N(0,1)$; scaling a normal sample variance gives $(n_1-1)S_1^2/\\sigma^2 \\sim \\chi^2_{n_1-1}$; replacing $\\sigma$ by the independent pooled $S_p$ with $n_1+n_2-2$ df produces $t_{n_1+n_2-2}$; and the ratio of two independent variance estimators with equal $\\sigma^2$ follows $F_{n_1-1, n_2-1}$."
+    },
+    {
+      "id": "TT3-Q4",
+      "unit": "TT3",
+      "section": "Part 3: Sampling Distributions & Pivotal Inference",
+      "topic": "Independence of Sample Mean and Sample Variance",
+      "difficulty": 2,
+      "tags": [
+        "theory-test",
+        "sampling-distributions",
+        "normal-sample"
+      ],
+      "type": "true_false",
+      "question": "When $Y_1, \\dots, Y_n \\stackrel{\\text{i.i.d.}}{\\sim} N(\\mu, \\sigma^2)$, the sample mean $\\bar{Y}$ and sample variance $S^2$ are statistically independent, which justifies that $\\frac{\\bar{Y} - \\mu}{S/\\sqrt{n}} \\sim t_{n-1}$.",
+      "answer": true,
+      "explanation": "True. By definition, $T = Z / \\sqrt{W/\\nu} \\sim t_\\nu$ requires $Z \\sim N(0,1)$ and $W \\sim \\chi^2_\\nu$ to be independent. For an i.i.d. normal sample, $\\bar{Y}$ and $S^2$ are independent, so $Z = \\frac{\\bar{Y}-\\mu}{\\sigma/\\sqrt{n}}$ and $W = \\frac{(n-1)S^2}{\\sigma^2}$ are independent."
+    },
+    {
+      "id": "TT3-Q5",
+      "unit": "TT3",
+      "section": "Part 3: Sampling Distributions & Pivotal Inference",
+      "topic": "Full Derivation: Exact t-Inference for a Linear Combination of Three Means",
+      "difficulty": 3,
+      "tags": [
+        "theory-test",
+        "sampling-distributions",
+        "proof",
+        "pivotal"
+      ],
+      "type": "essay",
+      "question": "Suppose we observe independent random samples $Y_{ij} \\stackrel{\\text{i.i.d.}}{\\sim} N(\\mu_i, \\sigma^2)$ for $i = 1, 2, 3$ and $j = 1, \\dots, n_i$, where $\\sigma^2$ is unknown. We wish to make inference on the linear combination $\\theta = c_1\\mu_1 + c_2\\mu_2 + c_3\\mu_3$ (with known constants $c_1, c_2, c_3$, not all zero) using $\\hat{\\theta} = c_1\\bar{Y}_1 + c_2\\bar{Y}_2 + c_3\\bar{Y}_3$ and pooled variance $S_p^2 = \\frac{\\sum_{i=1}^3 (n_i - 1)S_i^2}{\\nu}$, where $\\nu = n_1 + n_2 + n_3 - 3$.\n(a) Find the standard error $\\mathrm{SE}(\\hat{\\theta})$.\n(b) State and justify the exact distribution of $\\hat{\\theta}$.\n(c) Derive the exact distributions of $W = \\frac{\\nu S_p^2}{\\sigma^2}$ and $T = \\frac{\\hat{\\theta} - \\theta}{S_p\\sqrt{\\frac{c_1^2}{n_1} + \\frac{c_2^2}{n_2} + \\frac{c_3^2}{n_3}}}$.\n(d) Construct an exact $100(1-\\alpha)\\%$ confidence interval for $\\theta$.\n(e) Formulate the two-sided level-$\\alpha$ hypothesis test for $H_0: \\theta = \\theta_0$ vs $H_a: \\theta \\neq \\theta_0$ (test statistic, null distribution, and rejection region).",
+      "answer": [
+        "(a) By independence across groups, $\\mathrm{Var}(\\hat{\\theta}) = \\sigma^2\\!\\left(\\frac{c_1^2}{n_1} + \\frac{c_2^2}{n_2} + \\frac{c_3^2}{n_3}\\right)$, so $\\mathrm{SE}(\\hat{\\theta}) = \\sigma\\sqrt{\\frac{c_1^2}{n_1} + \\frac{c_2^2}{n_2} + \\frac{c_3^2}{n_3}}$.\n(b) Since $\\hat{\\theta}$ is a linear combination of independent normal random variables with $E[\\hat{\\theta}] = \\theta$, we have $\\hat{\\theta} \\sim N\\!\\left(\\theta,\\, \\sigma^2\\!\\left(\\frac{c_1^2}{n_1} + \\frac{c_2^2}{n_2} + \\frac{c_3^2}{n_3}\\right)\\right)$.\n(c) Independently for each $i=1,2,3$, $\\frac{(n_i-1)S_i^2}{\\sigma^2} \\sim \\chi^2_{n_i-1}$; summing yields $W = \\frac{\\nu S_p^2}{\\sigma^2} \\sim \\chi^2_\\nu$ where $\\nu = n_1+n_2+n_3-3$. Furthermore, $Z = \\frac{\\hat{\\theta}-\\theta}{\\mathrm{SE}(\\hat{\\theta})} \\sim N(0,1)$ is independent of $W$ because each $\\bar{Y}_i$ is independent of $S_i^2$ and the samples are independent. Therefore $T = \\frac{Z}{\\sqrt{W/\\nu}} = \\frac{\\hat{\\theta}-\\theta}{S_p\\sqrt{c_1^2/n_1 + c_2^2/n_2 + c_3^2/n_3}} \\sim t_\\nu$.\n(d) Pivoting $P(|T| \\le t_{\\nu,\\alpha/2}) = 1-\\alpha$ gives the $100(1-\\alpha)\\%$ CI: $\\hat{\\theta} \\pm t_{\\nu,\\alpha/2}\\,S_p\\sqrt{\\frac{c_1^2}{n_1} + \\frac{c_2^2}{n_2} + \\frac{c_3^2}{n_3}}$.\n(e) Test statistic: $t_{\\mathrm{obs}} = \\frac{\\hat{\\theta}-\\theta_0}{S_p\\sqrt{c_1^2/n_1 + c_2^2/n_2 + c_3^2/n_3}}$, which follows $t_\\nu$ under $H_0$; rejection region: $|t_{\\mathrm{obs}}| \\ge t_{\\nu,\\alpha/2}$."
+      ],
+      "rubric": "Award marks for: (a) correct SE using independence; (b) normal linear-combination theorem with exact mean and variance; (c) independent $\\chi^2_{n_i-1}$ additivity to $\\chi^2_\\nu$, explicit note of independence of $Z$ and $W$, and algebraic cancellation of $\\sigma$ to get $t_\\nu$; (d) exact CI formula with $t_{\\nu,\\alpha/2}$; (e) test statistic under $H_0$ and two-sided critical region.",
+      "explanation": "This extends Question 3 of the 2025 Theory Test (and Module 2 / Assignment 3) from two to three independent normal populations, testing the exact machinery connecting normal linear combinations, pooled $\\chi^2$ additivity, independence of $\\bar{Y}_i$ and $S_i^2$, and Student's $t$ pivots."
+    },
+    {
+      "id": "TT4-Q1",
+      "unit": "TT4",
+      "section": "Part 4: Simple Linear Regression",
+      "topic": "SLR OLS Estimation, Residual Variance & Slope t-Test from R Summary",
+      "difficulty": 2,
+      "tags": [
+        "theory-test",
+        "slr",
+        "ols",
+        "r-output",
+        "hypothesis-testing"
+      ],
+      "type": "compound",
+      "question": "A renewable-energy lab fits the simple linear regression model $Y_i = \\beta_0 + \\beta_1 x_i + \\varepsilon_i$, $\\varepsilon_i \\stackrel{\\text{i.i.d.}}{\\sim} N(0, \\sigma^2)$, relating solar panel irradiance ($x$) to electrical output ($y$). The R summary output is:\n```\n   n x_bar  y_bar     sxx      syy     sxy\n1 14 6.500 48.200 120.000 3196.800 576.000\n```\nUsing these summary statistics (and given $t_{12, 0.025} = 2.179$, $t_{13, 0.025} = 2.160$), compute the following:",
+      "prompts": [
+        "(a) Exact least squares slope estimate $\\hat{\\beta}_1$.",
+        "(b) Exact least squares intercept estimate $\\hat{\\beta}_0$.",
+        "(c) Exact residual variance $S_e^2 = \\frac{S_{yy} - \\hat{\\beta}_1 S_{xy}}{n - 2}$.",
+        "(d) Observed $t$-statistic for testing $H_0: \\beta_1 = 0$ vs $H_a: \\beta_1 \\neq 0$ (round to 3 decimal places)."
+      ],
+      "answer": [
+        "4.8",
+        "17",
+        "36",
+        "8.764"
+      ],
+      "tolerance": [
+        null,
+        null,
+        null,
+        {
+          "absolute": 0.005
+        }
+      ],
+      "explanation": "(a) $\\hat{\\beta}_1 = \\frac{S_{xy}}{S_{xx}} = \\frac{576}{120} = 4.8$.\n(b) $\\hat{\\beta}_0 = \\bar{y} - \\hat{\\beta}_1 \\bar{x} = 48.2 - 4.8(6.5) = 48.2 - 31.2 = 17$.\n(c) $\\mathrm{SSE} = S_{yy} - \\hat{\\beta}_1 S_{xy} = 3196.8 - 4.8(576) = 3196.8 - 2764.8 = 432$, so $S_e^2 = \\frac{432}{14 - 2} = \\frac{432}{12} = 36$ (and $S_e = 6$).\n(d) The standard error of $\\hat{\\beta}_1$ is $S_e / \\sqrt{S_{xx}} = 6 / \\sqrt{120} \\approx 0.54772$, so\n$$t_{\\mathrm{obs}} = \\frac{\\hat{\\beta}_1}{S_e / \\sqrt{S_{xx}}} = \\frac{4.8 \\sqrt{120}}{6} = 0.8\\sqrt{120} \\approx 8.764.$$\nSince $8.764 > t_{12, 0.025} = 2.179$, $\\beta_1$ is highly significant at $\\alpha = 0.05$."
+    },
+    {
+      "id": "TT4-Q2",
+      "unit": "TT4",
+      "section": "Part 4: Simple Linear Regression",
+      "topic": "Confidence Interval for Mean Response vs Prediction Interval",
+      "difficulty": 2,
+      "tags": [
+        "theory-test",
+        "slr",
+        "confidence-interval",
+        "prediction-interval"
+      ],
+      "type": "compound",
+      "question": "Continuing the fitted simple linear regression model from `TT4-Q1` ($n = 14$, $\\bar{x} = 6.5$, $S_{xx} = 120$, $\\hat{\\beta}_0 = 17$, $\\hat{\\beta}_1 = 4.8$, $S_e = 6$), consider a new irradiance setting $x_0 = 8.5$ (so the point prediction is $\\hat{y}_0 = 57.8$). Using the critical value $t_{12, 0.025} = 2.179$, compute the following margins of error (half-widths), rounding each answer to 3 decimal places:",
+      "prompts": [
+        "(a) Half-width of the 95% confidence interval for the mean response $E[Y \\mid x_0 = 8.5]$ (round to 3 decimal places).",
+        "(b) Half-width of the 95% prediction interval for a single new observation $Y_0$ at $x_0 = 8.5$ (round to 3 decimal places)."
+      ],
+      "answer": [
+        "4.232",
+        "13.742"
+      ],
+      "tolerance": [
+        {
+          "absolute": 0.005
+        },
+        {
+          "absolute": 0.005
+        }
+      ],
+      "explanation": "Here $(x_0 - \\bar{x})^2 / S_{xx} = (8.5 - 6.5)^2 / 120 = 4/120 = 1/30$.\n(a) For the 95% confidence interval for $E[Y \\mid x_0 = 8.5]$:\n$$\\text{Half-width}_{\\mathrm{CI}} = t_{12,0.025}\\, S_e \\sqrt{\\frac{1}{14} + \\frac{1}{30}} = 2.179 \\times 6 \\times \\sqrt{\\frac{11}{105}} \\approx 4.232$$\n(giving CI $(53.568, 62.032)$).\n(b) For the 95% prediction interval for a new observation $Y_0$:\n$$\\text{Half-width}_{\\mathrm{PI}} = t_{12,0.025}\\, S_e \\sqrt{1 + \\frac{1}{14} + \\frac{1}{30}} = 2.179 \\times 6 \\times \\sqrt{\\frac{116}{105}} \\approx 13.742$$\n(giving PI $(44.058, 71.542)$)."
+    },
+    {
+      "id": "TT4-Q3",
+      "unit": "TT4",
+      "section": "Part 4: Simple Linear Regression",
+      "topic": "Conceptual Comparison of CI and PI in SLR",
+      "difficulty": 1,
+      "tags": [
+        "theory-test",
+        "slr",
+        "prediction-interval",
+        "confidence-interval"
+      ],
+      "type": "single_choice",
+      "question": "At any predictor value $x_0$, why is a $95\\%$ prediction interval for a new response $Y_0$ strictly wider than a $95\\%$ confidence interval for the mean response $E[Y \\mid x_0]$?",
+      "options": [
+        {
+          "label": "A",
+          "text": "The prediction error $Y_0 - \\hat{Y}_0$ includes both the estimation uncertainty in $\\hat{Y}_0$ and the irreducible variance $\\sigma^2$ of the new random error $\\varepsilon_0$, adding $+1$ inside the square root."
+        },
+        {
+          "label": "B",
+          "text": "The prediction interval uses $t_{n-1, \\alpha/2}$ instead of $t_{n-2, \\alpha/2}$."
+        },
+        {
+          "label": "C",
+          "text": "The prediction interval doubles the residual variance $S_e^2$ to account for extrapolation."
+        },
+        {
+          "label": "D",
+          "text": "The fitted value $\\hat{Y}_0$ is biased for $Y_0$ whenever $x_0 \\neq \\bar{x}$."
+        }
+      ],
+      "answer": "A",
+      "explanation": "Since $Y_0 = \\beta_0 + \\beta_1 x_0 + \\varepsilon_0$ is independent of the training sample used to build $\\hat{Y}_0$, we have $\\mathrm{Var}(Y_0 - \\hat{Y}_0) = \\mathrm{Var}(\\varepsilon_0) + \\mathrm{Var}(\\hat{Y}_0) = \\sigma^2\\!\\left(1 + \\frac{1}{n} + \\frac{(x_0-\\bar{x})^2}{S_{xx}}\\right)$, whereas $\\mathrm{Var}(\\hat{Y}_0) = \\sigma^2\\!\\left(\\frac{1}{n} + \\frac{(x_0-\\bar{x})^2}{S_{xx}}\\right)$. Both use $t_{n-2, \\alpha/2}$."
+    },
+    {
+      "id": "TT4-Q4",
+      "unit": "TT4",
+      "section": "Part 4: Simple Linear Regression",
+      "topic": "Exact Variance of an OLS Residual",
+      "difficulty": 2,
+      "tags": [
+        "theory-test",
+        "slr",
+        "residuals"
+      ],
+      "type": "numeric",
+      "question": "In a simple linear regression model with $n = 10$ observations, $\\bar{x} = 4$, $S_{xx} = 50$, and error variance $\\sigma^2 = 25$, compute the exact variance $\\mathrm{Var}(\\hat{e}_i)$ of the OLS residual $\\hat{e}_i = Y_i - (\\hat{\\beta}_0 + \\hat{\\beta}_1 x_i)$ for an observation located at $x_i = 9$.",
+      "answer": [
+        "10"
+      ],
+      "explanation": "By the SLR residual variance theorem,\n$$\\mathrm{Var}(\\hat{e}_i) = \\sigma^2\\!\\left(1 - \\frac{1}{n} - \\frac{(x_i - \\bar{x})^2}{S_{xx}}\\right) = 25\\left(1 - \\frac{1}{10} - \\frac{(9 - 4)^2}{50}\\right) = 25(1 - 0.1 - 0.5) = 25(0.4) = 10.$$"
+    },
+    {
+      "id": "TT4-Q5",
+      "unit": "TT4",
+      "section": "Part 4: Simple Linear Regression",
+      "topic": "Linear Estimator Representation of OLS Intercept",
+      "difficulty": 2,
+      "tags": [
+        "theory-test",
+        "slr",
+        "linear-estimator"
+      ],
+      "type": "numeric",
+      "question": "In simple linear regression with design values $x_1 = 1, x_2 = 2, x_3 = 3, x_4 = 4, x_5 = 5$, the OLS intercept can be written as $\\hat{\\beta}_0 = \\sum_{i=1}^5 b_i Y_i$, where $b_i = \\frac{1}{n} - \\frac{(x_i - \\bar{x})\\bar{x}}{S_{xx}}$. Compute the exact weight $b_5$ as a simplified fraction.",
+      "answer": [
+        "-2/5"
+      ],
+      "explanation": "Here $n = 5$, $\\bar{x} = 3$, and $S_{xx} = (-2)^2 + (-1)^2 + 0^2 + 1^2 + 2^2 = 10$. Therefore\n$$b_5 = \\frac{1}{5} - \\frac{(5 - 3)(3)}{10} = \\frac{2}{10} - \\frac{6}{10} = -\\frac{4}{10} = -\\frac{2}{5}.$$"
+    },
+    {
+      "id": "TT4-Q6",
+      "unit": "TT4",
+      "section": "Part 4: Simple Linear Regression",
+      "topic": "Unbiasedness of Residual Variance S_e^2",
+      "difficulty": 3,
+      "tags": [
+        "theory-test",
+        "slr",
+        "proof",
+        "residuals",
+        "unbiasedness"
+      ],
+      "type": "short_answer",
+      "question": "Under the simple linear regression model $Y_i = \\beta_0 + \\beta_1 x_i + \\varepsilon_i$ with $\\varepsilon_i \\stackrel{\\text{i.i.d.}}{\\sim} N(0, \\sigma^2)$, assume the lecture properties of OLS residuals $\\hat{e}_i = Y_i - (\\hat{\\beta}_0 + \\hat{\\beta}_1 x_i)$: $E[\\hat{e}_i] = 0$ and $\\mathrm{Var}(\\hat{e}_i) = \\sigma^2\\!\\left(1 - \\frac{1}{n} - \\frac{(x_i - \\bar{x})^2}{S_{xx}}\\right)$. Prove that $S_e^2 = \\frac{1}{n - 2}\\sum_{i=1}^n \\hat{e}_i^2$ is an unbiased estimator of $\\sigma^2$.",
+      "answer": [
+        "Since $E[\\hat{e}_i^2] = \\mathrm{Var}(\\hat{e}_i) + (E[\\hat{e}_i])^2 = \\sigma^2\\!\\left(1 - \\frac{1}{n} - \\frac{(x_i - \\bar{x})^2}{S_{xx}}\\right) + 0$, summing over $i = 1, \\dots, n$ yields $E\\!\\left[\\sum_{i=1}^n \\hat{e}_i^2\\right] = \\sigma^2\\!\\left(\\sum_{i=1}^n 1 - \\sum_{i=1}^n \\frac{1}{n} - \\frac{\\sum_{i=1}^n (x_i - \\bar{x})^2}{S_{xx}}\\right) = \\sigma^2(n - 1 - 1) = (n - 2)\\sigma^2$. Dividing by $n - 2$ gives $E[S_e^2] = \\frac{(n - 2)\\sigma^2}{n - 2} = \\sigma^2$."
+      ],
+      "rubric": "Award full marks for: (1) applying $E[\\hat{e}_i^2] = \\mathrm{Var}(\\hat{e}_i) + (E[\\hat{e}_i])^2$; (2) substituting both residual properties; (3) explicitly evaluating all three sums ($n$, $1$, and $S_{xx}/S_{xx}=1$) to obtain $(n-2)\\sigma^2$; (4) concluding $E[S_e^2]=\\sigma^2$.",
+      "explanation": "This directly mirrors Question 4(b) of the 2025 Theory Test and Week 9 lecture theory. The denominator $n - 2$ reflects the two linear constraints $\\sum \\hat{e}_i = 0$ and $\\sum x_i \\hat{e}_i = 0$ imposed by estimating $\\beta_0$ and $\\beta_1$."
+    },
+    {
+      "id": "TT4-Q7",
+      "unit": "TT4",
+      "section": "Part 4: Simple Linear Regression",
+      "topic": "Bias of OLS Slope Under Quadratic Misspecification",
+      "difficulty": 3,
+      "tags": [
+        "theory-test",
+        "slr",
+        "proof",
+        "bias",
+        "misspecification"
+      ],
+      "type": "essay",
+      "question": "Suppose data $(x_1, Y_1), \\dots, (x_n, Y_n)$ are generated with $Y_i \\sim N(\\mu_i, \\sigma^2)$ independently, where the true mean function contains a quadratic term: $\\mu_i = \\beta_0 + \\beta_1 x_i + \\beta_2 x_i^2$. You mistakenly fit a simple linear regression model $\\hat{Y} = \\hat{\\beta}_0 + \\hat{\\beta}_1 x$, where $\\hat{\\beta}_1 = \\sum_{i=1}^n c_i Y_i$ and $c_i = \\frac{x_i - \\bar{x}}{S_{xx}}$.\n(a) Prove that $\\sum_{i=1}^n c_i = 0$ and $\\sum_{i=1}^n c_i x_i = 1$.\n(b) Using part (a), derive $E[\\hat{\\beta}_1]$ and the exact bias $b_{\\hat{\\beta}_1}(\\beta_1)$.\n(c) Give a simple geometric condition on the design points $x_1, \\dots, x_n$ under which $\\hat{\\beta}_1$ remains unbiased for $\\beta_1$ even when $\\beta_2 \\neq 0$, and verify your condition.",
+      "answer": [
+        "(a) $\\sum_{i=1}^n c_i = \\frac{1}{S_{xx}}\\sum_{i=1}^n (x_i - \\bar{x}) = 0$, and $\\sum_{i=1}^n c_i x_i = \\frac{1}{S_{xx}}\\sum_{i=1}^n (x_i - \\bar{x})x_i = \\frac{1}{S_{xx}}\\sum_{i=1}^n (x_i - \\bar{x})^2 = \\frac{S_{xx}}{S_{xx}} = 1$.\n(b) By linearity of expectation, $E[\\hat{\\beta}_1] = \\sum_{i=1}^n c_i E[Y_i] = \\beta_0\\sum c_i + \\beta_1\\sum c_i x_i + \\beta_2\\sum c_i x_i^2 = \\beta_1 + \\beta_2 \\frac{\\sum_{i=1}^n (x_i - \\bar{x})x_i^2}{S_{xx}}$. Hence the bias is $b_{\\hat{\\beta}_1}(\\beta_1) = \\beta_2 \\frac{\\sum_{i=1}^n (x_i - \\bar{x})x_i^2}{S_{xx}}$.\n(c) If the design points are symmetric about $0$ (so $\\bar{x} = 0$ and every $x_i$ is paired with $-x_i$), then $\\sum_{i=1}^n (x_i - \\bar{x})x_i^2 = \\sum_{i=1}^n x_i^3 = 0$, which makes $b_{\\hat{\\beta}_1}(\\beta_1) = 0$ for every $\\beta_2$."
+      ],
+      "rubric": "Award marks for: (a) proving both weight identities using $\\sum(x_i-\\bar{x})=0$ and $\\sum(x_i-\\bar{x})x_i=S_{xx}$; (b) substituting $\\mu_i$ cleanly and isolating the bias term $\\beta_2\\sum c_i x_i^2$; (c) stating symmetry about $0$ (or equivalently $\\sum (x_i-\\bar{x})x_i^2 = 0$, noting that centering to $\\bar{x}=0$ with symmetric points yields $\\sum x_i^3=0$) and justifying why the bias vanishes.",
+      "explanation": "Inspired by Question 4 of the 2023 Theory Test (which investigated linear weights $b_i$ under misspecification of the last observation), this problem connects linear estimator weights to omitted-variable bias and explains why centering symmetric polynomial designs removes correlation between $x$ and $x^2$ (also discussed in Week 6)."
+    }
+  ]
+}

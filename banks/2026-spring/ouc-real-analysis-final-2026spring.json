@@ -1,0 +1,900 @@
+{
+  "schema": "quiz-ledger/bank@1",
+  "id": "ouc-real-analysis-final-2026spring",
+  "course": {
+    "institution": "中国海洋大学",
+    "code": "实变函数 · 期末",
+    "title": "实变函数",
+    "term": "2026-spring",
+    "language": {
+      "question": "zh-CN",
+      "explanation": "zh-CN"
+    }
+  },
+  "meta": {
+    "version": "1.0.0",
+    "updated": "2026-12-14",
+    "authors": [
+      "课程命题与审校组"
+    ],
+    "source": "中国海洋大学海德学院《实变函数》（Real Analysis）2016–2024历年期末真题与官方答案、2026春习题册阶段笔试及卢同善《实变函数》课程体系",
+    "note": "包含两套完整100分原创期末模拟试卷（模拟一严格对标2024样题结构，模拟二融合2022/2023及2026春笔试结构）以及第1–5章核心专题强化训练。除非特别指明，题中涉及的可测、可积均指Lebesgue意义下。"
+  },
+  "units": [
+    {
+      "id": "F1",
+      "title": "期末模拟试卷（一）",
+      "group": "期末规范模拟"
+    },
+    {
+      "id": "F2",
+      "title": "期末模拟试卷（二）",
+      "group": "期末规范模拟"
+    },
+    {
+      "id": "SP",
+      "title": "第1–5章核心专题强化",
+      "group": "章节专项巩固"
+    }
+  ],
+  "questions": [
+    {
+      "id": "F1-B1",
+      "unit": "F1",
+      "section": "一、填空题（每空3分，本题6分）",
+      "topic": "集列的上下极限",
+      "difficulty": 2,
+      "tags": [
+        "期末模拟一",
+        "集列极限",
+        "填空题"
+      ],
+      "type": "fill_blank",
+      "question": "设集列 $A_n = \\left(-2 - \\frac{(-1)^n}{n},\\; 1 + \\frac{1}{n}\\right)$（$n=1,2,\\dots$），则下限集 $\\underline{\\lim}_{n\\to\\infty} A_n =$ ____，上限集 $\\overline{\\lim}_{n\\to\\infty} A_n =$ ____。",
+      "answer": [
+        "$(-2, 1]$",
+        "$[-2, 1]$"
+      ],
+      "accept": [
+        [
+          "(-2,1]",
+          "(-2, 1]",
+          "$(-2,1]$"
+        ],
+        [
+          "[-2,1]",
+          "[-2, 1]",
+          "$[-2,1]$"
+        ]
+      ],
+      "explanation": "将集列按奇偶下标拆分：对奇数项 $n=2k-1$，$A_{2k-1}=\\left(-2+\\frac{1}{2k-1},\\; 1+\\frac{1}{2k-1}\\right)$。当 $x=-2$ 时对一切 $k$ 均有 $x \\notin A_{2k-1}$；当 $-2 < x \\le 1$ 时充分大 $k$ 均有 $x \\in A_{2k-1}$；当 $x>1$ 时充分大 $k$ 均有 $x \\notin A_{2k-1}$，故 $\\lim_{k\\to\\infty} A_{2k-1} = (-2, 1]$。对偶数项 $n=2k$，$A_{2k}=\\left(-2-\\frac{1}{2k},\\; 1+\\frac{1}{2k}\\right)$ 单调递减，其极限为 $\\bigcap_{k=1}^\\infty A_{2k} = [-2, 1]$。因此 $\\underline{\\lim}_{n\\to\\infty} A_n = (-2,1]\\cap[-2,1] = (-2,1]$，$\\overline{\\lim}_{n\\to\\infty} A_n = (-2,1]\\cup[-2,1] = [-2,1]$。"
+    },
+    {
+      "id": "F1-B2",
+      "unit": "F1",
+      "section": "一、填空题（每空3分，本题6分）",
+      "topic": "Cantor集与乘积测度",
+      "difficulty": 1,
+      "tags": [
+        "期末模拟一",
+        "Cantor集",
+        "乘积测度",
+        "基数",
+        "填空题"
+      ],
+      "type": "fill_blank",
+      "question": "设 $C\\subset [0,1]$ 为标准 Cantor 三分集，点集 $F = [1,4]\\times C \\subset \\mathbb{R}^2$，则 $F$ 的二维 Lebesgue 测度 $m(F) =$ ____，$F$ 的基数 $\\overline{\\overline{F}} =$ ____（用符号 $a$ 或 $c$ 或 $2^c$ 表示）。",
+      "answer": [
+        "0",
+        "$c$"
+      ],
+      "accept": [
+        [
+          "0",
+          "$0$"
+        ],
+        [
+          "c",
+          "$c$"
+        ]
+      ],
+      "explanation": "标准 Cantor 三分集 $C$ 是 $[0,1]$ 中的闭集（从而可测），满足 $m(C)=0$ 且基数 $\\overline{\\overline{C}}=c$。由乘积测度性质，可测集乘积 $F=[1,4]\\times C$ 在 $\\mathbb{R}^2$ 中可测，且 $m(F)=m([1,4])\\cdot m(C)=3\\times 0=0$。基数方面，$\\overline{\\overline{[1,4]}}=c$，故 $\\overline{\\overline{F}}=c\\cdot c=c$。"
+    },
+    {
+      "id": "F1-B3",
+      "unit": "F1",
+      "section": "一、填空题（每空3分，本题3分）",
+      "topic": "Lebesgue积分计算与零测集修改",
+      "difficulty": 1,
+      "tags": [
+        "期末模拟一",
+        "Lebesgue积分",
+        "填空题"
+      ],
+      "type": "numeric",
+      "question": "设函数 $f(x)=\\begin{cases}\\cos(\\pi x), & x\\in [0,2]\\cap \\mathbb{Q},\\\\ 3x^2 - 2x + 1, & x\\in [0,2]\\setminus \\mathbb{Q},\\end{cases}$ 则 Lebesgue 积分 $(L)\\int_{[0,2]} f(x)\\,\\mathrm{d}x =$ ____。",
+      "answer": [
+        "6"
+      ],
+      "explanation": "因为 $[0,2]\\cap \\mathbb{Q}$ 为可数集，其 Lebesgue 测度为 $0$，所以 $f(x) = 3x^2 - 2x + 1\\;\\text{a.e.}$ 于 $[0,2]$。由于多项式 $3x^2-2x+1$ 在 $[0,2]$ 上连续从而 Riemann 可积，故 $(L)\\int_{[0,2]} f(x)\\,\\mathrm{d}x = (R)\\int_0^2 (3x^2 - 2x + 1)\\,\\mathrm{d}x = \\left[x^3 - x^2 + x\\right]_0^2 = 8 - 4 + 2 = 6$。"
+    },
+    {
+      "id": "F1-B4",
+      "unit": "F1",
+      "section": "一、填空题（每空3分，本题3分）",
+      "topic": "点集的边界与导集",
+      "difficulty": 1,
+      "tags": [
+        "期末模拟一",
+        "点集拓扑",
+        "填空题"
+      ],
+      "type": "fill_blank",
+      "question": "设点集 $E = (-1, 2)\\cup (2, 5]\\cup \\{7\\} \\subset \\mathbb{R}$，则 $E$ 的边界 $\\partial E =$ ____。",
+      "answer": [
+        "$\\{-1, 2, 5, 7\\}$"
+      ],
+      "accept": [
+        [
+          "{-1, 2, 5, 7}",
+          "{-1,2,5,7}",
+          "$\\{-1,2,5,7\\}$"
+        ]
+      ],
+      "explanation": "$E$ 的内部为 $E^\\circ = (-1, 2)\\cup (2, 5)$，闭包为 $\\overline{E} = [-1, 5]\\cup \\{7\\}$（注意 $2$ 是 $E$ 的聚点但不属于 $E$，孤立点 $7\\in E$ 且不属内部）。因此边界 $\\partial E = \\overline{E}\\setminus E^\\circ = \\{-1, 2, 5, 7\\}$，切勿遗漏孤立点 $7$。"
+    },
+    {
+      "id": "F1-TF1",
+      "unit": "F1",
+      "section": "二、判断题（每题2分，共12分）",
+      "topic": "零测集上函数的可积性",
+      "difficulty": 1,
+      "tags": [
+        "期末模拟一",
+        "零测集",
+        "可积性",
+        "判断题"
+      ],
+      "type": "true_false",
+      "question": "若点集 $E\\subset \\mathbb{R}^n$ 满足 $m^*(E)=0$，则定义在 $E$ 上的任意实值函数（即使无界）都是 $E$ 上的 Lebesgue 可积函数，且其积分为 $0$。",
+      "answer": true,
+      "explanation": "正确。因为 $m^*(E)=0$，故 $E$ 可测且 $m(E)=0$，且由 Lebesgue 测度的完备性，$E$ 的任意子集均是零测集（从而可测）。对任意实数 $a$，$E[f>a]\\subset E$ 必可测，故 $E$ 上任意函数 $f$ 均是可测函数；进一步，由零测集上非负可测函数积分为 $0$ 可得 $\\int_E |f(x)|\\,\\mathrm{d}x = 0 < +\\infty$，所以 $f\\in L(E)$ 且 $\\int_E f(x)\\,\\mathrm{d}x = 0$。"
+    },
+    {
+      "id": "F1-TF2",
+      "unit": "F1",
+      "section": "二、判断题（每题2分，共12分）",
+      "topic": "Egoroff定理的有限测度条件",
+      "difficulty": 2,
+      "tags": [
+        "期末模拟一",
+        "Egoroff定理",
+        "函数列收敛",
+        "判断题"
+      ],
+      "type": "true_false",
+      "question": "设 $E\\subset \\mathbb{R}^n$ 为可测集，若可测函数列 $\\{f_k\\}$ 在 $E$ 上几乎处处收敛于几乎处处有限的 $f$，则 $\\{f_k\\}$ 在 $E$ 上必近乎一致收敛于 $f$。",
+      "answer": false,
+      "explanation": "错误。Egoroff 定理必须要求 $m(E) < +\\infty$。当 $m(E)=+\\infty$ 时结论不成立：取 $E=[0,+\\infty)$，$f_k(x)=\\chi_{[k,+\\infty)}(x)$，则对每个 $x\\ge 0$ 有 $\\lim_{k\\to\\infty} f_k(x) = 0$（处处收敛），但对任意满足 $m(E\\setminus F)<1$ 的可测集 $F\\subset E$，$F$ 必无界，从而对一切 $k$ 有 $\\sup_{x\\in F}|f_k(x)| = 1 \\not\\to 0$，故不近乎一致收敛。"
+    },
+    {
+      "id": "F1-TF3",
+      "unit": "F1",
+      "section": "二、判断题（每题2分，共12分）",
+      "topic": "积分等于零与几乎处处为零",
+      "difficulty": 1,
+      "tags": [
+        "期末模拟一",
+        "Lebesgue积分",
+        "判断题"
+      ],
+      "type": "true_false",
+      "question": "若 $f$ 在 $[0,1]$ 上 Lebesgue 可积，且 $\\int_{[0,1]} f(x)\\,\\mathrm{d}x = 0$，则 $f(x)=0\\;\\text{a.e.}$ 于 $[0,1]$。",
+      "answer": false,
+      "explanation": "错误。命题缺少非负条件 $f(x)\\ge 0\\;\\text{a.e.}$。反例：取 $f(x)=x-\\frac{1}{2}$，$x\\in [0,1]$，则 $\\int_{[0,1]} f(x)\\,\\mathrm{d}x = 0$，但 $f$ 仅在单点 $x=\\frac{1}{2}$ 处为零，并非几乎处处为零。"
+    },
+    {
+      "id": "F1-TF4",
+      "unit": "F1",
+      "section": "二、判断题（每题2分，共12分）",
+      "topic": "单调递增与依测度收敛推出积分极限",
+      "difficulty": 3,
+      "tags": [
+        "期末模拟一",
+        "Levi定理",
+        "Riesz定理",
+        "判断题"
+      ],
+      "type": "true_false",
+      "question": "设 $\\{f_k\\}$ 与 $f$ 均为可测集 $E\\subset\\mathbb{R}^n$ 上几乎处处有限的非负可测函数，若 $\\{f_k\\}$ 在 $E$ 上单调递增且依测度收敛于 $f$，则 $\\lim_{k\\to\\infty}\\int_E f_k(x)\\,\\mathrm{d}x = \\int_E f(x)\\,\\mathrm{d}x$。",
+      "answer": true,
+      "explanation": "正确。因 $\\{f_k\\}$ 非负单调递增，逐点极限 $g(x)=\\lim_{k\\to\\infty} f_k(x)$ 在 $E$ 上处处存在（可取 $+\\infty$）。又因 $f_k \\Rightarrow f$，由 Riesz 定理（该定理不要求 $m(E)<\\infty$）存在子列 $\\{f_{k_j}\\}$ 几乎处处收敛于 $f$。由单调性知极限唯一，故 $g(x)=f(x)\\;\\text{a.e.}$ 于 $E$。再由 Levi 单调收敛定理立即得 $\\lim_{k\\to\\infty}\\int_E f_k(x)\\,\\mathrm{d}x = \\int_E g(x)\\,\\mathrm{d}x = \\int_E f(x)\\,\\mathrm{d}x$。"
+    },
+    {
+      "id": "F1-TF5",
+      "unit": "F1",
+      "section": "二、判断题（每题2分，共12分）",
+      "topic": "f与|f|的Lebesgue可积性关系",
+      "difficulty": 2,
+      "tags": [
+        "期末模拟一",
+        "可测性",
+        "可积性",
+        "判断题"
+      ],
+      "type": "true_false",
+      "question": "设 $f$ 是可测集 $E$ 上的实值函数（未预先假定可测），则 $f$ 在 $E$ 上 Lebesgue 可积当且仅当 $|f|$ 在 $E$ 上 Lebesgue 可积。",
+      "answer": false,
+      "explanation": "错误。缺少前提“$f$ 是 $E$ 上的可测函数”。反例：取 $E=[0,1]$ 及其中不可测集 $V$，令 $f(x)=\\chi_V(x)-\\chi_{[0,1]\\setminus V}(x)$，则 $|f(x)|\\equiv 1$ 在 $[0,1]$ 上可积，但 $E[f>0]=V$ 不可测，故 $f$ 不可测，从而不在 $[0,1]$ 上 Lebesgue 可积。"
+    },
+    {
+      "id": "F1-TF6",
+      "unit": "F1",
+      "section": "二、判断题（每题2分，共12分）",
+      "topic": "开集边界的测度",
+      "difficulty": 2,
+      "tags": [
+        "期末模拟一",
+        "开集边界",
+        "胖Cantor集",
+        "判断题"
+      ],
+      "type": "true_false",
+      "question": "若 $G\\subset \\mathbb{R}$ 为非空有界开集，则其边界 $\\partial G$ 必为零测集。",
+      "answer": false,
+      "explanation": "错误。反例：在 $[0,1]$ 中构造测度为 $\\frac{1}{2}$ 的疏朗闭集（胖 Cantor 集）$K$，令 $G=(0,1)\\setminus K$。则 $G$ 是非空有界开集；因 $K$ 疏朗无内点，故 $\\overline{G}=[0,1]$，从而边界 $\\partial G = \\overline{G}\\setminus G = K\\cup\\{0,1\\}$，其测度 $m(\\partial G)=m(K)=\\frac{1}{2}>0$。"
+    },
+    {
+      "id": "F1-SA1",
+      "unit": "F1",
+      "section": "三、简答题（每题15分，共30分）",
+      "topic": "Fatou引理与Lebesgue控制收敛定理及其关系",
+      "difficulty": 2,
+      "tags": [
+        "期末模拟一",
+        "Fatou引理",
+        "控制收敛定理",
+        "简答题"
+      ],
+      "type": "essay",
+      "question": "分别准确叙述 **Fatou 引理** 与 **Lebesgue 控制收敛定理** 的完整内容，证明如何由 Fatou 引理推出 Lebesgue 控制收敛定理，并举一个反例说明控制收敛定理中“存在可积控制函数 $g$”这一条件不可删去。",
+      "answer": [
+        "1. **Fatou 引理**：设 $\\{f_n\\}_{n=1}^\\infty$ 是可测集 $E\\subset\\mathbb{R}^n$ 上的一列非负可测函数，则 $\\int_E \\underline{\\lim}_{n\\to\\infty} f_n(x)\\,\\mathrm{d}x \\le \\underline{\\lim}_{n\\to\\infty}\\int_E f_n(x)\\,\\mathrm{d}x$。\n2. **Lebesgue 控制收敛定理**：设 $\\{f_n\\}_{n=1}^\\infty$ 是可测集 $E\\subset\\mathbb{R}^n$ 上的可测函数列，满足：(i) $f_n(x)\\to f(x)\\;\\text{a.e.}$ 于 $E$；(ii) 存在 $E$ 上非负可积函数 $g\\in L(E)$，使得对每个 $n$ 有 $|f_n(x)|\\le g(x)\\;\\text{a.e.}$ 于 $E$。则 $f\\in L(E)$，且 $\\lim_{n\\to\\infty}\\int_E f_n(x)\\,\\mathrm{d}x = \\int_E f(x)\\,\\mathrm{d}x$（进一步 $\\lim_{n\\to\\infty}\\int_E |f_n(x)-f(x)|\\,\\mathrm{d}x = 0$）。\n3. **推导关系**：由条件知 $|f(x)|\\le g(x)\\;\\text{a.e.}$ 故 $f\\in L(E)$，且 $g+f_n \\ge 0\\;\\text{a.e.}$、$g-f_n \\ge 0\\;\\text{a.e.}$。对非负可测列 $\\{g+f_n\\}$ 用 Fatou 引理得 $\\int_E (g+f)\\le \\underline{\\lim}\\int_E(g+f_n)$，消去有限数 $\\int_E g$ 得 $\\int_E f \\le \\underline{\\lim}\\int_E f_n$；再对 $\\{g-f_n\\}$ 用 Fatou 引理得 $\\int_E (g-f)\\le \\underline{\\lim}\\int_E(g-f_n)=\\int_E g - \\overline{\\lim}\\int_E f_n$，从而 $\\overline{\\lim}\\int_E f_n \\le \\int_E f$。合并即得 $\\lim_{n\\to\\infty}\\int_E f_n = \\int_E f$。\n4. **反例**：取 $E=[0,1]$，$f_n(x)=n\\chi_{(0,1/n)}(x)$，则 $f_n(x)\\to 0$ 处处成立，但 $\\int_0^1 f_n(x)\\,\\mathrm{d}x = 1 \\not\\to 0 = \\int_0^1 0\\,\\mathrm{d}x$，原因是 $\\sup_n f_n(x) \\ge \\frac{1}{2x}$ 不可积，不存在可积控制函数。"
+      ],
+      "rubric": "满分15分：(1) 准确写出 Fatou 引理（非负可测函数列、下极限方向）占 4 分；(2) 准确写出控制收敛定理（可测、a.e. 收敛、可积控制函数 $g$、结论）占 4 分；(3) 构造 $g\\pm f_n\\ge 0$ 双向应用 Fatou 引理并说明 $\\int_E g < +\\infty$ 以合法相减占 4 分；(4) 给出有效反例（如 $n\\chi_{(0,1/n)}$ 或 $\\chi_{[n,n+1]}$）并验证积分不收敛到 $0$ 占 3 分。",
+      "explanation": "Fatou 引理与控制收敛定理同属第 5 章积分极限定理体系。注意从 $g\\pm f_n$ 推导时必须显式用到 $\\int_E g\\,\\mathrm{d}x < +\\infty$ 才能两边消去该项。反例既可选取测度有限集上的“尖峰逃逸”$n\\chi_{(0,1/n)}$，也可选取无穷测度集上的“平移逃逸”$\\chi_{[n,n+1]}$。"
+    },
+    {
+      "id": "F1-SA2",
+      "unit": "F1",
+      "section": "三、简答题（每题15分，共30分）",
+      "topic": "Cantor集分段函数的R可积性与L积分计算",
+      "difficulty": 2,
+      "tags": [
+        "期末模拟一",
+        "Cantor集",
+        "Riemann可积",
+        "Lebesgue积分",
+        "简答题"
+      ],
+      "type": "essay",
+      "question": "设 $C\\subset [0,1]$ 为标准 Cantor 三分集，定义函数 $f(x)=\\begin{cases}\\dfrac{1}{\\sqrt{x}}, & x\\in C\\setminus\\{0\\},\\\\[4pt] 0, & x=0,\\\\[4pt] 2e^x + 3x^2, & x\\in [0,1]\\setminus C.\\end{cases}$ 回答下列问题：\n（1）$f(x)$ 在 $[0,1]$ 上是否 Riemann 可积？请说明理由；\n（2）$f(x)$ 在 $[0,1]$ 上是否 Lebesgue 可积？若可积，验证可积性并计算 $(L)\\int_{[0,1]} f(x)\\,\\mathrm{d}x$。",
+      "answer": [
+        "（1）**不 Riemann 可积**。因为对任意正整数 $k$，点 $x_k = 3^{-k}$ 均属于 Cantor 集 $C\\setminus\\{0\\}$，且 $f(3^{-k}) = 3^{k/2} \\to +\\infty$（$k\\to\\infty$），故 $f(x)$ 在 $[0,1]$ 上**无界**。根据闭区间上 Riemann 可积的必要条件（必有界），$f$ 在 $[0,1]$ 上不是 Riemann 可积的。\n（2）**Lebesgue 可积，且积分值为 $2e - 1$**。因为 Cantor 集 $C$ 是零测集（$m(C)=0$），在 $[0,1]\\setminus C$ 上 $f(x)=2e^x+3x^2$，所以 $f(x) = 2e^x+3x^2\\;\\text{a.e.}$ 于 $[0,1]$。由于 $g(x)=2e^x+3x^2$ 在 $[0,1]$ 上连续，故 $g$ 可测且在 $[0,1]$ 上 Riemann 可积，从而 $g\\in L([0,1])$。由几乎处处相等函数具有相同的可测性、可积性与积分值，知 $f\\in L([0,1])$，且 $(L)\\int_{[0,1]} f(x)\\,\\mathrm{d}x = (L)\\int_{[0,1]} (2e^x+3x^2)\\,\\mathrm{d}x = (R)\\int_0^1 (2e^x+3x^2)\\,\\mathrm{d}x = \\left[2e^x + x^3\\right]_0^1 = (2e+1) - 2 = 2e - 1$。"
+      ],
+      "rubric": "满分15分：(1) 正确判定不 R 可积并明确指出 $f$ 在 $[0,1]$ 上无界（如取 $x_k=3^{-k}\\in C$）占 6 分（若仅凭 $m(C)=0$ 误判为 R 可积不得分）；(2) 指出 $m(C)=0$ 从而 $f=2e^x+3x^2\\;\\text{a.e.}$ 并论证可测、可积性占 5 分；(3) 准确算出积分值 $2e-1$ 占 4 分。",
+      "explanation": "本题是经典的 R/L 可积性辨析陷阱：虽然 $f$ 的不连续点集包含于零测闭集 $C$，但 Lebesgue 关于 Riemann 可积的判别定理前提是**有界函数**。由于 $0$ 是 $C$ 的聚点且 $3^{-k}\\in C$，使得 $\\frac{1}{\\sqrt{x}}$ 在 $C\\setminus\\{0\\}$ 上无界，彻底破坏了 Riemann 可积性，而对 Lebesgue 积分毫无影响。"
+    },
+    {
+      "id": "F1-P1",
+      "unit": "F1",
+      "section": "四、证明题（每题10分，共30分）",
+      "topic": "可测集的开集闭集逼近刻画",
+      "difficulty": 2,
+      "tags": [
+        "期末模拟一",
+        "可测集等价条件",
+        "证明题"
+      ],
+      "type": "essay",
+      "question": "设 $E\\subset \\mathbb{R}^n$ 为任意点集。证明：$E$ 是 Lebesgue 可测集的充要条件是：对任意 $\\varepsilon > 0$，存在开集 $G\\supset E$ 与闭集 $F\\subset E$，使得 $m(G\\setminus F) < \\varepsilon$。",
+      "answer": [
+        "**必要性**：若 $E$ 可测，由可测集与开集、闭集的逼近定理（也可由外测度定义配合分解 $E=\\bigcup_{k=1}^\\infty (E\\cap B(0,k))$ 对任意 $E$ 成立），对任意 $\\varepsilon>0$，存在开集 $G\\supset E$ 使得 $m(G\\setminus E)<\\frac{\\varepsilon}{2}$；又因 $E^c$ 可测，存在开集 $U\\supset E^c$ 使得 $m(U\\setminus E^c)<\\frac{\\varepsilon}{2}$。令 $F=U^c$，则 $F$ 为闭集、$F\\subset E$ 且 $E\\setminus F = U\\setminus E^c$，故 $m(E\\setminus F)<\\frac{\\varepsilon}{2}$。因为 $G\\setminus F = (G\\setminus E)\\cup (E\\setminus F)$ 且两项不交可测，有 $m(G\\setminus F) = m(G\\setminus E) + m(E\\setminus F) < \\varepsilon$。\n**充分性**：对每个正整数 $k$，取开集 $G_k\\supset E$ 与闭集 $F_k\\subset E$ 使得 $m(G_k\\setminus F_k)<\\frac{1}{k}$。令 $K=\\bigcup_{k=1}^\\infty F_k$（$F_\\sigma$ 集，故可测）与 $H=\\bigcap_{k=1}^\\infty G_k$（$G_\\delta$ 集，故可测），则 $K\\subset E\\subset H$。对任意 $k$，有 $E\\setminus K \\subset H\\setminus K \\subset G_k\\setminus F_k$，于是 $m^*(E\\setminus K) \\le m(G_k\\setminus F_k) < \\frac{1}{k}$。令 $k\\to\\infty$ 得 $m^*(E\\setminus K)=0$，故 $E\\setminus K$ 为零测集从而可测。又 $E = K \\cup (E\\setminus K)$ 为两个可测集之并，因此 $E$ 是 Lebesgue 可测集。"
+      ],
+      "rubric": "满分10分：必要性 4 分（分别构造外包开集 $G$ 与内含闭集 $F$，说明 $m(G\\setminus E)<\\varepsilon/2$ 与 $m(E\\setminus F)<\\varepsilon/2$，注意不能对 $m(E)=\\infty$ 直接写 $m(G)-m(F)$）；充分性 6 分（取 $\\varepsilon=1/k$ 构造 $F_\\sigma$ 集 $K$ 或 $G_\\delta$ 集 $H$，证明 $m^*(E\\setminus K)=0$，再由 $E=K\\cup(E\\setminus K)$ 得出可测性）。",
+      "explanation": "切记不可直接写成 $m(G)-m(F)<\\varepsilon$，因为 $E$ 的测度可能为 $+\\infty$，必须始终使用差集测度 $m(G\\setminus F)$。"
+    },
+    {
+      "id": "F1-P2",
+      "unit": "F1",
+      "section": "四、证明题（每题10分，共30分）",
+      "topic": "稠密集上水平集可测推出函数可测",
+      "difficulty": 2,
+      "tags": [
+        "期末模拟一",
+        "可测函数判定",
+        "证明题"
+      ],
+      "type": "essay",
+      "question": "设 $f$ 为可测集 $E\\subset \\mathbb{R}^n$ 上的广义实值函数，$D\\subset \\mathbb{R}$ 为 $\\mathbb{R}$ 中的一个稠密子集。若对任意 $r\\in D$，集合 $E[f\\ge r]$ 均是可测集，证明：$f$ 是 $E$ 上的可测函数。",
+      "answer": [
+        "任取实数 $a\\in \\mathbb{R}$。由于 $D$ 在 $\\mathbb{R}$ 中稠密，对每个正整数 $k$，开区间 $\\left(a,\\; a+\\frac{1}{k}\\right)$ 内至少存在一个元素 $r_k \\in D$，使得 $a < r_k < a+\\frac{1}{k}$ 且 $\\lim_{k\\to\\infty} r_k = a$。\n下面验证集合恒等式：\n$$E[f > a] = \\bigcup_{k=1}^\\infty E[f \\ge r_k].$$\n• 若 $x\\in \\bigcup_{k=1}^\\infty E[f\\ge r_k]$，则存在某个 $k$ 使 $f(x)\\ge r_k > a$，故 $x\\in E[f>a]$。\n• 反之，若 $x\\in E[f>a]$，则 $f(x) > a$（包含 $f(x)=+\\infty$ 情形）。由 $\\lim_{k\\to\\infty} r_k = a$，存在充分大的 $k$ 使得 $a < r_k < f(x)$，于是 $f(x)\\ge r_k$，即 $x\\in E[f\\ge r_k]\\subset \\bigcup_{k=1}^\\infty E[f\\ge r_k]$。\n因为对每个 $k$，$r_k\\in D$ 故 $E[f\\ge r_k]$ 可测，而可测集族为 $\\sigma$-代数（对可数并封闭），所以 $E[f>a]$ 对任意 $a\\in\\mathbb{R}$ 均可测。由可测函数的定义，$f$ 是 $E$ 上的可测函数。"
+      ],
+      "rubric": "满分10分：(1) 由 $D$ 稠密性构造递减或趋于 $a^+$ 的可数点列 $\\{r_k\\}\\subset D$ 占 3 分（注意不可直接写 $\\bigcup_{r\\in D, r>a}$ 除非说明可数，因为 $D$ 未必可数！）；(2) 双向严格验证 $E[f>a]=\\bigcup_{k=1}^\\infty E[f\\ge r_k]$ 占 5 分；(3) 利用可测集对可数并封闭及可测函数定义收尾占 2 分。",
+      "explanation": "本题的一个关键严谨细节是：$D$ 是任意稠密子集（例如几乎所有实数构成的集合，它可能是不可数集！），因此不能直接对所有 $r\\in D, r>a$ 取并集（不可数并未必保持可测性），而必须先选取趋于 $a^+$ 的**可数**子列 $\\{r_k\\}\\subset D$。"
+    },
+    {
+      "id": "F1-P3",
+      "unit": "F1",
+      "section": "四、证明题（每题10分，共30分）",
+      "topic": "可积函数的尾部测度衰减",
+      "difficulty": 2,
+      "tags": [
+        "期末模拟一",
+        "可积函数性质",
+        "证明题"
+      ],
+      "type": "essay",
+      "question": "设 $f$ 是可测集 $E\\subset\\mathbb{R}^n$ 上的 Lebesgue 可积函数，记 $E_k = E\\left[|f|\\ge k\\right]$（$k=1,2,\\dots$）。证明：\n（1）$f$ 在 $E$ 上几乎处处有限；\n（2）$\\lim_{k\\to\\infty} k\\, m(E_k) = 0$。",
+      "answer": [
+        "（1）记 $E_\\infty = E[|f|=+\\infty]$，则 $E_\\infty = \\bigcap_{k=1}^\\infty E_k \\subset E_k$ 对一切正整数 $k$ 成立。由 $f\\in L(E)$ 知 $M := \\int_E |f(x)|\\,\\mathrm{d}x < +\\infty$。由积分单调性与 Chebyshev 不等式，对任意 $k\\ge 1$ 有\n$$k\\, m(E_\\infty) \\le k\\, m(E_k) = \\int_{E_k} k\\,\\mathrm{d}x \\le \\int_{E_k} |f(x)|\\,\\mathrm{d}x \\le \\int_E |f(x)|\\,\\mathrm{d}x = M,$$\n从而 $m(E_\\infty) \\le \\frac{M}{k}$。令 $k\\to\\infty$ 得 $m(E_\\infty)=0$，故 $f$ 在 $E$ 上几乎处处有限。\n（2）令 $A_j = E[j \\le |f| < j+1]$（$j=1,2,\\dots$），则 $\\{A_j\\}$ 两两不交且 $E_k = E_\\infty \\cup \\bigcup_{j=k}^\\infty A_j$。由积分的可数可加性与 $m(E_\\infty)=0$，有\n$$\\sum_{j=1}^\\infty \\int_{A_j} |f(x)|\\,\\mathrm{d}x = \\int_{E_1} |f(x)|\\,\\mathrm{d}x \\le \\int_E |f(x)|\\,\\mathrm{d}x < +\\infty.$$\n作为收敛正项级数的余项，当 $k\\to\\infty$ 时有 $\\int_{E_k} |f(x)|\\,\\mathrm{d}x = \\sum_{j=k}^\\infty \\int_{A_j} |f(x)|\\,\\mathrm{d}x \\to 0$（也可直接令 $g_k = |f|\\chi_{E_k}$，则 $0\\le g_k \\le |f|\\in L(E)$ 且由(1)知 $g_k \\to 0\\;\\text{a.e.}$，由控制收敛定理得 $\\int_{E_k}|f|\\to 0$）。又因为\n$$0 \\le k\\, m(E_k) \\le \\int_{E_k} |f(x)|\\,\\mathrm{d}x,$$\n由夹逼准则即得 $\\lim_{k\\to\\infty} k\\, m(E_k) = 0$。"
+      ],
+      "rubric": "满分10分：(1) 利用 $E_\\infty \\subset E_k$ 及 Chebyshev 不等式 $k m(E_\\infty)\\le \\int_E |f|<\\infty$ 证得 $m(E_\\infty)=0$ 占 4 分；(2) 建立 $0\\le k m(E_k)\\le \\int_{E_k}|f|\\,\\mathrm{d}x$ 占 2 分；(3) 用级数余项或控制收敛定理严格证明 $\\lim_{k\\to\\infty}\\int_{E_k}|f|\\,\\mathrm{d}x = 0$ 并由夹逼得出结论占 4 分。",
+      "explanation": "该结论表明可积函数的分布尾部测度衰减速度严格快于 $O(1/k)$，且方法（2）既可用积分可数可加性，也可直接用 $|f|\\chi_{E_k}\\to 0\\;\\text{a.e.}$ 配合控制收敛定理（两种方法均标准且严密）。"
+    },
+    {
+      "id": "F1-C1",
+      "unit": "F1",
+      "section": "五、计算题（10分）",
+      "topic": "控制收敛定理计算含参积分极限",
+      "difficulty": 2,
+      "tags": [
+        "期末模拟一",
+        "控制收敛定理",
+        "积分极限",
+        "计算题"
+      ],
+      "type": "essay",
+      "question": "计算极限 $\\lim_{n\\to\\infty} \\int_0^1 \\frac{n\\sqrt{x}}{1 + n^2 x^2}\\cos^2(nx)\\,\\mathrm{d}x$，并严格说明所使用的理论依据。",
+      "answer": [
+        "**答案**：极限值为 $0$。\n**推导与理论依据**：\n记 $f_n(x) = \\frac{n\\sqrt{x}}{1 + n^2 x^2}\\cos^2(nx)$，$x\\in [0,1]$。由于 $f_n$ 在 $[0,1]$ 上连续，故 $f_n$ 在 $[0,1]$ 上 Riemann 可积，从而 Lebesgue 可积且两者积分值相等。\n1. **求逐点极限**：当 $x=0$ 时，$f_n(0)=0\\to 0$；对任意固定的 $x\\in (0,1]$，有\n$$0 \\le f_n(x) \\le \\frac{n\\sqrt{x}}{n^2 x^2} = \\frac{1}{n x^{3/2}} \\to 0 \\quad (n\\to\\infty).$$\n因此 $f_n(x)\\to 0$ 对一切 $x\\in [0,1]$ 成立。\n2. **构造可积控制函数**：对任意 $x\\in (0,1]$ 与 $n\\ge 1$，由均值不等式 $1 + n^2 x^2 \\ge 2nx$，且 $0\\le \\cos^2(nx)\\le 1$，得\n$$|f_n(x)| \\le \\frac{n\\sqrt{x}}{2nx} = \\frac{1}{2\\sqrt{x}} =: g(x).$$\n显然 $g(x)=\\frac{1}{2\\sqrt{x}}$ 在 $(0,1]$ 上非负可测，且\n$$\\int_0^1 g(x)\\,\\mathrm{d}x = \\int_0^1 \\frac{1}{2\\sqrt{x}}\\,\\mathrm{d}x = \\left[\\sqrt{x}\\right]_0^1 = 1 < +\\infty,$$\n即 $g\\in L([0,1])$。\n3. **应用 Lebesgue 控制收敛定理**：由上述条件，极限与积分可以交换，故\n$$\\lim_{n\\to\\infty}\\int_0^1 \\frac{n\\sqrt{x}}{1 + n^2 x^2}\\cos^2(nx)\\,\\mathrm{d}x = \\int_0^1 \\lim_{n\\to\\infty} f_n(x)\\,\\mathrm{d}x = \\int_0^1 0\\,\\mathrm{d}x = 0.$$"
+      ],
+      "rubric": "满分10分：(1) 说明连续函数 R 积分与 L 积分相等占 1 分；(2) 正确求得 $f_n(x)\\to 0$ 逐点（或 a.e.）极限占 3 分；(3) 利用 $1+n^2x^2\\ge 2nx$ 构造可积控制函数 $g(x)=\\frac{1}{2\\sqrt{x}}$ 并验证 $\\int_0^1 g(x)\\,\\mathrm{d}x = 1 < +\\infty$ 占 4 分；(4) 明确引用 Lebesgue 控制收敛定理得出极限值 $0$ 占 2 分。",
+      "explanation": "注意此处 $f_n(x)$ 在 $x=\\frac{1}{n}$ 处取到量级 $\\sim \\sqrt{n}\\to +\\infty$，因此**不存在常数上界**（不能套用有界收敛定理），必须利用均值不等式找到无界但 Lebesgue 可积的控制函数 $g(x)=\\frac{1}{2\\sqrt{x}}$。"
+    },
+    {
+      "id": "F2-B1",
+      "unit": "F2",
+      "section": "一、填空题（每空3分，本题6分）",
+      "topic": "集列的上下极限",
+      "difficulty": 2,
+      "tags": [
+        "期末模拟二",
+        "集列极限",
+        "填空题"
+      ],
+      "type": "fill_blank",
+      "question": "设集列 $\\{A_n\\}_{n=1}^\\infty$ 定义为 $A_{2k-1}=\\left(0, \\frac{1}{k}\\right]$，$A_{2k}=\\left[0, 3-\\frac{1}{k}\\right)$（$k=1,2,\\dots$），则下限集 $\\underline{\\lim}_{n\\to\\infty} A_n =$ ____，上限集 $\\overline{\\lim}_{n\\to\\infty} A_n =$ ____。",
+      "answer": [
+        "$\\varnothing$",
+        "$[0, 3)$"
+      ],
+      "accept": [
+        [
+          "$\\emptyset$",
+          "空集",
+          "∅",
+          "\\varnothing",
+          "\\emptyset"
+        ],
+        [
+          "[0,3)",
+          "[0, 3)",
+          "$[0,3)$"
+        ]
+      ],
+      "explanation": "奇数项 $A_{2k-1}=(0,1/k]$ 单调递减，其极限为 $\\bigcap_{k=1}^\\infty (0,1/k] = \\varnothing$。偶数项 $A_{2k}=[0, 3-1/k)$ 单调递增，其极限为 $\\bigcup_{k=1}^\\infty [0, 3-1/k) = [0, 3)$。故 $\\underline{\\lim}_{n\\to\\infty} A_n = \\varnothing \\cap [0,3) = \\varnothing$，$\\overline{\\lim}_{n\\to\\infty} A_n = \\varnothing \\cup [0,3) = [0,3)$。"
+    },
+    {
+      "id": "F2-B2",
+      "unit": "F2",
+      "section": "一、填空题（每空3分，本题6分）",
+      "topic": "函数空间的基数",
+      "difficulty": 1,
+      "tags": [
+        "期末模拟二",
+        "基数",
+        "函数空间",
+        "填空题"
+      ],
+      "type": "fill_blank",
+      "question": "闭区间 $[0,1]$ 上全体连续函数构成集合 $C[0,1]$ 的基数为 ____；$[0,1]$ 上全体 Lebesgue 可测函数构成集合的基数为 ____（用 $a, c, 2^c$ 表示）。",
+      "answer": [
+        "$c$",
+        "$2^c$"
+      ],
+      "accept": [
+        [
+          "c",
+          "$c$"
+        ],
+        [
+          "2^c",
+          "$2^c$"
+        ]
+      ],
+      "explanation": "连续函数由其在稠密可数集 $\\mathbb{Q}\\cap [0,1]$ 上的取值唯一确定，故 $c \\le \\overline{\\overline{C[0,1]}} \\le c^{\\aleph_0} = c$，得 $\\overline{\\overline{C[0,1]}}=c$。而 Cantor 集 $C$ 的基数为 $c$、测度为 $0$，其任意子集 $S\\subset C$ 的特征函数 $\\chi_S$ 均是 $[0,1]$ 上的可测函数，故 $[0,1]$ 上可测函数全体的基数至少为 $2^c$，又不超过全部实函数的基数 $c^c = 2^c$，由 Bernstein 定理知其基数为 $2^c$。"
+    },
+    {
+      "id": "F2-B3",
+      "unit": "F2",
+      "section": "一、填空题（每空3分，本题3分）",
+      "topic": "无穷区间上控制收敛求积分极限",
+      "difficulty": 3,
+      "tags": [
+        "期末模拟二",
+        "控制收敛定理",
+        "积分极限",
+        "填空题"
+      ],
+      "type": "numeric",
+      "question": "利用控制收敛定理计算极限 $\\lim_{n\\to\\infty}\\int_0^{+\\infty}\\frac{\\mathrm{d}t}{\\left(1+\\frac{t}{2n}\\right)^n t^{1/n}} =$ ____。",
+      "answer": [
+        "2"
+      ],
+      "explanation": "对任意固定 $t>0$，当 $n\\to\\infty$ 时有 $\\left(1+\\frac{t}{2n}\\right)^n \\to e^{t/2}$ 且 $t^{1/n}\\to 1$，故被积函数 $f_n(t)\\to e^{-t/2}$。对所有 $n\\ge 3$ 分段构造控制函数：(i) 当 $t\\in (0,1]$ 时，$t^{-1/n}\\le t^{-1/3}$ 且 $\\left(1+\\frac{t}{2n}\\right)^n \\ge 1$，故 $f_n(t)\\le t^{-1/3}$，而 $\\int_0^1 t^{-1/3}\\,\\mathrm{d}t = \\frac{3}{2} < +\\infty$；(ii) 当 $t>1$ 时，$t^{-1/n}<1$，且由二项式展开 $\\left(1+\\frac{t}{2n}\\right)^n \\ge 1 + \\frac{n(n-1)}{2}\\frac{t^2}{4n^2} \\ge 1 + \\frac{t^2}{12}$，故 $f_n(t)\\le \\frac{1}{1+t^2/12}$，其在 $(1,+\\infty)$ 上可积。于是分段函数 $g(t)=t^{-1/3}\\chi_{(0,1]}(t)+\\frac{1}{1+t^2/12}\\chi_{(1,+\\infty)}(t)\\in L(0,+\\infty)$ 控制 $\\{f_n\\}_{n\\ge 3}$。由控制收敛定理，原极限 $=\\int_0^{+\\infty} e^{-t/2}\\,\\mathrm{d}t = 2$。"
+    },
+    {
+      "id": "F2-SC1",
+      "unit": "F2",
+      "section": "二、选择题（每题3分，共15分）",
+      "topic": "高维乘积集合的Lebesgue测度",
+      "difficulty": 1,
+      "tags": [
+        "期末模拟二",
+        "乘积测度",
+        "选择题"
+      ],
+      "type": "single_choice",
+      "question": "设三维空间中的点集 $E = [0,2]\\times \\mathbb{Q} \\times (\\mathbb{R}\\setminus\\mathbb{Q}) \\subset \\mathbb{R}^3$，其中 $\\mathbb{Q}$ 为有理数集，则关于 $E$ 的三维 Lebesgue 测度，下列结论正确的是（ ）。",
+      "options": [
+        {
+          "label": "A",
+          "text": "$m(E) = +\\infty$"
+        },
+        {
+          "label": "B",
+          "text": "$m(E) = 0$"
+        },
+        {
+          "label": "C",
+          "text": "$m(E) = 2$"
+        },
+        {
+          "label": "D",
+          "text": "$E$ 是不可测集"
+        }
+      ],
+      "answer": "B",
+      "explanation": "注意到 $E = \\bigcup_{q\\in\\mathbb{Q}} \\left([0,2]\\times \\{q\\} \\times (\\mathbb{R}\\setminus\\mathbb{Q})\\right)$。对每个固定有理数 $q$，集合 $[0,2]\\times\\{q\\}\\times(\\mathbb{R}\\setminus\\mathbb{Q})$ 含于二维平面 $\\{y=q\\}\\subset \\mathbb{R}^3$，其三维外测度为 $0$（可按 $z\\in [k,k+1]$ 拆为可数个零测薄片之并）。由外测度次可数可加性得 $m^*(E)=0$，故 $E$ 可测且 $m(E)=0$。"
+    },
+    {
+      "id": "F2-SC2",
+      "unit": "F2",
+      "section": "二、选择题（每题3分，共15分）",
+      "topic": "Cantor集的四大基本性质",
+      "difficulty": 1,
+      "tags": [
+        "期末模拟二",
+        "Cantor集",
+        "选择题"
+      ],
+      "type": "single_choice",
+      "question": "关于 $[0,1]$ 上的标准 Cantor 三分集 $C$，下列命题**错误**的是（ ）。",
+      "options": [
+        {
+          "label": "A",
+          "text": "$C$ 是无孤立点的闭集（完备集）"
+        },
+        {
+          "label": "B",
+          "text": "$C$ 是疏朗集"
+        },
+        {
+          "label": "C",
+          "text": "$C$ 为可数无穷集，基数为 $\\aleph_0$"
+        },
+        {
+          "label": "D",
+          "text": "$C$ 的任意子集都是 Lebesgue 可测集"
+        }
+      ],
+      "answer": "C",
+      "explanation": "标准 Cantor 三分集 $C$ 具有四大性质：完备集（A 对）、疏朗集（B 对）、测度为 $0$（因 Lebesgue 测度完备，零测集的任意子集皆可测，故 D 对）、基数为连续势 $c$（利用三进制仅含数字 $0,2$ 的展开与 $\\{0,1\\}^\\mathbb{N}$ 对等），而非可数势 $\\aleph_0$，故 C 错误。"
+    },
+    {
+      "id": "F2-SC3",
+      "unit": "F2",
+      "section": "二、选择题（每题3分，共15分）",
+      "topic": "可测集的闭集与紧集逼近",
+      "difficulty": 2,
+      "tags": [
+        "期末模拟二",
+        "可测集性质",
+        "选择题"
+      ],
+      "type": "single_choice",
+      "question": "设 $E\\subset \\mathbb{R}^n$ 为任意 Lebesgue 可测集（测度可能为 $+\\infty$），则下列命题恒成立的是（ ）。",
+      "options": [
+        {
+          "label": "A",
+          "text": "对任意 $\\varepsilon>0$，存在紧集 $K\\subset E$，使得 $m(E\\setminus K) < \\varepsilon$"
+        },
+        {
+          "label": "B",
+          "text": "对任意 $\\varepsilon>0$，存在闭集 $F\\subset E$，使得 $m(E\\setminus F) < \\varepsilon$"
+        },
+        {
+          "label": "C",
+          "text": "存在开集 $G\\supset E$，使得 $m(G\\setminus E) = 0$"
+        },
+        {
+          "label": "D",
+          "text": "对任意 $\\varepsilon>0$，存在有界闭集 $F\\subset E$，使得 $m(E\\setminus F) < \\varepsilon$"
+        }
+      ],
+      "answer": "B",
+      "explanation": "对任意可测集 $E$（即使 $m(E)=+\\infty$），闭集内逼近定理恒成立：$\\forall \\varepsilon>0$ 存在闭集 $F\\subset E$ 使 $m(E\\setminus F)<\\varepsilon$（证明只需对 $E^c$ 取开集 $G\\supset E^c$ 使 $m(G\\setminus E^c)<\\varepsilon$，令 $F=G^c$），故 B 正确。A 和 D 等价（$\\mathbb{R}^n$ 中紧集即有界闭集），当 $m(E)=+\\infty$（如 $E=\\mathbb{R}^n$）时任意紧集 $K$ 均有 $m(E\\setminus K)=+\\infty$，故 A、D 错。C 错，如 $E=[0,1]$ 时任何包含 $E$ 的开集 $G$ 必含 $(-\\delta,0)$ 从而 $m(G\\setminus E)>0$（只有 $G_\\delta$ 集才能使差集测度为 $0$）。"
+    },
+    {
+      "id": "F2-SC4",
+      "unit": "F2",
+      "section": "二、选择题（每题3分，共15分）",
+      "topic": "可测函数列四种收敛的蕴涵关系",
+      "difficulty": 2,
+      "tags": [
+        "期末模拟二",
+        "函数列收敛",
+        "选择题"
+      ],
+      "type": "single_choice",
+      "question": "设 $\\{f_n\\}$ 与 $f$ 均为可测集 $E\\subset \\mathbb{R}^n$ 上几乎处处有限的可测函数，下列推出关系**无须附加 $m(E)<+\\infty$ 条件即恒成立**的是（ ）。",
+      "options": [
+        {
+          "label": "A",
+          "text": "若 $f_n\\to f\\;\\text{a.e.}$ 于 $E$，则 $f_n \\Rightarrow f$ 于 $E$"
+        },
+        {
+          "label": "B",
+          "text": "若 $f_n\\to f\\;\\text{a.e.}$ 于 $E$，则 $f_n \\to f\\;\\text{a.u.}$ 于 $E$"
+        },
+        {
+          "label": "C",
+          "text": "若 $f_n\\to f\\;\\text{a.u.}$ 于 $E$，则 $f_n \\Rightarrow f$ 于 $E$"
+        },
+        {
+          "label": "D",
+          "text": "若 $f_n\\Rightarrow f$ 于 $E$，则 $f_n\\to f\\;\\text{a.e.}$ 于 $E$"
+        }
+      ],
+      "answer": "C",
+      "explanation": "若 $f_n\\to f\\;\\text{a.u.}$（近乎一致收敛）于 $E$，则对任意 $\\delta>0$ 存在可测子集 $E_\\delta\\subset E$ 使 $m(E_\\delta)<\\delta$ 且 $f_n\\to f$ 在 $E\\setminus E_\\delta$ 上一致收敛。任给 $\\varepsilon>0$，存在 $N$ 使当 $n\\ge N$ 时在 $E\\setminus E_\\delta$ 上恒有 $|f_n(x)-f(x)|<\\varepsilon$，从而 $E[|f_n-f|\\ge\\varepsilon]\\subset E_\\delta$，故 $m(E[|f_n-f|\\ge\\varepsilon])<\\delta$，即 $f_n\\Rightarrow f$。该证明完全不需要 $m(E)<+\\infty$，故 C 恒成立！A（Lebesgue 定理）与 B（Egoroff 定理）在 $m(E)=+\\infty$ 时均失效（反例 $f_n=\\chi_{[n,+\\infty)}$）；D 在 $m(E)<\\infty$ 时也不成立（打字机序列）。"
+    },
+    {
+      "id": "F2-SC5",
+      "unit": "F2",
+      "section": "二、选择题（每题3分，共15分）",
+      "topic": "可测与可积函数的综合辨析",
+      "difficulty": 2,
+      "tags": [
+        "期末模拟二",
+        "可测函数",
+        "可积性",
+        "选择题"
+      ],
+      "type": "single_choice",
+      "question": "设 $E\\subset \\mathbb{R}^n$ 为可测集，$f, g$ 为 $E$ 上的实值函数，下列命题正确的是（ ）。",
+      "options": [
+        {
+          "label": "A",
+          "text": "若 $|f|$ 在 $E$ 上可测，则 $f$ 必在 $E$ 上可测"
+        },
+        {
+          "label": "B",
+          "text": "若 $f$ 在 $E$ 上可测，则 $f$ 在 $E$ 的任意子集上可测"
+        },
+        {
+          "label": "C",
+          "text": "若 $f\\in L(E)$ 且 $g$ 在 $E$ 上有界可测，则 $fg\\in L(E)$"
+        },
+        {
+          "label": "D",
+          "text": "若 $f$ 在 $[0,+\\infty)$ 上广义 Riemann 可积，则 $f\\in L([0,+\\infty))$"
+        }
+      ],
+      "answer": "C",
+      "explanation": "若 $f\\in L(E)$ 且 $g$ 在 $E$ 上有界可测（设 $|g(x)|\\le M$），则 $f,g$ 均可测故乘积 $fg$ 可测，且 $|fg|\\le M|f|$，从而 $\\int_E |fg|\\,\\mathrm{d}x \\le M\\int_E |f|\\,\\mathrm{d}x < +\\infty$，即 $fg\\in L(E)$，故 C 正确。A 错（Vitali 集合上取 $\\pm 1$）；B 错（$E$ 的不可测子集上不谈可测函数）；D 错（如 $\\frac{\\sin x}{x}$ 在 $(0,+\\infty)$ 广义 R 可积但不 L 可积）。"
+    },
+    {
+      "id": "F2-D1",
+      "unit": "F2",
+      "section": "三、辨析题（每题10分，共20分）",
+      "topic": "单调递减可测集列的测度连续性辨析",
+      "difficulty": 2,
+      "tags": [
+        "期末模拟二",
+        "测度连续性",
+        "反例辨析",
+        "简答题"
+      ],
+      "type": "essay",
+      "question": "判断下述命题是否正确：若正确请证明；若错误请举出反例，并补充恰当条件使结论成立并给出证明。\n“设 $\\{E_k\\}_{k=1}^\\infty$ 为 $\\mathbb{R}^n$ 中一列单调递减的 Lebesgue 可测集（即 $E_1\\supset E_2\\supset \\cdots$），记 $E=\\bigcap_{k=1}^\\infty E_k$，则必有 $m(E)=\\lim_{k\\to\\infty} m(E_k)$。”",
+      "answer": [
+        "1. **结论**：该命题**不正确**。\n2. **反例**：在 $\\mathbb{R}$ 中取 $E_k = [k, +\\infty)$（$k=1,2,\\dots$）。显然 $E_1\\supset E_2\\supset \\cdots$ 且每个 $E_k$ 均为闭集（从而可测），且 $m(E_k)=+\\infty$，故 $\\lim_{k\\to\\infty} m(E_k)=+\\infty$。然而 $E=\\bigcap_{k=1}^\\infty [k,+\\infty)=\\varnothing$，所以 $m(E)=0 \\neq +\\infty$。\n3. **补充条件**：存在某个正整数 $k_0$，使得 $m(E_{k_0}) < +\\infty$。\n4. **证明**：不妨设 $m(E_1) < +\\infty$（否则舍去前 $k_0-1$ 项不改变交集与极限）。令 $F_k = E_1 \\setminus E_k$（$k=1,2,\\dots$），则 $\\{F_k\\}$ 是单调递增的可测集列，且 $\\bigcup_{k=1}^\\infty F_k = E_1\\setminus \\bigcap_{k=1}^\\infty E_k = E_1\\setminus E$。由测度的下连续性（单调递增集列连续性）得 $m(E_1\\setminus E)=\\lim_{k\\to\\infty} m(E_1\\setminus E_k)$。又因 $E\\subset E_k\\subset E_1$ 且 $m(E_1)<+\\infty$，可由测度有限可减性得 $m(E_1)-m(E) = \\lim_{k\\to\\infty}\\left(m(E_1)-m(E_k)\\right) = m(E_1)-\\lim_{k\\to\\infty} m(E_k)$，消去有限数 $m(E_1)$ 即得 $m(E)=\\lim_{k\\to\\infty} m(E_k)$。"
+      ],
+      "rubric": "满分10分：(1) 正确判断命题错误占 1 分；(2) 给出准确反例（如 $E_k=[k,+\\infty)$）并算清 $m(E)=0$ 与 $\\lim m(E_k)=+\\infty$ 占 3 分；(3) 准确补充条件“存在 $k_0$ 使 $m(E_{k_0})<+\\infty$”占 2 分；(4) 通过取余集 $E_{k_0}\\setminus E_k$ 化为递增集列完成严格证明占 4 分。",
+      "explanation": "单调递增可测集列无需任何有限测度条件即有 $m(\\bigcup E_k)=\\lim m(E_k)$；但单调递减集列必须存在某一项测度有限，避免出现 $\\infty - \\infty$ 失效。"
+    },
+    {
+      "id": "F2-D2",
+      "unit": "F2",
+      "section": "三、辨析题（每题10分，共20分）",
+      "topic": "非负可测函数列a.e.收敛与依测度/积分收敛综合辨析",
+      "difficulty": 3,
+      "tags": [
+        "期末模拟二",
+        "Levi定理",
+        "控制收敛定理",
+        "依测度收敛",
+        "辨析题"
+      ],
+      "type": "essay",
+      "question": "设 $\\{f_n\\}_{n=1}^\\infty$ 是可测集 $E\\subset\\mathbb{R}^n$ 上的非负可测函数列，且 $f_n \\to 0\\;\\text{a.e.}$ 于 $E$。\n（1）若不假定 $m(E)<+\\infty$，$\\{f_n\\}$ 在 $E$ 上是否一定依测度收敛于 $0$？若否，举一反例；\n（2）若已知 $\\lim_{n\\to\\infty}\\int_E f_n(x)\\,\\mathrm{d}x = 0$（不假定 $m(E)<+\\infty$），$\\{f_n\\}$ 在 $E$ 上是否一定依测度收敛于 $0$？请证明或举反例；\n（3）若存在常数 $M>0$，使得对一切正整数 $k$ 均有 $\\int_E \\max\\{f_1(x), f_2(x), \\dots, f_k(x)\\}\\,\\mathrm{d}x \\le M$，证明 $\\lim_{n\\to\\infty}\\int_E f_n(x)\\,\\mathrm{d}x = 0$。",
+      "answer": [
+        "（1）**不一定**。反例：取 $E=[0,+\\infty)$，$f_n(x)=\\chi_{[n,+\\infty)}(x)$。对每个 $x\\ge 0$ 有 $f_n(x)\\to 0$，但对 $\\varepsilon=\\frac{1}{2}$，恒有 $m(E[|f_n|\\ge \\frac{1}{2}])=m([n,+\\infty))=+\\infty \\not\\to 0$，故不依测度收敛于 $0$。\n（2）**一定成立**。证明：对任意给定的 $\\varepsilon > 0$，由 Chebyshev 不等式与 $f_n\\ge 0$ 可得\n$$0 \\le m(E[f_n \\ge \\varepsilon]) \\le \\frac{1}{\\varepsilon}\\int_{E[f_n\\ge\\varepsilon]} f_n(x)\\,\\mathrm{d}x \\le \\frac{1}{\\varepsilon}\\int_E f_n(x)\\,\\mathrm{d}x.$$\n因为 $\\lim_{n\\to\\infty}\\int_E f_n(x)\\,\\mathrm{d}x = 0$，令 $n\\to\\infty$ 得 $\\lim_{n\\to\\infty} m(E[|f_n|\\ge \\varepsilon]) = 0$，即 $f_n \\Rightarrow 0$ 于 $E$（且无需 $m(E)<+\\infty$）。\n（3）**证明**：令 $g_k(x) = \\max\\{f_1(x), f_2(x), \\dots, f_k(x)\\}$（$k=1,2,\\dots$），$g(x)=\\sup_{k\\ge 1} f_k(x)$。则 $\\{g_k\\}$ 为 $E$ 上单调递增的非负可测函数列，且 $\\lim_{k\\to\\infty} g_k(x) = g(x)$ 处处成立。由 Levi 单调收敛定理得\n$$\\int_E g(x)\\,\\mathrm{d}x = \\lim_{k\\to\\infty}\\int_E g_k(x)\\,\\mathrm{d}x \\le M < +\\infty,$$\n故 $g\\in L(E)$。对每个 $n$ 均有 $0\\le f_n(x)\\le g(x)$ 且 $f_n(x)\\to 0\\;\\text{a.e.}$ 于 $E$，由 Lebesgue 控制收敛定理立即得 $\\lim_{n\\to\\infty}\\int_E f_n(x)\\,\\mathrm{d}x = \\int_E 0\\,\\mathrm{d}x = 0$。"
+      ],
+      "rubric": "满分10分：(1) 正确判断“否”并给出 $m(E)=\\infty$ 反例占 3 分；(2) 利用 Chebyshev 不等式证明 $L^1$ 收敛推依测度收敛占 3 分；(3) 定义 $g_k=\\max_{1\\le i\\le k} f_i \\uparrow g=\\sup_i f_i$，先用 Levi 证 $g\\in L(E)$、再用控制收敛定理得出结论占 4 分。",
+      "explanation": "这是一道高度综合的实变核心辨析题，将无穷测度反例、Chebyshev 不等式、Levi 定理与控制收敛定理串接成完整链条。"
+    },
+    {
+      "id": "F2-C1",
+      "unit": "F2",
+      "section": "四、计算题（每题10分，共20分）",
+      "topic": "Fubini/Tonelli定理交换积分次序",
+      "difficulty": 2,
+      "tags": [
+        "期末模拟二",
+        "Fubini定理",
+        "重积分",
+        "计算题"
+      ],
+      "type": "essay",
+      "question": "（1）设 $h(x,y)$ 是 $[0,1]\\times[0,1]$ 上的非负可测函数，证明：\n$$\\int_0^1 \\mathrm{d}x \\int_x^1 h(x,y)\\,\\mathrm{d}y = \\int_0^1 \\mathrm{d}y \\int_0^y h(x,y)\\,\\mathrm{d}x.$$ \n（2）利用上述结论，计算累次积分 $\\int_0^1 \\left(\\int_x^1 \\frac{e^{-y}}{y}\\,\\mathrm{d}y\\right)\\mathrm{d}x$。",
+      "answer": [
+        "（1）**证明**：令三角形区域 $D = \\{(x,y)\\in [0,1]\\times[0,1] : 0\\le x\\le y\\le 1\\}$，则 $D$ 是 $\\mathbb{R}^2$ 中的闭集从而可测。构造辅助函数 $H(x,y) = h(x,y)\\chi_D(x,y)$，由于 $h$ 非负可测且 $\\chi_D$ 非负可测，故 $H(x,y)$ 是 $[0,1]\\times[0,1]$ 上的非负可测函数。由非负可测函数的 Fubini（Tonelli）定理，重积分等于两个累次积分：\n$$\\iint_{[0,1]^2} H(x,y)\\,\\mathrm{d}x\\,\\mathrm{d}y = \\int_0^1 \\mathrm{d}x \\int_0^1 H(x,y)\\,\\mathrm{d}y = \\int_0^1 \\mathrm{d}x \\int_x^1 h(x,y)\\,\\mathrm{d}y,$$\n同时又等于\n$$\\int_0^1 \\mathrm{d}y \\int_0^1 H(x,y)\\,\\mathrm{d}x = \\int_0^1 \\mathrm{d}y \\int_0^y h(x,y)\\,\\mathrm{d}x,$$\n故两累次积分相等。\n（2）**计算**：令 $h(x,y) = \\frac{e^{-y}}{y}$（对 $y=0$ 任赋值为 $0$，因直线 $y=0$ 在 $[0,1]^2$ 中二维测度为 $0$）。在 $[0,1]^2$ 上 $h(x,y)\\ge 0$ 且可测，由（1）交换积分次序得\n$$\\int_0^1 \\left(\\int_x^1 \\frac{e^{-y}}{y}\\,\\mathrm{d}y\\right)\\mathrm{d}x = \\int_0^1 \\left(\\int_0^y \\frac{e^{-y}}{y}\\,\\mathrm{d}x\\right)\\mathrm{d}y = \\int_0^1 \\frac{e^{-y}}{y}\\cdot y\\,\\mathrm{d}y = \\int_0^1 e^{-y}\\,\\mathrm{d}y = 1 - e^{-1}.$$"
+      ],
+      "rubric": "满分10分：(1) 引入区域 $D$ 与特征函数 $h\\chi_D$，准确引用非负可测函数的 Fubini/Tonelli 定理说明可换序占 5 分；(2) 验证 $\\frac{e^{-y}}{y}$ 非负可测（处理 $y=0$ 零测集）、正确换序并算出 $1 - e^{-1}$ 占 5 分。",
+      "explanation": "注意到 $\\int \\frac{e^{-y}}{y}\\,\\mathrm{d}y$ 没有初等原函数，直接先对 $y$ 积分无法用初等函数表达，利用 Tonelli 定理换序后因子 $y$ 恰好消去。"
+    },
+    {
+      "id": "F2-C2",
+      "unit": "F2",
+      "section": "四、计算题（每题10分，共20分）",
+      "topic": "控制收敛定理处理变号震荡函数积分极限",
+      "difficulty": 2,
+      "tags": [
+        "期末模拟二",
+        "控制收敛定理",
+        "积分极限",
+        "计算题"
+      ],
+      "type": "essay",
+      "question": "计算极限 $\\lim_{n\\to\\infty} \\int_0^n \\left(1 - \\frac{x}{n}\\right)^n \\cos x\\,\\mathrm{d}x$，并严格说明所使用的理论依据。",
+      "answer": [
+        "**答案**：极限值为 $\\frac{1}{2}$。\n**推导与理论依据**：\n将积分统一写到 $[0,+\\infty)$ 上：令 $f_n(x) = \\left(1 - \\frac{x}{n}\\right)^n \\cos x \\cdot \\chi_{[0,n]}(x)$（$x\\ge 0$）。每个 $f_n$ 在 $[0,+\\infty)$ 上分段连续从而可测。\n1. **逐点极限**：对任意固定 $x\\ge 0$，当 $n > x$ 时 $\\chi_{[0,n]}(x)=1$，且 $\\lim_{n\\to\\infty}\\left(1-\\frac{x}{n}\\right)^n = e^{-x}$，故\n$$\\lim_{n\\to\\infty} f_n(x) = e^{-x}\\cos x \\quad (\\forall x \\ge 0).$$\n2. **构造可积控制函数**：利用基本不等式 $\\ln(1-u) \\le -u$（$0\\le u < 1$），对 $0\\le x < n$ 有 $n\\ln\\left(1-\\frac{x}{n}\\right) \\le -x$，即 $0 \\le \\left(1-\\frac{x}{n}\\right)^n \\le e^{-x}$（$x=n$ 时亦显然成立）。再结合 $|\\cos x|\\le 1$，得对一切 $x\\ge 0$ 与 $n\\ge 1$ 均有\n$$|f_n(x)| \\le e^{-x} =: g(x).$$\n显然 $g(x)=e^{-x}$ 非负可测且 $\\int_0^{+\\infty} e^{-x}\\,\\mathrm{d}x = 1 < +\\infty$，即 $g\\in L([0,+\\infty))$。\n3. **应用 Lebesgue 控制收敛定理**：极限与积分可交换，得\n$$\\lim_{n\\to\\infty}\\int_0^n \\left(1-\\frac{x}{n}\\right)^n \\cos x\\,\\mathrm{d}x = \\int_0^{+\\infty} e^{-x}\\cos x\\,\\mathrm{d}x = \\left[\\frac{e^{-x}(\\sin x - \\cos x)}{2}\\right]_0^{+\\infty} = \\frac{1}{2}.$$"
+      ],
+      "rubric": "满分10分：(1) 用特征函数 $\\chi_{[0,n]}$ 将积分域统一为 $[0,+\\infty)$ 并求逐点极限 $e^{-x}\\cos x$ 占 3 分；(2) 严格证明 $(1-x/n)^n\\le e^{-x}$ 从而建立控制函数 $g(x)=e^{-x}\\in L([0,\\infty))$ 占 4 分；(3) 引用 Lebesgue 控制收敛定理并准确算出 $\\int_0^\\infty e^{-x}\\cos x\\,\\mathrm{d}x = \\frac{1}{2}$ 占 3 分。",
+      "explanation": "由于因子 $\\cos x$ 变号，不能使用 Levi 单调收敛定理，必须构造控制函数 $e^{-x}$ 并应用 Lebesgue 控制收敛定理。"
+    },
+    {
+      "id": "F2-P1",
+      "unit": "F2",
+      "section": "五、证明题（每题10分，共30分）",
+      "topic": "Borel-Cantelli引理（外测度版本）",
+      "difficulty": 2,
+      "tags": [
+        "期末模拟二",
+        "Borel-Cantelli引理",
+        "外测度",
+        "证明题"
+      ],
+      "type": "essay",
+      "question": "设 $\\{E_k\\}_{k=1}^\\infty$ 是 $\\mathbb{R}^n$ 中的一列任意点集，满足 $\\sum_{k=1}^\\infty m^*(E_k) < +\\infty$。证明：集列的上限集 $E = \\overline{\\lim}_{k\\to\\infty} E_k$ 是零测集，从而是 Lebesgue 可测集。",
+      "answer": [
+        "**证明**：由上限集的定义，\n$$E = \\overline{\\lim}_{k\\to\\infty} E_k = \\bigcap_{N=1}^\\infty \\bigcup_{k=N}^\\infty E_k.$$\n因此对任意正整数 $N$，均有 $E \\subset \\bigcup_{k=N}^\\infty E_k$。由外测度的单调性与次可数可加性，得\n$$0 \\le m^*(E) \\le m^*\\left(\\bigcup_{k=N}^\\infty E_k\\right) \\le \\sum_{k=N}^\\infty m^*(E_k).$$\n因为正项级数 $\\sum_{k=1}^\\infty m^*(E_k) < +\\infty$ 收敛，其尾部余项满足 $\\lim_{N\\to\\infty}\\sum_{k=N}^\\infty m^*(E_k) = 0$。令 $N\\to\\infty$ 即得 $m^*(E) = 0$。\n又因为任意外测度为零的点集必是 Lebesgue 可测集（对任意 $T\\subset\\mathbb{R}^n$，$m^*(T\\cap E)+m^*(T\\cap E^c)\\le m^*(E)+m^*(T)=m^*(T)$），所以 $E$ 是零测集且是 Lebesgue 可测集。"
+      ],
+      "rubric": "满分10分：(1) 写出上限集表达式 $\\bigcap_{N=1}^\\infty\\bigcup_{k=N}^\\infty E_k$ 占 2 分；(2) 对任意 $N$ 利用单调性与次可数可加性导出 $m^*(E)\\le \\sum_{k=N}^\\infty m^*(E_k)$ 占 4 分；(3) 利用收敛级数余项趋于 $0$ 得 $m^*(E)=0$ 占 2 分；(4) 说明零测集必为可测集占 2 分。",
+      "explanation": "注意题中并未假定 $E_k$ 可测，因此证明必须基于**外测度** $m^*$ 的单调性与次可数可加性完成，最后由“外测度为零的点集必可测”推出上限集可测。"
+    },
+    {
+      "id": "F2-P2",
+      "unit": "F2",
+      "section": "五、证明题（每题10分，共30分）",
+      "topic": "依测度收敛的积分等价刻画",
+      "difficulty": 3,
+      "tags": [
+        "期末模拟二",
+        "依测度收敛",
+        "积分刻画",
+        "证明题"
+      ],
+      "type": "essay",
+      "question": "设 $E\\subset \\mathbb{R}^n$ 可测且 $m(E) < +\\infty$，$\\{f_n\\}_{n=1}^\\infty$ 是 $E$ 上几乎处处有限的可测函数列。证明：$f_n \\Rightarrow 0$ 于 $E$ 的充要条件是\n$$\\lim_{n\\to\\infty}\\int_E \\frac{|f_n(x)|}{2 + |f_n(x)|}\\,\\mathrm{d}x = 0.$$",
+      "answer": [
+        "**证明**：注意到函数 $\\varphi(t)=\\frac{t}{2+t} = 1 - \\frac{2}{2+t}$ 在 $[0,+\\infty)$ 上严格单调递增，且恒有 $0 \\le \\frac{|f_n(x)|}{2+|f_n(x)|} < 1$（从而在有限测度集 $E$ 上可积）。\n**必要性**（$f_n\\Rightarrow 0 \\implies$ 积分趋于 $0$）：任给 $\\varepsilon > 0$，记 $A_n = E[|f_n|\\ge \\varepsilon]$。在 $E\\setminus A_n$ 上 $|f_n(x)| < \\varepsilon$，故 $\\frac{|f_n(x)|}{2+|f_n(x)|} < \\frac{\\varepsilon}{2+\\varepsilon} < \\frac{\\varepsilon}{2}$；在 $A_n$ 上被积函数不超过 $1$。于是\n$$0 \\le \\int_E \\frac{|f_n(x)|}{2+|f_n(x)|}\\,\\mathrm{d}x = \\int_{E\\setminus A_n}\\frac{|f_n|}{2+|f_n|}\\,\\mathrm{d}x + \\int_{A_n}\\frac{|f_n|}{2+|f_n|}\\,\\mathrm{d}x \\le \\frac{\\varepsilon}{2} m(E) + m(A_n).$$\n因为 $f_n \\Rightarrow 0$，当 $n\\to\\infty$ 时 $m(A_n)\\to 0$，故 $\\overline{\\lim}_{n\\to\\infty}\\int_E \\frac{|f_n|}{2+|f_n|}\\,\\mathrm{d}x \\le \\frac{\\varepsilon}{2} m(E)$。由 $\\varepsilon>0$ 的任意性及 $m(E)<+\\infty$，得 $\\lim_{n\\to\\infty}\\int_E \\frac{|f_n|}{2+|f_n|}\\,\\mathrm{d}x = 0$。\n**充分性**（积分趋于 $0 \\implies f_n\\Rightarrow 0$）：任给 $\\delta > 0$，记 $B_n = E[|f_n|\\ge \\delta]$。由 $\\varphi(t)$ 单调递增，在 $B_n$ 上有 $\\frac{|f_n(x)|}{2+|f_n(x)|}\\ge \\frac{\\delta}{2+\\delta}$。因此\n$$\\int_E \\frac{|f_n(x)|}{2+|f_n(x)|}\\,\\mathrm{d}x \\ge \\int_{B_n} \\frac{|f_n(x)|}{2+|f_n(x)|}\\,\\mathrm{d}x \\ge \\frac{\\delta}{2+\\delta}\\, m(B_n).$$\n从而 $0 \\le m(B_n) \\le \\frac{2+\\delta}{\\delta}\\int_E \\frac{|f_n(x)|}{2+|f_n(x)|}\\,\\mathrm{d}x \\to 0$（$n\\to\\infty$）。由 $\\delta>0$ 任意性知 $f_n\\Rightarrow 0$ 于 $E$。"
+      ],
+      "rubric": "满分10分：必要性 5 分（按 $|f_n|<\\varepsilon$ 与 $|f_n|\\ge\\varepsilon$ 拆分积分，利用 $m(E)<\\infty$ 与 $m(A_n)\\to 0$；或者用 Riesz 子列+控制收敛定理反证法亦可满分）；充分性 5 分（利用 $t/(2+t)$ 单调性建立下界 $\\frac{\\delta}{2+\\delta}m(E[|f_n|\\ge\\delta])\\le \\int_E \\frac{|f_n|}{2+|f_n|}$ 并令 $n\\to\\infty$）。",
+      "explanation": "该积分实质上给出了有限测度集上依测度收敛的度量 $d(f,g)=\\int_E \\frac{|f-g|}{2+|f-g|}\\,\\mathrm{d}x$。直接分集估计法比子列反证法更简洁明快。"
+    },
+    {
+      "id": "F2-P3",
+      "unit": "F2",
+      "section": "五、证明题（每题10分，共30分）",
+      "topic": "任意可测子集上积分非负推出几乎处处非负",
+      "difficulty": 2,
+      "tags": [
+        "期末模拟二",
+        "Lebesgue积分",
+        "几乎处处性质",
+        "证明题"
+      ],
+      "type": "essay",
+      "question": "设 $f$ 在可测集 $E\\subset\\mathbb{R}^n$ 上 Lebesgue 可积。\n（1）若对任意可测子集 $A\\subset E$ 均有 $\\int_A f(x)\\,\\mathrm{d}x \\ge 0$，证明：$f(x)\\ge 0\\;\\text{a.e.}$ 于 $E$；\n（2）由此推得：若对任意可测子集 $A\\subset E$ 均有 $\\int_A f(x)\\,\\mathrm{d}x = 0$，则 $f(x)=0\\;\\text{a.e.}$ 于 $E$。",
+      "answer": [
+        "（1）**证明**：记 $E_- = E[f < 0]$，并令 $A_k = E\\left[f \\le -\\frac{1}{k}\\right]$（$k=1,2,\\dots$）。因为 $f$ 可测，每个 $A_k$ 均为 $E$ 的可测子集，且 $E_- = \\bigcup_{k=1}^\\infty A_k$。\n对任意固定的 $k$，由题设知 $\\int_{A_k} f(x)\\,\\mathrm{d}x \\ge 0$；另一方面，在 $A_k$ 上有 $f(x) \\le -\\frac{1}{k}$，故\n$$0 \\le \\int_{A_k} f(x)\\,\\mathrm{d}x \\le -\\frac{1}{k}\\, m(A_k) \\le 0.$$\n由此必有 $m(A_k) = 0$（对一切 $k=1,2,\\dots$）。再由测度的次可数可加性（或下连续性）得\n$$m(E_-) = m\\left(\\bigcup_{k=1}^\\infty A_k\\right) \\le \\sum_{k=1}^\\infty m(A_k) = 0,$$\n从而 $f(x) \\ge 0\\;\\text{a.e.}$ 于 $E$。\n（2）**推论**：若对任意可测子集 $A\\subset E$ 均有 $\\int_A f(x)\\,\\mathrm{d}x = 0$，则既有 $\\int_A f(x)\\,\\mathrm{d}x \\ge 0$，又有 $\\int_A (-f(x))\\,\\mathrm{d}x \\ge 0$。分别对 $f$ 与 $-f$ 应用（1），得 $f(x)\\ge 0\\;\\text{a.e.}$ 且 $-f(x)\\ge 0\\;\\text{a.e.}$ 于 $E$，合并即知 $f(x)=0\\;\\text{a.e.}$ 于 $E$。"
+      ],
+      "rubric": "满分10分：(1) 将 $E[f<0]$ 拆分为可数并 $\\bigcup_{k=1}^\\infty E[f\\le -1/k]$（或直接在 $E[f<0]$ 上对 $-f>0$ 引用正函数积分为 0 推测度为 0）并严格证得 $m(A_k)=0$ 及 $m(E_-)=0$ 占 7 分；(2) 对 $f$ 与 $-f$ 分别应用（1）得出 $f=0\\;\\text{a.e.}$ 占 3 分。",
+      "explanation": "本题是证明“不定积分唯一决定被积函数（在几乎处处意义下）”的基本工具，注意不要漏掉将严格不等式 $f<0$ 化为 $f\\le -1/k$ 的可数分解步骤。"
+    },
+    {
+      "id": "SP-1",
+      "unit": "SP",
+      "section": "专题一、集合与基数",
+      "topic": "连续函数空间C[a,b]的基数证明",
+      "difficulty": 2,
+      "tags": [
+        "核心专题",
+        "基数",
+        "Bernstein定理",
+        "证明题"
+      ],
+      "type": "essay",
+      "question": "证明：闭区间 $[a,b]$（$a<b$）上全体连续实值函数构成集合 $C[a,b]$ 的基数为连续势 $c$。",
+      "answer": [
+        "**证明**：利用 Cantor–Bernstein 定理，只需证 $c \\le \\overline{\\overline{C[a,b]}} \\le c$。\n1. **下界 $\\overline{\\overline{C[a,b]}}\\ge c$**：对每个实数 $\\lambda\\in\\mathbb{R}$，定义常值函数 $f_\\lambda(x)\\equiv \\lambda \\in C[a,b]$。映射 $\\lambda \\mapsto f_\\lambda$ 是 $\\mathbb{R}$ 到 $C[a,b]$ 的单射，故 $\\overline{\\overline{C[a,b]}} \\ge \\overline{\\overline{\\mathbb{R}}} = c$。\n2. **上界 $\\overline{\\overline{C[a,b]}}\\le c$**：设 $Q_0 = \\mathbb{Q}\\cap [a,b]$，则 $Q_0$ 为可数无穷集（$\\overline{\\overline{Q_0}}=\\aleph_0$）且在 $[a,b]$ 中稠密。定义限制映射\n$$\\Phi : C[a,b] \\to \\mathbb{R}^{Q_0}, \\quad \\Phi(f) = f|_{Q_0}.$$\n若 $f,g\\in C[a,b]$ 满足 $\\Phi(f)=\\Phi(g)$，即对一切 $q\\in Q_0$ 有 $f(q)=g(q)$，则由 $Q_0$ 的稠密性，对任意 $x\\in [a,b]$ 存在 $\\{q_k\\}\\subset Q_0$ 使 $q_k\\to x$，再由 $f,g$ 连续性得 $f(x)=\\lim f(q_k)=\\lim g(q_k)=g(x)$，即 $f=g$。故 $\\Phi$ 为单射。\n因此 $\\overline{\\overline{C[a,b]}} \\le \\overline{\\overline{\\mathbb{R}^{Q_0}}} = c^{\\aleph_0} = (2^{\\aleph_0})^{\\aleph_0} = 2^{\\aleph_0\\cdot\\aleph_0} = 2^{\\aleph_0} = c$。\n综合两式并由 Cantor–Bernstein 定理，得 $\\overline{\\overline{C[a,b]}} = c$。"
+      ],
+      "rubric": "满分10分：(1) 用常值函数证下界 $\\ge c$ 占 2 分；(2) 利用 $\\mathbb{Q}\\cap[a,b]$ 稠密性与连续性证明限制映射 $\\Phi(f)=f|_{Q_0}$ 为单射占 5 分；(3) 准确计算 $c^{\\aleph_0}=c$ 并引用 Bernstein 定理占 3 分。",
+      "explanation": "该证明是第 1 章基数计算的典范，核心思想在于“连续函数由可数稠密集上的值完全决定”。"
+    },
+    {
+      "id": "SP-2",
+      "unit": "SP",
+      "section": "专题二、点集与Cantor集",
+      "topic": "正测度集内无理距点对与胖Cantor集构造",
+      "difficulty": 3,
+      "tags": [
+        "核心专题",
+        "点集拓扑",
+        "胖Cantor集",
+        "证明与构造"
+      ],
+      "type": "essay",
+      "question": "（1）设 $E\\subset [0,1]$ 为可测集且 $m(E) > 0$，证明：对任意给定的 $x\\in E$，必存在 $y\\in E$ 使得 $y - x$ 是无理数。\n（2）在 $[0,1]$ 中构造一个测度等于 $\\frac{1}{2}$ 的疏朗闭集 $K$，并验证其闭性、疏朗性与测度值。",
+      "answer": [
+        "（1）**证明**（反证法）：假设存在某 $x_0\\in E$，使得对一切 $y\\in E$ 均有 $y - x_0 \\in \\mathbb{Q}$。这意味着 $E \\subset x_0 + \\mathbb{Q} = \\{x_0 + q : q\\in\\mathbb{Q}\\}$。由于 $x_0+\\mathbb{Q}$ 是可数集，其测度为 $0$，从而 $m(E)\\le m(x_0+\\mathbb{Q})=0$，与已知 $m(E)>0$ 矛盾！故原命题成立。\n（2）**构造测度为 $\\frac{1}{2}$ 的胖 Cantor 集**：\n从 $F_0 = [0,1]$ 出发迭代挖去中点开区间：第 1 步从 $[0,1]$ 正中挖去长度 $\\frac{1}{2}\\cdot\\frac{1}{2} = \\frac{1}{4}$ 的开区间 $I_{1,1}$；第 2 步从剩下的 $2$ 个等长闭区间正中各挖去长度 $\\frac{1}{2}\\cdot\\frac{1}{8} = \\frac{1}{16}$ 的开区间（共挖去总长 $\\frac{1}{8}$）；一般地，第 $k$ 步从剩余的 $2^{k-1}$ 个等长闭区间正中各挖去长度为 $\\frac{1}{2}\\cdot\\frac{1}{2^{2k-1}} = \\frac{1}{2^{2k}}$ 的开区间（该步共挖去总长 $2^{k-1}\\cdot 4^{-k} = \\frac{1}{2^{k+1}}$），余下闭集记为 $F_k$。令 $K = \\bigcap_{k=1}^\\infty F_k$。\n• **闭性**：每个 $F_k$ 为有限个闭区间之并（闭集），任意多闭集之交 $K$ 仍为闭集。\n• **测度**：全部挖去的两两不交开区间总长度为 $\\sum_{k=1}^\\infty \\frac{1}{2^{k+1}} = \\frac{1/4}{1-1/2} = \\frac{1}{2}$，故 $m(K) = m([0,1]) - \\frac{1}{2} = \\frac{1}{2}$。\n• **疏朗性**：第 $k$ 步余下每个闭区间的长度为 $l_k = \\frac{m(F_k)}{2^k} < \\frac{1}{2^k} \\to 0$（$k\\to\\infty$）。因此 $K$ 不含任何非空开区间，即 $K^\\circ = \\varnothing$；又 $K$ 为闭集故 $\\overline{K}^\\circ = K^\\circ = \\varnothing$，所以 $K$ 是疏朗闭集。"
+      ],
+      "rubric": "满分10分：(1) 反证法导出 $E\\subset x_0+\\mathbb{Q}$ 为可数集从而 $m(E)=0$ 矛盾占 4 分；(2) 正确给出各步挖去区间长度（使级数和为 $1/2$ 且每步挖去长度小于当前剩余闭区间长度）占 3 分，严格验证闭性、测度为 $1/2$ 及每个剩余子区间长度趋于 $0$ 推疏朗性占 3 分。",
+      "explanation": "（2）中务必核对第 $k$ 步每个被挖区间长度 $4^{-k}$ 确实严格小于第 $k-1$ 步剩余闭区间长度 $l_{k-1} = \\frac{1+2^{-(k-1)}}{2^k} > 2^{-k} \\ge 4^{-k}$（对 $k\\ge 1$ 恒成立），以确保构造合法。"
+    },
+    {
+      "id": "SP-3",
+      "unit": "SP",
+      "section": "专题三、Lebesgue测度",
+      "topic": "外测度相等推出子集可测及有限条件必要性",
+      "difficulty": 2,
+      "tags": [
+        "核心专题",
+        "外测度",
+        "可测集判定",
+        "证明题"
+      ],
+      "type": "essay",
+      "question": "设 $E_1\\subset E_2\\subset \\mathbb{R}^n$，其中 $E_1$ 可测且 $m(E_1) < +\\infty$。证明：若 $m^*(E_2) = m(E_1)$，则 $E_2$ 必为 Lebesgue 可测集；并举反例说明条件 $m(E_1)<+\\infty$ 不可删去。",
+      "answer": [
+        "**证明**：因为 $E_1$ 是可测集，在 $E_1$ 的 Carathéodory 条件中取试验集 $T = E_2$，得\n$$m^*(E_2) = m^*(E_2 \\cap E_1) + m^*(E_2 \\cap E_1^c).$$\n由于 $E_1 \\subset E_2$，有 $E_2\\cap E_1 = E_1$ 与 $E_2\\cap E_1^c = E_2\\setminus E_1$，从而\n$$m^*(E_2) = m(E_1) + m^*(E_2\\setminus E_1).$$\n又已知 $m^*(E_2) = m(E_1) < +\\infty$，两边消去有限数 $m(E_1)$ 即得 $m^*(E_2\\setminus E_1) = 0$。故 $E_2\\setminus E_1$ 为零测集，从而是可测集。最后因为 $E_2 = E_1 \\cup (E_2\\setminus E_1)$ 是两个可测集之并，故 $E_2$ 可测。\n**反例（说明 $m(E_1)<+\\infty$ 不可删去）**：在 $\\mathbb{R}$ 中取 $E_1 = [1, +\\infty)$（可测，$m(E_1)=+\\infty$），令 $V\\subset (0,1)$ 为 Vitali 不可测集，取 $E_2 = E_1 \\cup V$。则 $E_1\\subset E_2$，$m^*(E_2) = +\\infty = m(E_1)$，但 $E_2\\cap (0,1) = V$ 不可测，从而 $E_2$ 不可测。"
+      ],
+      "rubric": "满分10分：(1) 对试验集 $T=E_2$ 运用 $E_1$ 的 Carathéodory 条件得到 $m^*(E_2)=m(E_1)+m^*(E_2\\setminus E_1)$ 占 4 分；(2) 利用 $m(E_1)<\\infty$ 消项得 $m^*(E_2\\setminus E_1)=0$，推出 $E_2=E_1\\cup(E_2\\setminus E_1)$ 可测占 3 分；(3) 给出 $m(E_1)=\\infty$ 的有效不可测反例占 3 分。",
+      "explanation": "本题是 Carathéodory 条件最经典的一次“反向应用”——不直接验证 $E_2$ 的 Carathéodory 条件，而是利用已知可测集 $E_1$ 分裂试验集 $E_2$。"
+    },
+    {
+      "id": "SP-4",
+      "unit": "SP",
+      "section": "专题四、可测函数与Lusin定理",
+      "topic": "有限测度集上可测函数的近有界性与Lusin定理边界",
+      "difficulty": 2,
+      "tags": [
+        "核心专题",
+        "可测函数",
+        "Lusin定理",
+        "证明题"
+      ],
+      "type": "essay",
+      "question": "（1）设 $E\\subset\\mathbb{R}^n$ 可测且 $m(E)<+\\infty$，$f$ 为 $E$ 上几乎处处有限的可测函数。证明：对任意 $\\varepsilon > 0$，存在闭集 $F\\subset E$，使得 $m(E\\setminus F) < \\varepsilon$ 且 $f$ 在 $F$ 上有界。\n（2）Lusin 定理中的“对任意 $\\varepsilon>0$，存在闭集 $F\\subset E$ 使 $m(E\\setminus F)<\\varepsilon$ 且 $f|_F$ 连续”，能否将 $\\varepsilon>0$ 替换为 $\\varepsilon=0$（即要求 $m(E\\setminus F)=0$）？请举例说明。",
+      "answer": [
+        "（1）**证明**：令 $A_k = E[|f|\\ge k]$（$k=1,2,\\dots$）。则 $\\{A_k\\}$ 为单调递减的可测集列，$m(A_1)\\le m(E)<+\\infty$，且 $\\bigcap_{k=1}^\\infty A_k = E[|f|=+\\infty]$。因为 $f$ 几乎处处有限，由测度的上连续性（单调递减连续性）得\n$$\\lim_{k\\to\\infty} m(A_k) = m(E[|f|=+\\infty]) = 0.$$\n故存在正整数 $N$ 使得 $m(A_N) < \\frac{\\varepsilon}{2}$。记 $B = E\\setminus A_N = E[|f| < N]$，则 $B$ 可测且 $m(E\\setminus B) = m(A_N) < \\frac{\\varepsilon}{2}$。由可测集的闭集内逼近性质，存在闭集 $F\\subset B$ 使得 $m(B\\setminus F) < \\frac{\\varepsilon}{2}$。于是 $F\\subset B\\subset E$，在 $F$ 上恒有 $|f(x)| < N$（有界），且\n$$m(E\\setminus F) = m(E\\setminus B) + m(B\\setminus F) < \\frac{\\varepsilon}{2} + \\frac{\\varepsilon}{2} = \\varepsilon.$$\n（2）**不能替换为 $\\varepsilon=0$**。反例：取 $E=[0,1]$ 及 Dirichlet 函数 $D(x)=\\chi_{\\mathbb{Q}\\cap [0,1]}(x)$。若存在闭集 $F\\subset [0,1]$ 使 $m([0,1]\\setminus F)=0$，则开集 $U = (0,1)\\setminus F$ 满足 $m(U)=0$，然而任何非空开集测度必大于 $0$，故必有 $U=\\varnothing$，即 $F=[0,1]$。但 $D(x)$ 在 $[0,1]$ 上处处不连续，矛盾！"
+      ],
+      "rubric": "满分10分：(1) 用 $A_k=E[|f|\\ge k]$ 单调递减与 $m(E)<\\infty$ 取 $N$ 使 $m(A_N)<\\varepsilon/2$ 占 4 分，再用闭集内逼近 $F\\subset E\\setminus A_N$ 得 $m(E\\setminus F)<\\varepsilon$ 占 3 分；(2) 正确回答“不能”，以 Dirichlet 函数为例并严格论证 $m([0,1]\\setminus F)=0 \\Rightarrow F=[0,1]$ 占 3 分。",
+      "explanation": "（2）揭示了“可测函数在除去任意小测度集后连续（Lusin）”与“几乎处处连续”的本质区别；同时注意（2）中对 Dirichlet 函数即使仅要求“存在集合 $F$ 使 $D|_F$ 连续且 $m([0,1]\\setminus F)=0$”，取非闭集 $F=[0,1]\\setminus\\mathbb{Q}$ 却可以连续，因此这里**闭集**要求起到了决定性作用！"
+    },
+    {
+      "id": "SP-5",
+      "unit": "SP",
+      "section": "专题五、Lebesgue积分",
+      "topic": "非负可测函数可积性的级数判别法",
+      "difficulty": 3,
+      "tags": [
+        "核心专题",
+        "Lebesgue积分",
+        "层饼分解",
+        "证明题"
+      ],
+      "type": "essay",
+      "question": "设 $E\\subset \\mathbb{R}^n$ 可测且 $m(E)<+\\infty$，$f(x)$ 为 $E$ 上的非负可测函数。记 $F_k = E[f \\ge 2^k]$（$k=0,1,2,\\dots$）。证明：$f$ 在 $E$ 上 Lebesgue 可积的充要条件是级数 $\\sum_{k=0}^\\infty 2^k m(F_k) < +\\infty$。",
+      "answer": [
+        "**证明**：记 $A_0 = E[0\\le f < 1]$，$A_k = E[2^{k-1}\\le f < 2^k] = F_{k-1}\\setminus F_k$（$k=1,2,\\dots$），$E_\\infty = E[f=+\\infty]$。则 $E = A_0 \\cup E_\\infty \\cup \\bigcup_{k=1}^\\infty A_k$ 为两两不交可测集之并。\n首先注意：若 $m(E_\\infty) > 0$，则一方面 $\\int_E f = +\\infty$（不可积），另一方面对一切 $k\\ge 0$ 有 $m(F_k)\\ge m(E_\\infty)>0$，级数 $\\sum_{k=0}^\\infty 2^k m(F_k)=+\\infty$，此时两边均不成立，等价性平凡成立。\n下设 $m(E_\\infty)=0$。由测度有限可减性与 $F_k\\downarrow E_\\infty$，有 $m(F_k) = \\sum_{j=k+1}^\\infty m(A_j)$（对一切 $k\\ge 0$）。在每个 $A_k$（$k\\ge 1$）上有 $2^{k-1}\\le f(x) < 2^k$，在 $A_0$ 上有 $0\\le f(x) < 1$。于是：\n$$\\int_E f(x)\\,\\mathrm{d}x = \\int_{A_0} f\\,\\mathrm{d}x + \\sum_{k=1}^\\infty \\int_{A_k} f\\,\\mathrm{d}x.$$\n一方面，\n$$\\int_E f(x)\\,\\mathrm{d}x \\le m(A_0) + \\sum_{k=1}^\\infty 2^k m(A_k) \\le m(E) + 2\\sum_{k=1}^\\infty 2^{k-1} m(F_{k-1}) = m(E) + 2\\sum_{j=0}^\\infty 2^j m(F_j);$$\n另一方面，利用 Tonelli / 非负双重级数换序：\n$$\\sum_{k=0}^\\infty 2^k m(F_k) = \\sum_{k=0}^\\infty 2^k \\sum_{j=k+1}^\\infty m(A_j) = \\sum_{j=1}^\\infty m(A_j)\\sum_{k=0}^{j-1} 2^k = \\sum_{j=1}^\\infty (2^j - 1) m(A_j) \\le 2\\sum_{j=1}^\\infty 2^{j-1} m(A_j) \\le 2\\int_E f(x)\\,\\mathrm{d}x.$$\n综合两式（注意到 $m(E)<+\\infty$）：\n$$\\frac{1}{2}\\sum_{k=0}^\\infty 2^k m(F_k) \\le \\int_E f(x)\\,\\mathrm{d}x \\le m(E) + 2\\sum_{k=0}^\\infty 2^k m(F_k).$$\n因此 $\\int_E f(x)\\,\\mathrm{d}x < +\\infty$ 当且仅当 $\\sum_{k=0}^\\infty 2^k m(F_k) < +\\infty$。"
+      ],
+      "rubric": "满分10分：(1) 按二进区间划分 $A_k=E[2^{k-1}\\le f<2^k]$ 并处理 $E_\\infty$ 占 2 分；(2) 证得上界 $\\int_E f \\le m(E) + 2\\sum 2^k m(F_k)$ 占 4 分；(3) 通过双重非负级数换序（或直接放缩 $m(F_k)=\\sum_{j\\ge k+1}m(A_j)$）证得下界 $\\frac{1}{2}\\sum 2^k m(F_k)\\le \\int_E f$ 占 4 分。",
+      "explanation": "二进层饼分解（dyadic layer-cake decomposition）是实分析中联系积分与分布函数衰减的核心技巧。"
+    },
+    {
+      "id": "SP-6",
+      "unit": "SP",
+      "section": "专题五、Lebesgue积分",
+      "topic": "广义Riemann可积但非Lebesgue可积的经典函数",
+      "difficulty": 2,
+      "tags": [
+        "核心专题",
+        "Riemann积分",
+        "Lebesgue积分",
+        "证明题"
+      ],
+      "type": "essay",
+      "question": "证明函数 $f(x)=\\frac{\\sin x}{x}$ 在 $(0,+\\infty)$ 上广义 Riemann 可积，但在 $(0,+\\infty)$ 上不是 Lebesgue 可积的。",
+      "answer": [
+        "1. **广义 Riemann 可积性**：因为 $\\lim_{x\\to 0^+}\\frac{\\sin x}{x}=1$，故 $x=0$ 为可去间断点，$\\int_0^1 \\frac{\\sin x}{x}\\,\\mathrm{d}x$ 为常义正常积分。在 $[1,+\\infty)$ 上，因 $\\int_1^A \\sin x\\,\\mathrm{d}x = \\cos 1 - \\cos A$ 对一切 $A\\ge 1$ 一致有界（绝对值不超过 $2$），而 $\\frac{1}{x}$ 在 $[1,+\\infty)$ 上单调递减趋于 $0$，由 Dirichlet 判别法知广义 Riemann 积分 $\\int_1^{+\\infty}\\frac{\\sin x}{x}\\,\\mathrm{d}x$ 收敛。从而 $\\int_0^{+\\infty}\\frac{\\sin x}{x}\\,\\mathrm{d}x$ 在广义 Riemann 意义下收敛（事实上值为 $\\frac{\\pi}{2}$）。\n2. **非 Lebesgue 可积性**：因为 $f(x)=\\frac{\\sin x}{x}$ 在 $(0,+\\infty)$ 上连续故可测，其 Lebesgue 可积等价于 $\\int_{(0,+\\infty)} \\left|\\frac{\\sin x}{x}\\right|\\,\\mathrm{d}x < +\\infty$。将 $(0,+\\infty)$ 拆分为 $[k\\pi, (k+1)\\pi]$（$k=0,1,2,\\dots$），由非负函数积分的可数可加性得\n$$\\int_{(0,+\\infty)}\\frac{|\\sin x|}{x}\\,\\mathrm{d}x = \\sum_{k=0}^\\infty \\int_{k\\pi}^{(k+1)\\pi} \\frac{|\\sin x|}{x}\\,\\mathrm{d}x \\ge \\sum_{k=0}^\\infty \\frac{1}{(k+1)\\pi}\\int_{k\\pi}^{(k+1)\\pi} |\\sin x|\\,\\mathrm{d}x = \\sum_{k=0}^\\infty \\frac{2}{(k+1)\\pi} = +\\infty,$$\n因为调和级数 $\\sum_{k=1}^\\infty \\frac{1}{k}$ 发散。因此 $\\frac{\\sin x}{x} \\notin L((0,+\\infty))$。"
+      ],
+      "rubric": "满分10分：(1) 用 Dirichlet 判别法（或分部积分）并说明 $x\\to 0^+$ 无瑕点，证明广义 Riemann 可积占 4 分；(2) 利用 Lebesgue 可积必绝对可积，按 $[k\\pi,(k+1)\\pi]$ 分段下界放缩为调和级数 $\\sum \\frac{2}{(k+1)\\pi}=+\\infty$ 占 6 分。",
+      "explanation": "这一经典反例揭示了无穷区间上两种积分的本质差异：广义 Riemann 积分允许正负面积条件抵消（条件收敛），而 Lebesgue 积分天然要求绝对可积。"
+    },
+    {
+      "id": "SP-7",
+      "unit": "SP",
+      "section": "专题五、Lebesgue积分",
+      "topic": "Fubini定理与累次积分存在但重积分不存在的反例",
+      "difficulty": 3,
+      "tags": [
+        "核心专题",
+        "Fubini定理",
+        "反例辨析",
+        "简答题"
+      ],
+      "type": "essay",
+      "question": "在 Lebesgue 积分意义下，简述重积分与累次积分之间的关系（比较 Tonelli 定理与 Fubini 定理的适用条件），并举例验证：即使两个累次积分均存在，重积分仍可能不存在。",
+      "answer": [
+        "1. **关系综述**：\n• **Fubini 定理**：若 $f(x,y)$ 在乘积可测集 $A\\times B$ 上**重积分存在（即 $f\\in L(A\\times B)$）**，则对几乎所有 $x\\in A$，$f(x,\\cdot)\\in L(B)$，对几乎所有 $y\\in B$，$f(\\cdot,y)\\in L(A)$，且两个累次积分均存在并与重积分相等：$\\iint_{A\\times B} f = \\int_A \\mathrm{d}x\\int_B f\\,\\mathrm{d}y = \\int_B \\mathrm{d}y\\int_A f\\,\\mathrm{d}x$。\n• **Tonelli 定理**：若 $f(x,y)$ 在 $A\\times B$ 上**非负可测**（无需预先知道可积），则重积分与两个累次积分恒相等（允许同时为 $+\\infty$）；特别地，只需验证某一个累次积分有限，即可反推出 $|f|$ 重积分有限从而适用 Fubini 定理。\n• **反向不成立**：对一般变号可测函数，即使两个累次积分都存在（甚至相等），重积分仍可能不存在。\n2. **经典反例**：在 $[0,1]\\times[0,1]$ 上定义 $f(x,y) = \\frac{x^2 - y^2}{(x^2+y^2)^2}$（在原点赋值为 $0$）。\n• 先对 $y$ 积分：注意到 $\\frac{\\partial}{\\partial y}\\left(\\frac{y}{x^2+y^2}\\right) = \\frac{x^2 - y^2}{(x^2+y^2)^2}$，对任意 $x\\in (0,1]$ 有 $\\int_0^1 \\frac{x^2-y^2}{(x^2+y^2)^2}\\,\\mathrm{d}y = \\left[\\frac{y}{x^2+y^2}\\right]_0^1 = \\frac{1}{x^2+1}$，从而\n$$\\int_0^1 \\mathrm{d}x \\int_0^1 f(x,y)\\,\\mathrm{d}y = \\int_0^1 \\frac{1}{1+x^2}\\,\\mathrm{d}x = \\frac{\\pi}{4}.$$\n• 由反对称性 $f(y,x) = -f(x,y)$，同理得另一累次积分\n$$\\int_0^1 \\mathrm{d}y \\int_0^1 f(x,y)\\,\\mathrm{d}x = -\\frac{\\pi}{4}.$$\n两累次积分均存在但不相等（$\\frac{\\pi}{4}\\neq -\\frac{\\pi}{4}$），由 Fubini 定理逆否命题必知 $f \\notin L([0,1]^2)$（直接算也可得 $\\iint_{[0,1]^2} |f|\\,\\mathrm{d}x\\,\\mathrm{d}y = +\\infty$）。"
+      ],
+      "rubric": "满分10分：(1) 准确阐明 Fubini 定理（需 $f\\in L(A\\times B)$）与 Tonelli 定理（非负可测可反向检验）的联系与区别占 4 分；(2) 给出合理反例（如 $\\frac{x^2-y^2}{(x^2+y^2)^2}$ 或分段对称级数型例子）并正确计算出两个累次积分（$\\pm\\frac{\\pi}{4}$）且得出重积分不存在占 6 分。",
+      "explanation": "本题直接对应 2018A 卷五.1 与《实变函数》重积分核心难点。实作中检验变号函数能否换序，标准流程是“先对 $|f|$ 用 Tonelli 算一重累次积分确认有限，再对 $f$ 用 Fubini 换序”。"
+    }
+  ]
+}

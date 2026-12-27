@@ -1,0 +1,577 @@
+{
+  "schema": "quiz-ledger/bank@1",
+  "id": "ouc-gaodai2-ladr-2025spring",
+  "course": {
+    "institution": "中国海洋大学",
+    "code": "高等代数Ⅱ",
+    "title": "高等代数Ⅱ",
+    "term": "2025-spring",
+    "language": {
+      "question": "zh-CN",
+      "explanation": "zh-CN"
+    }
+  },
+  "meta": {
+    "version": "1.0.0",
+    "updated": "2026-12-14",
+    "authors": [
+      "课程命题与审校组"
+    ],
+    "source": "中国海洋大学海德学院《高等代数Ⅱ》（Advanced Algebra II）第十三周小组作业 PPT（§5.D 习题讲解与知识点整理）及教材 Sheldon Axler《Linear Algebra Done Right》（第4版，第5章 5A–5D）",
+    "note": "【严格范围说明】本课程归档资料仅包含第十三周小组作业 PPT（§5.D 可对角化算子习题讲解与定理证明）及教材《Linear Algebra Done Right》（第4版）中英文电子书，不含任何期中或期末考试真题及完整课程大纲。因此，本题库严格限定于第 5 章线性算子、不变子空间、特征值与最小多项式、上三角矩阵及 §5.D 可对角化算子专题，属于章节专题练习库，绝非真实期末考试模拟卷。"
+  },
+  "units": [
+    {
+      "id": "U5A",
+      "title": "§5.A 不变子空间、特征值与特征向量",
+      "group": "线性算子与特征值理论"
+    },
+    {
+      "id": "U5B",
+      "title": "§5.B 最小多项式与特征值存在性",
+      "group": "线性算子与特征值理论"
+    },
+    {
+      "id": "U5C",
+      "title": "§5.C 上三角矩阵",
+      "group": "线性算子与特征值理论"
+    },
+    {
+      "id": "U5D",
+      "title": "§5.D 可对角化算子、特征空间直和与核心证明",
+      "group": "可对角化专题（第13周核心）"
+    }
+  ],
+  "questions": [
+    {
+      "id": "G5A-1",
+      "unit": "U5A",
+      "section": "一、选择题",
+      "topic": "不变子空间的基本例子与多项式算子",
+      "difficulty": 1,
+      "tags": [
+        "不变子空间",
+        "零空间",
+        "值域",
+        "5A"
+      ],
+      "type": "multiple_choice",
+      "question": "设 $V$ 为数域 $\\mathbf{F}$ 上的向量空间，$T \\in \\mathcal{L}(V)$，$p \\in \\mathcal{P}(\\mathbf{F})$ 为任意多项式。下列 $V$ 的子空间中，一定在 $T$ 下不变的有哪些？",
+      "options": [
+        {
+          "label": "A",
+          "text": "平凡子空间 $\\{0\\}$ 与全空间 $V$"
+        },
+        {
+          "label": "B",
+          "text": "$\\operatorname{null} T$ 与 $\\operatorname{range} T$"
+        },
+        {
+          "label": "C",
+          "text": "$\\operatorname{null} p(T)$ 与 $\\operatorname{range} p(T)$"
+        },
+        {
+          "label": "D",
+          "text": "由任意非零向量 $v \\in V$ 张成的一维子空间 $\\operatorname{span}(v)$"
+        }
+      ],
+      "answer": [
+        "A",
+        "B",
+        "C"
+      ],
+      "explanation": "$\\{0\\}$ 与 $V$ 显然在 $T$ 下不变；由多项式算子的交换性 $T p(T) = p(T) T$，若 $v \\in \\operatorname{null} p(T)$，则 $p(T)(Tv) = T(p(T)v) = 0$，故 $Tv \\in \\operatorname{null} p(T)$；若 $w = p(T)u \\in \\operatorname{range} p(T)$，则 $Tw = p(T)(Tu) \\in \\operatorname{range} p(T)$。取 $p(z)=z$ 即得 B。而一维子空间 $\\operatorname{span}(v)$ 在 $T$ 下不变当且仅当 $v$ 是 $T$ 的特征向量，对任意非零向量并不总成立（D 错误）。"
+    },
+    {
+      "id": "G5A-2",
+      "unit": "U5A",
+      "section": "二、判断题",
+      "topic": "特征向量与特征空间的定义辨析",
+      "difficulty": 1,
+      "tags": [
+        "特征值",
+        "特征向量",
+        "特征空间",
+        "5A"
+      ],
+      "type": "true_false",
+      "question": "判断正误：设 $V$ 为有限维向量空间，$T \\in \\mathcal{L}(V)$。若 $\\lambda \\in \\mathbf{F}$ 是 $T$ 的特征值，则对应的特征空间 $E(\\lambda, T) = \\operatorname{null}(T - \\lambda I)$ 中的每一个向量都是 $T$ 对应于 $\\lambda$ 的特征向量。",
+      "answer": false,
+      "explanation": "该说法错误。按定义，特征向量必须是非零向量（满足 $Tv = \\lambda v$ 且 $v \\ne 0$），而特征空间 $E(\\lambda, T) = \\operatorname{null}(T - \\lambda I)$ 作为子空间必然包含零向量 $0$。因此 $E(\\lambda, T)$ 由零向量与所有对应于 $\\lambda$ 的特征向量共同组成。"
+    },
+    {
+      "id": "G5A-3",
+      "unit": "U5A",
+      "section": "一、选择题",
+      "topic": "数域选择对特征值与不变子空间的影响",
+      "difficulty": 2,
+      "tags": [
+        "特征值",
+        "实数域与复数域",
+        "旋转算子",
+        "5A"
+      ],
+      "type": "single_choice",
+      "question": "考虑实线性算子 $T \\in \\mathcal{L}(\\mathbf{R}^2)$，其作用为将平面向量逆时针旋转 $\\frac{\\pi}{3}$，即 $T(x, y) = \\left(\\frac{1}{2}x - \\frac{\\sqrt{3}}{2}y,\\; \\frac{\\sqrt{3}}{2}x + \\frac{1}{2}y\\right)$。若将同一矩阵也视为复向量空间 $\\mathbf{C}^2$ 上的算子 $T_{\\mathbf{C}}$，则下列说法正确的是：",
+      "options": [
+        {
+          "label": "A",
+          "text": "$T$ 在 $\\mathbf{R}^2$ 上有 $2$ 个特征值，$T_{\\mathbf{C}}$ 在 $\\mathbf{C}^2$ 上也有 $2$ 个特征值"
+        },
+        {
+          "label": "B",
+          "text": "$T$ 在 $\\mathbf{R}^2$ 上没有特征值且没有 $1$ 维不变子空间；$T_{\\mathbf{C}}$ 在 $\\mathbf{C}^2$ 上有 $2$ 个互异特征值"
+        },
+        {
+          "label": "C",
+          "text": "$T$ 在 $\\mathbf{R}^2$ 上虽无特征值，但存在 $1$ 维不变子空间"
+        },
+        {
+          "label": "D",
+          "text": "$T$ 与 $T_{\\mathbf{C}}$ 在各自空间上均无特征值"
+        }
+      ],
+      "answer": "B",
+      "explanation": "在 $\\mathbf{R}^2$ 中，将任意非零向量逆时针旋转 $\\frac{\\pi}{3}$ 后都不可能与原向量共线，故 $T$ 在 $\\mathbf{R}^2$ 上无特征值，从而不存在 $1$ 维不变子空间（$1$ 维不变子空间与特征向量一一对应）。而在 $\\mathbf{C}^2$ 上，算子方程 $(T_{\\mathbf{C}} - \\lambda I)v = 0$ 有非零解当且仅当 $\\lambda^2 - \\lambda + 1 = 0$，得两个互异复特征值 $\\lambda = \\frac{1 \\pm \\sqrt{3}i}{2} = e^{\\pm i\\pi/3}$。"
+    },
+    {
+      "id": "G5A-4",
+      "unit": "U5A",
+      "section": "三、计算题",
+      "topic": "多项式作用于微分算子",
+      "difficulty": 2,
+      "tags": [
+        "算子多项式",
+        "微分算子",
+        "5A"
+      ],
+      "type": "numeric",
+      "question": "设 $D \\in \\mathcal{L}(\\mathcal{P}_3(\\mathbf{R}))$ 为微分算子 $Dp = p'$，令算子 $T = D^2 - 3D + 2I$。若多项式 $p(x) = x^3 + 2x^2 - x + 1$，则函数值 $(Tp)(1) =$ ____。",
+      "answer": [
+        "-2"
+      ],
+      "explanation": "先求导数：$p'(x) = 3x^2 + 4x - 1$，$p''(x) = 6x + 4$。代入 $T = D^2 - 3D + 2I$ 得：\n$(Tp)(x) = (6x + 4) - 3(3x^2 + 4x - 1) + 2(x^3 + 2x^2 - x + 1) = 2x^3 - 5x^2 - 8x + 9$。\n将 $x = 1$ 代入得 $(Tp)(1) = 2 - 5 - 8 + 9 = -2$（也可直接在 $x=1$ 处取值：$p(1)=3, p'(1)=6, p''(1)=10$，故 $10 - 3\\times 6 + 2\\times 3 = -2$）。"
+    },
+    {
+      "id": "G5A-5",
+      "unit": "U5A",
+      "section": "四、证明与解答题",
+      "topic": "互异特征值的特征向量线性无关性",
+      "difficulty": 2,
+      "tags": [
+        "特征向量",
+        "线性无关",
+        "证明",
+        "5A"
+      ],
+      "type": "short_answer",
+      "question": "设 $T \\in \\mathcal{L}(V)$，$v_1, v_2, v_3 \\in V$ 是 $T$ 对应于两两互异特征值 $\\lambda_1, \\lambda_2, \\lambda_3 \\in \\mathbf{F}$ 的特征向量。\n（1）证明：$v_1 + v_2$ 不是 $T$ 的特征向量；\n（2）证明：向量组 $v_1, v_2, v_3$ 线性无关。",
+      "answer": [
+        "（1）先证 $v_1, v_2$ 线性无关：若 $c_1 v_1 + c_2 v_2 = 0$，两边作用 $T - \\lambda_2 I$ 得 $c_1(\\lambda_1 - \\lambda_2)v_1 = 0$。因 $\\lambda_1 \\ne \\lambda_2$ 且 $v_1 \\ne 0$，故 $c_1 = 0$，继而 $c_2 = 0$。若 $v_1 + v_2$ 是对应于某 $\\lambda$ 的特征向量，则 $T(v_1 + v_2) = \\lambda(v_1 + v_2)$，即 $(\\lambda_1 - \\lambda)v_1 + (\\lambda_2 - \\lambda)v_2 = 0$，由线性无关性得 $\\lambda_1 = \\lambda = \\lambda_2$，与 $\\lambda_1 \\ne \\lambda_2$ 矛盾。故 $v_1 + v_2$ 不是特征向量。\n（2）设 $a_1 v_1 + a_2 v_2 + a_3 v_3 = 0$。两边依次作用 $(T - \\lambda_2 I)(T - \\lambda_3 I)$，因 $(T - \\lambda_j I)v_j = 0$，化简得 $a_1(\\lambda_1 - \\lambda_2)(\\lambda_1 - \\lambda_3)v_1 = 0$。由特征值互异且 $v_1 \\ne 0$ 得 $a_1 = 0$。同理分别作用 $(T - \\lambda_1 I)(T - \\lambda_3 I)$ 与 $(T - \\lambda_1 I)(T - \\lambda_2 I)$ 得 $a_2 = a_3 = 0$，故 $v_1, v_2, v_3$ 线性无关。"
+      ],
+      "rubric": "（1）正确证明 $v_1,v_2$ 线性无关（或直接比较 $T(v_1+v_2)$ 与 $\\lambda(v_1+v_2)$ 导出矛盾）得 4 分；（2）用多项式算子消元或极小线性相关反证法严格证得 $a_1=a_2=a_3=0$ 得 6 分。",
+      "explanation": "本题体现 LADR §5.A（定理 5.11）无行列式证法的核心思想：通过构造 $(T - \\lambda_k I)$ 逐个消去特征向量，直接利用“特征值互异”推出线性无关性；这也说明不同特征值对应的特征向量之和不再是特征向量。"
+    },
+    {
+      "id": "G5B-1",
+      "unit": "U5B",
+      "section": "一、选择题",
+      "topic": "最小多项式的基本性质",
+      "difficulty": 2,
+      "tags": [
+        "最小多项式",
+        "零化多项式",
+        "可逆性",
+        "5B"
+      ],
+      "type": "single_choice",
+      "question": "设 $V$ 为数域 $\\mathbf{F} \\in \\{\\mathbf{R}, \\mathbf{C}\\}$ 上的有限维非零向量空间，$T \\in \\mathcal{L}(V)$ 的最小多项式为 $p \\in \\mathcal{P}(\\mathbf{F})$。下列关于 $p$ 的命题中，\\textbf{不正确}的一项是：",
+      "options": [
+        {
+          "label": "A",
+          "text": "$p$ 是唯一满足 $p(T) = 0$ 且次数最低的首一多项式，且 $\\deg p \\le \\dim V$"
+        },
+        {
+          "label": "B",
+          "text": "对任意 $q \\in \\mathcal{P}(\\mathbf{F})$，$q(T) = 0$ 当且仅当 $p$ 整除 $q$"
+        },
+        {
+          "label": "C",
+          "text": "$T$ 可逆当且仅当 $p$ 的常数项不为 $0$"
+        },
+        {
+          "label": "D",
+          "text": "无论 $\\mathbf{F} = \\mathbf{R}$ 还是 $\\mathbf{F} = \\mathbf{C}$，$p$ 在 $\\mathbf{F}$ 上必定至少有一个零点"
+        }
+      ],
+      "answer": "D",
+      "explanation": "根据 LADR 第 4 版 §5.B 定理 5.22、5.27、5.29 和 5.32，选项 A、B、C 均为最小多项式的基本定理。选项 D 错误：当 $\\mathbf{F} = \\mathbf{C}$ 时，由代数基本定理及 $T$ 必有特征值，$p$ 确有复零点；但当 $\\mathbf{F} = \\mathbf{R}$ 时（例如 $\\mathbf{R}^2$ 上的 $\\frac{\\pi}{2}$ 旋转算子），最小多项式为 $z^2 + 1$，在 $\\mathbf{R}$ 上没有零点。"
+    },
+    {
+      "id": "G5B-2",
+      "unit": "U5B",
+      "section": "二、判断题",
+      "topic": "奇数维实向量空间上算子的特征值存在性",
+      "difficulty": 2,
+      "tags": [
+        "实向量空间",
+        "特征值存在性",
+        "5B"
+      ],
+      "type": "true_false",
+      "question": "判断正误：设 $V$ 是奇数维非零实向量空间，则 $V$ 上的每一个线性算子 $T \\in \\mathcal{L}(V)$ 都至少有一个实特征值。",
+      "answer": true,
+      "explanation": "该说法正确（LADR 定理 5.34）。将实算子 $T$ 的最小多项式在 $\\mathbf{R}$ 上分解为一次因子与无实根的二次因子之积；由 LADR 5.33，每个无实根二次因子对应的算子 $(T^2 + bT + cI)$ 的零空间必为偶数维，由于 $\\dim V$ 为奇数，最小多项式不可能全部由无实根二次因子组成，必含至少一个实一次因子 $(z - \\lambda)$，从而 $\\lambda$ 为 $T$ 的实特征值。"
+    },
+    {
+      "id": "G5B-3",
+      "unit": "U5B",
+      "section": "四、证明与解答题",
+      "topic": "求具体算子的最小多项式与可逆性判定",
+      "difficulty": 2,
+      "tags": [
+        "最小多项式",
+        "特征值",
+        "可逆性",
+        "5B"
+      ],
+      "type": "short_answer",
+      "question": "设算子 $T \\in \\mathcal{L}(\\mathbf{F}^3)$ 关于标准基的矩阵为\n$$A = \\begin{pmatrix} 3 & 1 & 0 \\\\ 0 & 3 & 0 \\\\ 0 & 0 & -1 \\end{pmatrix}$$\n求 $T$ 的全部特征值与最小多项式 $p(z)$，并由最小多项式直接判断 $T$ 是否可逆。",
+      "answer": [
+        "$T$ 的全部特征值为 $3$ 与 $-1$；最小多项式为 $p(z) = (z - 3)^2(z + 1) = z^3 - 5z^2 + 3z + 9$；由于 $p(z)$ 的常数项 $p(0) = 9 \\ne 0$，故 $T$ 可逆。"
+      ],
+      "rubric": "正确指出特征值为 $3$ 和 $-1$（2分）；检验 $(A-3I)(A+I) \\ne O$ 且 $(A-3I)^2(A+I) = O$ 从而确定最小多项式为 $(z-3)^2(z+1)$（5分）；由常数项非零判定可逆（3分）。",
+      "explanation": "由于 $A$ 是上三角矩阵，其对角元给出全部特征值 $3$ 和 $-1$，故最小多项式的零点恰好为 $3$ 和 $-1$，且 $\\deg p \\le 3$。首先检验 $(A - 3I)(A + I) = \\begin{pmatrix}0&1&0\\\\0&0&0\\\\0&0&-4\\end{pmatrix}\\begin{pmatrix}4&1&0\\\\0&4&0\\\\0&0&0\\end{pmatrix} = \\begin{pmatrix}0&4&0\\\\0&0&0\\\\0&0&0\\end{pmatrix} \\ne O$，故 $(z-3)(z+1)$ 不零化 $A$；再检验 $(A-3I)^2(A+I) = O$，因此最小多项式为 $p(z) = (z-3)^2(z+1) = z^3 - 5z^2 + 3z + 9$。其常数项为 $9 \\ne 0$（等价于 $0$ 不是特征值），故 $T$ 可逆。"
+    },
+    {
+      "id": "G5B-4",
+      "unit": "U5B",
+      "section": "三、计算题",
+      "topic": "利用零化多项式与特征值确定最小多项式",
+      "difficulty": 2,
+      "tags": [
+        "最小多项式",
+        "零化多项式",
+        "整除性",
+        "5B"
+      ],
+      "type": "numeric",
+      "question": "设 $V$ 为 $5$ 维复向量空间，$T \\in \\mathcal{L}(V)$ 满足算子方程 $T^3 - 6T^2 + 11T - 6I = 0$。已知 $T$ 的最小多项式 $p(z)$ 的次数为 $2$，且 $1$ 与 $3$ 都是 $T$ 的特征值。求 $p(5) =$ ____。",
+      "answer": [
+        "8"
+      ],
+      "explanation": "令 $q(z) = z^3 - 6z^2 + 11z - 6 = (z - 1)(z - 2)(z - 3)$，因 $q(T) = 0$，由最小多项式整除性（LADR 5.29），$p(z)$ 整除 $q(z)$。又因为 $1$ 和 $3$ 都是 $T$ 的特征值，它们必为 $p(z)$ 的零点（LADR 5.27），故 $(z-1)(z-3)$ 整除 $p(z)$。再结合 $p(z)$ 为首一二次多项式，唯一确定 $p(z) = (z - 1)(z - 3)$，于是 $p(5) = (5 - 1)(5 - 3) = 8$。"
+    },
+    {
+      "id": "G5C-1",
+      "unit": "U5C",
+      "section": "一、选择题",
+      "topic": "上三角矩阵的等价条件",
+      "difficulty": 2,
+      "tags": [
+        "上三角矩阵",
+        "不变子空间",
+        "5C"
+      ],
+      "type": "multiple_choice",
+      "question": "设 $T \\in \\mathcal{L}(V)$，$v_1, \\dots, v_n$ 是 $V$ 的一个基。则算子矩阵 $\\mathcal{M}(T, (v_1, \\dots, v_n))$ 为上三角矩阵，当且仅当下列哪些条件成立？",
+      "options": [
+        {
+          "label": "A",
+          "text": "对每个 $k = 1, \\dots, n$，有 $Tv_k \\in \\operatorname{span}(v_1, \\dots, v_k)$"
+        },
+        {
+          "label": "B",
+          "text": "对每个 $k = 1, \\dots, n$，子空间 $\\operatorname{span}(v_1, \\dots, v_k)$ 在 $T$ 下不变"
+        },
+        {
+          "label": "C",
+          "text": "矩阵 $\\mathcal{M}(T, (v_1, \\dots, v_n))$ 的主对角线元素集合恰好等于 $T$ 的全体特征值集合"
+        },
+        {
+          "label": "D",
+          "text": "对每个 $k = 1, \\dots, n$，均存在 $\\lambda_k \\in \\mathbf{F}$ 使得 $Tv_k = \\lambda_k v_k$"
+        }
+      ],
+      "answer": [
+        "A",
+        "B"
+      ],
+      "explanation": "由 LADR 定理 5.39，上三角矩阵与条件 A、B 两两等价。选项 C 只是必要条件而非充分条件（反例：下三角矩阵 $\\begin{pmatrix}1 & 0\\\\ 1 & 2\\end{pmatrix}$ 不是上三角矩阵，但其主对角线元素集合 $\\{1, 2\\}$ 恰好等于全部特征值集合）。选项 D 对应的是更强的“对角矩阵”条件而非一般上三角矩阵。"
+    },
+    {
+      "id": "G5C-2",
+      "unit": "U5C",
+      "section": "一、选择题",
+      "topic": "上三角矩阵的存在性判别",
+      "difficulty": 2,
+      "tags": [
+        "上三角矩阵",
+        "最小多项式",
+        "复向量空间",
+        "5C"
+      ],
+      "type": "single_choice",
+      "question": "设 $V$ 是数域 $\\mathbf{F} \\in \\{\\mathbf{R}, \\mathbf{C}\\}$ 上的有限维非零向量空间，$T \\in \\mathcal{L}(V)$。关于 $T$ 是否存在某个基使其矩阵为上三角矩阵，下列说法正确的是：",
+      "options": [
+        {
+          "label": "A",
+          "text": "$T$ 关于某个基有上三角矩阵，当且仅当 $T$ 可对角化"
+        },
+        {
+          "label": "B",
+          "text": "$T$ 关于某个基有上三角矩阵，当且仅当 $T$ 的最小多项式可分解为 $\\mathbf{F}$ 上一次多项式的乘积；特别地，当 $\\mathbf{F} = \\mathbf{C}$ 时，$V$ 上每个算子都有上三角矩阵"
+        },
+        {
+          "label": "C",
+          "text": "当 $\\mathbf{F} = \\mathbf{R}$ 且 $\\dim V$ 为奇数时，$V$ 上每个算子关于某个基都有上三角矩阵"
+        },
+        {
+          "label": "D",
+          "text": "若 $\\mathcal{M}(T)$ 为上三角矩阵，则 $T$ 可逆当且仅当主对角线上至少有一个元素不为 $0$"
+        }
+      ],
+      "answer": "B",
+      "explanation": "选项 B 正是 LADR 定理 5.44 与 5.47 的内容。选项 A 错误，不可对角化的算子（如 $\\begin{pmatrix}0&1\\\\0&0\\end{pmatrix}$）本身已是上三角矩阵；选项 C 错误，例如 $\\mathbf{R}^3$ 上矩阵 $\\begin{pmatrix}1&0&0\\\\0&0&-1\\\\0&1&0\\end{pmatrix}$ 虽有实特征值 $1$，但其最小多项式 $(z-1)(z^2+1)$ 不能在 $\\mathbf{R}$ 上全部分解为一次因子，故无实上三角矩阵；选项 D 错误，上三角算子可逆当且仅当主对角线上\\textbf{全部}元素均不为 $0$。"
+    },
+    {
+      "id": "G5C-3",
+      "unit": "U5C",
+      "section": "三、计算题",
+      "topic": "由上三角矩阵确定全部特征值",
+      "difficulty": 1,
+      "tags": [
+        "上三角矩阵",
+        "特征值",
+        "5C"
+      ],
+      "type": "numeric",
+      "question": "设复线性算子 $T \\in \\mathcal{L}(\\mathbf{C}^4)$ 关于某组基的矩阵为\n$$\\mathcal{M}(T) = \\begin{pmatrix} 2 & -3 & 1 & 5 \\\\ 0 & -1 & 4 & 0 \\\\ 0 & 0 & 2 & 7 \\\\ 0 & 0 & 0 & 4 \\end{pmatrix}$$\n则 $T$ 共有 ____ 个互异的特征值，这些互异特征值之和为 ____。",
+      "answer": [
+        "3",
+        "5"
+      ],
+      "explanation": "由 LADR 定理 5.41，若算子关于某基具有上三角矩阵，则 $T$ 的特征值恰好是该矩阵主对角线上的元素。主对角线元素为 $2, -1, 2, 4$，去重后得到互异特征值集合 $\\{-1, 2, 4\\}$，共 $3$ 个；这些互异特征值之和为 $(-1) + 2 + 4 = 5$（注意切勿将重复出现的 $2$ 重复计入互异特征值之和）。"
+    },
+    {
+      "id": "G5C-4",
+      "unit": "U5C",
+      "section": "五、匹配题",
+      "topic": "线性算子结构性质与最小多项式的充要对应",
+      "difficulty": 2,
+      "tags": [
+        "最小多项式",
+        "上三角矩阵",
+        "可对角化",
+        "综合对比"
+      ],
+      "type": "matching",
+      "question": "设 $V$ 为有限维非零向量空间，$T \\in \\mathcal{L}(V)$，最小多项式为 $p \\in \\mathcal{P}(\\mathbf{F})$。请将左侧的算子性质与右侧关于 $p$ 的充要条件逐一匹配：",
+      "prompts": [
+        "$T$ 是可逆算子",
+        "$T$ 关于 $V$ 的某个基具有上三角矩阵",
+        "$T$ 是可对角化算子",
+        "$\\lambda \\in \\mathbf{F}$ 是 $T$ 的特征值"
+      ],
+      "options": [
+        {
+          "label": "A",
+          "text": "$p(z)$ 可分解为 $(z - \\lambda_1)\\cdots(z - \\lambda_m)$，其中 $\\lambda_1, \\dots, \\lambda_m \\in \\mathbf{F}$ 两两互异"
+        },
+        {
+          "label": "B",
+          "text": "$p(0) \\ne 0$（即 $p(z)$ 的常数项非零）"
+        },
+        {
+          "label": "C",
+          "text": "$p(\\lambda) = 0$（即 $\\lambda$ 是 $p(z)$ 的零点）"
+        },
+        {
+          "label": "D",
+          "text": "$p(z)$ 可分解为 $\\mathbf{F}$ 上一次多项式的乘积（允许出现重复一次因子）"
+        }
+      ],
+      "answer": [
+        "B",
+        "D",
+        "A",
+        "C"
+      ],
+      "explanation": "这四组等价关系系统串联了 LADR 第 5 章的核心主线：可逆性 $\\Leftrightarrow p(0)\\ne 0$（5.32）；存在上三角矩阵 $\\Leftrightarrow p$ 分裂为一次因子的乘积（5.44）；可对角化 $\\Leftrightarrow p$ 分裂为互异一次因子的乘积（5.62）；特征值 $\\Leftrightarrow p$ 的零点（5.27）。"
+    },
+    {
+      "id": "G5D-1",
+      "unit": "U5D",
+      "section": "一、选择题",
+      "topic": "可对角化算子的等价条件（LADR 5.55）",
+      "difficulty": 2,
+      "tags": [
+        "可对角化",
+        "特征空间",
+        "直和",
+        "5D"
+      ],
+      "type": "multiple_choice",
+      "question": "设 $V$ 是有限维向量空间，$T \\in \\mathcal{L}(V)$，记 $\\lambda_1, \\dots, \\lambda_m$ 为 $T$ 的全部互异特征值。下列条件中，与“$T$ 可对角化”\\textbf{等价}的有哪些？",
+      "options": [
+        {
+          "label": "A",
+          "text": "$V$ 有一个由 $T$ 的特征向量组成的基"
+        },
+        {
+          "label": "B",
+          "text": "$V = E(\\lambda_1, T) \\oplus \\dots \\oplus E(\\lambda_m, T)$"
+        },
+        {
+          "label": "C",
+          "text": "$\\dim V = \\dim E(\\lambda_1, T) + \\dots + \\dim E(\\lambda_m, T)$"
+        },
+        {
+          "label": "D",
+          "text": "$T$ 拥有 $\\dim V$ 个两两互异的特征值"
+        }
+      ],
+      "answer": [
+        "A",
+        "B",
+        "C"
+      ],
+      "explanation": "由 LADR 定理 5.55（第 13 周小组作业核心知识点），$T$ 可对角化与选项 A、B、C 完全等价（其中关键一步用到定理 5.54：互异特征值对应的特征空间之和恒为直和）。选项 D 仅是可对角化的\\textbf{充分非必要}条件（LADR 5.58）：例如当 $\\dim V \\ge 2$ 时，恒等算子 $I$ 只有 $1$ 个特征值 $1$，但它显然可对角化。"
+    },
+    {
+      "id": "G5D-2",
+      "unit": "U5D",
+      "section": "一、选择题",
+      "topic": "利用零化多项式快速判别复算子可对角化",
+      "difficulty": 2,
+      "tags": [
+        "可对角化",
+        "最小多项式",
+        "反例",
+        "5D"
+      ],
+      "type": "single_choice",
+      "question": "设 $V$ 为有限维复向量空间，$T \\in \\mathcal{L}(V)$。下列哪一个算子方程\\textbf{不能}保证 $T$ 一定可对角化？",
+      "options": [
+        {
+          "label": "A",
+          "text": "$T^3 = I$"
+        },
+        {
+          "label": "B",
+          "text": "$T^2 = 5T - 6I$"
+        },
+        {
+          "label": "C",
+          "text": "$T^3 = T$"
+        },
+        {
+          "label": "D",
+          "text": "$T^3 = T^2$"
+        }
+      ],
+      "answer": "D",
+      "explanation": "由 LADR 5.62，若存在无重根的分裂多项式 $q(z)$ 满足 $q(T) = 0$，则 $T$ 的最小多项式作为 $q$ 的因子也必为互异一次因子之积，故 $T$ 可对角化。\nA 中 $z^3 - 1 = (z-1)(z-e^{2\\pi i/3})(z-e^{4\\pi i/3})$ 在 $\\mathbf{C}$ 上无重根；B 中 $(z-2)(z-3)$ 无重根；C 中 $z(z-1)(z+1)$ 无重根，三者均必可对角化。\nD 中 $z^3 - z^2 = z^2(z-1)$ 含有重因子 $z^2$：取 $\\mathbf{C}^2$ 上矩阵 $\\begin{pmatrix}0&1\\\\0&0\\end{pmatrix}$，满足 $T^3 = T^2 = 0$，但最小多项式为 $z^2$，不可对角化！"
+    },
+    {
+      "id": "G5D-3",
+      "unit": "U5D",
+      "section": "三、计算题",
+      "topic": "特征空间维数与对角矩阵对角元重数",
+      "difficulty": 2,
+      "tags": [
+        "特征空间",
+        "对角矩阵",
+        "维数",
+        "5D"
+      ],
+      "type": "numeric",
+      "question": "设线性算子 $S \\in \\mathcal{L}(\\mathbf{R}^3)$ 关于标准基的矩阵为\n$$B = \\begin{pmatrix} 1 & 2 & 0 \\\\ 0 & 3 & 0 \\\\ 2 & -2 & 3 \\end{pmatrix}$$\n求特征空间 $E(3, S)$ 的维数 $\\dim E(3, S) =$ ____；若将 $S$ 对角化得到对角矩阵 $D$，则特征值 $3$ 在 $D$ 的主对角线上恰好出现 ____ 次。",
+      "answer": [
+        "2",
+        "2"
+      ],
+      "explanation": "计算 $B - 3I = \\begin{pmatrix}-2 & 2 & 0 \\\\ 0 & 0 & 0 \\\\ 2 & -2 & 0\\end{pmatrix}$，其秩为 $1$，故 $\\dim E(3, S) = \\dim \\operatorname{null}(S - 3I) = 3 - 1 = 2$（基可取 $(1,1,0)^\\mathsf{T}, (0,0,1)^\\mathsf{T}$）。另可求得特征值 $1$ 对应 $\\dim E(1, S) = 1$（基为 $(1,0,-1)^\\mathsf{T}$），维数之和 $2 + 1 = 3$，故 $S$ 可对角化。由 §5.D 结论（第 13 周小组作业习题 2），若 $S$ 关于某基有对角矩阵 $D$，则任一标量 $\\lambda$ 在 $D$ 主对角线上出现的次数恰好等于 $\\dim E(\\lambda, S)$，故 $3$ 恰好出现 $2$ 次。"
+    },
+    {
+      "id": "G5D-4",
+      "unit": "U5D",
+      "section": "三、计算题",
+      "topic": "利用特征基与对角化计算算子高次幂",
+      "difficulty": 3,
+      "tags": [
+        "对角化",
+        "特征基",
+        "算子高次幂",
+        "5D"
+      ],
+      "type": "numeric",
+      "question": "设 $T \\in \\mathcal{L}(\\mathbf{R}^2)$ 定义为 $T(x, y) = (5x - 6y,\\; 3x - 4y)$。利用特征向量基计算 $T^{10}(3, 2) = (u, v)$，则 $u =$ ____，$v =$ ____。",
+      "answer": [
+        "2049",
+        "1025"
+      ],
+      "explanation": "$T$ 关于标准基的矩阵为 $M = \\begin{pmatrix}5 & -6\\\\ 3 & -4\\end{pmatrix}$。由特征方程 $(\\lambda - 5)(\\lambda + 4) + 18 = \\lambda^2 - \\lambda - 2 = (\\lambda - 2)(\\lambda + 1) = 0$，得互异特征值 $\\lambda_1 = 2, \\lambda_2 = -1$。\n对 $\\lambda_1 = 2$，解 $(M - 2I)v = 0$ 得特征向量 $v_1 = (2, 1)$；\n对 $\\lambda_2 = -1$，解 $(M + I)v = 0$ 得特征向量 $v_2 = (1, 1)$。\n将 $(3, 2)$ 按特征基分解：$(3, 2) = v_1 + v_2$。从而\n$T^{10}(3, 2) = T^{10}(v_1) + T^{10}(v_2) = 2^{10} v_1 + (-1)^{10} v_2 = 1024(2, 1) + 1(1, 1) = (2049, 1025)$。"
+    },
+    {
+      "id": "G5D-5",
+      "unit": "U5D",
+      "section": "二、判断题",
+      "topic": "可对角化算子在不变子空间上的限制与商算子",
+      "difficulty": 3,
+      "tags": [
+        "不变子空间",
+        "限制算子",
+        "商算子",
+        "反例",
+        "5D"
+      ],
+      "type": "true_false",
+      "question": "判断正误：设 $V$ 是有限维向量空间，$T \\in \\mathcal{L}(V)$，$U$ 是 $V$ 的在 $T$ 下不变的子空间。若 $T$ 可对角化，则限制算子 $T|_U$ 必可对角化；反之，只要限制算子 $T|_U$ 与商算子 $T/U$ 都可对角化，那么 $T$ 也一定可对角化。",
+      "answer": false,
+      "explanation": "该复合命题错误（前半句正确，后半句错误）。前半句为 LADR 定理 5.65（第 13 周小组作业知识点）：若 $T$ 可对角化，则 $T|_U$ 的最小多项式整除 $T$ 的无重根分裂最小多项式，故 $T|_U$ 必可对角化。但后半句不成立（LADR 5D 习题 19）：反例取 $V = \\mathbf{F}^2$，$T(x, y) = (y, 0)$，$U = \\operatorname{span}((1, 0))$，则 $U$ 在 $T$ 下不变且 $T|_U = 0$、$T/U = 0$ 均可对角化，但 $T$ 的最小多项式为 $z^2$，不可对角化。"
+    },
+    {
+      "id": "G5D-6",
+      "unit": "U5D",
+      "section": "四、证明与解答题",
+      "topic": "可对角化与空间分解 V = null T + range T（直和）",
+      "difficulty": 3,
+      "tags": [
+        "可对角化",
+        "零空间",
+        "值域",
+        "直和",
+        "反例",
+        "5D"
+      ],
+      "type": "short_answer",
+      "question": "设 $V$ 是有限维向量空间，$T \\in \\mathcal{L}(V)$。\n（1）证明：如果 $T$ 可对角化，那么 $V = \\operatorname{null} T \\oplus \\operatorname{range} T$；\n（2）构造 $\\mathbf{C}^2$ 上的一个线性算子 $T$，说明逆命题不成立（即满足 $\\mathbf{C}^2 = \\operatorname{null} T \\oplus \\operatorname{range} T$，但 $T$ 不可对角化）。",
+      "answer": [
+        "（1）证明：设 $\\lambda_1, \\dots, \\lambda_m$ 是 $T$ 的全部非零互异特征值。由 $T$ 可对角化（LADR 5.55）及 $E(0, T) = \\operatorname{null} T$，有\n$$V = E(0, T) \\oplus E(\\lambda_1, T) \\oplus \\dots \\oplus E(\\lambda_m, T).$$\n下证 $\\operatorname{range} T = E(\\lambda_1, T) \\oplus \\dots \\oplus E(\\lambda_m, T)$：一方面，对任意 $v = u_0 + u_1 + \\dots + u_m \\in V$（$u_0 \\in \\operatorname{null} T$，$u_k \\in E(\\lambda_k, T)$），有 $Tv = \\lambda_1 u_1 + \\dots + \\lambda_m u_m \\in E(\\lambda_1, T) \\oplus \\dots \\oplus E(\\lambda_m, T)$；另一方面，对任意 $u_k \\in E(\\lambda_k, T)$，因 $\\lambda_k \\ne 0$，有 $u_k = T(\\lambda_k^{-1} u_k) \\in \\operatorname{range} T$。两方向包含即证 $\\operatorname{range} T = \\bigoplus_{k=1}^m E(\\lambda_k, T)$，故 $V = \\operatorname{null} T \\oplus \\operatorname{range} T$。（亦可用维数定理：只需证 $\\operatorname{null} T \\cap \\operatorname{range} T = \\{0\\}$ 即可。）\n（2）反例：定义 $T \\in \\mathcal{L}(\\mathbf{C}^2)$ 为 $T(z_1, z_2) = (z_1 + z_2,\\; z_2)$，其关于标准基的矩阵为 $\\begin{pmatrix}1 & 1\\\\ 0 & 1\\end{pmatrix}$。显然 $T$ 可逆，故 $\\operatorname{null} T = \\{0\\}$、$\\operatorname{range} T = \\mathbf{C}^2$，满足 $\\mathbf{C}^2 = \\operatorname{null} T \\oplus \\operatorname{range} T$；但 $T$ 唯一特征值为 $1$ 且 $\\dim E(1, T) = 1 < 2$，故 $T$ 不可对角化。"
+      ],
+      "rubric": "（1）完整证明 $V = \\operatorname{null} T \\oplus \\operatorname{range} T$（利用特征空间直和分解或证明 $\\operatorname{null} T \\cap \\operatorname{range} T = \\{0\\}$ 并结合秩-零度定理）得 6 分；（2）给出正确反例并同时验证直和条件与不可对角化得 4 分。",
+      "explanation": "本题直接深化第 13 周小组作业习题 3、4：在有限维空间中，由秩-零度定理 $\\dim V = \\dim\\operatorname{null} T + \\dim\\operatorname{range} T$，条件 $V = \\operatorname{null} T \\oplus \\operatorname{range} T$ 等价于 $\\operatorname{null} T \\cap \\operatorname{range} T = \\{0\\}$，它仅排除了特征值 $0$ 对应的若尔当块阶数大于 $1$，并未排除非零特征值（如 $\\lambda = 1$）出现不可对角化块的情形。"
+    },
+    {
+      "id": "G5D-7",
+      "unit": "U5D",
+      "section": "四、证明与解答题",
+      "topic": "可对角化算子的最小多项式充要条件（LADR 5.62 核心证明）",
+      "difficulty": 3,
+      "tags": [
+        "可对角化",
+        "最小多项式",
+        "归纳法证明",
+        "5D"
+      ],
+      "type": "essay",
+      "question": "设 $V$ 是有限维非零向量空间，$T \\in \\mathcal{L}(V)$。请完整证明 LADR 定理 5.62：\n$T$ 可对角化，当且仅当 $T$ 的最小多项式具有形式\n$$(z - \\lambda_1)(z - \\lambda_2)\\cdots(z - \\lambda_m),$$\n其中 $\\lambda_1, \\dots, \\lambda_m \\in \\mathbf{F}$ 两两互异。",
+      "answer": [
+        "【必要性（$\\Rightarrow$）】设 $T$ 可对角化，记 $\\lambda_1, \\dots, \\lambda_m \\in \\mathbf{F}$ 为 $T$ 的全部互异特征值。由 LADR 5.55，$V$ 有一组由 $T$ 的特征向量组成的基 $v_1, \\dots, v_n$。令 $q(z) = (z - \\lambda_1)\\cdots(z - \\lambda_m)$。对每个基向量 $v_j$，存在某 $\\lambda_k$ 使 $(T - \\lambda_k I)v_j = 0$，又各因子 $(T - \\lambda_i I)$ 两两可交换，故 $q(T)v_j = 0$。从而 $q(T) = 0$，于是 $T$ 的最小多项式 $p(z)$ 整除 $q(z)$。另一方面，每个特征值 $\\lambda_1, \\dots, \\lambda_m$ 均是 $p(z)$ 的零点（5.27），故 $q(z)$ 整除 $p(z)$。二者均首一，故 $p(z) = (z - \\lambda_1)\\cdots(z - \\lambda_m)$。\n\n【充分性（$\\Leftarrow$）】对互异根的个数 $m$ 作数学归纳法（更一般地，证明：只要存在互异 $\\lambda_1, \\dots, \\lambda_m \\in \\mathbf{F}$ 使 $(T - \\lambda_1 I)\\cdots(T - \\lambda_m I) = 0$，则 $T$ 可对角化）。\n当 $m = 1$ 时，$T - \\lambda_1 I = 0$ 即 $T = \\lambda_1 I$，显然可对角化。\n设结论对 $m - 1$ 成立（$m \\ge 2$）。令 $U = \\operatorname{range}(T - \\lambda_m I)$，由 5.18 知 $U$ 在 $T$ 下不变。对任意 $u = (T - \\lambda_m I)v \\in U$，有\n$$(T|_U - \\lambda_1 I)\\cdots(T|_U - \\lambda_{m-1} I)u = (T - \\lambda_1 I)\\cdots(T - \\lambda_m I)v = 0.$$\n若 $U = \\{0\\}$，则 $T = \\lambda_m I$ 已可对角化；若 $U \\ne \\{0\\}$，由归纳假设，$T|_U$ 可对角化，且其特征值均取自 $\\{\\lambda_1, \\dots, \\lambda_{m-1}\\}$，从而 $U$ 等于 $T|_U$ 各特征空间之和，且不包含 $\\lambda_m$ 的非零特征向量，即\n$$U \\cap \\operatorname{null}(T - \\lambda_m I) = \\{0\\}.$$\n因此和空间 $\\operatorname{null}(T - \\lambda_m I) + U$ 是直和。由秩-零度定理，\n$$\\dim(\\operatorname{null}(T - \\lambda_m I) \\oplus U) = \\dim\\operatorname{null}(T - \\lambda_m I) + \\dim\\operatorname{range}(T - \\lambda_m I) = \\dim V,$$\n故 $V = E(\\lambda_m, T) \\oplus U$。将 $E(\\lambda_m, T)$ 的基与 $U$ 中由 $T|_U$（亦即 $T$）的特征向量构成的基合并，即得 $V$ 的一组特征向量基，故 $T$ 可对角化。"
+      ],
+      "rubric": "必要性（构造无重根零化多项式并结合最小多项式零点与整除性证得相等）4 分；充分性归纳奠基（m=1）1 分；正确构造不变子空间 $U = \\operatorname{range}(T - \\lambda_m I)$ 并应用归纳假设得 $T|_U$ 可对角化 2 分；严格证明 $U \\cap \\operatorname{null}(T - \\lambda_m I) = \\{0\\}$ 2 分；应用秩-零度定理得 $V = E(\\lambda_m, T) \\oplus U$ 并拼合特征向量基完成证明 1 分。",
+      "explanation": "定理 5.62 是 LADR 第 5 章的压轴结论，也是第 13 周小组作业最核心的证明。归纳步中“为什么 $U \\cap \\operatorname{null}(T - \\lambda_m I) = \\{0\\}$”是最容易疏漏的关键细节：因为 $U$ 中任意向量均可表示为对应于 $\\lambda_1, \\dots, \\lambda_{m-1}$ 的特征向量之和，而 $\\lambda_m$ 与它们互异，由特征空间之和为直和（5.54）立即推出交集为零子空间。"
+    }
+  ]
+}

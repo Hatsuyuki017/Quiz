@@ -1,0 +1,405 @@
+{
+ "schema": "quiz-ledger/summary@1",
+ "courses": {
+  "mao": {
+   "count": 245,
+   "types": {
+    "single_choice": 78,
+    "multiple_choice": 84,
+    "true_false": 83
+   },
+   "figures": 0,
+   "hash": "fedd26710fa2"
+  },
+  "xi": {
+   "count": 142,
+   "types": {
+    "single_choice": 72,
+    "multiple_choice": 70
+   },
+   "figures": 0,
+   "hash": "fab3ef4e8a9d"
+  },
+  "statx303-2026s2": {
+   "count": 232,
+   "types": {
+    "true_false": 132,
+    "single_choice": 50,
+    "fill_blank": 50
+   },
+   "figures": 20,
+   "hash": "724d93c6bf3c"
+  },
+  "ao-2026s2": {
+   "count": 150,
+   "types": {
+    "true_false": 50,
+    "single_choice": 50,
+    "fill_blank": 50
+   },
+   "figures": 11,
+   "hash": "b4e6c05978fe"
+  },
+  "stat3006-2026s2": {
+   "count": 150,
+   "types": {
+    "true_false": 50,
+    "single_choice": 50,
+    "fill_blank": 50
+   },
+   "figures": 18,
+   "hash": "632b1f87268a"
+  },
+  "ouc-gaodai1-midterm-2024autumn": {
+   "count": 46,
+   "types": {
+    "fill_blank": 2,
+    "numeric": 9,
+    "short_answer": 5,
+    "true_false": 12,
+    "essay": 13,
+    "single_choice": 4,
+    "multiple_choice": 1
+   },
+   "figures": 0,
+   "hash": "fab34455abca"
+  },
+  "ouc-c-programming-2024autumn": {
+   "count": 26,
+   "types": {
+    "single_choice": 9,
+    "multiple_choice": 1,
+    "ordering": 1,
+    "true_false": 2,
+    "numeric": 8,
+    "fill_blank": 1,
+    "compound": 1,
+    "short_answer": 1,
+    "matching": 1,
+    "essay": 1
+   },
+   "figures": 0,
+   "hash": "bd05ce4143a7"
+  },
+  "ouc-gaodai2-ladr-2025spring": {
+   "count": 20,
+   "types": {
+    "multiple_choice": 3,
+    "true_false": 3,
+    "single_choice": 4,
+    "numeric": 5,
+    "short_answer": 3,
+    "matching": 1,
+    "essay": 1
+   },
+   "figures": 0,
+   "hash": "7a25ac7f8254"
+  },
+  "ouc-shufen2-2025spring": {
+   "count": 30,
+   "types": {
+    "numeric": 4,
+    "fill_blank": 3,
+    "single_choice": 6,
+    "short_answer": 3,
+    "true_false": 5,
+    "multiple_choice": 4,
+    "essay": 3,
+    "matching": 1,
+    "compound": 1
+   },
+   "figures": 0,
+   "hash": "f7131e3e13c5"
+  },
+  "ouc-phy1-2025spring": {
+   "count": 32,
+   "types": {
+    "single_choice": 6,
+    "numeric": 15,
+    "true_false": 2,
+    "short_answer": 2,
+    "multiple_choice": 2,
+    "compound": 2,
+    "matching": 2,
+    "essay": 1
+   },
+   "figures": 0,
+   "hash": "e576ac7eb4ca"
+  },
+  "ouc-sam-2025spring": {
+   "count": 29,
+   "types": {
+    "numeric": 4,
+    "compound": 15,
+    "single_choice": 7,
+    "true_false": 1,
+    "multiple_choice": 1,
+    "short_answer": 1
+   },
+   "figures": 0,
+   "hash": "a53d123be27b"
+  },
+  "ouc-shufen3-final-2025autumn": {
+   "count": 39,
+   "types": {
+    "fill_blank": 8,
+    "numeric": 7,
+    "essay": 21,
+    "true_false": 1,
+    "short_answer": 2
+   },
+   "figures": 0,
+   "hash": "675394443853"
+  },
+  "ouc-ode-2025autumn": {
+   "count": 42,
+   "types": {
+    "true_false": 5,
+    "single_choice": 9,
+    "short_answer": 6,
+    "fill_blank": 2,
+    "essay": 18,
+    "numeric": 2
+   },
+   "figures": 0,
+   "hash": "98dfd85038b1"
+  },
+  "ouc-phy3-2-2025autumn": {
+   "count": 42,
+   "types": {
+    "single_choice": 14,
+    "short_answer": 8,
+    "numeric": 11,
+    "essay": 8,
+    "fill_blank": 1
+   },
+   "figures": 0,
+   "hash": "5dd81bc8de83"
+  },
+  "ouc-adsa-midterm-2025autumn": {
+   "count": 30,
+   "types": {
+    "short_answer": 6,
+    "essay": 7,
+    "true_false": 6,
+    "numeric": 3,
+    "fill_blank": 2,
+    "single_choice": 3,
+    "matching": 1,
+    "multiple_choice": 1,
+    "compound": 1
+   },
+   "figures": 0,
+   "hash": "06849a21a8ce"
+  },
+  "ouc-adsa-final-2025autumn": {
+   "count": 32,
+   "types": {
+    "true_false": 10,
+    "essay": 10,
+    "short_answer": 5,
+    "fill_blank": 1,
+    "numeric": 3,
+    "single_choice": 3
+   },
+   "figures": 0,
+   "hash": "65b3ae1a9c7d"
+  },
+  "ouc-prob-stat-2025autumn": {
+   "count": 28,
+   "types": {
+    "compound": 18,
+    "single_choice": 3,
+    "numeric": 5,
+    "short_answer": 2
+   },
+   "figures": 0,
+   "hash": "f3e544438cea"
+  },
+  "ouc-mayuan-2025autumn": {
+   "count": 32,
+   "types": {
+    "single_choice": 10,
+    "partial_choice": 3,
+    "true_false": 5,
+    "matching": 2,
+    "multiple_choice": 6,
+    "ordering": 2,
+    "short_answer": 2,
+    "essay": 2
+   },
+   "figures": 0,
+   "hash": "a7067e5a4374"
+  },
+  "ouc-real-analysis-final-2026spring": {
+   "count": 38,
+   "types": {
+    "fill_blank": 5,
+    "numeric": 2,
+    "true_false": 6,
+    "essay": 20,
+    "single_choice": 5
+   },
+   "figures": 0,
+   "hash": "b01bb01b4c46"
+  },
+  "ouc-real-analysis-quiz-2026spring": {
+   "count": 32,
+   "types": {
+    "short_answer": 12,
+    "true_false": 20
+   },
+   "figures": 0,
+   "hash": "5e6709e507ac"
+  },
+  "ouc-complex-analysis-final-2026spring": {
+   "count": 44,
+   "types": {
+    "numeric": 10,
+    "fill_blank": 5,
+    "essay": 25,
+    "short_answer": 3,
+    "multiple_choice": 1
+   },
+   "figures": 0,
+   "hash": "b5e7396170c9"
+  },
+  "ouc-numerical-methods-2026spring": {
+   "count": 34,
+   "types": {
+    "short_answer": 8,
+    "compound": 12,
+    "essay": 5,
+    "numeric": 6,
+    "single_choice": 3
+   },
+   "figures": 0,
+   "hash": "8f5b78d4d24d"
+  },
+  "ouc-oor-final-2026spring": {
+   "count": 32,
+   "types": {
+    "short_answer": 19,
+    "compound": 7,
+    "essay": 3,
+    "numeric": 2,
+    "single_choice": 1
+   },
+   "figures": 0,
+   "hash": "547d82e52719"
+  },
+  "ouc-oor-test-2026spring": {
+   "count": 20,
+   "types": {
+    "single_choice": 10,
+    "numeric": 7,
+    "true_false": 2,
+    "multiple_choice": 1
+   },
+   "figures": 0,
+   "hash": "3916a3294738"
+  },
+  "ouc-smi-final-2026spring": {
+   "count": 30,
+   "types": {
+    "short_answer": 4,
+    "numeric": 9,
+    "compound": 7,
+    "single_choice": 4,
+    "matching": 1,
+    "true_false": 2,
+    "essay": 2,
+    "multiple_choice": 1
+   },
+   "figures": 0,
+   "hash": "d6a9033bad15"
+  },
+  "ouc-smi-theory-test-2026spring": {
+   "count": 26,
+   "types": {
+    "numeric": 8,
+    "single_choice": 5,
+    "true_false": 2,
+    "fill_blank": 1,
+    "essay": 3,
+    "compound": 5,
+    "matching": 1,
+    "short_answer": 1
+   },
+   "figures": 0,
+   "hash": "e9c5e076af3d"
+  },
+  "ouc-or-zh-2026spring": {
+   "count": 32,
+   "types": {
+    "single_choice": 6,
+    "numeric": 9,
+    "compound": 5,
+    "multiple_choice": 3,
+    "fill_blank": 1,
+    "short_answer": 4,
+    "matching": 1,
+    "true_false": 2,
+    "ordering": 1
+   },
+   "figures": 0,
+   "hash": "5cd21c728a86"
+  },
+  "ouc-maogai-2026spring": {
+   "count": 32,
+   "types": {
+    "single_choice": 10,
+    "true_false": 6,
+    "ordering": 2,
+    "matching": 3,
+    "multiple_choice": 4,
+    "partial_choice": 3,
+    "essay": 2,
+    "short_answer": 2
+   },
+   "figures": 0,
+   "hash": "96876d338754"
+  },
+  "ouc-xigai-2026spring": {
+   "count": 34,
+   "types": {
+    "matching": 4,
+    "single_choice": 10,
+    "partial_choice": 3,
+    "multiple_choice": 7,
+    "short_answer": 2,
+    "true_false": 5,
+    "essay": 2,
+    "ordering": 1
+   },
+   "figures": 0,
+   "hash": "42caca0bd610"
+  },
+  "ouc-gov-market-2026spring": {
+   "count": 33,
+   "types": {
+    "single_choice": 12,
+    "multiple_choice": 10,
+    "matching": 3,
+    "true_false": 3,
+    "short_answer": 3,
+    "ordering": 2
+   },
+   "figures": 0,
+   "hash": "d663606df4ce"
+  },
+  "ouc-als2-english-2026spring": {
+   "count": 20,
+   "types": {
+    "matching": 3,
+    "single_choice": 8,
+    "fill_blank": 3,
+    "true_false": 3,
+    "short_answer": 1,
+    "essay": 2
+   },
+   "figures": 0,
+   "hash": "525cdf1828a6"
+  }
+ }
+}

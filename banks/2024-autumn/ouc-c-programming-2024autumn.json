@@ -1,0 +1,757 @@
+{
+  "schema": "quiz-ledger/bank@1",
+  "id": "ouc-c-programming-2024autumn",
+  "course": {
+    "institution": "中国海洋大学",
+    "code": "C程序设计",
+    "title": "C程序设计",
+    "term": "2024-autumn",
+    "language": {
+      "question": "zh-CN",
+      "explanation": "zh-CN"
+    }
+  },
+  "meta": {
+    "version": "1.0.0",
+    "updated": "2026-12-14",
+    "authors": [
+      "课程命题与审校组"
+    ],
+    "source": "中国海洋大学海德学院《C程序设计》（C Program Designing）讲义（第1–15讲）、授课课件（第2–5讲、第14–15讲）及课程实践作业（等额本金/等额本息计算器等）",
+    "note": "本题库为基于归档讲义、课件与实践作业原创编写的章节巩固练习库，涵盖算法基础、数制与基本数据类型、运算符与表达式、顺序与选择结构、循环/数组/函数/指针及结构体与自定义数据类型。因归档资料不含真实期末考试试卷，本题库仅用于章节自测与巩固，不代表真实期末考试题型或分值规范。"
+  },
+  "units": [
+    {
+      "id": "U1",
+      "title": "算法与 C 程序基础",
+      "group": "基础语法与顺序结构"
+    },
+    {
+      "id": "U2",
+      "title": "数据类型、数制与运算符",
+      "group": "基础语法与顺序结构"
+    },
+    {
+      "id": "U3",
+      "title": "顺序与选择结构程序设计",
+      "group": "程序控制结构"
+    },
+    {
+      "id": "U4",
+      "title": "循环、数组、函数与指针基础",
+      "group": "核心编程与模块化"
+    },
+    {
+      "id": "U5",
+      "title": "结构体、自定义数据类型与金融计算实践",
+      "group": "复合类型与综合应用"
+    }
+  ],
+  "questions": [
+    {
+      "id": "C1-1",
+      "unit": "U1",
+      "section": "一、选择题",
+      "topic": "程序本质与 C 程序基本组成",
+      "difficulty": 1,
+      "tags": [
+        "算法",
+        "程序结构",
+        "main函数"
+      ],
+      "type": "single_choice",
+      "question": "计算机科学家尼古拉斯·沃斯（Niklaus Wirth）提出著名公式“算法 + 数据结构 = 程序”。关于 C 语言程序的基本结构，下列叙述正确的是：",
+      "options": [
+        {
+          "label": "A",
+          "text": "一个完整的 C 语言程序必须且只能包含一个 \\texttt{main} 函数，程序总是从 \\texttt{main} 函数开始执行"
+        },
+        {
+          "label": "B",
+          "text": "\\texttt{main} 函数必须写在源程序文件的最开头，否则编译系统无法找到程序入口"
+        },
+        {
+          "label": "C",
+          "text": "C 语言本身内置了 \\texttt{printf} 和 \\texttt{scanf} 两条输入输出关键字语句，无需引入头文件"
+        },
+        {
+          "label": "D",
+          "text": "在 C 语言中，注释内容会参与编译并生成对应的机器指令"
+        }
+      ],
+      "answer": "A",
+      "explanation": "一个 C 程序由一个或多个函数组成，必须且只能有一个 \\texttt{main} 函数，程序始终从 \\texttt{main} 函数开始执行，但 \\texttt{main} 函数在源文件中的位置并不受限于开头（选项 B 错误）；\\texttt{printf} 与 \\texttt{scanf} 是标准库 \\texttt{stdio.h} 提供的库函数而非 C 语言关键字（选项 C 错误）；注释在预处理阶段会被移除，不生成机器代码（选项 D 错误）。"
+    },
+    {
+      "id": "C1-2",
+      "unit": "U1",
+      "section": "二、多选题",
+      "topic": "结构化程序设计的三种基本结构",
+      "difficulty": 1,
+      "tags": [
+        "结构化程序设计",
+        "流程图",
+        "基本结构"
+      ],
+      "type": "multiple_choice",
+      "question": "结构化程序设计采用顺序、选择、循环三种基本结构来构造算法。这三种基本结构共同满足哪些特征？",
+      "options": [
+        {
+          "label": "A",
+          "text": "每个基本结构只有一个入口"
+        },
+        {
+          "label": "B",
+          "text": "每个基本结构只有一个出口"
+        },
+        {
+          "label": "C",
+          "text": "结构内的每一部分都有机会被执行到"
+        },
+        {
+          "label": "D",
+          "text": "结构内不存在“死循环”"
+        },
+        {
+          "label": "E",
+          "text": "必须使用 \\texttt{goto} 语句实现各分支间的自由跳转"
+        }
+      ],
+      "answer": [
+        "A",
+        "B",
+        "C",
+        "D"
+      ],
+      "explanation": "结构化程序设计的三种基本结构（顺序、选择、循环）均满足四大特征：单一入口、单一出口、结构内每一部分都有机会被执行、不存在死循环。正是为了消除传统流程图中无限制跳转（类似滥用 \\texttt{goto}）带来的逻辑混乱，才提出结构化设计规范，故 E 错误。"
+    },
+    {
+      "id": "C1-3",
+      "unit": "U1",
+      "section": "三、排序题",
+      "topic": "C 程序开发与运行步骤",
+      "difficulty": 1,
+      "tags": [
+        "编译",
+        "链接",
+        "开发流程"
+      ],
+      "type": "ordering",
+      "question": "请将编写并运行一个 C 语言程序的四个基本步骤按先后顺序排列：",
+      "options": [
+        {
+          "label": "A",
+          "text": "链接（Link）：将目标文件与系统库函数合并生成可执行文件"
+        },
+        {
+          "label": "B",
+          "text": "编辑（Edit）：输入并保存 C 源程序文件（如 \\texttt{main.c}）"
+        },
+        {
+          "label": "C",
+          "text": "运行（Run）：执行可执行程序并检验输出结果是否正确"
+        },
+        {
+          "label": "D",
+          "text": "编译（Compile）：由编译器检查语法并将源程序翻译为目标文件"
+        }
+      ],
+      "answer": [
+        "B",
+        "D",
+        "A",
+        "C"
+      ],
+      "explanation": "开发和运行 C 程序的标准流程依次为：编辑源程序（\\texttt{.c}） → 编译生成目标代码（\\texttt{.obj}/\\texttt{.o}） → 链接库文件生成可执行文件 → 运行并验证测试结果。"
+    },
+    {
+      "id": "C1-4",
+      "unit": "U1",
+      "section": "四、判断题",
+      "topic": "算法特性与伪代码表示",
+      "difficulty": 1,
+      "tags": [
+        "算法",
+        "伪代码"
+      ],
+      "type": "true_false",
+      "question": "判断正误：对于同一个计算问题，通常只存在唯一一种正确的算法；而且用伪代码描述算法时，必须严格遵守 C 语言的编译语法规则。",
+      "answer": false,
+      "explanation": "该说法错误。首先，同一个问题往往有多种不同算法（例如求 $1^2+2^2+\\dots+m^2$ 既可用循环累加法，也可用平方和公式法），需要综合效率与可读性加以选择；其次，伪代码介于自然语言与程序设计语言之间，重在清晰表达逻辑步骤，不要求严格通过某一种编译器的语法检查。"
+    },
+    {
+      "id": "C2-1",
+      "unit": "U2",
+      "section": "五、计算与代码追踪题",
+      "topic": "二进制与十进制数制转换",
+      "difficulty": 1,
+      "tags": [
+        "数制转换",
+        "二进制"
+      ],
+      "type": "numeric",
+      "question": "将二进制小数 $(10110.101)_2$ 转换为十进制小数，其精确结果为 ____。",
+      "answer": [
+        "22.625"
+      ],
+      "explanation": "按权展开：$(10110.101)_2 = 1\\times 2^4 + 0\\times 2^3 + 1\\times 2^2 + 1\\times 2^1 + 0\\times 2^0 + 1\\times 2^{-1} + 0\\times 2^{-2} + 1\\times 2^{-3} = 16 + 4 + 2 + 0.5 + 0.125 = 22.625$。"
+    },
+    {
+      "id": "C2-2",
+      "unit": "U2",
+      "section": "六、填空题",
+      "topic": "十进制与八进制、十六进制转换",
+      "difficulty": 2,
+      "tags": [
+        "数制转换",
+        "八进制",
+        "十六进制"
+      ],
+      "type": "fill_blank",
+      "question": "将十进制整数 $(173)_{10}$ 分别转换为八进制与十六进制（均不写前缀，十六进制字母大写）：$(173)_{10} = ($ ____ $)_8 = ($ ____ $)_{16}$。",
+      "answer": [
+        "255",
+        "AD"
+      ],
+      "accept": [
+        [],
+        [
+          "ad"
+        ]
+      ],
+      "explanation": "先转为二进制：$173 = 128 + 32 + 8 + 4 + 1 = (10101101)_2$。每 3 位分组得 $(010\\;101\\;101)_2 = (255)_8$；每 4 位分组得 $(1010\\;1101)_2 = (\\text{AD})_{16}$。反向检验：$2\\times 64 + 5\\times 8 + 5 = 173$，$10\\times 16 + 13 = 173$。"
+    },
+    {
+      "id": "C2-3",
+      "unit": "U2",
+      "section": "一、选择题",
+      "topic": "标识符命名规则与关键字",
+      "difficulty": 1,
+      "tags": [
+        "标识符",
+        "关键字",
+        "语法基础"
+      ],
+      "type": "single_choice",
+      "question": "下列四组字符串中，全部都是合法 C 语言用户自定义标识符的一组是：",
+      "options": [
+        {
+          "label": "A",
+          "text": "\\texttt{\\_rate}, \\texttt{loan2024}, \\texttt{TotalSum}"
+        },
+        {
+          "label": "B",
+          "text": "\\texttt{2nd\\_month}, \\texttt{pay\\_amount}, \\texttt{interest}"
+        },
+        {
+          "label": "C",
+          "text": "\\texttt{double}, \\texttt{sum\\_1}, \\texttt{\\_max}"
+        },
+        {
+          "label": "D",
+          "text": "\\texttt{a\\#b}, \\texttt{my\\_var}, \\texttt{x1}"
+        }
+      ],
+      "answer": "A",
+      "explanation": "C 语言标识符只能由字母、数字和下划线组成，且首字符必须为字母或下划线，同时不能与 C 语言关键字重名。B 项 \\texttt{2nd\\_month} 以数字开头非法；C 项 \\texttt{double} 是关键字非法；D 项含非法字符 \\texttt{\\#}；只有 A 项全部合法。"
+    },
+    {
+      "id": "C2-4",
+      "unit": "U2",
+      "section": "一、选择题",
+      "topic": "符号常量 #define 与 const 常变量的区别",
+      "difficulty": 2,
+      "tags": [
+        "常量",
+        "const",
+        "预处理"
+      ],
+      "type": "single_choice",
+      "question": "比较代码片段中的两行声明：\\texttt{\\#define PI 3.1415926} 与 \\texttt{const double PI = 3.1415926;}。下列关于两者区别的叙述，最准确的是：",
+      "options": [
+        {
+          "label": "A",
+          "text": "两者完全等价，编译后都会在预处理阶段进行纯文本替换"
+        },
+        {
+          "label": "B",
+          "text": "\\texttt{\\#define} 在预处理阶段作文本替换、不进行类型检查且不分配存储单元；\\texttt{const} 声明的是具有明确类型和作用域的只读变量"
+        },
+        {
+          "label": "C",
+          "text": "\\texttt{\\#define} 语句末尾必须加分号，而 \\texttt{const} 声明末尾不能加分号"
+        },
+        {
+          "label": "D",
+          "text": "在 C 语言中，\\texttt{const} 修饰的变量值可以在程序运行时通过赋值语句任意修改"
+        }
+      ],
+      "answer": "B",
+      "explanation": "\\texttt{\\#define} 属于宏定义预处理指令，在编译前仅做简单的字符替换（末尾若误加分号会导致替换出错），没有数据类型信息也不分配内存；\\texttt{const} 修饰的常变量具有明确数据类型（本例为 \\texttt{double}）、受作用域规则约束且编译阶段禁止对其重新赋值。"
+    },
+    {
+      "id": "C2-5",
+      "unit": "U2",
+      "section": "五、计算与代码追踪题",
+      "topic": "整数除法、取模与前置/后置自增运算符",
+      "difficulty": 2,
+      "tags": [
+        "运算符",
+        "整数除法",
+        "自增",
+        "代码阅读"
+      ],
+      "type": "compound",
+      "question": "阅读以下 C 语言程序片段：\n\nint a = 13, b = 5;\nint x = a / b;\nint y = a % b;\nint i = 4, j, k;\nj = ++i;\nk = i++;\n\n执行完毕后，请分别写出下列各变量的整数值：",
+      "prompts": [
+        "变量 \\texttt{x} 的值",
+        "变量 \\texttt{y} 的值",
+        "变量 \\texttt{j} 的值",
+        "变量 \\texttt{k} 的值"
+      ],
+      "answer": [
+        "2",
+        "3",
+        "5",
+        "5"
+      ],
+      "explanation": "两个整型数相除执行截断取整，故 \\texttt{x = 13 / 5 = 2}，余数 \\texttt{y = 13 % 5 = 3}。对于自增运算：\\texttt{j = ++i} 先将 \\texttt{i} 从 $4$ 自增为 $5$，再将新值 $5$ 赋给 \\texttt{j}（此时 \\texttt{i=5, j=5}）；随后 \\texttt{k = i++} 先将 \\texttt{i} 当前值 $5$ 赋给 \\texttt{k}，再将 \\texttt{i} 自增为 $6$（最终 \\texttt{k=5, i=6}）。"
+    },
+    {
+      "id": "C2-6",
+      "unit": "U2",
+      "section": "一、选择题",
+      "topic": "有符号整数的二进制补码表示",
+      "difficulty": 2,
+      "tags": [
+        "补码",
+        "数据存储",
+        "二进制"
+      ],
+      "type": "single_choice",
+      "question": "在计算机中，有符号整数通常以补码形式存储。十进制负数 $-37$ 的 8 位二进制补码表示为：",
+      "options": [
+        {
+          "label": "A",
+          "text": "\\texttt{10100101}"
+        },
+        {
+          "label": "B",
+          "text": "\\texttt{11011010}"
+        },
+        {
+          "label": "C",
+          "text": "\\texttt{11011011}"
+        },
+        {
+          "label": "D",
+          "text": "\\texttt{00100101}"
+        }
+      ],
+      "answer": "C",
+      "explanation": "先写出 $+37$ 的 8 位二进制原码：$37 = 32 + 4 + 1$，即 \\texttt{00100101}。求 $-37$ 的 8 位补码：先写出 $-37$ 的原码 \\texttt{10100101}（选项 A）；符号位不变、数值位按位取反得反码 \\texttt{11011010}（选项 B）；反码末位加 1 得补码 \\texttt{11011011}（选项 C）。也可直接用 $2^8 - 37 = 219 = (11011011)_2$ 检验。"
+    },
+    {
+      "id": "C3-1",
+      "unit": "U3",
+      "section": "一、选择题",
+      "topic": "关系表达式的左结合性与逻辑表达式",
+      "difficulty": 2,
+      "tags": [
+        "关系运算符",
+        "逻辑表达式",
+        "易错点"
+      ],
+      "type": "single_choice",
+      "question": "若已定义 \\texttt{int a = 3, b = 2, c = 1;}，则在 C 语言中，表达式 \\texttt{a > b > c} 与 \\texttt{(a > b) && (b > c)} 的求值结果分别为：",
+      "options": [
+        {
+          "label": "A",
+          "text": "$1$ 和 $1$"
+        },
+        {
+          "label": "B",
+          "text": "$0$ 和 $1$"
+        },
+        {
+          "label": "C",
+          "text": "$1$ 和 $0$"
+        },
+        {
+          "label": "D",
+          "text": "$0$ 和 $0$"
+        }
+      ],
+      "answer": "B",
+      "explanation": "C 语言中关系运算符 \\texttt{>} 为左结合，因此 \\texttt{a > b > c} 等价于 \\texttt{(a > b) > c}。先算 \\texttt{3 > 2} 得真值 $1$，再算 \\texttt{1 > 1} 得假值 $0$！要表达数学中的连不等式 $a > b > c$，必须使用逻辑与写成 \\texttt{(a > b) && (b > c)}，其值为 $1$。"
+    },
+    {
+      "id": "C3-2",
+      "unit": "U3",
+      "section": "五、计算与代码追踪题",
+      "topic": "逻辑运算符的短路求值特性",
+      "difficulty": 2,
+      "tags": [
+        "短路求值",
+        "逻辑运算符",
+        "代码阅读"
+      ],
+      "type": "numeric",
+      "question": "阅读以下 C 语言程序片段，运行后输出的结果是 ____。\n\nint a = 0, b = 2, c = 5;\nif (a && (b = 9)) {\n~~~~c += 10;\n}\nif (b == 2 || (c = 20)) {\n~~~~a = 1;\n}\nprintf(\"%d\\n\", a + b + c);",
+      "answer": [
+        "8"
+      ],
+      "explanation": "第一个 \\texttt{if} 条件 \\texttt{a && (b = 9)} 中，由于 \\texttt{a} 为 $0$（假），逻辑与 \\texttt{&&} 发生短路，右侧赋值 \\texttt{b = 9} 不会执行，\\texttt{b} 保持 $2$，条件整体为假，\\texttt{c} 保持 $5$。第二个 \\texttt{if} 条件 \\texttt{b == 2 || (c = 20)} 中，\\texttt{b == 2} 为真（$1$），逻辑或 \\texttt{||} 发生短路，右侧 \\texttt{c = 20} 不执行，\\texttt{c} 仍为 $5$，进入分支使 \\texttt{a = 1}。最终 \\texttt{a + b + c = 1 + 2 + 5 = 8}。"
+    },
+    {
+      "id": "C3-3",
+      "unit": "U3",
+      "section": "五、计算与代码追踪题",
+      "topic": "switch 语句与 break 穿透机制",
+      "difficulty": 2,
+      "tags": [
+        "switch",
+        "break",
+        "代码阅读"
+      ],
+      "type": "numeric",
+      "question": "阅读以下 C 语言程序片段，运行后输出的结果是 ____。\n\nint n = 2, s = 0;\nswitch (n) {\n~~~~case 1: s += 1;\n~~~~case 2: s += 3;\n~~~~case 3: s += 5; break;\n~~~~default: s += 10;\n}\nprintf(\"%d\\n\", s);",
+      "answer": [
+        "8"
+      ],
+      "explanation": "\\texttt{n} 的值为 $2$，程序跳转到 \\texttt{case 2:} 执行 \\texttt{s += 3}（此时 \\texttt{s = 3}）。由于 \\texttt{case 2} 分支末尾没有 \\texttt{break}，执行流顺序“穿透”（fall-through）进入 \\texttt{case 3:}，继续执行 \\texttt{s += 5}（此时 \\texttt{s = 8}），随后遇到 \\texttt{break} 跳出整个 \\texttt{switch} 语句，不再执行 \\texttt{default}。故输出为 $8$。"
+    },
+    {
+      "id": "C3-4",
+      "unit": "U3",
+      "section": "一、选择题",
+      "topic": "嵌套 if 语句的悬空 else 配对规则",
+      "difficulty": 2,
+      "tags": [
+        "if-else",
+        "悬空else",
+        "代码阅读"
+      ],
+      "type": "single_choice",
+      "question": "阅读以下 C 语言代码片段（故意采用误导性缩进）：\n\nint x = 3, y = 5, z = 0;\nif (x > 4)\n~~~~if (y > 2) z = 1;\nelse\n~~~~z = 2;\n\n执行完毕后，变量 \\texttt{z} 的值为：",
+      "options": [
+        {
+          "label": "A",
+          "text": "$0$"
+        },
+        {
+          "label": "B",
+          "text": "$1$"
+        },
+        {
+          "label": "C",
+          "text": "$2$"
+        },
+        {
+          "label": "D",
+          "text": "编译报错，因为缺少花括号"
+        }
+      ],
+      "answer": "A",
+      "explanation": "C 语言不依据缩进决定分支归属，\\texttt{else} 总是与它上方最近且尚未配对的 \\texttt{if} 配对。因此 \\texttt{else z = 2;} 实际与内层 \\texttt{if (y > 2)} 配对，整个内层 \\texttt{if-else} 均作为外层 \\texttt{if (x > 4)} 的分支体。由于 \\texttt{x = 3} 不满足 \\texttt{x > 4}，内层语句完全不执行，\\texttt{z} 保持初值 $0$。实际编程中应加花括号明确配对关系。"
+    },
+    {
+      "id": "C3-5",
+      "unit": "U3",
+      "section": "七、简答题",
+      "topic": "if-else 与 switch 语句的语法比较与场景选择",
+      "difficulty": 2,
+      "tags": [
+        "选择结构",
+        "if-else",
+        "switch"
+      ],
+      "type": "short_answer",
+      "question": "结合 C 语言语法规则，简述 \\texttt{if-else} 与 \\texttt{switch} 语句在控制表达式类型、分支匹配条件上的主要差异，并举出一个“适合用 \\texttt{if-else} 但不便于直接用 \\texttt{switch}”的实例及一个“两者易于互换”的实例。",
+      "answer": [
+        "（1）控制表达式类型：\\texttt{if-else} 的条件可以是任意标量表达式（包括浮点比较、区间逻辑组合）；\\texttt{switch} 括号内的表达式必须是整型（含字符型 \\texttt{char}、枚举型），各 \\texttt{case} 后必须是互不相同的整型常量表达式，不能使用浮点常量或变量区间。\n（2）分支匹配与执行：\\texttt{if-else if} 按自上而下顺序判断条件，最多进入一个分支；\\texttt{switch} 根据离散值跳转入口，若无 \\texttt{break} 会顺序穿透后续分支。\n（3）不便于直接用 \\texttt{switch} 的例子：判断浮点数 $x$ 所属连续区间（如分段函数或闰年复合逻辑条件 \\texttt{(y%4==0 && y%100!=0) || (y%400==0)}）。\n（4）易于互换的例子：根据字符等级 \\texttt{'A'/'B'/'C'/'D'} 输出对应分数段，或菜单指令字符分发。"
+      ],
+      "rubric": "答出控制表达式类型与 case 常量限制（3分）；答出顺序判断与 break 穿透差异（2分）；给出恰当的不可/不便互换实例（2.5分）与可互换实例（2.5分）。",
+      "explanation": "\\texttt{switch} 擅长处理单一整型/字符型变量的离散等值多分支（或可经整除映射为离散档位的情形，如百分制成绩 \\texttt{score / 10}），代码结构清晰；而涉及浮点数比较、多变量复合逻辑或非均匀连续区间时，\\texttt{if-else} 更加自然通用。"
+    },
+    {
+      "id": "C4-1",
+      "unit": "U4",
+      "section": "五、计算与代码追踪题",
+      "topic": "for 循环中的 continue 与 break 控制流",
+      "difficulty": 2,
+      "tags": [
+        "for循环",
+        "continue",
+        "break",
+        "代码阅读"
+      ],
+      "type": "numeric",
+      "question": "阅读以下 C 语言程序片段，运行后输出的整数是 ____。\n\nint i, sum = 0, cnt = 0;\nfor (i = 1; i <= 12; i++) {\n~~~~if (i % 2 != 0) continue;\n~~~~sum += i;\n~~~~cnt++;\n~~~~if (sum > 20) break;\n}\nprintf(\"%d\\n\", sum * 10 + cnt);",
+      "answer": [
+        "305"
+      ],
+      "explanation": "当 \\texttt{i} 为奇数时 \\texttt{continue} 跳过本次循环体剩余语句，直接执行 \\texttt{i++}；仅当 \\texttt{i} 为偶数时才累加并计数。逐步追踪：\\texttt{i=2} 时 \\texttt{sum=2, cnt=1}；\\texttt{i=4} 时 \\texttt{sum=6, cnt=2}；\\texttt{i=6} 时 \\texttt{sum=12, cnt=3}；\\texttt{i=8} 时 \\texttt{sum=20, cnt=4}（注意 $20 > 20$ 为假，不退出）；\\texttt{i=10} 时 \\texttt{sum=30, cnt=5}，满足 \\texttt{sum > 20}，\\texttt{break} 立即终止循环。最终输出 $30\\times 10 + 5 = 305$。"
+    },
+    {
+      "id": "C4-2",
+      "unit": "U4",
+      "section": "一、选择题",
+      "topic": "while、do-while 循环差异与空语句陷阱",
+      "difficulty": 2,
+      "tags": [
+        "while",
+        "do-while",
+        "空语句",
+        "循环结构"
+      ],
+      "type": "single_choice",
+      "question": "关于 C 语言的 \\texttt{while} 与 \\texttt{do-while} 循环，下列叙述正确的是：",
+      "options": [
+        {
+          "label": "A",
+          "text": "当循环初始条件为假时，\\texttt{while} 循环体执行 $0$ 次，而 \\texttt{do-while} 循环体至少执行 $1$ 次"
+        },
+        {
+          "label": "B",
+          "text": "\\texttt{do-while} 语句末尾的 \\texttt{while (条件)} 后面不需要加分号"
+        },
+        {
+          "label": "C",
+          "text": "若写成 \\texttt{int i = 0; while (i < 5); i++;}，循环体将正常把 \\texttt{i} 累加到 $5$"
+        },
+        {
+          "label": "D",
+          "text": "\\texttt{continue} 语句在 \\texttt{while} 循环中的作用是直接跳出整个循环"
+        }
+      ],
+      "answer": "A",
+      "explanation": "\\texttt{while} 先判断条件后执行循环体（初始为假则一次都不执行），\\texttt{do-while} 先执行循环体再判断条件（至少执行一次），故 A 正确。B 项错误，\\texttt{do ... while(条件);} 末尾必须有分号；C 项错误，\\texttt{while (i < 5);} 后的分号构成空语句作为循环体，\\texttt{i} 永远为 $0$ 导致死循环；D 项错误，跳出整个循环是 \\texttt{break}，\\texttt{continue} 仅结束本次迭代。"
+    },
+    {
+      "id": "C4-3",
+      "unit": "U4",
+      "section": "五、计算与代码追踪题",
+      "topic": "二维数组部分初始化与嵌套循环遍历",
+      "difficulty": 2,
+      "tags": [
+        "二维数组",
+        "初始化",
+        "嵌套循环",
+        "代码阅读"
+      ],
+      "type": "numeric",
+      "question": "阅读以下 C 语言程序片段，运行后输出的结果是 ____。\n\nint a[2][3] = {{2, 5}, {1, 3, 4}};\nint i, j, sum = 0;\nfor (i = 0; i < 2; i++) {\n~~~~for (j = 0; j < 3; j++) {\n~~~~~~~~sum += a[i][j] * (i + j + 1);\n~~~~}\n}\nprintf(\"%d\\n\", sum);",
+      "answer": [
+        "39"
+      ],
+      "explanation": "二维数组按行进行部分初始化时，未显式赋初值的元素自动补 $0$，因此第一行为 \\texttt{2, 5, 0}，第二行为 \\texttt{1, 3, 4}。逐项累加：$(i,j)=(0,0)$ 贡献 $2\\times 1=2$；$(0,1)$ 贡献 $5\\times 2=10$；$(0,2)$ 贡献 $0\\times 3=0$；$(1,0)$ 贡献 $1\\times 2=2$；$(1,1)$ 贡献 $3\\times 3=9$；$(1,2)$ 贡献 $4\\times 4=16$。总和为 $2+10+0+2+9+16 = 39$。"
+    },
+    {
+      "id": "C4-4",
+      "unit": "U4",
+      "section": "五、计算与代码追踪题",
+      "topic": "函数值传递、指针传递与 static 局部静态变量",
+      "difficulty": 3,
+      "tags": [
+        "函数",
+        "指针参数",
+        "static",
+        "代码阅读"
+      ],
+      "type": "numeric",
+      "question": "阅读以下完整 C 程序，运行后输出的结果是 ____。\n\n#include <stdio.h>\nint f(int x, int *p) {\n~~~~static int s = 1;\n~~~~x += 3;\n~~~~*p += 2;\n~~~~s += *p;\n~~~~return s + x;\n}\nint main(void) {\n~~~~int a = 4, b = 5;\n~~~~int r1 = f(a, &b);\n~~~~int r2 = f(a, &b);\n~~~~printf(\"%d\\n\", r1 + r2 + a + b);\n~~~~return 0;\n}",
+      "answer": [
+        "52"
+      ],
+      "explanation": "形参 \\texttt{x} 按值传递，修改 \\texttt{x} 不影响主调函数中的 \\texttt{a}；指针形参 \\texttt{p} 指向实参 \\texttt{b}，修改 \\texttt{*p} 会直接改变 \\texttt{b}；静态局部变量 \\texttt{s} 仅在首次进入函数时初始化为 $1$，且其值在多次调用之间持久保留。\n第 1 次调用 \\texttt{f(4, &b)}：\\texttt{x} 变为 $7$，\\texttt{b} 由 $5$ 变为 $7$，\\texttt{s} 变为 $1 + 7 = 8$，返回 \\texttt{r1 = 8 + 7 = 15}（此时 \\texttt{a=4, b=7}）。\n第 2 次调用 \\texttt{f(4, &b)}：\\texttt{x} 变为 $7$，\\texttt{b} 由 $7$ 变为 $9$，\\texttt{s} 在上次值 $8$ 基础上变为 $8 + 9 = 17$，返回 \\texttt{r2 = 17 + 7 = 24}（此时 \\texttt{a=4, b=9}）。\n最终输出 \\texttt{r1 + r2 + a + b = 15 + 24 + 4 + 9 = 52}。"
+    },
+    {
+      "id": "C4-5",
+      "unit": "U4",
+      "section": "四、判断题",
+      "topic": "数组名与指针变量的本质区别",
+      "difficulty": 2,
+      "tags": [
+        "数组",
+        "指针",
+        "左值"
+      ],
+      "type": "true_false",
+      "question": "判断正误：若已定义 \\texttt{int a[10]; int *p = a;}，则在 C 语言中，语句 \\texttt{p++;} 与 \\texttt{a++;} 均合法，且都会使指针向后移动一个 \\texttt{int} 元素的位置。",
+      "answer": false,
+      "explanation": "该说法错误。\\texttt{p} 是指针变量，可以重新赋值或执行 \\texttt{p++} 使其指向 \\texttt{a[1]}；但数组名 \\texttt{a} 代表整个数组对象，在表达式中虽常退化为首元素地址，却不是可修改的左值（地址常量），因此 \\texttt{a++} 会导致编译错误。"
+    },
+    {
+      "id": "C4-6",
+      "unit": "U4",
+      "section": "八、匹配题",
+      "topic": "常用字符串标准库函数（string.h）",
+      "difficulty": 2,
+      "tags": [
+        "字符串",
+        "标准库",
+        "string.h"
+      ],
+      "type": "matching",
+      "question": "请将下列 \\texttt{<string.h>} 中的 C 标准库函数与其核心功能正确匹配：",
+      "prompts": [
+        "\\texttt{strlen(s)}",
+        "\\texttt{strcpy(dst, src)}",
+        "\\texttt{strcmp(s1, s2)}",
+        "\\texttt{strcat(dst, src)}"
+      ],
+      "options": [
+        {
+          "label": "A",
+          "text": "按字典序逐字符比较两个字符串，相等返回 $0$"
+        },
+        {
+          "label": "B",
+          "text": "将源字符串拼接到目标字符串末尾的 \\texttt{'\\0'} 处并补结束符"
+        },
+        {
+          "label": "C",
+          "text": "计算字符串的有效字符个数（不包含末尾结束符 \\texttt{'\\0'}）"
+        },
+        {
+          "label": "D",
+          "text": "将源字符串（含末尾 \\texttt{'\\0'}）完整复制到目标字符数组"
+        }
+      ],
+      "answer": [
+        "C",
+        "D",
+        "A",
+        "B"
+      ],
+      "explanation": "\\texttt{strlen} 返回不含 \\texttt{'\\0'} 的实际长度（注意区别于 \\texttt{sizeof} 返回数组所占总字节数）；\\texttt{strcpy} 执行字符串复制；\\texttt{strcmp} 按 ASCII 码逐位比较两个字符串（不可直接用 \\texttt{s1 == s2} 比较内容）；\\texttt{strcat} 执行字符串拼接。"
+    },
+    {
+      "id": "C5-1",
+      "unit": "U5",
+      "section": "一、选择题",
+      "topic": "typedef、结构体 struct 与共用体 union 的区别",
+      "difficulty": 2,
+      "tags": [
+        "typedef",
+        "结构体",
+        "共用体"
+      ],
+      "type": "single_choice",
+      "question": "关于 C 语言中的 \\texttt{typedef}、结构体（\\texttt{struct}）与共用体（\\texttt{union}），下列叙述错误的是：",
+      "options": [
+        {
+          "label": "A",
+          "text": "\\texttt{typedef} 只是为已有数据类型指定一个别名（同义字），并没有创造新的底层数据类型"
+        },
+        {
+          "label": "B",
+          "text": "共用体的各个成员共享同一段内存空间，共用体变量的地址与其各成员的地址相同"
+        },
+        {
+          "label": "C",
+          "text": "在任一时刻，共用体变量中起作用的成员通常是最后一次被赋值的成员"
+        },
+        {
+          "label": "D",
+          "text": "共用体变量所占内存字节数一定等于其所有成员各自所占字节数之和"
+        }
+      ],
+      "answer": "D",
+      "explanation": "共用体（\\texttt{union}）的成员共享同一段起始地址相同的内存，因此其总大小至少等于最大成员所占字节数（受对齐要求向上取整），而不是所有成员字节数之和（结构体 \\texttt{struct} 各成员才分别占用独立内存并按对齐规则累加）。故 D 错误。"
+    },
+    {
+      "id": "C5-2",
+      "unit": "U5",
+      "section": "五、计算与代码追踪题",
+      "topic": "枚举类型 enum 的整型常量赋值规则",
+      "difficulty": 2,
+      "tags": [
+        "枚举",
+        "enum",
+        "代码阅读"
+      ],
+      "type": "numeric",
+      "question": "阅读以下 C 语言代码片段，运行后输出的结果是 ____。\n\nenum Color { RED = 2, GREEN, BLUE = 7, YELLOW };\nprintf(\"%d\\n\", RED + GREEN + BLUE + YELLOW);",
+      "answer": [
+        "20"
+      ],
+      "explanation": "在 C 语言枚举类型中，若未显式指定枚举常量值，首元素默认为 $0$，其余元素依次比前一枚举常量大 $1$。本题中 \\texttt{RED = 2}，故 \\texttt{GREEN = 3}；\\texttt{BLUE = 7}，故 \\texttt{YELLOW = 8}。四者之和为 $2 + 3 + 7 + 8 = 20$。"
+    },
+    {
+      "id": "C5-3",
+      "unit": "U5",
+      "section": "一、选择题",
+      "topic": "结构体指针与单向链表结点访问",
+      "difficulty": 2,
+      "tags": [
+        "结构体指针",
+        "链表",
+        "箭头运算符"
+      ],
+      "type": "single_choice",
+      "question": "已定义单向链表结点类型及指针如下：\n\nstruct Student {\n~~~~int id;\n~~~~float score;\n~~~~struct Student *next;\n};\nstruct Student stu = {101, 92.5f, NULL};\nstruct Student *p = &stu;\n\n下列用于访问成员 \\texttt{score} 的表达式中，语法错误的一项是：",
+      "options": [
+        {
+          "label": "A",
+          "text": "\\texttt{stu.score}"
+        },
+        {
+          "label": "B",
+          "text": "\\texttt{p->score}"
+        },
+        {
+          "label": "C",
+          "text": "\\texttt{(*p).score}"
+        },
+        {
+          "label": "D",
+          "text": "\\texttt{*p.score}"
+        }
+      ],
+      "answer": "D",
+      "explanation": "成员选择运算符 \\texttt{.} 的优先级高于解引用运算符 \\texttt{*}。因此 \\texttt{*p.score} 会被解析为 \\texttt{*(p.score)}，而 \\texttt{p} 是指针而非结构体变量，导致编译错误！正确写法应加括号写作 \\texttt{(*p).score}，或等价地使用指针成员运算符 \\texttt{p->score}。"
+    },
+    {
+      "id": "C5-4",
+      "unit": "U5",
+      "section": "五、计算与代码追踪题",
+      "topic": "等额本金贷款计算算法与数值检验",
+      "difficulty": 2,
+      "tags": [
+        "等额本金",
+        "算法应用",
+        "实践作业"
+      ],
+      "type": "numeric",
+      "question": "在编写“等额本金/等额本息贷款计算器”程序时，常需手工构造测试用例以校验程序输出。设贷款总额 $P = 120000$ 元，贷款期限 $n = 24$ 个月，年利率 $R = 3.6\\%$（月利率 $r = R / 12 = 0.3\\%$），采用\\textbf{等额本金}方式按月还款（每月偿还固定本金 $P/n$，当月利息按当月初剩余未还本金乘以月利率计算）。则：第 $1$ 个月的月供总额为 ____ 元，此后每个月利息较上月固定减少 ____ 元，整个 $24$ 个月还款期的总利息为 ____ 元。",
+      "answer": [
+        "5360",
+        "15",
+        "4500"
+      ],
+      "explanation": "每月偿还本金为 $P/n = 120000 / 24 = 5000$ 元，月利率 $r = 0.036 / 12 = 0.003$。\n（1）第 1 个月初剩余本金为 $120000$ 元，首月利息 $120000 \\times 0.003 = 360$ 元，故首月月供为 $5000 + 360 = 5360$ 元；\n（2）由于剩余本金每月减少 $5000$ 元，故每月利息递减 $5000 \\times 0.003 = 15$ 元；\n（3）第 $k$ 月利息构成首项 $360$、末项 $15$、项数 $24$ 的等差数列，总利息为 $\\frac{(360 + 15)\\times 24}{2} = 375 \\times 12 = 4500$ 元。"
+    },
+    {
+      "id": "C5-5",
+      "unit": "U5",
+      "section": "九、综合程序设计题",
+      "topic": "等额本息算法实现、多文件模块化设计与浮点精度陷阱",
+      "difficulty": 3,
+      "tags": [
+        "等额本息",
+        "模块化设计",
+        "函数",
+        "程序设计"
+      ],
+      "type": "essay",
+      "question": "在《C 程序设计》实践作业中，要求不使用全局变量，将“等额本息/等额本金贷款计算器”重构为多文件模块化程序（\\texttt{loan.h}、\\texttt{loan.c}、\\texttt{main.c}）。\n（1）写出\\textbf{等额本息}还款方式下，已知贷款本金 $P$、月利率 $r$（$r > 0$）与总还款月数 $n$ 时，固定月供 $M$ 的数学计算公式；\n（2）用 C 语言写出计算等额本息固定月供的函数 \\texttt{calc\\_equal\\_installment}（参数与返回值均使用合适类型），并说明若输入年利率为百分数（如输入 \\texttt{3.6} 表示 $3.6\\%$）时，如何避免整数除法陷阱以及年利率为 $0$ 时的边界处理；\n（3）说明 \\texttt{loan.h} 中应放置哪些内容、以及 \\texttt{\\#include \"loan.h\"} 与 \\texttt{\\#include <math.h>} 中双引号与尖括号的查找路径区别。",
+      "answer": [
+        "（1）等额本息固定月供公式：$M = P \\cdot \\frac{r(1+r)^n}{(1+r)^n - 1}$，其中月利率 $r = R_{\\text{年}}/12$，总利息为 $nM - P$。\n（2）函数实现示例：\ndouble calc_equal_installment(double principal, double annual_rate_pct, int months) {\n~~~~if (months <= 0 || principal <= 0.0) return 0.0;\n~~~~double r = annual_rate_pct / 100.0 / 12.0;\n~~~~if (r == 0.0) return principal / months;\n~~~~double factor = pow(1.0 + r, months);\n~~~~return principal * r * factor / (factor - 1.0);\n}\n注意事项：除以 $100.0$ 与 $12.0$ 并使用 \\texttt{double} 可避免整型相除截断为 $0$ 及单精度 \\texttt{float} 累积舍入误差；当 $r = 0$ 时公式分母为 $0$，需特判直接返回 \\texttt{principal / months}。\n（3）\\texttt{loan.h} 中应放置结构体定义（如有）、宏常量及各计算/输出函数的原型声明（并配头文件保护宏 \\texttt{\\#ifndef ... \\#define ... \\#endif}），不放置函数实现体或全局变量定义；\\texttt{\\#include <math.h>} 直接在系统标准头文件目录查找，而 \\texttt{\\#include \"loan.h\"} 优先在当前源文件所在目录查找，找不到再去系统目录查找。"
+      ],
+      "rubric": "（1）等额本息公式完全正确（3分）；（2）C 函数参数/类型设计合理、正确调用 pow() 并处理浮点除法精度与 r=0 边界（4分）；（3）准确说明头文件职责与 <> / \"\" 头文件查找路径区别（3分）。",
+      "explanation": "本题综合考查函数封装、无全局变量的数据传递、数学库 \\texttt{<math.h>} 中 \\texttt{pow} 函数的正确调用、浮点运算精度控制以及 C 语言多文件工程组织规范。"
+    }
+  ]
+}

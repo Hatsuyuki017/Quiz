@@ -1,0 +1,809 @@
+{
+  "schema": "quiz-ledger/bank@1",
+  "id": "ouc-sam-2025spring",
+  "course": {
+    "institution": "中国海洋大学",
+    "code": "SAM",
+    "title": "Statistical Analysis and Modeling",
+    "term": "2025-spring",
+    "language": {
+      "question": "en",
+      "explanation": "en"
+    }
+  },
+  "meta": {
+    "version": "1.0.0",
+    "updated": "2026-12-14",
+    "authors": [
+      "Course Question Authoring & Verification Team"
+    ],
+    "source": "Statistical Analysis and Modeling (SAM / STATS 1005) Lecture Notes (Weeks 1-11), Tutorial Solutions (Weeks 2, 3, 6, 9, 10, 11), Practical Solutions (Weeks 2, 3, 5, 6, 7, 9, 10, 11), and 2025 Spring Course Assessment Guidelines.",
+    "note": "Module-based practice bank (B-class) aligned with the 11-week English-taught Statistical Analysis and Modeling curriculum (probability, random variables, normal/sampling distributions, confidence intervals, parametric & non-parametric hypothesis tests, simple & multiple linear regression with R diagnostics, ANOVA, block designs, ANCOVA, and chi-square independence testing). Because no official past final exam paper is available in the course materials, this bank does not claim full compliance with the official open-book final exam blueprint."
+  },
+  "units": [
+    {
+      "id": "U1",
+      "title": "Probability, Random Variables & Distributions",
+      "group": "Foundations (Weeks 1-3)"
+    },
+    {
+      "id": "U2",
+      "title": "Quantiles, Sampling Distributions & One-Sample Inference",
+      "group": "Statistical Inference (Weeks 4-5)"
+    },
+    {
+      "id": "U3",
+      "title": "Two-Sample, Paired & Non-Parametric Tests",
+      "group": "Statistical Inference (Weeks 5-7)"
+    },
+    {
+      "id": "U4",
+      "title": "Simple Linear Regression & Model Diagnostics",
+      "group": "Linear Modelling (Weeks 7-8)"
+    },
+    {
+      "id": "U5",
+      "title": "Multiple Linear Regression, Interactions & Collinearity",
+      "group": "Linear Modelling (Weeks 9-10)"
+    },
+    {
+      "id": "U6",
+      "title": "ANOVA, Block Designs, ANCOVA & Chi-Square Tests",
+      "group": "Experimental Design & Categorical Data (Weeks 10-11)"
+    }
+  ],
+  "questions": [
+    {
+      "id": "SAM-01",
+      "unit": "U1",
+      "section": "Module 1: Probability & Bayes' Theorem",
+      "topic": "Bayes' theorem and law of total probability",
+      "difficulty": 2,
+      "tags": [
+        "probability",
+        "bayes-theorem",
+        "conditional-probability"
+      ],
+      "type": "numeric",
+      "question": "An automated marine buoy uses a diagnostic alert to flag internal sensor faults. Historical records show that $4\\%$ of buoys develop a genuine fault during a winter deployment. When a fault is present, the alert triggers with probability $0.95$; when no fault is present, a false alert triggers with probability $0.05$. Given that the alert has triggered on a randomly selected buoy, what is the exact probability that the buoy has a genuine fault? Express your answer as a reduced fraction.",
+      "answer": [
+        "19/43"
+      ],
+      "explanation": "Let $F$ be the event that the buoy has a genuine fault and $A$ be the event that the alert triggers. By the law of total probability, $P(A) = P(A \\mid F)P(F) + P(A \\mid F^c)P(F^c) = 0.95(0.04) + 0.05(0.96) = 0.038 + 0.048 = 0.086$. Applying Bayes' theorem gives $P(F \\mid A) = \\frac{0.038}{0.086} = \\frac{38}{86} = \\frac{19}{43}$."
+    },
+    {
+      "id": "SAM-02",
+      "unit": "U1",
+      "section": "Module 1: Discrete Random Variables",
+      "topic": "Expectation and variance of a discrete random variable",
+      "difficulty": 1,
+      "tags": [
+        "discrete-rv",
+        "expectation",
+        "variance"
+      ],
+      "type": "compound",
+      "question": "A discrete random variable $X$ has the following probability mass function:\n\n| $x$ | $-1$ | $2$ | $5$ | $8$ |\n|---|---|---|---|---|\n| $P(X = x)$ | $0.2$ | $0.3$ | $0.4$ | $0.1$ |\n\nCompute the exact values of the mean and variance of $X$.",
+      "prompts": [
+        "Expected value $E(X)$",
+        "Variance $\\mathrm{Var}(X)$"
+      ],
+      "answer": [
+        "3.2",
+        "7.56"
+      ],
+      "explanation": "First compute the mean: $E(X) = (-1)(0.2) + 2(0.3) + 5(0.4) + 8(0.1) = -0.2 + 0.6 + 2.0 + 0.8 = 3.2$. Next compute $E(X^2) = (-1)^2(0.2) + 2^2(0.3) + 5^2(0.4) + 8^2(0.1) = 0.2 + 1.2 + 10.0 + 6.4 = 17.8$. Using the computational formula, $\\mathrm{Var}(X) = E(X^2) - [E(X)]^2 = 17.8 - 3.2^2 = 17.8 - 10.24 = 7.56$."
+    },
+    {
+      "id": "SAM-03",
+      "unit": "U1",
+      "section": "Module 1: Linear Combinations & Covariance",
+      "topic": "Mean and standard deviation of linear combinations of dependent random variables",
+      "difficulty": 2,
+      "tags": [
+        "linear-combinations",
+        "covariance",
+        "variance"
+      ],
+      "type": "compound",
+      "question": "Suppose random variables $X$ and $Y$ satisfy $E(X) = 12$, $\\mathrm{SD}(X) = 3$, $E(Y) = 8$, $\\mathrm{SD}(Y) = 4$, and correlation $\\rho(X, Y) = 0.25$. Define $W = 2X - 3Y + 5$. Find the exact mean and standard deviation of $W$.",
+      "prompts": [
+        "Mean $E(W)$",
+        "Standard deviation $\\mathrm{SD}(W)$"
+      ],
+      "answer": [
+        "5",
+        "12"
+      ],
+      "explanation": "By linearity of expectation, $E(W) = 2E(X) - 3E(Y) + 5 = 2(12) - 3(8) + 5 = 5$. The covariance is $\\mathrm{Cov}(X, Y) = \\rho(X, Y)\\,\\mathrm{SD}(X)\\,\\mathrm{SD}(Y) = 0.25 \\times 3 \\times 4 = 3$. Since adding a constant does not affect variance, $\\mathrm{Var}(W) = 2^2\\mathrm{Var}(X) + (-3)^2\\mathrm{Var}(Y) + 2(2)(-3)\\mathrm{Cov}(X, Y) = 4(9) + 9(16) - 12(3) = 36 + 144 - 36 = 144$. Hence $\\mathrm{SD}(W) = \\sqrt{144} = 12$."
+    },
+    {
+      "id": "SAM-04",
+      "unit": "U1",
+      "section": "Module 1: Correlation & Independence",
+      "topic": "Properties and limitations of Pearson's correlation coefficient",
+      "difficulty": 2,
+      "tags": [
+        "correlation",
+        "independence",
+        "conceptual"
+      ],
+      "type": "single_choice",
+      "question": "Which of the following statements about the correlation coefficient $\\rho(X, Y)$ between two random variables $X$ and $Y$ is **always** true?",
+      "options": [
+        {
+          "label": "A",
+          "text": "If $\\rho(X, Y) = 0$, then $X$ and $Y$ must be statistically independent."
+        },
+        {
+          "label": "B",
+          "text": "If $X$ and $Y$ are statistically independent (with finite nonzero variances), then $\\rho(X, Y) = 0$."
+        },
+        {
+          "label": "C",
+          "text": "If $U = -2X + 5$ and $V = 3Y - 1$, then $\\rho(U, V) = \\rho(X, Y)$."
+        },
+        {
+          "label": "D",
+          "text": "If $\\rho(X, Y) = 0.85$, then changes in $X$ directly cause changes in $Y$."
+        }
+      ],
+      "answer": "B",
+      "explanation": "Independence implies $\\mathrm{Cov}(X, Y) = 0$ and hence $\\rho(X, Y) = 0$, so B is always true. The converse (A) is false because $\\rho$ only measures linear association (e.g., $Y = X^2$ with symmetric $X$ has $\\rho = 0$ despite exact dependence). In C, multiplying $X$ by a negative constant flips the sign so $\\rho(U, V) = -\\rho(X, Y)$. In D, high correlation never proves causation due to potential confounding or common response."
+    },
+    {
+      "id": "SAM-05",
+      "unit": "U1",
+      "section": "Module 1: Binomial & Normal Distributions in R",
+      "topic": "R probability functions dbinom, pbinom, pnorm, qnorm",
+      "difficulty": 1,
+      "tags": [
+        "R-programming",
+        "binomial",
+        "normal-distribution"
+      ],
+      "type": "single_choice",
+      "question": "Let $X \\sim \\mathrm{Bin}(10, 0.3)$ and $Y \\sim N(50, 6^2)$. Which R expression correctly computes $P(X \\ge 4)$?",
+      "options": [
+        {
+          "label": "A",
+          "text": "`1 - pbinom(4, size = 10, prob = 0.3)`"
+        },
+        {
+          "label": "B",
+          "text": "`1 - pbinom(3, size = 10, prob = 0.3)`"
+        },
+        {
+          "label": "C",
+          "text": "`dbinom(4, size = 10, prob = 0.3)`"
+        },
+        {
+          "label": "D",
+          "text": "`pbinom(4, size = 10, prob = 0.3, lower.tail = FALSE)`"
+        }
+      ],
+      "answer": "B",
+      "explanation": "Because $X$ is discrete, $P(X \\ge 4) = 1 - P(X \\le 3)$. In R, `pbinom(q, size, prob)` computes $P(X \\le q)$, so `1 - pbinom(3, size = 10, prob = 0.3)` equals $P(X \\ge 4)$. Both A and D compute $P(X > 4) = P(X \\ge 5)$, while C computes the single point mass $P(X = 4)$."
+    },
+    {
+      "id": "SAM-06",
+      "unit": "U2",
+      "section": "Module 2: Normal Quantile Plots",
+      "topic": "Interpreting normal Q-Q plots",
+      "difficulty": 2,
+      "tags": [
+        "qq-plot",
+        "normality",
+        "diagnostics"
+      ],
+      "type": "single_choice",
+      "question": "You construct a normal quantile plot (`qqnorm(x); qqline(x)`) with theoretical standard normal quantiles on the horizontal axis and ordered sample values on the vertical axis. The plotted points form a clear **upward-curving (concave-up / U-shaped)** pattern above the reference line at both ends. What does this shape indicate about the sample distribution?",
+      "options": [
+        {
+          "label": "A",
+          "text": "The data are right-skewed (positively skewed)."
+        },
+        {
+          "label": "B",
+          "text": "The data are left-skewed (negatively skewed)."
+        },
+        {
+          "label": "C",
+          "text": "The data are symmetric with heavier (fatter) tails than a normal distribution."
+        },
+        {
+          "label": "D",
+          "text": "The data are approximately uniformly distributed."
+        }
+      ],
+      "answer": "A",
+      "explanation": "On a normal Q-Q plot with sample quantiles on the vertical axis, right-skewed data have a compressed lower tail (low observations lie above the reference line) and an elongated upper tail (high observations also rise steeply above the reference line), producing a concave-up curve. Left-skewed data curve concave-down; heavy-tailed symmetric data bend below the line on the left and above on the right (S-shaped); uniform data have light tails (above on the left, below on the right)."
+    },
+    {
+      "id": "SAM-07",
+      "unit": "U2",
+      "section": "Module 2: One-Sample Z Confidence Interval",
+      "topic": "Confidence interval for a normal mean with known standard deviation",
+      "difficulty": 1,
+      "tags": [
+        "confidence-interval",
+        "z-interval",
+        "one-sample"
+      ],
+      "type": "compound",
+      "question": "A quality-control engineer measures the tensile strength (in MPa) of $n = 36$ independently sampled polymer fibres from a process known to follow a normal distribution with population standard deviation $\\sigma = 12\\text{ MPa}$. The sample mean is $\\bar{x} = 54.6\\text{ MPa}$. Using $z_{0.025} = 1.96$, compute the exact $95\\%$ confidence interval endpoints for the population mean $\\mu$.",
+      "prompts": [
+        "Lower endpoint of the $95\\%$ CI",
+        "Upper endpoint of the $95\\%$ CI"
+      ],
+      "answer": [
+        "50.68",
+        "58.52"
+      ],
+      "explanation": "The standard error of the sample mean is $\\mathrm{SE} = \\sigma / \\sqrt{n} = 12 / \\sqrt{36} = 2$. The margin of error is $z_{0.025} \\times \\mathrm{SE} = 1.96 \\times 2 = 3.92$. Therefore the $95\\%$ confidence interval is $54.6 \\pm 3.92 = (50.68,\\; 58.52)$."
+    },
+    {
+      "id": "SAM-08",
+      "unit": "U2",
+      "section": "Module 2: Inference for a Single Proportion",
+      "topic": "Large-sample Z-test for a population proportion",
+      "difficulty": 2,
+      "tags": [
+        "proportion",
+        "hypothesis-testing",
+        "z-test"
+      ],
+      "type": "numeric",
+      "question": "In a simple random sample of $n = 400$ coastal residents, $x = 228$ support expanding a marine protected zone. To test $H_0: p = 0.50$ against $H_a: p \\neq 0.50$, compute the exact observed value of the one-sample proportion $Z$ test statistic.",
+      "answer": [
+        "2.8"
+      ],
+      "explanation": "The sample proportion is $\\hat{p} = 228 / 400 = 0.57$. Under $H_0: p = p_0 = 0.50$, the null standard error is $\\mathrm{SE}_0 = \\sqrt{\\frac{p_0(1 - p_0)}{n}} = \\sqrt{\\frac{0.5 \\times 0.5}{400}} = \\frac{0.5}{20} = 0.025$. Hence $Z = \\frac{\\hat{p} - p_0}{\\mathrm{SE}_0} = \\frac{0.57 - 0.50}{0.025} = \\frac{0.07}{0.025} = 2.8$."
+    },
+    {
+      "id": "SAM-09",
+      "unit": "U2",
+      "section": "Module 2: One-Sample t-Test in R",
+      "topic": "Interpreting R one-sample t.test output",
+      "difficulty": 2,
+      "tags": [
+        "R-output",
+        "t-test",
+        "one-sample"
+      ],
+      "type": "compound",
+      "question": "An oceanography student tests whether the mean surface salinity `PSU` (in practical salinity units) at a coastal station differs from $35.00\\text{ PSU}$ using `t.test(PSU, mu = 35)` in R, obtaining the following output:\n\n```\n\tOne Sample t-test\n\ndata:  PSU\nt = -2.0000, df = 24, p-value = 0.0569\nalternative hypothesis: true mean is not equal to 35\n95 percent confidence interval:\n 34.3498 35.0102\nsample estimates:\nmean of x \n    34.6800 \n```\n\nUsing the R output above, determine the exact sample size $n$ and the exact standard error $\\mathrm{SE}(\\bar{x}) = s/\\sqrt{n}$.",
+      "prompts": [
+        "Sample size $n$",
+        "Standard error $\\mathrm{SE}(\\bar{x})$"
+      ],
+      "answer": [
+        "25",
+        "0.16"
+      ],
+      "explanation": "For a one-sample $t$-test, $\\mathrm{df} = n - 1 = 24$, so $n = 25$. From the definition of the $t$-statistic, $t = \\frac{\\bar{x} - \\mu_0}{\\mathrm{SE}(\\bar{x})}$, so $\\mathrm{SE}(\\bar{x}) = \\frac{\\bar{x} - \\mu_0}{t} = \\frac{34.68 - 35.00}{-2.0000} = \\frac{-0.32}{-2} = 0.16$."
+    },
+    {
+      "id": "SAM-10",
+      "unit": "U2",
+      "section": "Module 2: Concepts of Hypothesis Testing & CIs",
+      "topic": "Interpretation of P-values and retaining H0",
+      "difficulty": 1,
+      "tags": [
+        "hypothesis-testing",
+        "p-value",
+        "conceptual"
+      ],
+      "type": "true_false",
+      "question": "If a two-sided hypothesis test yields a $P$-value of $0.14$ at the $\\alpha = 0.05$ significance level, we can validly conclude that the null hypothesis $H_0$ has been proven true with probability $0.14$.",
+      "answer": false,
+      "explanation": "This statement is false for two reasons: (1) failing to reject (retaining) $H_0$ only means the sample provides insufficient evidence against $H_0$, never that $H_0$ is proven true; (2) the $P$-value is $P(\\text{test statistic at least as extreme as observed} \\mid H_0\\text{ is true})$, not the probability that $H_0$ is true."
+    },
+    {
+      "id": "SAM-11",
+      "unit": "U3",
+      "section": "Module 3: Two-Sample t-Test Selection",
+      "topic": "Rule of thumb for pooled vs Welch two-sample t-test",
+      "difficulty": 1,
+      "tags": [
+        "two-sample-t",
+        "pooled-variance",
+        "assumptions"
+      ],
+      "type": "single_choice",
+      "question": "Two independent random samples of sizes $n_1 = 15$ and $n_2 = 18$ are drawn from approximately normal populations to compare their means. The sample standard deviations are $s_1 = 4.2$ and $s_2 = 7.6$. Following the course rule of thumb for assessing the equal-variance assumption, which procedure and degrees of freedom are appropriate?",
+      "options": [
+        {
+          "label": "A",
+          "text": "Pooled two-sample $t$-test (`var.equal = TRUE`) with $\\mathrm{df} = 31$, because $\\max(s_1, s_2) \\le 2\\min(s_1, s_2)$."
+        },
+        {
+          "label": "B",
+          "text": "Welch two-sample $t$-test (`var.equal = FALSE`) with $\\mathrm{df} = 31$, because $s_2 > s_1$."
+        },
+        {
+          "label": "C",
+          "text": "Pooled two-sample $t$-test (`var.equal = TRUE`) with $\\mathrm{df} = 33$, because both samples exceed $10$."
+        },
+        {
+          "label": "D",
+          "text": "Matched-pairs $t$-test (`paired = TRUE`) with $\\mathrm{df} = 14$, because both groups are normal."
+        }
+      ],
+      "answer": "A",
+      "explanation": "The equal-variance rule of thumb checks whether $\\max(s_1, s_2) / \\min(s_1, s_2) \\le 2$. Here $7.6 / 4.2 \\approx 1.81 \\le 2$, so assuming a common variance is reasonable and the pooled two-sample $t$-test (`var.equal = TRUE`) may be used with $\\mathrm{df} = n_1 + n_2 - 2 = 15 + 18 - 2 = 31$."
+    },
+    {
+      "id": "SAM-12",
+      "unit": "U3",
+      "section": "Module 3: Pooled Two-Sample t-Test",
+      "topic": "Computing pooled variance and t-statistic",
+      "difficulty": 2,
+      "tags": [
+        "two-sample-t",
+        "pooled-variance",
+        "calculation"
+      ],
+      "type": "compound",
+      "question": "Two independent samples of $n_1 = 16$ and $n_2 = 16$ observations from approximately normal populations yield $\\bar{x}_1 = 68.5$, $s_1 = 3.0$ and $\\bar{x}_2 = 65.0$, $s_2 = 4.0$. Assuming equal population variances, compute the exact pooled variance $s_p^2$ and the observed two-sample $t$-statistic for testing $H_0: \\mu_1 - \\mu_2 = 0$.",
+      "prompts": [
+        "Pooled sample variance $s_p^2$",
+        "Observed $t$-statistic"
+      ],
+      "answer": [
+        "12.5",
+        "2.8"
+      ],
+      "explanation": "Since $\\max(3, 4) / \\min(3, 4) = 4/3 \\le 2$, pooling is justified with $\\mathrm{df} = 16 + 16 - 2 = 30$. The pooled variance is $s_p^2 = \\frac{(16 - 1)(3^2) + (16 - 1)(4^2)}{30} = \\frac{15(9) + 15(16)}{30} = \\frac{375}{30} = 12.5$. The standard error is $\\mathrm{SE} = \\sqrt{s_p^2(\\frac{1}{16} + \\frac{1}{16})} = \\sqrt{\\frac{12.5}{8}} = \\sqrt{\\frac{25}{16}} = 1.25$. Therefore, $t = \\frac{68.5 - 65.0}{1.25} = \\frac{3.5}{1.25} = 2.8$."
+    },
+    {
+      "id": "SAM-13",
+      "unit": "U3",
+      "section": "Module 3: Interpreting R Two-Sample Output",
+      "topic": "Welch two-sample t-test interpretation in R",
+      "difficulty": 2,
+      "tags": [
+        "R-output",
+        "welch-t-test",
+        "confidence-interval"
+      ],
+      "type": "single_choice",
+      "question": "An analyst compares two independent production methods (`A` and `B`) whose sample standard deviations differ by more than a factor of $2$, producing the following R output:\n\n```\n\tWelch Two Sample t-test\n\ndata:  yield by method\nt = 2.5094, df = 20.188, p-value = 0.0207\nalternative hypothesis: true difference in means between group A and group B is not equal to 0\n95 percent confidence interval:\n 1.0795 11.6777\nsample estimates:\nmean in group A mean in group B \n        40.7374         34.3588 \n```\n\nWhich conclusion at the $\\alpha = 0.05$ significance level is most accurate?",
+      "options": [
+        {
+          "label": "A",
+          "text": "Retain $H_0: \\mu_A = \\mu_B$ because the $P$-value ($0.0207$) is less than $0.05$."
+        },
+        {
+          "label": "B",
+          "text": "Reject $H_0: \\mu_A = \\mu_B$ because the $P$-value ($0.0207$) is less than $0.05$, which is consistent with $0$ lying outside the $95\\%$ confidence interval $(1.0795,\\; 11.6777)$."
+        },
+        {
+          "label": "C",
+          "text": "The test is invalid because the degrees of freedom ($20.188$) is not an integer."
+        },
+        {
+          "label": "D",
+          "text": "The output shows a paired $t$-test because only one difference in means is estimated."
+        }
+      ],
+      "answer": "B",
+      "explanation": "Here the two-sided $P$-value is $0.0207 < 0.05$, and the $95\\%$ confidence interval $(1.0795,\\; 11.6777)$ does not contain $0$. Both criteria consistently lead to rejecting $H_0: \\mu_A = \\mu_B$ at $\\alpha = 0.05$, with evidence that Group A has a higher mean yield than Group B. Non-integer degrees of freedom are normal for the Welch–Satterthwaite approximation when `var.equal = FALSE`."
+    },
+    {
+      "id": "SAM-14",
+      "unit": "U3",
+      "section": "Module 3: Comparing Two Proportions",
+      "topic": "Two-sample Z-test for a difference in proportions",
+      "difficulty": 2,
+      "tags": [
+        "two-proportions",
+        "z-test",
+        "hypothesis-testing"
+      ],
+      "type": "compound",
+      "question": "In a clinical survey comparing two independent vaccination clinics, $114$ of $200$ patients at Clinic 1 and $86$ of $200$ patients at Clinic 2 reported zero side effects. To test $H_0: p_1 - p_2 = 0$ against $H_a: p_1 - p_2 \\neq 0$, compute the pooled sample proportion $\\hat{p}$ and the exact $Z$ test statistic.",
+      "prompts": [
+        "Pooled sample proportion $\\hat{p}$",
+        "Observed $Z$ test statistic"
+      ],
+      "answer": [
+        "0.5",
+        "2.8"
+      ],
+      "explanation": "Here $\\hat{p}_1 = 114/200 = 0.57$ and $\\hat{p}_2 = 86/200 = 0.43$. Under $H_0$, the pooled proportion is $\\hat{p} = \\frac{114 + 86}{200 + 200} = \\frac{200}{400} = 0.5$. The null standard error is $\\mathrm{SE}_0 = \\sqrt{0.5(0.5)(\\frac{1}{200} + \\frac{1}{200})} = \\sqrt{0.25 \\times 0.01} = 0.05$. Thus $Z = \\frac{0.57 - 0.43}{0.05} = \\frac{0.14}{0.05} = 2.8$."
+    },
+    {
+      "id": "SAM-15",
+      "unit": "U3",
+      "section": "Module 3: Non-Parametric Tests",
+      "topic": "Wilcoxon rank-sum W and Mann-Whitney U equivalence",
+      "difficulty": 2,
+      "tags": [
+        "non-parametric",
+        "wilcoxon",
+        "mann-whitney"
+      ],
+      "type": "compound",
+      "question": "Because normality is strongly violated, you apply a Wilcoxon rank-sum / Mann–Whitney test to compare two independent treatments:\n- Treatment 1 ($n_1 = 4$): $12.1,\\; 14.5,\\; 16.0,\\; 18.2$\n- Treatment 2 ($n_2 = 5$): $13.4,\\; 15.8,\\; 17.6,\\; 19.0,\\; 21.3$\n\nUsing ascending ranks $1, 2, \\dots, 9$, compute the Wilcoxon rank sum $W$ for Treatment 1 and the equivalent Mann–Whitney statistic $U = n_1 n_2 + \\frac{n_1(n_1 + 1)}{2} - W$.",
+      "prompts": [
+        "Wilcoxon rank sum $W$ for Treatment 1",
+        "Mann–Whitney statistic $U$"
+      ],
+      "answer": [
+        "16",
+        "14"
+      ],
+      "explanation": "Ranking all $9$ observations from smallest to largest gives: $12.1^{(1)}$ [T1], $13.4^{(2)}$ [T2], $14.5^{(3)}$ [T1], $15.8^{(4)}$ [T2], $16.0^{(5)}$ [T1], $17.6^{(6)}$ [T2], $18.2^{(7)}$ [T1], $19.0^{(8)}$ [T2], $21.3^{(9)}$ [T2]. The rank sum for Treatment 1 is $W = 1 + 3 + 5 + 7 = 16$. The Mann–Whitney statistic is $U = 4(5) + \\frac{4(5)}{2} - 16 = 20 + 10 - 16 = 14$ (equivalently, summing the number of Treatment 1 values smaller than each Treatment 2 value gives $1 + 2 + 3 + 4 + 4 = 14$)."
+    },
+    {
+      "id": "SAM-16",
+      "unit": "U4",
+      "section": "Module 4: Least Squares Estimation",
+      "topic": "Simple linear regression estimates and residuals",
+      "difficulty": 1,
+      "tags": [
+        "slr",
+        "least-squares",
+        "residuals"
+      ],
+      "type": "compound",
+      "question": "For a dataset of $n = 10$ observations, the summary statistics are $\\bar{x} = 12$, $\\bar{y} = 35$, $S_{xx} = \\sum (x_i - \\bar{x})^2 = 80$, and $S_{xy} = \\sum (x_i - \\bar{x})(y_i - \\bar{y}) = 200$. Fit the simple linear regression line $\\hat{y} = \\hat{\\beta}_0 + \\hat{\\beta}_1 x$, and compute the residual $\\hat{\\epsilon}_i = y_i - \\hat{y}_i$ for an observation $(x_i, y_i) = (14, 38.2)$.",
+      "prompts": [
+        "Estimated slope $\\hat{\\beta}_1$",
+        "Estimated intercept $\\hat{\\beta}_0$",
+        "Residual $\\hat{\\epsilon}_i$ at $(14, 38.2)$"
+      ],
+      "answer": [
+        "2.5",
+        "5",
+        "-1.8"
+      ],
+      "explanation": "The least-squares slope is $\\hat{\\beta}_1 = S_{xy} / S_{xx} = 200 / 80 = 2.5$. The intercept is $\\hat{\\beta}_0 = \\bar{y} - \\hat{\\beta}_1 \\bar{x} = 35 - 2.5(12) = 5$. At $x_i = 14$, the fitted value is $\\hat{y}_i = 5 + 2.5(14) = 40$, so the residual is $\\hat{\\epsilon}_i = y_i - \\hat{y}_i = 38.2 - 40 = -1.8$."
+    },
+    {
+      "id": "SAM-17",
+      "unit": "U4",
+      "section": "Module 4: Inference in Simple Linear Regression",
+      "topic": "Reading R lm summary output and computing a slope CI",
+      "difficulty": 2,
+      "tags": [
+        "R-output",
+        "slr",
+        "confidence-interval"
+      ],
+      "type": "compound",
+      "question": "A marine biologist fits a simple linear regression of dissolved oxygen concentration (`DissolvedO2`, mg/L) against water temperature (`Temp`, $^\\circ\\text{C}$) for $n = 22$ coastal samples in R:\n\n```\nCall:\nlm(formula = DissolvedO2 ~ Temp, data = coastal)\n\nCoefficients:\n            Estimate Std. Error t value Pr(>|t|)    \n(Intercept)  13.5913     0.3370  40.332 1.24e-20 ***\nTemp         -0.2480     0.0172 -14.393 5.14e-12 ***\n\nResidual standard error: 0.5127 on 20 degrees of freedom\nMultiple R-squared:  0.9120,\tAdjusted R-squared:  0.9076 \nF-statistic: 207.16 on 1 and 20 DF,  p-value: 5.14e-12\n```\n\nUsing the displayed `Temp` estimate (`-0.2480`), its standard error (`0.0172`), and the critical value $t_{20,\\,0.025} = 2.086$, compute the $95\\%$ confidence interval for the population slope $\\beta_1$ (round each endpoint to $3$ decimal places).",
+      "prompts": [
+        "Lower endpoint of the $95\\%$ CI for $\\beta_1$",
+        "Upper endpoint of the $95\\%$ CI for $\\beta_1$"
+      ],
+      "answer": [
+        "-0.284",
+        "-0.212"
+      ],
+      "tolerance": [
+        {
+          "absolute": 0.002
+        },
+        {
+          "absolute": 0.002
+        }
+      ],
+      "explanation": "With $n = 22$ observations in simple linear regression, $\\mathrm{df} = n - 2 = 20$. The $95\\%$ CI for $\\beta_1$ is $\\hat{\\beta}_1 \\pm t_{20,\\,0.025}\\,\\mathrm{SE}(\\hat{\\beta}_1) = -0.2480 \\pm 2.086 \\times 0.0172 = -0.2480 \\pm 0.0359$, yielding $(-0.284,\\; -0.212)$. Because $0$ is far outside this interval (and $P = 5.14e-12$), there is strong evidence of a negative linear relationship."
+    },
+    {
+      "id": "SAM-18",
+      "unit": "U4",
+      "section": "Module 4: Residual Diagnostics & Transformations",
+      "topic": "Diagnosing homoscedasticity and linearity from residual plots",
+      "difficulty": 2,
+      "tags": [
+        "diagnostics",
+        "residuals",
+        "transformations"
+      ],
+      "type": "multiple_choice",
+      "question": "Which of the following statements about residual diagnostic plots in simple linear regression ($Y_i = \\beta_0 + \\beta_1 x_i + \\epsilon_i$, $\\epsilon_i \\stackrel{\\text{iid}}{\\sim} N(0, \\sigma^2)$) are **correct**? Select all that apply.",
+      "options": [
+        {
+          "label": "A",
+          "text": "A funnel-shaped (fanning-out) pattern in the residuals-versus-fitted plot indicates violation of the constant-variance (homoscedasticity) assumption."
+        },
+        {
+          "label": "B",
+          "text": "A clear U-shaped or inverted-U curve in the residuals-versus-fitted plot indicates non-linearity."
+        },
+        {
+          "label": "C",
+          "text": "Taking a log transformation of a positive right-skewed response variable $Y$ often stabilises increasing variance (heteroscedasticity)."
+        },
+        {
+          "label": "D",
+          "text": "If $R^2 > 0.90$, residual plots are unnecessary because linearity and normality are automatically guaranteed."
+        }
+      ],
+      "answer": [
+        "A",
+        "B",
+        "C"
+      ],
+      "explanation": "A fanning-out residual band reveals heteroscedasticity (A), curvature indicates a missed non-linear trend (B), and log transformation of $Y$ is a standard remedy for variance increasing with the mean (C). Statement D is false: a high $R^2$ can still occur alongside severe curvature, outliers, or non-normal errors, so residual plots must always be inspected."
+    },
+    {
+      "id": "SAM-19",
+      "unit": "U4",
+      "section": "Module 4: Confidence vs Prediction Intervals",
+      "topic": "Comparing confidence intervals for E(Y|x*) and prediction intervals for Y*",
+      "difficulty": 2,
+      "tags": [
+        "slr",
+        "prediction-interval",
+        "confidence-interval"
+      ],
+      "type": "single_choice",
+      "question": "At a given predictor value $x^*$, how does a $95\\%$ **prediction interval** for a single new observation $Y^*$ compare with a $95\\%$ **confidence interval** for the mean response $E(Y \\mid x^*)$ in simple linear regression?",
+      "options": [
+        {
+          "label": "A",
+          "text": "Both intervals have the same centre $\\hat{y}^*$, and the prediction interval is strictly wider because it accounts for both estimation uncertainty and individual error variance $\\sigma^2$."
+        },
+        {
+          "label": "B",
+          "text": "Both intervals have the same centre $\\hat{y}^*$, and the confidence interval is strictly wider because population means vary more than individual observations."
+        },
+        {
+          "label": "C",
+          "text": "The prediction interval is wider only when $x^*$ equals $\\bar{x}$, and narrower when $x^*$ is far from $\\bar{x}$."
+        },
+        {
+          "label": "D",
+          "text": "Both intervals have identical widths once $n \\ge 30$."
+        }
+      ],
+      "answer": "A",
+      "explanation": "Both intervals are centred at $\\hat{y}^* = \\hat{\\beta}_0 + \\hat{\\beta}_1 x^*$. The confidence interval uses $\\mathrm{SE}_{\\text{CI}} = s_e \\sqrt{\\frac{1}{n} + \\frac{(x^* - \\bar{x})^2}{S_{xx}}}$, whereas the prediction interval uses $\\mathrm{SE}_{\\text{PI}} = s_e \\sqrt{1 + \\frac{1}{n} + \\frac{(x^* - \\bar{x})^2}{S_{xx}}}$. The extra $+1$ inside the square root reflects irreducible variation $\\sigma^2$ of a single new observation, making the PI strictly wider for every $x^*$ and every $n$."
+    },
+    {
+      "id": "SAM-20",
+      "unit": "U4",
+      "section": "Module 4: Prediction with Transformations",
+      "topic": "Back-transforming predictions from a log-log regression model",
+      "difficulty": 2,
+      "tags": [
+        "transformations",
+        "log-log",
+        "prediction"
+      ],
+      "type": "numeric",
+      "question": "After log-transforming both variables (using natural logarithms $\\ln$), a fitted allometric regression model is $\\widehat{\\ln(Y)} = 1.50 + 0.75\\,\\ln(X)$. Compute the back-transformed point prediction $\\hat{Y}$ when $X = 16$. Round your answer to $2$ decimal places.",
+      "answer": [
+        "35.85"
+      ],
+      "tolerance": {
+        "absolute": 0.02
+      },
+      "explanation": "Substitute $X = 16$: $\\widehat{\\ln(Y)} = 1.50 + 0.75\\ln(16) = 1.50 + 0.75(4\\ln 2) = 1.50 + 3\\ln 2 \\approx 3.57944$. Back-transforming via the exponential function gives $\\hat{Y} = e^{1.50 + 3\\ln 2} = 8e^{1.50} \\approx 35.8535 \\approx 35.85$."
+    },
+    {
+      "id": "SAM-21",
+      "unit": "U5",
+      "section": "Module 5: Interpreting Multiple Linear Regression",
+      "topic": "Partial regression coefficients in R summary(lm) output",
+      "difficulty": 2,
+      "tags": [
+        "mlr",
+        "R-output",
+        "interpretation"
+      ],
+      "type": "single_choice",
+      "question": "A marine ecologist fits a multiple linear regression of algal biomass (`Biomass`, g/m$^2$) on water temperature (`WaterTemp`, $^\\circ\\text{C}$) and nitrate concentration (`Nitrate`, mg/L) in R:\n\n```\nCall:\nlm(formula = Biomass ~ WaterTemp + Nitrate, data = algae)\n\nCoefficients:\n            Estimate Std. Error t value Pr(>|t|)    \n(Intercept)   5.5317     1.1358   4.870 9.23e-06 ***\nWaterTemp     0.6347     0.0521  12.181 1.68e-17 ***\nNitrate       1.4317     0.0777  18.415 1.15e-25 ***\n\nResidual standard error: 1.7783 on 57 degrees of freedom\nMultiple R-squared:  0.8914,\tAdjusted R-squared:  0.8876 \nF-statistic: 233.95 on 2 and 57 DF,  p-value: 3.31e-28\n```\n\nHow should the estimated coefficient `1.4317` for `Nitrate` be interpreted?",
+      "options": [
+        {
+          "label": "A",
+          "text": "Holding `WaterTemp` constant, a $1\\text{ mg/L}$ increase in `Nitrate` is associated with an estimated increase of `1.4317` $\\text{g/m}^2$ in mean `Biomass`."
+        },
+        {
+          "label": "B",
+          "text": "Regardless of `WaterTemp`, every sample with `Nitrate = 1` has `Biomass` equal to `1.4317` $\\text{g/m}^2$."
+        },
+        {
+          "label": "C",
+          "text": "A $1\\text{ g/m}^2$ increase in `Biomass` causes `Nitrate` to increase by `1.4317` $\\text{mg/L}$."
+        },
+        {
+          "label": "D",
+          "text": "`Nitrate` explains $14.3\\%$ of the total variance in `Biomass`."
+        }
+      ],
+      "answer": "A",
+      "explanation": "In a multiple linear regression model, each slope $\\hat{\\beta}_j$ represents the estimated change in mean response per one-unit increase in predictor $x_j$ while holding all other predictors in the model constant. Thus `1.4317` is the estimated increase in mean `Biomass` per $1\\text{ mg/L}$ increase in `Nitrate` at fixed `WaterTemp`."
+    },
+    {
+      "id": "SAM-22",
+      "unit": "U5",
+      "section": "Module 5: Regression ANOVA & Overall F-Test",
+      "topic": "ANOVA table for multiple linear regression",
+      "difficulty": 2,
+      "tags": [
+        "mlr",
+        "anova",
+        "f-test"
+      ],
+      "type": "compound",
+      "question": "A multiple linear regression model with $p = 4$ predictors is fitted to $n = 35$ observations. The regression (model) sum of squares is $\\mathrm{SSR} = 480$ and the residual (error) sum of squares is $\\mathrm{SSE} = 120$. Compute the exact residual degrees of freedom, the overall $F$-statistic for testing $H_0: \\beta_1 = \\beta_2 = \\beta_3 = \\beta_4 = 0$, and the coefficient of determination $R^2$.",
+      "prompts": [
+        "Residual degrees of freedom $\\mathrm{df}_{\\text{Error}}$",
+        "Overall $F$-statistic",
+        "Coefficient of determination $R^2$"
+      ],
+      "answer": [
+        "30",
+        "30",
+        "0.8"
+      ],
+      "explanation": "The degrees of freedom are $\\mathrm{df}_{\\text{Model}} = p = 4$ and $\\mathrm{df}_{\\text{Error}} = n - p - 1 = 35 - 4 - 1 = 30$. The mean squares are $\\mathrm{MSR} = 480/4 = 120$ and $\\mathrm{MSE} = 120/30 = 4$, giving $F = \\mathrm{MSR}/\\mathrm{MSE} = 120/4 = 30$. With $\\mathrm{SST} = 480 + 120 = 600$, the coefficient of determination is $R^2 = \\mathrm{SSR}/\\mathrm{SST} = 480/600 = 0.8$."
+    },
+    {
+      "id": "SAM-23",
+      "unit": "U5",
+      "section": "Module 5: Interaction Terms in MLR",
+      "topic": "Marginal slope and prediction in an interaction model",
+      "difficulty": 2,
+      "tags": [
+        "mlr",
+        "interaction",
+        "prediction"
+      ],
+      "type": "compound",
+      "question": "A fitted multiple regression model with an interaction term between two continuous predictors $x_1$ and $x_2$ is given by\n$$\\hat{y} = 12.5 + 1.8x_1 + 0.6x_2 - 0.15x_1 x_2.$$\nCompute the exact marginal effect (slope) of $x_1$ on $\\hat{y}$ when $x_2 = 4$, and the predicted value $\\hat{y}$ at $(x_1, x_2) = (10, 4)$.",
+      "prompts": [
+        "Slope with respect to $x_1$ when $x_2 = 4$",
+        "Predicted value $\\hat{y}$ at $(x_1, x_2) = (10, 4)$"
+      ],
+      "answer": [
+        "1.2",
+        "26.9"
+      ],
+      "explanation": "Rewriting the model as $\\hat{y} = (12.5 + 0.6x_2) + (1.8 - 0.15x_2)x_1$, the slope with respect to $x_1$ depends on $x_2$: at $x_2 = 4$, it is $1.8 - 0.15(4) = 1.8 - 0.6 = 1.2$. Evaluating at $(10, 4)$ gives $\\hat{y} = 12.5 + 1.8(10) + 0.6(4) - 0.15(10)(4) = 12.5 + 18 + 2.4 - 6 = 26.9$."
+    },
+    {
+      "id": "SAM-24",
+      "unit": "U5",
+      "section": "Module 5: Collinearity & Model Selection",
+      "topic": "Diagnosing collinearity from R regression output",
+      "difficulty": 3,
+      "tags": [
+        "mlr",
+        "collinearity",
+        "R-output",
+        "model-selection"
+      ],
+      "type": "short_answer",
+      "question": "An agronomist fits a multiple regression model of crop yield (`Yield`) on two soil fertility indices (`IndexA` and `IndexB`) whose sample correlation is $r = 0.992$, obtaining the R output below:\n\n```\nCall:\nlm(formula = Yield ~ IndexA + IndexB, data = crop)\n\nCoefficients:\n            Estimate Std. Error t value Pr(>|t|)\n(Intercept)   15.2955     5.3052   2.883   0.0062\nIndexA        1.1643     0.8285   1.405   0.1673\nIndexB        -0.0530     0.8434   -0.063   0.9502\n\nResidual standard error: 6.3256 on 42 degrees of freedom\nMultiple R-squared:  0.7353\nF-statistic: 58.33 on 2 and 42 DF,  p-value: 7.56e-13\n```\n\nExplain why the overall $F$-test is highly significant ($P = 7.56e-13$) even though neither individual predictor $t$-test is significant at $\\alpha = 0.05$, and state what modelling step you should take next.",
+      "answer": [
+        "Because IndexA and IndexB are highly collinear (r = 0.992), they carry largely redundant information about Yield. Collinearity inflates the standard errors of both partial slope estimates, making each individual t-test (which tests the added contribution of one predictor given the other is already in the model) non-significant, even though together they strongly predict Yield (highly significant overall F-test and R^2 = 0.7353). Next, refit simpler models containing only one of the two predictors (dropping the least significant / redundant predictor), compare residual diagnostics and fit, and avoid including both collinear predictors together when interpreting individual slopes."
+      ],
+      "rubric": "Award full marks if the response: (1) identifies severe collinearity / multicollinearity between IndexA and IndexB; (2) explains that individual t-tests measure conditional/added effect given the other predictor and suffer inflated standard errors due to shared information, whereas the overall F-test assesses joint predictive power; and (3) recommends dropping one redundant predictor and refitting/re-checking diagnostics (rather than discarding both predictors).",
+      "explanation": "In multiple linear regression, each $t$-test evaluates $H_0: \\beta_j = 0$ conditional on all other predictors remaining in the model. When two predictors are nearly collinear ($r = 0.992$), their design columns span almost the same direction, inflating $\\mathrm{SE}(\\hat{\\beta}_j)$ and yielding large individual $P$-values ($0.1673$ and $0.9502$) despite a strongly significant overall $F$-test ($F = 58.33$, $P = 7.56e-13$) and high $R^2 = 0.7353$. Removing the least informative redundant predictor (`IndexB`) and refitting resolves the collinearity."
+    },
+    {
+      "id": "SAM-25",
+      "unit": "U6",
+      "section": "Module 6: One-Way ANOVA",
+      "topic": "Completing a one-way ANOVA table and F-test",
+      "difficulty": 2,
+      "tags": [
+        "anova",
+        "one-way-anova",
+        "f-test"
+      ],
+      "type": "compound",
+      "question": "A nutrition trial compares $k = 4$ aquaculture feed formulations across $n = 40$ fish ($10$ per formulation). The between-groups sum of squares is $\\mathrm{SSB} = 180$ and the within-groups (residual) sum of squares is $\\mathrm{SSW} = 432$. Compute the exact values of $\\mathrm{df}_B$, $\\mathrm{df}_W$, $\\mathrm{MSB}$, $\\mathrm{MSW}$, and the ANOVA $F$-statistic.",
+      "prompts": [
+        "Between-groups degrees of freedom $\\mathrm{df}_B$",
+        "Within-groups degrees of freedom $\\mathrm{df}_W$",
+        "Mean square between $\\mathrm{MSB}$",
+        "Mean square within $\\mathrm{MSW}$",
+        "Observed $F$-statistic"
+      ],
+      "answer": [
+        "3",
+        "36",
+        "60",
+        "12",
+        "5"
+      ],
+      "explanation": "For one-way ANOVA with $k = 4$ groups and $n = 40$ observations: $\\mathrm{df}_B = k - 1 = 3$ and $\\mathrm{df}_W = n - k = 36$. Then $\\mathrm{MSB} = \\mathrm{SSB}/\\mathrm{df}_B = 180/3 = 60$, $\\mathrm{MSW} = \\mathrm{SSW}/\\mathrm{df}_W = 432/36 = 12$, and $F = \\mathrm{MSB}/\\mathrm{MSW} = 60/12 = 5$ (with $P = P(F_{3, 36} \\ge 5) \\approx 0.0053 < 0.01$, providing strong evidence that not all group means are equal)."
+    },
+    {
+      "id": "SAM-26",
+      "unit": "U6",
+      "section": "Module 6: Multiple Comparisons & Bonferroni Adjustment",
+      "topic": "Bonferroni-adjusted significance level for pairwise comparisons",
+      "difficulty": 1,
+      "tags": [
+        "anova",
+        "bonferroni",
+        "multiple-comparisons"
+      ],
+      "type": "compound",
+      "question": "Following a significant one-way ANOVA comparing $k = 5$ treatment groups at an overall familywise significance level of $\\alpha = 0.05$, you perform all pairwise comparisons using the Bonferroni-adjusted LSD procedure. Find the total number of pairwise comparisons $r$ and the Bonferroni-adjusted per-comparison significance level $\\alpha^* = \\alpha / r$.",
+      "prompts": [
+        "Number of pairwise comparisons $r$",
+        "Bonferroni-adjusted significance level $\\alpha^*$"
+      ],
+      "answer": [
+        "10",
+        "0.005"
+      ],
+      "explanation": "With $k = 5$ groups, the number of distinct pairs is $r = \\binom{5}{2} = \\frac{5 \\times 4}{2} = 10$. Applying the Bonferroni adjustment to control the familywise false-positive rate divides $\\alpha$ by $r$: $\\alpha^* = 0.05 / 10 = 0.005$ (corresponding to critical value $t_{n-k,\\,\\alpha/(2r)} = t_{n-k,\\,0.0025}$)."
+    },
+    {
+      "id": "SAM-27",
+      "unit": "U6",
+      "section": "Module 6: Analysis of Covariance (ANCOVA)",
+      "topic": "Extracting group-specific intercepts and slopes from separate-lines ANCOVA",
+      "difficulty": 3,
+      "tags": [
+        "ancova",
+        "interaction",
+        "R-output"
+      ],
+      "type": "compound",
+      "question": "To model daily heating energy use (`Energy`) as a function of outside temperature (`Temp`) and wall insulation status (`Insulation`, with levels `After` as the baseline and `Before` coded as $z = 1$), you fit the separate-regression-lines ANCOVA model `lm(Energy ~ Temp * Insulation)` in R and obtain the following estimated coefficients:\n\n| Term | Estimate |\n|---|---|\n| `(Intercept)` | $4.20$ |\n| `Temp` | $-0.25$ |\n| `InsulationBefore` | $2.60$ |\n| `Temp:InsulationBefore` | $-0.15$ |\n\nCompute the exact estimated intercept and slope for the `Before` insulation group.",
+      "prompts": [
+        "Estimated intercept for `Before`",
+        "Estimated slope with respect to `Temp` for `Before`"
+      ],
+      "answer": [
+        "6.8",
+        "-0.4"
+      ],
+      "explanation": "The fitted model is $\\widehat{\\text{Energy}} = 4.20 - 0.25\\,\\text{Temp} + 2.60\\,z - 0.15\\,(\\text{Temp}\\cdot z)$, where $z = 0$ for `After` and $z = 1$ for `Before`. Setting $z = 1$ gives $\\widehat{\\text{Energy}} = (4.20 + 2.60) + (-0.25 - 0.15)\\,\\text{Temp} = 6.80 - 0.40\\,\\text{Temp}$, so the `Before` intercept is $6.8$ and slope is $-0.4$."
+    },
+    {
+      "id": "SAM-28",
+      "unit": "U6",
+      "section": "Module 6: Two-Way ANOVA & Randomised Block Designs",
+      "topic": "Degrees of freedom in a randomised complete block design",
+      "difficulty": 2,
+      "tags": [
+        "two-way-anova",
+        "block-design",
+        "degrees-of-freedom"
+      ],
+      "type": "numeric",
+      "question": "An agricultural trial tests $I = 4$ fertiliser treatments across $J = 6$ soil blocks, with each fertiliser applied once to a randomly assigned plot within each block ($n = 24$ plots in total). Under the additive two-way block model $Y_{ij} = \\mu + \\alpha_i + \\beta_j + \\epsilon_{ij}$, what is the error (residual) degrees of freedom $\\mathrm{df}_E$ in the ANOVA table?",
+      "answer": [
+        "15"
+      ],
+      "explanation": "In the additive two-way / randomised block ANOVA table, $\\mathrm{df}_{\\text{Total}} = n - 1 = 23$, $\\mathrm{df}_{\\text{Treatment}} = I - 1 = 3$, and $\\mathrm{df}_{\\text{Block}} = J - 1 = 5$. Hence $\\mathrm{df}_E = n - I - J + 1 = 24 - 4 - 6 + 1 = 15$ (equivalently $(I - 1)(J - 1) = 3 \\times 5 = 15$)."
+    },
+    {
+      "id": "SAM-29",
+      "unit": "U6",
+      "section": "Module 6: Chi-Square Test of Independence",
+      "topic": "Expected frequencies, test statistic, and df for a contingency table",
+      "difficulty": 2,
+      "tags": [
+        "chi-square",
+        "contingency-table",
+        "categorical-data"
+      ],
+      "type": "compound",
+      "question": "A campus travel survey classifies $150$ randomly sampled students by academic level and primary commute mode:\n\n| Level | Bus | Bike | Walk | Row Total |\n|---|---|---|---|---|\n| Undergraduate | $45$ | $35$ | $20$ | $100$ |\n| Postgraduate | $15$ | $25$ | $10$ | $50$ |\n| **Column Total** | **$60$** | **$60$** | **$30$** | **$150$** |\n\nFor Pearson's $\\chi^2$ test of independence between academic level and commute mode, compute the expected count for (Undergraduate, Bus), the exact $\\chi^2$ test statistic, and the degrees of freedom.",
+      "prompts": [
+        "Expected frequency $E_{11}$ for (Undergraduate, Bus)",
+        "Pearson $\\chi^2$ test statistic",
+        "Degrees of freedom $\\mathrm{df}$"
+      ],
+      "answer": [
+        "40",
+        "3.75",
+        "2"
+      ],
+      "explanation": "Under independence, $E_{ij} = \\frac{R_i C_j}{N}$, yielding expected counts $40, 40, 20$ for Undergraduates and $20, 20, 10$ for Postgraduates. Thus $E_{11} = \\frac{100 \\times 60}{150} = 40$. The test statistic is $\\chi^2 = \\frac{(45-40)^2}{40} + \\frac{(35-40)^2}{40} + \\frac{(20-20)^2}{20} + \\frac{(15-20)^2}{20} + \\frac{(25-20)^2}{20} + \\frac{(10-10)^2}{10} = 0.625 + 0.625 + 0 + 1.25 + 1.25 + 0 = 3.75$, with $\\mathrm{df} = (r - 1)(c - 1) = (2 - 1)(3 - 1) = 2$."
+    }
+  ]
+}

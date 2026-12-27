@@ -1,0 +1,968 @@
+{
+  "schema": "quiz-ledger/bank@1",
+  "id": "ouc-gaodai1-midterm-2024autumn",
+  "course": {
+    "institution": "中国海洋大学",
+    "code": "高等代数I",
+    "title": "高等代数I",
+    "term": "2024-autumn",
+    "language": {
+      "question": "zh-CN",
+      "explanation": "zh-CN"
+    }
+  },
+  "meta": {
+    "version": "1.0.0",
+    "updated": "2026-12-14",
+    "authors": [
+      "课程命题与审校组"
+    ],
+    "source": "中国海洋大学海德学院《高等代数I》（Advanced Algebra I）2023秋期中考试真题及答案、第1–2章授课PPT、第11周小组作业",
+    "note": "含两套严格对标 2023 秋期中考试规范（18题/100分，闭卷中英结合，含翻译并证明）的原创模拟试卷，以及第1–3章核心专项巩固练习；不包含未有试卷依据的期末规范推演。"
+  },
+  "units": [
+    {
+      "id": "M1",
+      "title": "期中模拟试卷（一）",
+      "group": "期中规范模拟"
+    },
+    {
+      "id": "M2",
+      "title": "期中模拟试卷（二）",
+      "group": "期中规范模拟"
+    },
+    {
+      "id": "CH1",
+      "title": "第一章 行列式专项",
+      "group": "章节专项巩固"
+    },
+    {
+      "id": "CH2",
+      "title": "第二章 矩阵与初等变换专项",
+      "group": "章节专项巩固"
+    },
+    {
+      "id": "CH3",
+      "title": "第三章 向量组的线性相关性与秩专项",
+      "group": "章节专项巩固"
+    }
+  ],
+  "questions": [
+    {
+      "id": "M1-F1",
+      "unit": "M1",
+      "section": "一、填空题（3分）",
+      "topic": "行列式定义与逆序数",
+      "difficulty": 1,
+      "tags": [
+        "期中模拟一",
+        "行列式",
+        "填空题"
+      ],
+      "type": "fill_blank",
+      "question": "六阶行列式展开式中的项 $a_{15}a_{32}a_{24}a_{51}a_{46}a_{63}$ 所带的符号是正还是负？____（填“正”或“负”）",
+      "answer": [
+        "正"
+      ],
+      "accept": [
+        [
+          "+",
+          "正号",
+          "+1"
+        ]
+      ],
+      "explanation": "先按行指标由小到大重排该项，得 $a_{15}a_{24}a_{32}a_{46}a_{51}a_{63}$，列指标排列为 $(5,4,2,6,1,3)$。逐项计算逆序数：5 之前 0 个，4 之前 1 个（5），2 之前 2 个（5,4），6 之前 0 个，1 之前 4 个（5,4,2,6），3 之前 3 个（5,4,6），总逆序数 $\\tau(5,4,2,6,1,3)=0+1+2+0+4+3=10$ 为偶数，故 $(-1)^{10}=+1$，符号为正。"
+    },
+    {
+      "id": "M1-F2",
+      "unit": "M1",
+      "section": "一、填空题（3分）",
+      "topic": "行列式展开与多项式系数",
+      "difficulty": 2,
+      "tags": [
+        "期中模拟一",
+        "行列式",
+        "填空题"
+      ],
+      "type": "numeric",
+      "question": "已知四阶行列式 $f(x)=\\begin{vmatrix} 2x-1 & 1 & 3 & 2 \\\\ 1 & x+2 & -1 & 0 \\\\ 2 & 1 & 3x & 1 \\\\ 0 & 4 & 1 & x-3 \\end{vmatrix}$，则多项式 $f(x)$ 中 $x^3$ 项的系数为 ____。",
+      "answer": [
+        "-9"
+      ],
+      "explanation": "四阶行列式展开的每一项均取自不同行不同列的 4 个元素之积。只有主对角线乘积 $(2x-1)(x+2)(3x)(x-3)$ 含有 $x^4$ 与 $x^3$ 项（其余任何至少偏离主对角线两行的排列最多只能选取 2 个含 $x$ 的对角元，次数不超过 2）。展开主对角线乘积：$3x(2x-1)(x+2)(x-3)=3x(2x-1)(x^2-x-6)=3x(2x^3-3x^2-11x+6)=6x^4-9x^3-33x^2+18x$，因此 $x^3$ 项的系数为 $-9$。"
+    },
+    {
+      "id": "M1-F3",
+      "unit": "M1",
+      "section": "一、填空题（3分）",
+      "topic": "行列式性质与巧算",
+      "difficulty": 1,
+      "tags": [
+        "期中模拟一",
+        "行列式",
+        "填空题"
+      ],
+      "type": "numeric",
+      "question": "计算二阶行列式 $\\begin{vmatrix} 41207 & 41107 \\\\ 83519 & 83419 \\end{vmatrix} =$ ____。",
+      "answer": [
+        "4231200"
+      ],
+      "explanation": "利用行列式性质，将第 1 列减去第 2 列（行列式值不变）：$\\begin{vmatrix} 41207 & 41107 \\\\ 83519 & 83419 \\end{vmatrix}=\\begin{vmatrix} 100 & 41107 \\\\ 100 & 83419 \\end{vmatrix}=100\\times(83419-41107)=100\\times 42312=4231200$。"
+    },
+    {
+      "id": "M1-F4",
+      "unit": "M1",
+      "section": "一、填空题（3分）",
+      "topic": "矩阵多项式求逆",
+      "difficulty": 2,
+      "tags": [
+        "期中模拟一",
+        "逆矩阵",
+        "填空题"
+      ],
+      "type": "short_answer",
+      "question": "已知 $A$ 为 $n$ 阶方阵，满足 $A^2 - 3A + 4I = O$，求 $(A - 2I)^{-1}$。",
+      "answer": [
+        "$(A-2I)^{-1}=-\\frac{1}{2}(A-I)$"
+      ],
+      "rubric": "正确配凑因式 $(A-2I)(A-I)=-2I$ 得 2 分，正确写出 $(A-2I)^{-1}=-\\frac{1}{2}(A-I)$（或 $\\frac{1}{2}(I-A)$）得 1 分。",
+      "explanation": "由 $A^2-3A+4I=O$，凑因式 $(A-2I)$：$(A-2I)(A-I)=A^2-3A+2I=(A^2-3A+4I)-2I=-2I$。两边同乘 $-\\frac{1}{2}$ 得 $(A-2I)\\left[-\\frac{1}{2}(A-I)\\right]=I$，故 $A-2I$ 可逆且 $(A-2I)^{-1}=-\\frac{1}{2}(A-I)$。"
+    },
+    {
+      "id": "M1-F5",
+      "unit": "M1",
+      "section": "一、填空题（3分）",
+      "topic": "初等矩阵及其逆",
+      "difficulty": 1,
+      "tags": [
+        "期中模拟一",
+        "初等矩阵",
+        "填空题"
+      ],
+      "type": "short_answer",
+      "question": "设初等矩阵 $P_1=\\begin{pmatrix} 0 & 1 & 0 \\\\ 1 & 0 & 0 \\\\ 0 & 0 & 1 \\end{pmatrix}$，$P_2=\\begin{pmatrix} 1 & 0 & 0 \\\\ 0 & 1 & 0 \\\\ -2 & 0 & 1 \\end{pmatrix}$，求 $P_2^{-1}P_1^{-1}$。",
+      "answer": [
+        "$P_2^{-1}P_1^{-1}=\\begin{pmatrix} 0 & 1 & 0 \\\\ 1 & 0 & 0 \\\\ 0 & 2 & 1 \\end{pmatrix}$"
+      ],
+      "rubric": "正确求出 $P_1^{-1}=P_1$ 与 $P_2^{-1}=\\begin{pmatrix}1&0&0\\\\0&1&0\\\\2&0&1\\end{pmatrix}$ 得 1.5 分；矩阵乘法顺序正确得最终矩阵 1.5 分。",
+      "explanation": "$P_1$ 是互换第 1、2 行的初等矩阵，故 $P_1^{-1}=P_1$；$P_2$ 是将第 1 行的 $-2$ 倍加到第 3 行的初等矩阵，故 $P_2^{-1}$ 是将第 1 行的 $2$ 倍加到第 3 行。因此 $P_2^{-1}P_1^{-1}$ 等价于对 $P_1$ 施行“第 1 行的 2 倍加到第 3 行”，立即得 $\\begin{pmatrix} 0 & 1 & 0 \\\\ 1 & 0 & 0 \\\\ 0 & 2 & 1 \\end{pmatrix}$。"
+    },
+    {
+      "id": "M1-F6",
+      "unit": "M1",
+      "section": "一、填空题（3分）",
+      "topic": "伴随矩阵与行列式",
+      "difficulty": 2,
+      "tags": [
+        "期中模拟一",
+        "伴随矩阵",
+        "填空题"
+      ],
+      "type": "numeric",
+      "question": "已知 $A$ 为四阶方阵，$A^*$ 为 $A$ 的伴随矩阵。若 $|A|=-2$，则 $|-2A^*|=$ ____。",
+      "answer": [
+        "-128"
+      ],
+      "explanation": "对于 $n$ 阶方阵 $A$，有 $|kA^*|=k^n |A^*|=k^n |A|^{n-1}$。本题 $n=4$，$k=-2$，$|A|=-2$，故 $|-2A^*|=(-2)^4\\cdot(-2)^{4-1}=16\\times(-8)=-128$。"
+    },
+    {
+      "id": "M1-TF1",
+      "unit": "M1",
+      "section": "二、是非题（3分）",
+      "topic": "转置与数乘行列式性质",
+      "difficulty": 1,
+      "tags": [
+        "期中模拟一",
+        "是非题",
+        "行列式"
+      ],
+      "type": "true_false",
+      "question": "（注：除非特别说明，矩阵 $A,B,C$ 均为实数域上的 $n$ 阶方阵，$I$ 为 $n$ 阶单位矩阵，$|A|$ 表示 $A$ 的行列式。）判断正误：若 $n$ 为偶数，则 $|-A^T| = |A|$。",
+      "answer": true,
+      "explanation": "正确。由行列式性质，$|kA|=k^n|A|$ 且 $|A^T|=|A|$，因此 $|-A^T|=(-1)^n|A^T|=(-1)^n|A|$。当 $n$ 为偶数时 $(-1)^n=1$，故 $|-A^T|=|A|$。"
+    },
+    {
+      "id": "M1-TF2",
+      "unit": "M1",
+      "section": "二、是非题（3分）",
+      "topic": "方阵可逆性与乘积顺序",
+      "difficulty": 2,
+      "tags": [
+        "期中模拟一",
+        "是非题",
+        "逆矩阵"
+      ],
+      "type": "true_false",
+      "question": "判断正误（中英结合风格）：If $A, B, C$ are $n\\times n$ real matrices and $ABC = I$, then $BCA = I$.",
+      "answer": true,
+      "explanation": "正确。由 $A(BC)=I$ 可知 $n$ 阶方阵 $A$ 可逆且 $A^{-1}=BC$。因为方阵的左逆必等于右逆，所以 $(BC)A = A^{-1}A = I$，即 $BCA=I$。（同理可推出 $CAB=I$，但注意一般不能推出 $ACB=I$。）"
+    },
+    {
+      "id": "M1-TF3",
+      "unit": "M1",
+      "section": "二、是非题（3分）",
+      "topic": "分块矩阵行列式",
+      "difficulty": 2,
+      "tags": [
+        "期中模拟一",
+        "是非题",
+        "分块矩阵"
+      ],
+      "type": "true_false",
+      "question": "判断正误：设 $A,B,C$ 均为 $n$ 阶方阵，则 $\\begin{vmatrix} A & B \\\\ O & C \\end{vmatrix} = |A|\\cdot |C|$，且 $\\begin{vmatrix} O & A \\\\ B & C \\end{vmatrix} = -|A|\\cdot |B|$。",
+      "answer": false,
+      "explanation": "错误。第一个等式 $\\begin{vmatrix} A & B \\\\ O & C \\end{vmatrix}=|A|\\cdot|C|$ 恒成立；但第二个等式应为 $\\begin{vmatrix} O & A \\\\ B & C \\end{vmatrix}=(-1)^{n^2}|A|\\cdot|B|=(-1)^n|A|\\cdot|B|$。当 $n$ 为偶数且 $|A||B|\\neq 0$ 时，符号应为 $+$ 而非 $-$，故原命题不恒成立。"
+    },
+    {
+      "id": "M1-TF4",
+      "unit": "M1",
+      "section": "二、是非题（3分）",
+      "topic": "向量组线性相关性",
+      "difficulty": 2,
+      "tags": [
+        "期中模拟一",
+        "是非题",
+        "向量组"
+      ],
+      "type": "true_false",
+      "question": "判断正误（中英结合风格）：If a set of vectors $\\{\\alpha_1,\\alpha_2,\\dots,\\alpha_m\\}$ is linearly independent, then every non-empty subset of $\\{\\alpha_1,\\alpha_2,\\dots,\\alpha_m\\}$ is also linearly independent.",
+      "answer": true,
+      "explanation": "正确（“整体无关则部分无关”）。若某个非空子集线性相关，则只需将其余向量的组合系数取为 0，即可得到原向量组的一个非零线性组合为零向量，与原向量组线性无关矛盾。"
+    },
+    {
+      "id": "M1-TF5",
+      "unit": "M1",
+      "section": "二、是非题（3分）",
+      "topic": "线性表出与向量个数定理",
+      "difficulty": 2,
+      "tags": [
+        "期中模拟一",
+        "是非题",
+        "向量组"
+      ],
+      "type": "true_false",
+      "question": "判断正误（中英结合风格）：If $\\{\\alpha_1,\\alpha_2,\\dots,\\alpha_m\\}$ is linearly independent and can be linearly represented by $\\{\\beta_1,\\beta_2,\\dots,\\beta_n\\}$, then $m \\le n$.",
+      "answer": true,
+      "explanation": "正确。这是线性表出基本定理：线性无关的向量组若能被另一向量组线性表出，则前者的向量个数不超过后者（即 $m\\le n$）。对比 2023 秋真题陷阱：若缺少“$\\{\\alpha_1,\\dots,\\alpha_m\\}$ 线性无关”的前提，结论就不成立。"
+    },
+    {
+      "id": "M1-TF6",
+      "unit": "M1",
+      "section": "二、是非题（3分）",
+      "topic": "矩阵可逆性与加法",
+      "difficulty": 1,
+      "tags": [
+        "期中模拟一",
+        "是非题",
+        "逆矩阵"
+      ],
+      "type": "true_false",
+      "question": "判断正误（中英结合风格）：If both $A$ and $B$ are invertible $n\\times n$ matrices, then $A + B$ must also be invertible.",
+      "answer": false,
+      "explanation": "错误。取 $A=I$，$B=-I$，两者均可逆，但 $A+B=O$ 不可逆。矩阵可逆性对乘法封闭（$AB$ 可逆），但对加法不封闭。"
+    },
+    {
+      "id": "M1-C1",
+      "unit": "M1",
+      "section": "三、计算题（10分）",
+      "topic": "n阶特征行列式计算",
+      "difficulty": 3,
+      "tags": [
+        "期中模拟一",
+        "计算题",
+        "行列式"
+      ],
+      "type": "essay",
+      "question": "（要求写出完整求解过程，只写答案不得分。）计算 $n$ 阶行列式（$n\\ge 3$）：$$D = \\begin{vmatrix} 1 & 2 & 2 & \\cdots & 2 & 2 \\\\ 2 & 2 & 2 & \\cdots & 2 & 2 \\\\ 2 & 2 & 3 & \\cdots & 2 & 2 \\\\ \\vdots & \\vdots & \\vdots & \\ddots & \\vdots & \\vdots \\\\ 2 & 2 & 2 & \\cdots & n-1 & 2 \\\\ 2 & 2 & 2 & \\cdots & 2 & n \\end{vmatrix}$$",
+      "answer": [
+        "保持第 2 行不变，将其余每一行都减去第 2 行，得：\n$$D = \\begin{vmatrix} -1 & 0 & 0 & \\cdots & 0 & 0 \\\\ 2 & 2 & 2 & \\cdots & 2 & 2 \\\\ 0 & 0 & 1 & \\cdots & 0 & 0 \\\\ \\vdots & \\vdots & \\vdots & \\ddots & \\vdots & \\vdots \\\\ 0 & 0 & 0 & \\cdots & n-3 & 0 \\\\ 0 & 0 & 0 & \\cdots & 0 & n-2 \\end{vmatrix}$$\n按第 1 行展开（唯一非零元为 $(1,1)$ 处的 $-1$），得：\n$$D = (-1)\\cdot (-1)^{1+1} \\begin{vmatrix} 2 & 2 & \\cdots & 2 & 2 \\\\ 0 & 1 & \\cdots & 0 & 0 \\\\ \\vdots & \\vdots & \\ddots & \\vdots & \\vdots \\\\ 0 & 0 & \\cdots & n-3 & 0 \\\\ 0 & 0 & \\cdots & 0 & n-2 \\end{vmatrix}$$\n所得 $n-1$ 阶行列式为上三角行列式，主对角线元素依次为 $2,1,2,\\dots,n-2$，故\n$$D = -2\\cdot 1\\cdot 2\\cdots(n-2) = -2(n-2)!$$"
+      ],
+      "rubric": "1. 观察到第 2 行全为 2，采用其余各行减去第 2 行进行消元（4 分）；2. 准确写出化简后的准上三角矩阵结构（3 分）；3. 正确展开并算得最终结果 $-2(n-2)!$（3 分，漏负号扣 2 分，仅写答案 0 分）。",
+      "explanation": "本题关键在于识别第 2 行元素全部为 2，因而用第 2 行消去其余各行的常数 2 后，除第 2 行外每行仅剩主对角线一个非零元。可用 $n=3$ 检验：$\\begin{vmatrix}1&2&2\\\\2&2&2\\\\2&2&3\\end{vmatrix}=-2=-2(3-2)!$，结果无误。"
+    },
+    {
+      "id": "M1-C2",
+      "unit": "M1",
+      "section": "三、计算题（10分）",
+      "topic": "分块矩阵求逆",
+      "difficulty": 2,
+      "tags": [
+        "期中模拟一",
+        "计算题",
+        "分块矩阵"
+      ],
+      "type": "essay",
+      "question": "（要求写出完整求解过程，只写答案不得分。）已知 $2n$ 阶分块矩阵 $M = \\begin{pmatrix} O & A \\\\ B & C \\end{pmatrix}$，其中 $A$ 和 $B$ 为 $n$ 阶可逆方阵，$C$ 为 $n$ 阶方阵，$O$ 为 $n$ 阶零矩阵。证明 $M$ 可逆并求 $M^{-1}$。",
+      "answer": [
+        "方法一（待定分块矩阵法）：\n先由分块行列式性质知 $|M|=(-1)^n|A||B|\\neq 0$，故 $M$ 可逆。设 $M^{-1}=\\begin{pmatrix} X & Y \\\\ Z & W \\end{pmatrix}$（各子块均为 $n$ 阶方阵），由 $MM^{-1}=I_{2n}$ 得：\n$$\\begin{pmatrix} O & A \\\\ B & C \\end{pmatrix}\\begin{pmatrix} X & Y \\\\ Z & W \\end{pmatrix} = \\begin{pmatrix} AZ & AW \\\\ BX+CZ & BY+CW \\end{pmatrix} = \\begin{pmatrix} I & O \\\\ O & I \\end{pmatrix}$$\n比较对应子块：\n1. $AZ = I \\Rightarrow Z = A^{-1}$；\n2. $AW = O \\Rightarrow W = O$（因 $A$ 可逆）；\n3. $BY + CW = I \\Rightarrow BY = I \\Rightarrow Y = B^{-1}$；\n4. $BX + CZ = O \\Rightarrow BX = -CA^{-1} \\Rightarrow X = -B^{-1}CA^{-1}$。\n\n因此\n$$M^{-1} = \\begin{pmatrix} -B^{-1}CA^{-1} & B^{-1} \\\\ A^{-1} & O \\end{pmatrix}$$\n检验：$M^{-1}M=\\begin{pmatrix} -B^{-1}CA^{-1} & B^{-1} \\\\ A^{-1} & O \\end{pmatrix}\\begin{pmatrix} O & A \\\\ B & C \\end{pmatrix}=\\begin{pmatrix} I & -B^{-1}C+B^{-1}C \\\\ O & I \\end{pmatrix}=I_{2n}$。"
+      ],
+      "rubric": "1. 说明 $M$ 可逆（或通过验证左右逆说明）（2 分）；2. 正确建立分块矩阵方程组或施行分块初等行变换（4 分）；3. 严格按矩阵乘法顺序解出四个子块，尤其注意 $X=-B^{-1}CA^{-1}$ 的顺序与负号（4 分）。",
+      "explanation": "也可以采用分块初等行变换 $(M\\mid I_{2n})\\to(I_{2n}\\mid M^{-1})$：先交换两块行，再依次左乘 $B^{-1}$、$A^{-1}$ 并消去右上角的 $B^{-1}C$。特别注意矩阵乘法不交换，$-B^{-1}CA^{-1}$ 中因子顺序不可颠倒。"
+    },
+    {
+      "id": "M1-C3",
+      "unit": "M1",
+      "section": "三、计算题（10分）",
+      "topic": "向量线性表出的判定与求解",
+      "difficulty": 2,
+      "tags": [
+        "期中模拟一",
+        "计算题",
+        "线性方程组",
+        "向量组"
+      ],
+      "type": "essay",
+      "question": "（要求写出完整求解过程，只写答案不得分。）判断向量 $\\beta=(1, 3, 5, -4)^T$ 是否可以用下列向量组线性表示？若可以，求出所有线性表示式：\n$$\\alpha_1=(1,2,1,0)^T,\\quad \\alpha_2=(2,1,-1,3)^T,\\quad \\alpha_3=(3,3,0,3)^T,\\quad \\alpha_4=(1,0,2,-1)^T$$",
+      "answer": [
+        "设 $\\beta = x_1\\alpha_1 + x_2\\alpha_2 + x_3\\alpha_3 + x_4\\alpha_4$，构造增广矩阵 $(A\\mid\\beta)$ 并施行初等行变换：\n$$\\begin{pmatrix} 1 & 2 & 3 & 1 & 1 \\\\ 2 & 1 & 3 & 0 & 3 \\\\ 1 & -1 & 0 & 2 & 5 \\\\ 0 & 3 & 3 & -1 & -4 \\end{pmatrix} \\xrightarrow{r_2-2r_1,\\, r_3-r_1} \\begin{pmatrix} 1 & 2 & 3 & 1 & 1 \\\\ 0 & -3 & -3 & -2 & 1 \\\\ 0 & -3 & -3 & 1 & 4 \\\\ 0 & 3 & 3 & -1 & -4 \\end{pmatrix}$$\n继续行变换：$r_3-r_2$，$r_4+r_2$：\n$$\\to \\begin{pmatrix} 1 & 2 & 3 & 1 & 1 \\\\ 0 & -3 & -3 & -2 & 1 \\\\ 0 & 0 & 0 & 3 & 3 \\\\ 0 & 0 & 0 & -3 & -3 \\end{pmatrix} \\to \\begin{pmatrix} 1 & 2 & 3 & 0 & 0 \\\\ 0 & 1 & 1 & 0 & -1 \\\\ 0 & 0 & 0 & 1 & 1 \\\\ 0 & 0 & 0 & 0 & 0 \\end{pmatrix} \\xrightarrow{r_1-2r_2} \\begin{pmatrix} 1 & 0 & 1 & 0 & 2 \\\\ 0 & 1 & 1 & 0 & -1 \\\\ 0 & 0 & 0 & 1 & 1 \\\\ 0 & 0 & 0 & 0 & 0 \\end{pmatrix}$$\n由于系数矩阵秩 $r(A)=3$ 等于增广矩阵秩 $r(A\\mid\\beta)=3$，方程组有解（无穷多解），故 $\\beta$ 可以由 $\\alpha_1,\\alpha_2,\\alpha_3,\\alpha_4$ 线性表示。\n取自由未知量 $x_3=c$（$c\\in\\mathbb{R}$），得 $x_1=2-c$，$x_2=-1-c$，$x_4=1$。因此所有线性表示式为：\n$$\\beta = (2-c)\\alpha_1 + (-1-c)\\alpha_2 + c\\alpha_3 + \\alpha_4 \\quad (c\\in\\mathbb{R})$$"
+      ],
+      "rubric": "1. 正确转化为非齐次线性方程组并写出增广矩阵（2 分）；2. 初等行变换化为行阶梯/行最简形过程正确（5 分）；3. 正确判定可线性表示并给出含自由参数 $c$ 的全部表示式（3 分；仅给出一组特解扣 1 分）。",
+      "explanation": "观察原向量组可见 $\\alpha_3=\\alpha_1+\\alpha_2$，故向量组本身线性相关，只要能线性表示，表示方式就不唯一。代入 $c=0$ 验算：$2(1,2,1,0)^T-(2,1,-1,3)^T+(1,0,2,-1)^T=(1,3,5,-4)^T=\\beta$，完全吻合。"
+    },
+    {
+      "id": "M1-C4",
+      "unit": "M1",
+      "section": "三、计算题（10分）",
+      "topic": "三阶数值矩阵求逆",
+      "difficulty": 1,
+      "tags": [
+        "期中模拟一",
+        "计算题",
+        "逆矩阵"
+      ],
+      "type": "essay",
+      "question": "（要求写出完整求解过程，只写答案不得分。）求矩阵 $A = \\begin{pmatrix} 1 & 2 & -1 \\\\ 2 & 5 & -1 \\\\ -1 & -1 & 3 \\end{pmatrix}$ 的逆矩阵 $A^{-1}$。",
+      "answer": [
+        "采用初等行变换法对 $(A\\mid I)$ 进行化简：\n$$\\begin{pmatrix} 1 & 2 & -1 & 1 & 0 & 0 \\\\ 2 & 5 & -1 & 0 & 1 & 0 \\\\ -1 & -1 & 3 & 0 & 0 & 1 \\end{pmatrix} \\xrightarrow{r_2-2r_1,\\, r_3+r_1} \\begin{pmatrix} 1 & 2 & -1 & 1 & 0 & 0 \\\\ 0 & 1 & 1 & -2 & 1 & 0 \\\\ 0 & 1 & 2 & 1 & 0 & 1 \\end{pmatrix}$$\n$$\\xrightarrow{r_3-r_2} \\begin{pmatrix} 1 & 2 & -1 & 1 & 0 & 0 \\\\ 0 & 1 & 1 & -2 & 1 & 0 \\\\ 0 & 0 & 1 & 3 & -1 & 1 \\end{pmatrix} \\xrightarrow{r_2-r_3,\\, r_1+r_3} \\begin{pmatrix} 1 & 2 & 0 & 4 & -1 & 1 \\\\ 0 & 1 & 0 & -5 & 2 & -1 \\\\ 0 & 0 & 1 & 3 & -1 & 1 \\end{pmatrix}$$\n$$\\xrightarrow{r_1-2r_2} \\begin{pmatrix} 1 & 0 & 0 & 14 & -5 & 3 \\\\ 0 & 1 & 0 & -5 & 2 & -1 \\\\ 0 & 0 & 1 & 3 & -1 & 1 \\end{pmatrix}$$\n故\n$$A^{-1} = \\begin{pmatrix} 14 & -5 & 3 \\\\ -5 & 2 & -1 \\\\ 3 & -1 & 1 \\end{pmatrix}$$"
+      ],
+      "rubric": "1. 正确列出 $(A\\mid I)$ 或伴随矩阵公式（2 分）；2. 化简/求余子式过程条理清晰且无计算错误（6 分）；3. 正确写出 $A^{-1}$ 结果（2 分）。",
+      "explanation": "验算：$AA^{-1}$ 第一行分别得 $14-10-3=1$、$-5+4+1=0$、$3-2-1=0$；其余各行同理均满足 $AA^{-1}=I$。亦可用 $|A|=1$ 与伴随矩阵 $A^*$ 求解。"
+    },
+    {
+      "id": "M1-P1",
+      "unit": "M1",
+      "section": "四、翻译并证明（12分）",
+      "topic": "矩阵乘法交换性与数量矩阵",
+      "difficulty": 3,
+      "tags": [
+        "期中模拟一",
+        "翻译并证明",
+        "矩阵乘法"
+      ],
+      "type": "essay",
+      "question": "（要求：先翻译为汉语，再给出严格证明；翻译 3 分，证明 9 分。）\nGiven that $A$ is an $n\\times n$ real matrix satisfying $AX = XA$ for every $n\\times n$ real matrix $X$. Prove that $A$ must be a scalar matrix, i.e., there exists a real number $c$ such that $A = cI$.",
+      "answer": [
+        "【翻译】（3分）：\n已知 $A$ 为 $n\\times n$ 实矩阵，且对任意 $n\\times n$ 实矩阵 $X$ 都满足 $AX=XA$。证明 $A$ 必为数量矩阵，即存在实数 $c$ 使得 $A=cI$。\n\n【证明】（9分）：\n设 $A=(a_{ij})_{n\\times n}$。对任意 $1\\le p,q\\le n$，取矩阵单位 $E_{pq}$（即 $(p,q)$ 位置元素为 $1$、其余元素均为 $0$ 的 $n\\times n$ 矩阵）。\n按矩阵乘法直接计算：\n- $AE_{pq}$ 的第 $q$ 列为 $A$ 的第 $p$ 列，其余各列全为 $0$，即 $(AE_{pq})_{ij} = a_{ip}\\delta_{jq}$；\n- $E_{pq}A$ 的第 $p$ 行为 $A$ 的第 $q$ 行，其余各行全为 $0$，即 $(E_{pq}A)_{ij} = \\delta_{ip}a_{qj}$。\n\n因为 $AE_{pq}=E_{pq}A$，比较两矩阵的对应元素：\n1. 对任意 $i\\neq p$，比较 $(i,q)$ 位置元素：左边为 $a_{ip}$，右边因 $i\\neq p$ 为 $0$，故 $a_{ip}=0$。由于 $p$ 与 $i\\neq p$ 任意，这表明 $A$ 的所有非主对角线元素均为 $0$，即 $A$ 为对角矩阵。\n2. 比较 $(p,q)$ 位置元素：左边为 $a_{pp}$，右边为 $a_{qq}$，故对任意 $1\\le p,q\\le n$ 均有 $a_{pp}=a_{qq}$。\n\n记公共的主对角元为 $c=a_{11}$，则 $A=cI$，证毕。"
+      ],
+      "rubric": "1. 翻译（3分）：准确译出“对任意 $n\\times n$ 实矩阵 $X$”“数量矩阵（scalar matrix）”“存在实数 $c$ 使得 $A=cI$”，每处关键术语错漏扣 1 分。\n2. 证明（9分）：正确构造检验矩阵 $E_{pq}$（或对角阵+置换/初等矩阵）（3 分）；严格证明所有非对角元 $a_{ij}=0\\ (i\\neq j)$（3 分）；严格证明主对角元全部相等 $a_{11}=\\cdots=a_{nn}$ 并下结论（3 分）。",
+      "explanation": "本题与 2023 秋真题证明 1（与互异对角阵交换推出对角阵）形成极佳互补：先由与对角阵交换得 $A$ 为对角阵，再由与置换/矩阵单位 $E_{pq}$ 交换得主对角元全等。"
+    },
+    {
+      "id": "M1-P2",
+      "unit": "M1",
+      "section": "四、翻译并证明（12分）",
+      "topic": "向量组线性无关性的判定与证明",
+      "difficulty": 2,
+      "tags": [
+        "期中模拟一",
+        "翻译并证明",
+        "向量组"
+      ],
+      "type": "essay",
+      "question": "（要求：先翻译为汉语，再给出严格证明；翻译 3 分，证明 9 分。）\nSuppose that the set of vectors $\\{\\alpha_1, \\alpha_2, \\dots, \\alpha_m\\}$ ($m\\ge 2$) is linearly independent. Define $\\gamma_1 = \\alpha_1 + \\alpha_2$, $\\gamma_2 = \\alpha_2 + \\alpha_3$, $\\dots$, $\\gamma_{m-1} = \\alpha_{m-1} + \\alpha_m$, $\\gamma_m = \\alpha_m + \\alpha_1$. Prove that $\\{\\gamma_1, \\gamma_2, \\dots, \\gamma_m\\}$ is linearly independent if and only if $m$ is odd.",
+      "answer": [
+        "【翻译】（3分）：\n设向量组 $\\{\\alpha_1,\\alpha_2,\\dots,\\alpha_m\\}$（$m\\ge 2$）线性无关。定义 $\\gamma_1=\\alpha_1+\\alpha_2$，$\\gamma_2=\\alpha_2+\\alpha_3$，$\\dots$，$\\gamma_{m-1}=\\alpha_{m-1}+\\alpha_m$，$\\gamma_m=\\alpha_m+\\alpha_1$。证明：向量组 $\\{\\gamma_1,\\gamma_2,\\dots,\\gamma_m\\}$ 线性无关当且仅当 $m$ 为奇数。\n\n【证明】（9分）：\n设存在实数 $x_1,x_2,\\dots,x_m$ 使得\n$$x_1\\gamma_1 + x_2\\gamma_2 + \\cdots + x_m\\gamma_m = 0$$\n代入 $\\gamma_i$ 的表达式并按 $\\alpha_1,\\dots,\\alpha_m$ 合并同类项，得：\n$$(x_1+x_m)\\alpha_1 + (x_1+x_2)\\alpha_2 + (x_2+x_3)\\alpha_3 + \\cdots + (x_{m-1}+x_m)\\alpha_m = 0$$\n因为 $\\{\\alpha_1,\\alpha_2,\\dots,\\alpha_m\\}$ 线性无关，上式等价于齐次线性方程组：\n$$\\begin{cases} x_1 + x_m = 0, \\\\ x_1 + x_2 = 0, \\\\ x_2 + x_3 = 0, \\\\ \\quad\\vdots \\\\ x_{m-1} + x_m = 0. \\end{cases}$$\n由后 $m-1$ 个方程依次递推得：$x_2=-x_1$，$x_3=x_1$，$\\dots$，$x_m=(-1)^{m-1}x_1$。\n代入第一个方程 $x_1+x_m=0$，得：\n$$\\bigl(1 + (-1)^{m-1}\\bigr)x_1 = 0.$$\n- 若 $m$ 为奇数，则 $m-1$ 为偶数，$1+(-1)^{m-1}=2\\neq 0$，必有 $x_1=0$，从而 $x_1=x_2=\\cdots=x_m=0$，故 $\\{\\gamma_1,\\dots,\\gamma_m\\}$ 线性无关。\n- 若 $m$ 为偶数，则 $m-1$ 为奇数，$1+(-1)^{m-1}=0$，取 $x_1=1$，则 $(x_1,x_2,\\dots,x_m)=(1,-1,1,-1,\\dots,-1)$ 是方程组的非零解（即 $\\gamma_1-\\gamma_2+\\gamma_3-\\cdots-\\gamma_m=0$），故 $\\{\\gamma_1,\\dots,\\gamma_m\\}$ 线性相关。\n\n综上所述，$\\{\\gamma_1,\\dots,\\gamma_m\\}$ 线性无关当且仅当 $m$ 为奇数。证毕。"
+      ],
+      "rubric": "1. 翻译（3分）：准确译出“linearly independent（线性无关）”“if and only if（当且仅当）”“odd（奇数）”。\n2. 证明（9分）：设线性组合为零并正确利用 $\\{\\alpha_i\\}$ 线性无关得到齐次方程组（或过渡矩阵行列式 $1+(-1)^{m-1}$）（4 分）；正确分 $m$ 为奇数与偶数两方面证明充分性与必要性（5 分；漏证偶数情形线性相关扣 3 分）。",
+      "explanation": "也可以通过过渡矩阵 $C$ 满足 $(\\gamma_1,\\dots,\\gamma_m)=(\\alpha_1,\\dots,\\alpha_m)C$，按第一行展开算得 $|C|=1+(-1)^{m-1}$，再由“$|C|\\neq 0 \\iff m$ 为奇数”完成充要性证明。"
+    },
+    {
+      "id": "M2-F1",
+      "unit": "M2",
+      "section": "一、填空题（3分）",
+      "topic": "行列式定义与逆序数",
+      "difficulty": 1,
+      "tags": [
+        "期中模拟二",
+        "行列式",
+        "填空题"
+      ],
+      "type": "fill_blank",
+      "question": "六阶行列式展开式中的项 $a_{14}a_{26}a_{31}a_{45}a_{52}a_{63}$ 所带的符号是正还是负？____（填“正”或“负”）",
+      "answer": [
+        "负"
+      ],
+      "accept": [
+        [
+          "-",
+          "负号",
+          "-1"
+        ]
+      ],
+      "explanation": "该项已按行指标 $1,2,3,4,5,6$ 升序排列，列指标排列为 $(4,6,1,5,2,3)$。计算逆序数：4 之前 0，6 之前 0，1 之前 2（4,6），5 之前 1（6），2 之前 3（4,6,5），3 之前 3（4,6,5），故 $\\tau(4,6,1,5,2,3)=0+0+2+1+3+3=9$ 为奇数，$(-1)^9=-1$，符号为负。"
+    },
+    {
+      "id": "M2-F2",
+      "unit": "M2",
+      "section": "一、填空题（3分）",
+      "topic": "行列式展开与多项式系数",
+      "difficulty": 2,
+      "tags": [
+        "期中模拟二",
+        "行列式",
+        "填空题"
+      ],
+      "type": "numeric",
+      "question": "已知四阶行列式 $g(x)=\\begin{vmatrix} x+1 & 2 & 1 & 0 \\\\ 1 & 2x & -1 & 3 \\\\ 0 & 1 & x-2 & 1 \\\\ 2 & 0 & 1 & x \\end{vmatrix}$，则多项式 $g(x)$ 中 $x^3$ 项的系数为 ____。",
+      "answer": [
+        "-2"
+      ],
+      "explanation": "只有主对角线元素之积 $(x+1)(2x)(x-2)x$ 能产生 $x^4$ 与 $x^3$ 项（任何其他排列至多取到 2 个对角元，最高次不超过 $x^2$）。展开主对角线乘积：$2x^2(x+1)(x-2)=2x^2(x^2-x-2)=2x^4-2x^3-4x^2$，故 $x^3$ 项的系数为 $-2$。"
+    },
+    {
+      "id": "M2-F3",
+      "unit": "M2",
+      "section": "一、填空题（3分）",
+      "topic": "行列式性质与巧算",
+      "difficulty": 1,
+      "tags": [
+        "期中模拟二",
+        "行列式",
+        "填空题"
+      ],
+      "type": "numeric",
+      "question": "计算二阶行列式 $\\begin{vmatrix} 56789 & 56787 \\\\ 12345 & 12343 \\end{vmatrix} =$ ____。",
+      "answer": [
+        "-88888"
+      ],
+      "explanation": "将第 1 列减去第 2 列，得 $\\begin{vmatrix} 2 & 56787 \\\\ 2 & 12343 \\end{vmatrix}=2(12343-56787)=2\\times(-44444)=-88888$。"
+    },
+    {
+      "id": "M2-F4",
+      "unit": "M2",
+      "section": "一、填空题（3分）",
+      "topic": "矩阵多项式求逆",
+      "difficulty": 2,
+      "tags": [
+        "期中模拟二",
+        "逆矩阵",
+        "填空题"
+      ],
+      "type": "short_answer",
+      "question": "已知 $A$ 为 $n$ 阶方阵，满足 $A^2 + 2A - 5I = O$，求 $(A + 4I)^{-1}$。",
+      "answer": [
+        "$(A+4I)^{-1}=-\\frac{1}{3}(A-2I)$"
+      ],
+      "rubric": "正确凑因式 $(A+4I)(A-2I)=-3I$ 得 2 分；写出 $(A+4I)^{-1}=-\\frac{1}{3}(A-2I)$（或 $\\frac{1}{3}(2I-A)$）得 1 分。",
+      "explanation": "由多项式带余除法思想，$(A+4I)(A-2I)=A^2+2A-8I=(A^2+2A-5I)-3I=-3I$，因此 $(A+4I)\\left[-\\frac{1}{3}(A-2I)\\right]=I$，故 $(A+4I)^{-1}=-\\frac{1}{3}(A-2I)$。"
+    },
+    {
+      "id": "M2-F5",
+      "unit": "M2",
+      "section": "一、填空题（3分）",
+      "topic": "初等矩阵及其逆",
+      "difficulty": 1,
+      "tags": [
+        "期中模拟二",
+        "初等矩阵",
+        "填空题"
+      ],
+      "type": "short_answer",
+      "question": "设初等矩阵 $P_1=\\begin{pmatrix} 1 & 0 & 0 \\\\ 0 & 2 & 0 \\\\ 0 & 0 & 1 \\end{pmatrix}$，$P_2=\\begin{pmatrix} 1 & 0 & 4 \\\\ 0 & 1 & 0 \\\\ 0 & 0 & 1 \\end{pmatrix}$，求 $P_1^{-1}P_2^{-1}$。",
+      "answer": [
+        "$P_1^{-1}P_2^{-1}=\\begin{pmatrix} 1 & 0 & -4 \\\\ 0 & \\frac{1}{2} & 0 \\\\ 0 & 0 & 1 \\end{pmatrix}$"
+      ],
+      "rubric": "正确写出 $P_1^{-1}=\\operatorname{diag}(1,\\frac{1}{2},1)$ 和 $P_2^{-1}=\\begin{pmatrix}1&0&-4\\\\0&1&0\\\\0&0&1\\end{pmatrix}$ 得 1.5 分；乘积结果正确得 1.5 分。",
+      "explanation": "$P_1^{-1}$ 将第 2 行乘以 $\\frac{1}{2}$，$P_2^{-1}$ 将第 3 行的 $-4$ 倍加到第 1 行。两者作用在不同行上，直接相乘得 $\\begin{pmatrix} 1 & 0 & -4 \\\\ 0 & \\frac{1}{2} & 0 \\\\ 0 & 0 & 1 \\end{pmatrix}$。"
+    },
+    {
+      "id": "M2-F6",
+      "unit": "M2",
+      "section": "一、填空题（3分）",
+      "topic": "伴随矩阵与行列式",
+      "difficulty": 2,
+      "tags": [
+        "期中模拟二",
+        "伴随矩阵",
+        "填空题"
+      ],
+      "type": "numeric",
+      "question": "已知 $A$ 为三阶方阵，若 $|A|=\\frac{1}{2}$，则 $(2A)^*$ 的行列式 $|(2A)^*|=$ ____。",
+      "answer": [
+        "16"
+      ],
+      "explanation": "先求 $|2A|=2^3|A|=8\\times\\frac{1}{2}=4$。再对三阶方阵 $B=2A$ 应用 $|B^*|=|B|^{3-1}=|B|^2$，得 $|(2A)^*|=4^2=16$。（也可利用 $(2A)^*=2^2 A^*=4A^*$，得 $|4A^*|=4^3|A|^2=64\\times\\frac{1}{4}=16$。）"
+    },
+    {
+      "id": "M2-TF1",
+      "unit": "M2",
+      "section": "二、是非题（3分）",
+      "topic": "行列式与矩阵加法",
+      "difficulty": 1,
+      "tags": [
+        "期中模拟二",
+        "是非题",
+        "行列式"
+      ],
+      "type": "true_false",
+      "question": "判断正误：对于任意 $n$ 阶方阵 $A, B$（$n\\ge 2$），恒有 $|A+B| = |A| + |B|$。",
+      "answer": false,
+      "explanation": "错误。行列式对矩阵加法一般不可拆。例如 $n=2$ 时取 $A=B=I$，$|A+B|=|2I|=4$，而 $|A|+|B|=1+1=2\\neq 4$。"
+    },
+    {
+      "id": "M2-TF2",
+      "unit": "M2",
+      "section": "二、是非题（3分）",
+      "topic": "矩阵乘积为零与可逆性",
+      "difficulty": 2,
+      "tags": [
+        "期中模拟二",
+        "是非题",
+        "逆矩阵"
+      ],
+      "type": "true_false",
+      "question": "判断正误（中英结合风格）：If $A$ and $B$ are $n\\times n$ real matrices such that $AB = O$ and $A \\neq O$, then $B$ must be singular (non-invertible).",
+      "answer": true,
+      "explanation": "正确。用反证法：若 $B$ 可逆，则对 $AB=O$ 两边右乘 $B^{-1}$ 得 $A=OB^{-1}=O$，与 $A\\neq O$ 矛盾。故 $B$ 必不可逆（即 $|B|=0$）。"
+    },
+    {
+      "id": "M2-TF3",
+      "unit": "M2",
+      "section": "二、是非题（3分）",
+      "topic": "伴随矩阵与行列式",
+      "difficulty": 2,
+      "tags": [
+        "期中模拟二",
+        "是非题",
+        "伴随矩阵"
+      ],
+      "type": "true_false",
+      "question": "判断正误：若 $A$ 为 $n$ 阶实方阵且 $A$ 可逆，则 $(A^*)^{-1} = (A^{-1})^*$。",
+      "answer": true,
+      "explanation": "正确。因 $A$ 可逆，$|A|\\neq 0$，由 $A^*=|A|A^{-1}$ 可知 $A^*$ 可逆，且 $(A^*)^{-1}=(|A|A^{-1})^{-1}=|A|^{-1}A$。另一方面，对 $A^{-1}$ 运用伴随公式：$(A^{-1})^*=|A^{-1}|(A^{-1})^{-1}=|A|^{-1}A$，两者相等。"
+    },
+    {
+      "id": "M2-TF4",
+      "unit": "M2",
+      "section": "二、是非题（3分）",
+      "topic": "初等变换与矩阵等价",
+      "difficulty": 2,
+      "tags": [
+        "期中模拟二",
+        "是非题",
+        "初等矩阵"
+      ],
+      "type": "true_false",
+      "question": "判断正误（中英结合风格）：Every invertible $n\\times n$ matrix can be expressed as a product of finitely many elementary matrices.",
+      "answer": true,
+      "explanation": "正确。可逆矩阵 $A$ 经有限次初等行变换必可化为单位矩阵 $I$，即存在初等矩阵 $P_1,\\dots,P_s$ 使 $P_s\\cdots P_1 A = I$，从而 $A = P_1^{-1}\\cdots P_s^{-1}$；而初等矩阵的逆仍为初等矩阵，故 $A$ 可表为有限个初等矩阵之积。"
+    },
+    {
+      "id": "M2-TF5",
+      "unit": "M2",
+      "section": "二、是非题（3分）",
+      "topic": "向量组线性表示的唯一性",
+      "difficulty": 2,
+      "tags": [
+        "期中模拟二",
+        "是非题",
+        "向量组"
+      ],
+      "type": "true_false",
+      "question": "判断正误（中英结合风格）：If $\\beta$ can be linearly represented by $\\{\\alpha_1,\\alpha_2,\\dots,\\alpha_m\\}$ and the representation is unique, then $\\{\\alpha_1,\\alpha_2,\\dots,\\alpha_m\\}$ must be linearly independent.",
+      "answer": true,
+      "explanation": "正确。若 $\\{\\alpha_1,\\dots,\\alpha_m\\}$ 线性相关，则存在不全为零的 $k_1,\\dots,k_m$ 使 $\\sum k_i\\alpha_i=0$。若 $\\beta=\\sum c_i\\alpha_i$，则 $\\beta=\\sum (c_i+k_i)\\alpha_i$ 是另一组不同表示，与唯一性矛盾。"
+    },
+    {
+      "id": "M2-TF6",
+      "unit": "M2",
+      "section": "二、是非题（3分）",
+      "topic": "奇阶反对称矩阵行列式",
+      "difficulty": 2,
+      "tags": [
+        "期中模拟二",
+        "是非题",
+        "行列式"
+      ],
+      "type": "true_false",
+      "question": "判断正误（中英结合风格）：If $A$ is a real $n\\times n$ skew-symmetric matrix ($A^T = -A$) with odd $n$, then $|A| = 0$.",
+      "answer": true,
+      "explanation": "正确。由 $|A|=|A^T|=|-A|=(-1)^n|A|$，当 $n$ 为奇数时 $(-1)^n=-1$，得 $|A|=-|A|$，即 $2|A|=0$，故 $|A|=0$。"
+    },
+    {
+      "id": "M2-C1",
+      "unit": "M2",
+      "section": "三、计算题（10分）",
+      "topic": "n阶对称型行列式计算",
+      "difficulty": 2,
+      "tags": [
+        "期中模拟二",
+        "计算题",
+        "行列式"
+      ],
+      "type": "essay",
+      "question": "（要求写出完整求解过程，只写答案不得分。）计算 $n$ 阶行列式（$n\\ge 2$）：$$D_n = \\begin{vmatrix} a & b & b & \\cdots & b \\\\ b & a & b & \\cdots & b \\\\ b & b & a & \\cdots & b \\\\ \\vdots & \\vdots & \\vdots & \\ddots & \\vdots \\\\ b & b & b & \\cdots & a \\end{vmatrix}$$",
+      "answer": [
+        "将第 $2,3,\\dots,n$ 列全部加到第 1 列，第 1 列每个元素均变为 $a+(n-1)b$，提取公因子 $a+(n-1)b$：\n$$D_n = \\bigl(a+(n-1)b\\bigr)\\begin{vmatrix} 1 & b & b & \\cdots & b \\\\ 1 & a & b & \\cdots & b \\\\ 1 & b & a & \\cdots & b \\\\ \\vdots & \\vdots & \\vdots & \\ddots & \\vdots \\\\ 1 & b & b & \\cdots & a \\end{vmatrix}$$\n再将第 1 行的 $-1$ 倍依次加到第 $2,3,\\dots,n$ 行，化为上三角行列式：\n$$D_n = \\bigl(a+(n-1)b\\bigr)\\begin{vmatrix} 1 & b & b & \\cdots & b \\\\ 0 & a-b & 0 & \\cdots & 0 \\\\ 0 & 0 & a-b & \\cdots & 0 \\\\ \\vdots & \\vdots & \\vdots & \\ddots & \\vdots \\\\ 0 & 0 & 0 & \\cdots & a-b \\end{vmatrix} = \\bigl(a+(n-1)b\\bigr)(a-b)^{n-1}.$$"
+      ],
+      "rubric": "1. 利用各行（列）和相等特征提取公因子 $a+(n-1)b$（4 分）；2. 施行行变换化为上三角行列式（4 分）；3. 准确得出结果 $(a+(n-1)b)(a-b)^{n-1}$（2 分）。",
+      "explanation": "这是“行和相等型”经典 $n$ 阶行列式，可直接推广到 $a=1,b=3$ 等数值情形，也在证明题（如 2023 秋证明 2 系数矩阵行列式）中频繁出现。"
+    },
+    {
+      "id": "M2-C2",
+      "unit": "M2",
+      "section": "三、计算题（10分）",
+      "topic": "分块上三角矩阵求逆",
+      "difficulty": 2,
+      "tags": [
+        "期中模拟二",
+        "计算题",
+        "分块矩阵"
+      ],
+      "type": "essay",
+      "question": "（要求写出完整求解过程，只写答案不得分。）已知分块矩阵 $M=\\begin{pmatrix} A & B \\\\ O & C \\end{pmatrix}$，其中 $A$ 为 $m$ 阶可逆方阵，$C$ 为 $n$ 阶可逆方阵，$B$ 为 $m\\times n$ 矩阵，$O$ 为 $n\\times m$ 零矩阵。证明 $M$ 可逆并求 $M^{-1}$。",
+      "answer": [
+        "由分块上三角行列式公式，$|M|=|A|\\cdot|C|\\neq 0$，故 $M$ 可逆。\n设 $M^{-1}=\\begin{pmatrix} X & Y \\\\ Z & W \\end{pmatrix}$，其中 $X$ 为 $m\\times m$，$Y$ 为 $m\\times n$，$Z$ 为 $n\\times m$，$W$ 为 $n\\times n$。由 $MM^{-1}=I_{m+n}$ 得：\n$$\\begin{pmatrix} A & B \\\\ O & C \\end{pmatrix}\\begin{pmatrix} X & Y \\\\ Z & W \\end{pmatrix} = \\begin{pmatrix} AX+BZ & AY+BW \\\\ CZ & CW \\end{pmatrix} = \\begin{pmatrix} I_m & O \\\\ O & I_n \\end{pmatrix}$$\n由分块对应相等依次求解：\n1. $CZ=O$，因 $C$ 可逆得 $Z=O$；\n2. $CW=I_n \\Rightarrow W=C^{-1}$；\n3. $AX+BZ=I_m \\Rightarrow AX=I_m \\Rightarrow X=A^{-1}$；\n4. $AY+BW=O \\Rightarrow AY=-BC^{-1} \\Rightarrow Y=-A^{-1}BC^{-1}$。\n\n因此\n$$M^{-1} = \\begin{pmatrix} A^{-1} & -A^{-1}BC^{-1} \\\\ O & C^{-1} \\end{pmatrix}.$$"
+      ],
+      "rubric": "1. 说明 $M$ 可逆及合理分块维数（2 分）；2. 正确展开分块乘积建立方程组或施行分块初等变换（4 分）；3. 正确求得全部四个子块，尤其注意 $Y=-A^{-1}BC^{-1}$ 的左乘右乘次序（4 分）。",
+      "explanation": "注意本题允许 $A$（$m$ 阶）与 $C$（$n$ 阶）阶数不同，因此 $B$ 与 $Y$ 均为 $m\\times n$ 矩阵，$-A^{-1}BC^{-1}$ 在矩阵维数上天然匹配：$(m\\times m)(m\\times n)(n\\times n)=m\\times n$。"
+    },
+    {
+      "id": "M2-C3",
+      "unit": "M2",
+      "section": "三、计算题（10分）",
+      "topic": "向量线性表出的判定",
+      "difficulty": 2,
+      "tags": [
+        "期中模拟二",
+        "计算题",
+        "线性方程组",
+        "向量组"
+      ],
+      "type": "essay",
+      "question": "（要求写出完整求解过程，只写答案不得分。）向量 $\\beta=(1, 2, 1, 5)^T$ 是否可以用如下向量组线性表示？请说明理由：\n$$\\alpha_1=(1,2,1,3)^T,\\quad \\alpha_2=(2,1,-1,3)^T,\\quad \\alpha_3=(-1,1,2,0)^T,\\quad \\alpha_4=(3,3,0,6)^T$$",
+      "answer": [
+        "判断 $\\beta$ 能否被 $\\alpha_1,\\alpha_2,\\alpha_3,\\alpha_4$ 线性表示，等价于判断非齐次线性方程组 $x_1\\alpha_1+x_2\\alpha_2+x_3\\alpha_3+x_4\\alpha_4=\\beta$ 是否有解。\n对增广矩阵 $(A\\mid\\beta)$ 施行初等行变换：\n$$\\begin{pmatrix} 1 & 2 & -1 & 3 & 1 \\\\ 2 & 1 & 1 & 3 & 2 \\\\ 1 & -1 & 2 & 0 & 1 \\\\ 3 & 3 & 0 & 6 & 5 \\end{pmatrix} \\xrightarrow{\\substack{r_2-2r_1 \\\\ r_3-r_1 \\\\ r_4-3r_1}} \\begin{pmatrix} 1 & 2 & -1 & 3 & 1 \\\\ 0 & -3 & 3 & -3 & 0 \\\\ 0 & -3 & 3 & -3 & 0 \\\\ 0 & -3 & 3 & -3 & 2 \\end{pmatrix}$$\n继续做 $r_3-r_2$，$r_4-r_2$：\n$$\\to \\begin{pmatrix} 1 & 2 & -1 & 3 & 1 \\\\ 0 & -3 & 3 & -3 & 0 \\\\ 0 & 0 & 0 & 0 & 0 \\\\ 0 & 0 & 0 & 0 & 2 \\end{pmatrix}$$\n可见最后一行出现矛盾方程 $0=2$，即系数矩阵秩 $r(A)=2 < r(A\\mid\\beta)=3$，方程组无解。因此，向量 $\\beta$ 不能用该向量组线性表示。"
+      ],
+      "rubric": "1. 写出增广矩阵 $(A\\mid\\beta)$（2 分）；2. 正确施行高斯消元化为阶梯形并发现矛盾行 $0=2$（6 分）；3. 明确由 $r(A)\\neq r(A\\mid\\beta)$ 得出“不能线性表示”结论（2 分）。",
+      "explanation": "也可以直接观察到每个 $\\alpha_i$ 均满足第 4 分量等于第 1 分量与第 2 分量之和，但 $\\beta$ 中 $1+2=3\\neq 5$，因此任何线性组合都不可能得到 $\\beta$。"
+    },
+    {
+      "id": "M2-C4",
+      "unit": "M2",
+      "section": "三、计算题（10分）",
+      "topic": "三阶数值矩阵求逆",
+      "difficulty": 2,
+      "tags": [
+        "期中模拟二",
+        "计算题",
+        "逆矩阵"
+      ],
+      "type": "essay",
+      "question": "（要求写出完整求解过程，只写答案不得分。）求矩阵 $A = \\begin{pmatrix} 1 & 2 & 3 \\\\ 2 & 2 & 1 \\\\ 3 & 4 & 3 \\end{pmatrix}$ 的逆矩阵 $A^{-1}$。",
+      "answer": [
+        "对增广矩阵 $(A\\mid I)$ 施行初等行变换：\n$$\\begin{pmatrix} 1 & 2 & 3 & 1 & 0 & 0 \\\\ 2 & 2 & 1 & 0 & 1 & 0 \\\\ 3 & 4 & 3 & 0 & 0 & 1 \\end{pmatrix} \\xrightarrow{\\substack{r_2-2r_1 \\\\ r_3-3r_1}} \\begin{pmatrix} 1 & 2 & 3 & 1 & 0 & 0 \\\\ 0 & -2 & -5 & -2 & 1 & 0 \\\\ 0 & -2 & -6 & -3 & 0 & 1 \\end{pmatrix}$$\n$$\\xrightarrow{r_3-r_2} \\begin{pmatrix} 1 & 2 & 3 & 1 & 0 & 0 \\\\ 0 & -2 & -5 & -2 & 1 & 0 \\\\ 0 & 0 & -1 & -1 & -1 & 1 \\end{pmatrix} \\xrightarrow{-r_3} \\begin{pmatrix} 1 & 2 & 3 & 1 & 0 & 0 \\\\ 0 & -2 & -5 & -2 & 1 & 0 \\\\ 0 & 0 & 1 & 1 & 1 & -1 \\end{pmatrix}$$\n$$\\xrightarrow{\\substack{r_2+5r_3 \\\\ r_1-3r_3}} \\begin{pmatrix} 1 & 2 & 0 & -2 & -3 & 3 \\\\ 0 & -2 & 0 & 3 & 6 & -5 \\\\ 0 & 0 & 1 & 1 & 1 & -1 \\end{pmatrix} \\xrightarrow{\\substack{r_1+r_2 \\\\ -\\frac{1}{2}r_2}} \\begin{pmatrix} 1 & 0 & 0 & 1 & 3 & -2 \\\\ 0 & 1 & 0 & -\\frac{3}{2} & -3 & \\frac{5}{2} \\\\ 0 & 0 & 1 & 1 & 1 & -1 \\end{pmatrix}$$\n因此\n$$A^{-1} = \\begin{pmatrix} 1 & 3 & -2 \\\\ -\\frac{3}{2} & -3 & \\frac{5}{2} \\\\ 1 & 1 & -1 \\end{pmatrix}.$$"
+      ],
+      "rubric": "1. 正确构建 $(A\\mid I)$ 或计算 $|A|=2$ 及 $A^*$（2 分）；2. 化简或余子式计算准确（6 分）；3. 正确写出含精确分数的 $A^{-1}$ 结果（2 分）。",
+      "explanation": "验算：$AA^{-1}$ 的 $(1,1)$ 元为 $1-3+3=1$，$(2,2)$ 元为 $6-6+1=1$，$(3,3)$ 元为 $-6+10-3=1$，其余非对角元均为 0，验证无误。"
+    },
+    {
+      "id": "M2-P1",
+      "unit": "M2",
+      "section": "四、翻译并证明（12分）",
+      "topic": "幂零矩阵与可逆矩阵证明",
+      "difficulty": 2,
+      "tags": [
+        "期中模拟二",
+        "翻译并证明",
+        "逆矩阵"
+      ],
+      "type": "essay",
+      "question": "（要求：先翻译为汉语，再给出严格证明；翻译 3 分，证明 9 分。）\nLet $A$ be an $n\\times n$ real matrix such that $A^k = O$ for some positive integer $k$. Prove that $I - A$ is invertible and find an explicit formula for $(I - A)^{-1}$ in terms of $A$.",
+      "answer": [
+        "【翻译】（3分）：\n设 $A$ 为 $n\\times n$ 实矩阵，且存在正整数 $k$ 使得 $A^k=O$。证明 $I-A$ 可逆，并用 $A$ 写出 $(I-A)^{-1}$ 的显式表达式。\n\n【证明】（9分）：\n考虑矩阵多项式 $B = I + A + A^2 + \\cdots + A^{k-1}$。直接利用矩阵乘法分配律展开 $(I-A)B$：\n$$(I-A)(I + A + A^2 + \\cdots + A^{k-1}) = (I + A + A^2 + \\cdots + A^{k-1}) - (A + A^2 + \\cdots + A^{k-1} + A^k) = I - A^k.$$\n由已知 $A^k = O$，上式化为\n$$(I - A)(I + A + A^2 + \\cdots + A^{k-1}) = I.$$\n同理也有 $(I + A + A^2 + \\cdots + A^{k-1})(I - A) = I - A^k = I$。\n根据逆矩阵的定义，$I - A$ 可逆，且其逆矩阵为：\n$$(I - A)^{-1} = I + A + A^2 + \\cdots + A^{k-1}.$$\n证毕。"
+      ],
+      "rubric": "1. 翻译（3分）：准确译出“for some positive integer $k$（存在某个正整数 $k$）”“invertible（可逆）”“explicit formula in terms of $A$（用 $A$ 表示的显式公式）”。\n2. 证明（9分）：正确构造 $B=I+A+\\cdots+A^{k-1}$（3 分）；严密展开乘积并利用 $A^k=O$ 推出 $(I-A)B=I$（4 分）；明确写出可逆性结论与逆矩阵公式（2 分）。",
+      "explanation": "本题是逆矩阵定义的经典应用（Neumann 级数有限截断形式）。注意必须使用已知 $A^k=O$ 说明求和在 $k-1$ 次处终止，不可不加条件地套用无穷级数。"
+    },
+    {
+      "id": "M2-P2",
+      "unit": "M2",
+      "section": "四、翻译并证明（12分）",
+      "topic": "向量组线性无关的充要性证明",
+      "difficulty": 3,
+      "tags": [
+        "期中模拟二",
+        "翻译并证明",
+        "向量组"
+      ],
+      "type": "essay",
+      "question": "（要求：先翻译为汉语，再给出严格证明；翻译 3 分，证明 9 分。）\nSuppose that the vectors $\\{\\alpha_1, \\alpha_2, \\dots, \\alpha_m\\}$ are linearly independent, and let $\\beta$ be a vector that cannot be linearly represented by $\\{\\alpha_1, \\alpha_2, \\dots, \\alpha_m\\}$. Prove that $\\{\\alpha_1, \\alpha_2, \\dots, \\alpha_m, \\beta\\}$ is linearly independent.",
+      "answer": [
+        "【翻译】（3分）：\n设向量组 $\\{\\alpha_1,\\alpha_2,\\dots,\\alpha_m\\}$ 线性无关，且向量 $\\beta$ 不能由 $\\{\\alpha_1,\\alpha_2,\\dots,\\alpha_m\\}$ 线性表示。证明向量组 $\\{\\alpha_1,\\alpha_2,\\dots,\\alpha_m,\\beta\\}$ 线性无关。\n\n【证明】（9分）：\n设存在实数 $k_1,k_2,\\dots,k_m,c$ 使得\n$$k_1\\alpha_1 + k_2\\alpha_2 + \\cdots + k_m\\alpha_m + c\\beta = 0.$$\n首先证明必有 $c=0$：采用反证法，若 $c\\neq 0$，则两边移项并同除以 $c$ 可得\n$$\\beta = -\\frac{k_1}{c}\\alpha_1 - \\frac{k_2}{c}\\alpha_2 - \\cdots - \\frac{k_m}{c}\\alpha_m,$$\n这说明 $\\beta$ 可以由 $\\{\\alpha_1,\\alpha_2,\\dots,\\alpha_m\\}$ 线性表示，与已知条件矛盾。因此必有 $c=0$。\n\n将 $c=0$ 代回原式，得\n$$k_1\\alpha_1 + k_2\\alpha_2 + \\cdots + k_m\\alpha_m = 0.$$\n再由已知 $\\{\\alpha_1,\\alpha_2,\\dots,\\alpha_m\\}$ 线性无关，必有 $k_1=k_2=\\cdots=k_m=0$。\n\n综上，$k_1=k_2=\\cdots=k_m=c=0$，故 $\\{\\alpha_1,\\alpha_2,\\dots,\\alpha_m,\\beta\\}$ 线性无关。证毕。"
+      ],
+      "rubric": "1. 翻译（3分）：准确译出“linearly independent（线性无关）”“cannot be linearly represented by（不能由……线性表示）”。\n2. 证明（9分）：正确按定义设线性组合为零（2 分）；反证法先证 $\\beta$ 的系数 $c=0$（4 分）；再利用原向量组线性无关推出其余系数全为零并下结论（3 分）。",
+      "explanation": "这是向量组扩充极大无关组的核心引理，逻辑链条短小精悍但要求严密：必须先排除 $c\\neq 0$ 才能使用原向量组线性无关的条件。"
+    },
+    {
+      "id": "CH1-Q1",
+      "unit": "CH1",
+      "section": "1.3 克拉默法则",
+      "topic": "克拉默法则与唯一解条件",
+      "difficulty": 2,
+      "tags": [
+        "章节练习",
+        "克拉默法则",
+        "行列式"
+      ],
+      "type": "single_choice",
+      "question": "线性方程组 $\\begin{cases} kx_1 + x_2 + x_3 = 1 \\\\ x_1 + kx_2 + x_3 = 2 \\\\ x_1 + x_2 + kx_3 = 3 \\end{cases}$ 有唯一解的充要条件是 $k$ 满足：",
+      "options": [
+        {
+          "label": "A",
+          "text": "$k \\neq 1$"
+        },
+        {
+          "label": "B",
+          "text": "$k \\neq -2$"
+        },
+        {
+          "label": "C",
+          "text": "$k \\neq 1$ 且 $k \\neq -2$"
+        },
+        {
+          "label": "D",
+          "text": "$k \\neq 0$ 且 $k \\neq 1$"
+        }
+      ],
+      "answer": "C",
+      "explanation": "由克拉默法则，方阵线性方程组有唯一解当且仅当系数行列式 $D\\neq 0$。计算得 $D=\\begin{vmatrix} k & 1 & 1 \\\\ 1 & k & 1 \\\\ 1 & 1 & k \\end{vmatrix}=(k+2)(k-1)^2$，故 $D\\neq 0 \\iff k\\neq 1$ 且 $k\\neq -2$。"
+    },
+    {
+      "id": "CH1-Q2",
+      "unit": "CH1",
+      "section": "1.2 行列式的计算",
+      "topic": "范德蒙德行列式",
+      "difficulty": 2,
+      "tags": [
+        "章节练习",
+        "行列式"
+      ],
+      "type": "numeric",
+      "question": "计算四阶范德蒙德行列式 $V = \\begin{vmatrix} 1 & 1 & 1 & 1 \\\\ 1 & 2 & 3 & 5 \\\\ 1 & 4 & 9 & 25 \\\\ 1 & 8 & 27 & 125 \\end{vmatrix} =$ ____。",
+      "answer": [
+        "48"
+      ],
+      "explanation": "该行列式为标准范德蒙德行列式的转置，其值不变：$V = \\prod_{1\\le i < j \\le 4}(x_j - x_i) = (2-1)(3-1)(5-1)(3-2)(5-2)(5-3) = 1\\times 2\\times 4\\times 1\\times 3\\times 2 = 48$。"
+    },
+    {
+      "id": "CH1-Q3",
+      "unit": "CH1",
+      "section": "1.2 行列式的计算",
+      "topic": "代数余子式线性组合",
+      "difficulty": 2,
+      "tags": [
+        "章节练习",
+        "代数余子式"
+      ],
+      "type": "numeric",
+      "question": "设四阶行列式 $D = \\begin{vmatrix} 1 & 2 & 0 & -1 \\\\ 3 & 1 & 2 & 1 \\\\ 0 & -1 & 2 & 1 \\\\ 5 & 7 & 9 & 11 \\end{vmatrix}$，记 $A_{4j}$ 为第 4 行第 $j$ 列元素的代数余子式，则 $A_{41} + A_{42} + A_{43} + A_{44} =$ ____。",
+      "answer": [
+        "-9"
+      ],
+      "explanation": "第 4 行代数余子式与第 4 行元素本身无关，因此 $A_{41}+A_{42}+A_{43}+A_{44}$ 等于将 $D$ 的第 4 行替换为 $(1,1,1,1)$ 后的新行列式 $D'$。对 $D'$ 施行初等行变换 $r_2-3r_1$，$r_4-r_1$，得 $D'=\\begin{vmatrix} 1 & 2 & 0 & -1 \\\\ 0 & -5 & 2 & 4 \\\\ 0 & -1 & 2 & 1 \\\\ 0 & -1 & 1 & 2 \\end{vmatrix}$；按第 1 列展开得三阶行列式 $\\begin{vmatrix} -5 & 2 & 4 \\\\ -1 & 2 & 1 \\\\ -1 & 1 & 2 \\end{vmatrix} = (-5)(4-1)-2(-2+1)+4(-1+2) = -15+2+4 = -9$。"
+    },
+    {
+      "id": "CH2-Q1",
+      "unit": "CH2",
+      "section": "2.2 矩阵运算",
+      "topic": "矩阵运算性质辨析",
+      "difficulty": 2,
+      "tags": [
+        "章节练习",
+        "矩阵运算"
+      ],
+      "type": "multiple_choice",
+      "question": "设 $A, B$ 为 $n$ 阶实方阵（$n\\ge 2$），下列等式或命题中**恒成立**的有哪些？",
+      "options": [
+        {
+          "label": "A",
+          "text": "$(A+B)^T = A^T + B^T$"
+        },
+        {
+          "label": "B",
+          "text": "$(AB)^T = B^T A^T$"
+        },
+        {
+          "label": "C",
+          "text": "$(A+B)^2 = A^2 + 2AB + B^2$"
+        },
+        {
+          "label": "D",
+          "text": "$A^T A$ 是对称矩阵"
+        }
+      ],
+      "answer": [
+        "A",
+        "B",
+        "D"
+      ],
+      "explanation": "A、B 为矩阵转置基本性质，恒成立；对 D，$(A^TA)^T=A^T(A^T)^T=A^TA$，恒为对称矩阵；对 C，$(A+B)^2=A^2+AB+BA+B^2$，仅当 $AB=BA$ 时才等于 $A^2+2AB+B^2$，一般不成立。"
+    },
+    {
+      "id": "CH2-Q2",
+      "unit": "CH2",
+      "section": "2.4 逆矩阵",
+      "topic": "矩阵方程 AX=B 求解",
+      "difficulty": 1,
+      "tags": [
+        "章节练习",
+        "矩阵方程"
+      ],
+      "type": "short_answer",
+      "question": "已知 $A=\\begin{pmatrix} 2 & 1 \\\\ 5 & 3 \\end{pmatrix}$，$B=\\begin{pmatrix} 1 & -2 \\\\ 3 & 1 \\end{pmatrix}$，求解矩阵方程 $AX = B$。",
+      "answer": [
+        "$X = A^{-1}B = \\begin{pmatrix} 0 & -7 \\\\ 1 & 12 \\end{pmatrix}$"
+      ],
+      "rubric": "正确求出 $A^{-1}=\\begin{pmatrix}3&-1\\\\-5&2\\end{pmatrix}$ 得 50%；正确左乘计算 $X=A^{-1}B=\\begin{pmatrix}0&-7\\\\1&12\\end{pmatrix}$ 得 50%。",
+      "explanation": "因 $|A|=2\\times 3-1\\times 5=1\\neq 0$，由二阶伴随公式得 $A^{-1}=\\begin{pmatrix} 3 & -1 \\\\ -5 & 2 \\end{pmatrix}$。从而 $X=A^{-1}B=\\begin{pmatrix} 3 & -1 \\\\ -5 & 2 \\end{pmatrix}\\begin{pmatrix} 1 & -2 \\\\ 3 & 1 \\end{pmatrix}=\\begin{pmatrix} 0 & -7 \\\\ 1 & 12 \\end{pmatrix}$。"
+    },
+    {
+      "id": "CH2-Q3",
+      "unit": "CH2",
+      "section": "2.5 初等变换与初等矩阵",
+      "topic": "左行右列原则",
+      "difficulty": 2,
+      "tags": [
+        "章节练习",
+        "初等矩阵"
+      ],
+      "type": "single_choice",
+      "question": "设 $A$ 为 $3\\times 3$ 矩阵，$P=\\begin{pmatrix} 1 & 0 & 0 \\\\ 0 & 0 & 1 \\\\ 0 & 1 & 0 \\end{pmatrix}$，$Q=\\begin{pmatrix} 1 & 0 & 2 \\\\ 0 & 1 & 0 \\\\ 0 & 0 & 1 \\end{pmatrix}$，则矩阵乘积 $PAQ$ 对 $A$ 施加的初等变换是：",
+      "options": [
+        {
+          "label": "A",
+          "text": "互换 $A$ 的第 2、3 行，并将 $A$ 的第 1 列的 2 倍加到第 3 列"
+        },
+        {
+          "label": "B",
+          "text": "互换 $A$ 的第 2、3 行，并将 $A$ 的第 3 行的 2 倍加到第 1 行"
+        },
+        {
+          "label": "C",
+          "text": "互换 $A$ 的第 2、3 列，并将 $A$ 的第 1 列的 2 倍加到第 3 列"
+        },
+        {
+          "label": "D",
+          "text": "互换 $A$ 的第 2、3 行，并将 $A$ 的第 3 列的 2 倍加到第 1 列"
+        }
+      ],
+      "answer": "A",
+      "explanation": "遵循“左乘行变换、右乘列变换”原则：左乘 $P$ 对应互换第 2、3 行；右乘 $Q$（$Q$ 由单位阵将第 1 列的 2 倍加到第 3 列得到，或将第 3 行的 2 倍加到第 1 行得到），作用于右侧即列变换——将第 1 列的 2 倍加到第 3 列。故 A 正确。"
+    },
+    {
+      "id": "CH3-Q1",
+      "unit": "CH3",
+      "section": "矩阵的秩",
+      "topic": "含参数矩阵的秩",
+      "difficulty": 2,
+      "tags": [
+        "章节练习",
+        "矩阵的秩"
+      ],
+      "type": "numeric",
+      "question": "已知矩阵 $A=\\begin{pmatrix} 1 & 2 & 1 & 3 \\\\ 2 & 4 & 3 & 7 \\\\ 1 & 2 & 2 & \\lambda \\end{pmatrix}$ 的秩 $r(A)=2$，则参数 $\\lambda =$ ____。",
+      "answer": [
+        "4"
+      ],
+      "explanation": "对 $A$ 施行初等行变换：$r_2-2r_1$ 得 $(0,0,1,1)$，$r_3-r_1$ 得 $(0,0,1,\\lambda-3)$；再作 $r_3-r_2$ 得 $(0,0,0,\\lambda-4)$。行阶梯形为 $\\begin{pmatrix} 1 & 2 & 1 & 3 \\\\ 0 & 0 & 1 & 1 \\\\ 0 & 0 & 0 & \\lambda-4 \\end{pmatrix}$，因此 $r(A)=2 \\iff \\lambda-4=0 \\iff \\lambda=4$。"
+    },
+    {
+      "id": "CH3-Q2",
+      "unit": "CH3",
+      "section": "齐次线性方程组解空间",
+      "topic": "基础解系与秩的关系",
+      "difficulty": 2,
+      "tags": [
+        "章节练习",
+        "线性方程组",
+        "小组作业同源"
+      ],
+      "type": "single_choice",
+      "question": "设 $A$ 为 $3\\times 4$ 实矩阵，且 $r(A)=2$。若 $\\eta_1,\\eta_2$ 是非齐次线性方程组 $Ax=b$ 的两个不同解，$\\xi_1,\\xi_2$ 是对应齐次方程组 $Ax=0$ 的基础解系，则下列说法正确的是：",
+      "options": [
+        {
+          "label": "A",
+          "text": "$\\eta_1 + \\eta_2$ 必为 $Ax=b$ 的解"
+        },
+        {
+          "label": "B",
+          "text": "$\\eta_1 - \\eta_2$ 必可由 $\\xi_1,\\xi_2$ 唯一线性表示"
+        },
+        {
+          "label": "C",
+          "text": "$Ax=0$ 的基础解系只含 1 个向量"
+        },
+        {
+          "label": "D",
+          "text": "$\\frac{1}{2}\\eta_1 + \\frac{1}{2}\\eta_2$ 必为 $Ax=0$ 的解"
+        }
+      ],
+      "answer": "B",
+      "explanation": "由 $n-r(A)=4-2=2$ 知 $Ax=0$ 基础解系含 2 个线性无关向量 $\\xi_1,\\xi_2$（排除 C）。因 $A(\\eta_1-\\eta_2)=b-b=0$，故 $\\eta_1-\\eta_2$ 是 $Ax=0$ 的解，必可由基础解系 $\\xi_1,\\xi_2$ 唯一线性表示（B 正确）。而 $A(\\eta_1+\\eta_2)=2b$（一般非 $b$），$A(\\frac{1}{2}\\eta_1+\\frac{1}{2}\\eta_2)=b$（是 $Ax=b$ 的解而非 $Ax=0$ 的解）。"
+    },
+    {
+      "id": "CH3-Q3",
+      "unit": "CH3",
+      "section": "向量组线性相关性辨析",
+      "topic": "线性相关与线性表示辨析",
+      "difficulty": 2,
+      "tags": [
+        "章节练习",
+        "向量组",
+        "小组作业同源"
+      ],
+      "type": "single_choice",
+      "question": "已知向量组 $\\alpha_1,\\alpha_2$ 线性无关，而向量组 $\\alpha_1,\\alpha_2,\\beta$ 线性相关，且向量组 $\\alpha_1,\\alpha_2,\\gamma$ 线性无关。下列结论一定正确的是：",
+      "options": [
+        {
+          "label": "A",
+          "text": "$\\gamma$ 可由 $\\alpha_1,\\alpha_2,\\beta$ 线性表示"
+        },
+        {
+          "label": "B",
+          "text": "$\\beta$ 可由 $\\alpha_1,\\alpha_2$ 唯一线性表示"
+        },
+        {
+          "label": "C",
+          "text": "$\\beta$ 不可由 $\\alpha_1,\\alpha_2,\\gamma$ 线性表示"
+        },
+        {
+          "label": "D",
+          "text": "$\\alpha_1,\\beta,\\gamma$ 一定线性无关"
+        }
+      ],
+      "answer": "B",
+      "explanation": "因为 $\\alpha_1,\\alpha_2$ 线性无关而 $\\alpha_1,\\alpha_2,\\beta$ 线性相关，由线性相关性基本定理，新增向量 $\\beta$ 必可由 $\\alpha_1,\\alpha_2$ 唯一线性表示（B 正确）。由此亦知 $\\beta$ 可由 $\\alpha_1,\\alpha_2,\\gamma$ 线性表示（C 错）；若 $\\beta=0$ 则 $\\alpha_1,\\beta,\\gamma$ 线性相关（D 错）；若 $\\gamma$ 可由 $\\alpha_1,\\alpha_2,\\beta$ 表示，因 $\\beta$ 可由 $\\alpha_1,\\alpha_2$ 表示，将推出 $\\gamma$ 可由 $\\alpha_1,\\alpha_2$ 表示，与 $\\alpha_1,\\alpha_2,\\gamma$ 线性无关矛盾（A 错）。"
+    },
+    {
+      "id": "CH3-Q4",
+      "unit": "CH3",
+      "section": "施密特正交化",
+      "topic": "Gram-Schmidt 正交化",
+      "difficulty": 2,
+      "tags": [
+        "章节练习",
+        "正交化",
+        "小组作业同源"
+      ],
+      "type": "essay",
+      "question": "对 $\\mathbb{R}^3$ 中的线性无关向量组 $\\alpha_1=(1,1,0)^T$，$\\alpha_2=(1,0,1)^T$，$\\alpha_3=(0,1,1)^T$ 使用施密特（Gram-Schmidt）正交化方法，求出一组正交向量组 $\\beta_1,\\beta_2,\\beta_3$（无须单位化）。",
+      "answer": [
+        "按施密特正交化步骤：\n1. 取 $\\beta_1 = \\alpha_1 = (1,1,0)^T$，有 $(\\beta_1,\\beta_1)=2$。\n2. 计算\n$$\\beta_2 = \\alpha_2 - \\frac{(\\alpha_2,\\beta_1)}{(\\beta_1,\\beta_1)}\\beta_1 = (1,0,1)^T - \\frac{1}{2}(1,1,0)^T = \\left(\\frac{1}{2}, -\\frac{1}{2}, 1\\right)^T$$\n验算 $(\\beta_1,\\beta_2)=\\frac{1}{2}-\\frac{1}{2}+0=0$，且 $(\\beta_2,\\beta_2)=\\frac{1}{4}+\\frac{1}{4}+1=\\frac{3}{2}$。\n3. 计算\n$$\\beta_3 = \\alpha_3 - \\frac{(\\alpha_3,\\beta_1)}{(\\beta_1,\\beta_1)}\\beta_1 - \\frac{(\\alpha_3,\\beta_2)}{(\\beta_2,\\beta_2)}\\beta_2 = (0,1,1)^T - \\frac{1}{2}(1,1,0)^T - \\frac{1/2}{3/2}\\left(\\frac{1}{2},-\\frac{1}{2},1\\right)^T$$\n$$= \\left(-\\frac{1}{2},\\frac{1}{2},1\\right)^T - \\left(\\frac{1}{6},-\\frac{1}{6},\\frac{1}{3}\\right)^T = \\left(-\\frac{2}{3},\\frac{2}{3},\\frac{2}{3}\\right)^T$$\n故所得正交向量组为 $\\beta_1=(1,1,0)^T$，$\\beta_2=\\left(\\frac{1}{2},-\\frac{1}{2},1\\right)^T$，$\\beta_3=\\left(-\\frac{2}{3},\\frac{2}{3},\\frac{2}{3}\\right)^T$。"
+      ],
+      "rubric": "1. $\\beta_1=(1,1,0)^T$ 正确（1 分）；2. 正确运用投影公式求得 $\\beta_2=(\\frac{1}{2},-\\frac{1}{2},1)^T$（4 分）；3. 正确减去在 $\\beta_1,\\beta_2$ 上投影求得 $\\beta_3=(-\\frac{2}{3},\\frac{2}{3},\\frac{2}{3})^T$ 并两两正交（5 分）。",
+      "explanation": "验算两两内积：$\\beta_1\\cdot\\beta_2=0$，$\\beta_1\\cdot\\beta_3=-\\frac{2}{3}+\\frac{2}{3}=0$，$\\beta_2\\cdot\\beta_3=-\\frac{1}{3}-\\frac{1}{3}+\\frac{2}{3}=0$，完全正交。若再单位化则除以各自模长 $\\sqrt{2},\\sqrt{6}/2,2\\sqrt{3}/3$。"
+    }
+  ]
+}

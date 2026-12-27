@@ -1,0 +1,683 @@
+{
+  "schema": "quiz-ledger/bank@1",
+  "id": "ouc-adsa-final-2025autumn",
+  "course": {
+    "institution": "中国海洋大学",
+    "code": "ADSA · Final",
+    "title": "Algorithm & Data Structure Analysis",
+    "term": "2025-autumn",
+    "language": {
+      "question": "en",
+      "explanation": "en"
+    }
+  },
+  "meta": {
+    "version": "1.0.0",
+    "updated": "2026-12-14",
+    "authors": [
+      "Course Exam Authoring & Review Team"
+    ],
+    "source": "OUC Haide College Algorithm & Data Structure Analysis (ADSA) 2024 Autumn Final Exam A & Solution, 2025 Lectures 03–33, Week 12/13/14/15 Homeworks",
+    "note": "Contains one full 100-mark Final Mock strictly mirroring the 2024 Autumn Final Exam A structure (6 sections: 10 + 15 + 15 + 15 + 25 + 20 = 100 marks) plus 7 extended final-topic drills covering Kruskal, Cut/Cycle Properties, Bellman-Ford, Floyd-Warshall, and NP-Completeness/Karp Reductions."
+  },
+  "units": [
+    {
+      "id": "F1",
+      "title": "Final Mock Exam (100 Marks)",
+      "group": "Final Exam Simulation"
+    },
+    {
+      "id": "F2",
+      "title": "Extended Final Drills (MST, Shortest Paths & NP-Completeness)",
+      "group": "Targeted Drills"
+    }
+  ],
+  "questions": [
+    {
+      "id": "F1-TF1",
+      "unit": "F1",
+      "section": "I. True or False — Q1 [1 mark]",
+      "topic": "Asymptotic Complexity Independence",
+      "difficulty": 1,
+      "tags": [
+        "Final Mock",
+        "Complexity",
+        "True/False"
+      ],
+      "type": "true_false",
+      "question": "Indicate whether the statement is True or False: The asymptotic time complexity of an algorithm (in Big-O notation) depends on the specific CPU clock speed and programming language compiler used to run it.",
+      "answer": false,
+      "explanation": "False. Asymptotic complexity measures how the number of elementary operations grows with input size $n$, ignoring constant hardware/compiler speed factors."
+    },
+    {
+      "id": "F1-TF2",
+      "unit": "F1",
+      "section": "I. True or False — Q2 [1 mark]",
+      "topic": "Asymptotic Logarithmic Equivalence",
+      "difficulty": 1,
+      "tags": [
+        "Final Mock",
+        "Asymptotic Notation",
+        "True/False"
+      ],
+      "type": "true_false",
+      "question": "Indicate whether the statement is True or False: $n \\log_2 n = \\Theta\\left(n \\log_2(n^3)\\right)$.",
+      "answer": true,
+      "explanation": "True. Since $\\log_2(n^3) = 3 \\log_2 n$, we have $n \\log_2(n^3) = 3 n \\log_2 n$, which differs from $n \\log_2 n$ only by the positive constant factor $3$."
+    },
+    {
+      "id": "F1-TF3",
+      "unit": "F1",
+      "section": "I. True or False — Q3 [1 mark]",
+      "topic": "Big-O Misconception on Small Inputs",
+      "difficulty": 2,
+      "tags": [
+        "Final Mock",
+        "Asymptotic Notation",
+        "True/False"
+      ],
+      "type": "true_false",
+      "question": "Indicate whether the statement is True or False: If algorithm $A$ runs in $O(n \\log n)$ time and algorithm $B$ runs in $O(n^2)$ time, then $A$ is guaranteed to run faster than $B$ on every input of size $n \\ge 1$.",
+      "answer": false,
+      "explanation": "False. First, $O(\\cdot)$ is only an upper bound (an $O(n^2)$ algorithm could actually run in $\\Theta(n)$ time). Second, hidden constant factors and lower-order terms can make an $O(n^2)$ algorithm faster on small inputs."
+    },
+    {
+      "id": "F1-TF4",
+      "unit": "F1",
+      "section": "I. True or False — Q4 [1 mark]",
+      "topic": "Karatsuba Integer Multiplication",
+      "difficulty": 2,
+      "tags": [
+        "Final Mock",
+        "Divide and Conquer",
+        "Karatsuba",
+        "True/False"
+      ],
+      "type": "true_false",
+      "question": "Indicate whether the statement is True or False: Karatsuba's divide-and-conquer algorithm multiplies two $n$-digit integers in $O(n^{\\log_2 3})$ time, which is asymptotically faster than the $O(n^2)$ grade-school algorithm.",
+      "answer": true,
+      "explanation": "True. Karatsuba reduces the 4 recursive sub-multiplications of size $n/2$ to 3, yielding $T(n) = 3T(n/2) + O(n) = O(n^{\\log_2 3}) \\approx O(n^{1.585})$, strictly faster asymptotically than $O(n^2)$."
+    },
+    {
+      "id": "F1-TF5",
+      "unit": "F1",
+      "section": "I. True or False — Q5 [1 mark]",
+      "topic": "Sorting Comparison Sensitivity",
+      "difficulty": 1,
+      "tags": [
+        "Final Mock",
+        "Sorting",
+        "True/False"
+      ],
+      "type": "true_false",
+      "question": "Indicate whether the statement is True or False: Standard Insertion Sort performs the exact same number of key comparisons regardless of the initial permutation of the input elements.",
+      "answer": false,
+      "explanation": "False. Insertion Sort takes only $n - 1 = \\Theta(n)$ comparisons on an already sorted array, but $\\frac{n(n-1)}{2} = \\Theta(n^2)$ comparisons on a reverse-sorted array."
+    },
+    {
+      "id": "F1-TF6",
+      "unit": "F1",
+      "section": "I. True or False — Q6 [1 mark]",
+      "topic": "Binary Heap Insertion Complexity",
+      "difficulty": 1,
+      "tags": [
+        "Final Mock",
+        "Binary Heap",
+        "True/False"
+      ],
+      "type": "true_false",
+      "question": "Indicate whether the statement is True or False: Inserting a new element into a binary min-heap containing $n$ elements has worst-case time complexity $O(1)$.",
+      "answer": false,
+      "explanation": "False. Inserting at the last leaf and sifting up (`siftUp`) may traverse the entire height of the heap from leaf to root, so the worst-case time complexity is $O(\\log n)$."
+    },
+    {
+      "id": "F1-TF7",
+      "unit": "F1",
+      "section": "I. True or False — Q7 [1 mark]",
+      "topic": "Maximum Nodes in a Binary Tree",
+      "difficulty": 1,
+      "tags": [
+        "Final Mock",
+        "Binary Tree",
+        "True/False"
+      ],
+      "type": "true_false",
+      "question": "Indicate whether the statement is True or False: A binary tree with at most $k$ levels (where the root is at level $1$) contains at most $2^k - 1$ nodes.",
+      "answer": true,
+      "explanation": "True. Level $i$ ($1 \\le i \\le k$) holds at most $2^{i-1}$ nodes, so the total number of nodes is at most $\\sum_{i=1}^{k} 2^{i-1} = 2^k - 1$."
+    },
+    {
+      "id": "F1-TF8",
+      "unit": "F1",
+      "section": "I. True or False — Q8 [1 mark]",
+      "topic": "Cycles in Undirected Graphs",
+      "difficulty": 2,
+      "tags": [
+        "Final Mock",
+        "Graphs",
+        "Trees",
+        "True/False"
+      ],
+      "type": "true_false",
+      "question": "Indicate whether the statement is True or False: Every simple undirected graph with $n$ vertices and $n$ edges must contain at least one cycle.",
+      "answer": true,
+      "explanation": "True. Any acyclic undirected graph (a forest) on $n$ vertices with $c \\ge 1$ connected components has exactly $n - c \\le n - 1$ edges. Adding an $n$-th edge necessarily closes at least one cycle."
+    },
+    {
+      "id": "F1-TF9",
+      "unit": "F1",
+      "section": "I. True or False — Q9 [1 mark]",
+      "topic": "Directed Graph Adjacency Matrix",
+      "difficulty": 1,
+      "tags": [
+        "Final Mock",
+        "Graphs",
+        "True/False"
+      ],
+      "type": "true_false",
+      "question": "Indicate whether the statement is True or False: The adjacency matrix of a directed graph must always be symmetric.",
+      "answer": false,
+      "explanation": "False. In a directed graph, edge $(u, v)$ may exist without the reverse edge $(v, u)$, so $A_{uv} = 1$ while $A_{vu} = 0$, making $A$ non-symmetric in general."
+    },
+    {
+      "id": "F1-TF10",
+      "unit": "F1",
+      "section": "I. True or False — Q10 [1 mark]",
+      "topic": "NP-Completeness and P vs. NP",
+      "difficulty": 2,
+      "tags": [
+        "Final Mock",
+        "P vs NP",
+        "NP-Complete",
+        "True/False"
+      ],
+      "type": "true_false",
+      "question": "Indicate whether the statement is True or False: If any NP-complete problem can be solved by a deterministic polynomial-time algorithm (i.e., belongs to $\\mathrm{P}$), then $\\mathrm{P} = \\mathrm{NP}$.",
+      "answer": true,
+      "explanation": "True. By definition, every problem $\\Pi \\in \\mathrm{NP}$ is polynomial-time Karp-reducible to any NP-complete problem $\\Pi^*$. If $\\Pi^* \\in \\mathrm{P}$, then composing the polynomial reduction with the polynomial solver places every $\\Pi \\in \\mathrm{NP}$ into $\\mathrm{P}$, proving $\\mathrm{P} = \\mathrm{NP}$."
+    },
+    {
+      "id": "F1-2a",
+      "unit": "F1",
+      "section": "II. Complexity and Proofs — Q1 [8 marks]",
+      "topic": "Loop Complexity and Formal Theta Proof",
+      "difficulty": 2,
+      "tags": [
+        "Final Mock",
+        "Complexity",
+        "Asymptotic Proof"
+      ],
+      "type": "essay",
+      "question": "(1) [3 marks] What is the tight time complexity (in $\\Theta$ notation) of the following C++ code segment? Briefly explain.\n```cpp\nfor (int i = 0; i < 3 * n; i += 2) {\n    for (int j = 1; j < m; j *= 2) {\n        cout << i + j;\n    }\n}\n```\n(2) [5 marks] Find a tight asymptotic bound $g(n)$ for $f(n) = \\sum_{i=1}^{n} i^2$ such that $f(n) = \\Theta(g(n))$, and formally prove $f(n) = \\Theta(g(n))$ directly from the definition of $\\Theta$ (providing explicit positive constants $c_1, c_2$ and $n_0$).",
+      "answer": [
+        "(1) **Time complexity**: $\\Theta(n \\log m)$.\n- Explanation: The outer loop increments `i` by `2` from `0` up to `3n`, executing $\\lceil 3n / 2 \\rceil = \\Theta(n)$ times. For each outer iteration, the inner loop doubles `j` starting at `1` while `j < m`, executing $\\lceil \\log_2 m \\rceil = \\Theta(\\log m)$ times (assuming $m \\ge 2$). Each inner body does $O(1)$ work, so the total time is $\\Theta(n \\log m)$.\n\n(2) **Tight bound**: $g(n) = n^3$, i.e., $f(n) = \\Theta(n^3)$.\n- **Formal proof**: Using the closed-form identity\n$$f(n) = \\sum_{i=1}^{n} i^2 = \\frac{n(n+1)(2n+1)}{6} = \\frac{1}{3}n^3 + \\frac{1}{2}n^2 + \\frac{1}{6}n.$$\nFor all integers $n \\ge 1$:\n  - **Lower bound**: Since $\\frac{1}{2}n^2 + \\frac{1}{6}n > 0$, we have $f(n) \\ge \\frac{1}{3}n^3$.\n  - **Upper bound**: Since $n^2 \\le n^3$ and $n \\le n^3$ for all $n \\ge 1$, we have $f(n) \\le \\left(\\frac{1}{3} + \\frac{1}{2} + \\frac{1}{6}\\right)n^3 = 1\\cdot n^3$.\nThus choosing $c_1 = \\frac{1}{3} > 0$, $c_2 = 1 > 0$, and $n_0 = 1$, we have $c_1 n^3 \\le f(n) \\le c_2 n^3$ for all $n \\ge n_0$. Hence $f(n) = \\Theta(n^3)$."
+      ],
+      "rubric": "Part (1) 3 marks: 1.5 marks for identifying $\\Theta(n)$ outer and $\\Theta(\\log m)$ inner iterations; 1.5 marks for $\\Theta(n \\log m)$. Part (2) 5 marks: 1 mark for $g(n)=n^3$; 2 marks for exact closed form (or elementary bounding without closed form); 2 marks for explicit $c_1, c_2, n_0$ proving both $O(n^3)$ and $\\Omega(n^3)$.",
+      "explanation": "An alternative proof without the closed-form formula works equally well: $f(n) \\le \\sum_{i=1}^n n^2 = n^3$ gives $c_2 = 1$, and $f(n) \\ge \\sum_{i=\\lceil n/2 \\rceil}^{n} (n/2)^2 \\ge (n/2)(n/2)^2 = \\frac{1}{8}n^3$ gives $c_1 = \\frac{1}{8}$ for $n_0 = 1$."
+    },
+    {
+      "id": "F1-2b",
+      "unit": "F1",
+      "section": "II. Complexity and Proofs — Q2 [7 marks]",
+      "topic": "Master Theorem Statement and Application",
+      "difficulty": 2,
+      "tags": [
+        "Final Mock",
+        "Master Theorem",
+        "Recurrences"
+      ],
+      "type": "essay",
+      "question": "(1) [3 marks] State the simple form of the **Master Theorem** for the recurrence\n$$r(n) = \\begin{cases} a, & \\text{if } n = 1, \\\\ c n + d \\cdot r(n/b), & \\text{if } n \\ge 2, \\end{cases}$$\nwhere $a, b, c, d > 0$ are constants ($b > 1$) and $n = b^k$ for integer $k \\ge 0$.\n\n(2) [4 marks] Using the Master Theorem, give tight asymptotic bounds ($\\Theta$) for the recurrence\n$$T(n) = 3 T\\!\\left(\\frac{2n}{5}\\right) + 4n,$$\nassuming $T(n)$ is constant for $n < 2$. Justify your answer by explicitly identifying $d$ and $b$.",
+      "answer": [
+        "(1) **Simple Master Theorem**: For positive constants $a, b, c, d$ ($b > 1$) and $n = b^k$:\n$$r(n) = \\begin{cases} \\Theta(n), & \\text{if } d < b, \\\\ \\Theta(n \\log n), & \\text{if } d = b, \\\\ \\Theta\\!\\left(n^{\\log_b d}\\right), & \\text{if } d > b. \\end{cases}$$\n\n(2) **Application to $T(n) = 3 T(2n/5) + 4n$**:\nRewrite $2n/5 = n / (5/2)$. Thus:\n- Number of subproblems: $d = 3$.\n- Subproblem shrinkage factor: $b = 5/2 = 2.5$.\n- Linear combine cost coefficient: $c = 4$.\n\nComparing $d$ and $b$: $d = 3 > 2.5 = b$ (Case 3). Therefore,\n$$T(n) = \\Theta\\!\\left(n^{\\log_{5/2} 3}\\right).$$"
+      ],
+      "rubric": "Part (1) 3 marks: 1 mark per branch ($d<b$, $d=b$, $d>b$). Part (2) 4 marks: 1.5 marks for correctly identifying $d=3$ and $b=5/2$; 1 mark for comparing $d > b$; 1.5 marks for concluding $\\Theta(n^{\\log_{5/2} 3})$.",
+      "explanation": "Numerically, $\\log_{2.5} 3 \\approx 1.199 > 1$, confirming that the recursion leaves dominate the linear $4n$ work at the root. A common mistake is reading $b = 2/5$ instead of $b = 5/2$."
+    },
+    {
+      "id": "F1-3a",
+      "unit": "F1",
+      "section": "III. Sorting and Search — Q1 [4 marks]",
+      "topic": "Insertion Sort Iteration Table",
+      "difficulty": 1,
+      "tags": [
+        "Final Mock",
+        "Sorting",
+        "Insertion Sort"
+      ],
+      "type": "short_answer",
+      "question": "Trace standard Insertion Sort on the $N = 5$ input array `{8, 4, 9, 3, 6}` by showing the array after each outer iteration $i = 1, 2, 3, 4$ ($i = 1$ through $N - 1$). Also give the closed-form formula for the maximum (worst-case) number of key comparisons for an arbitrary $N$-element array.",
+      "answer": [
+        "Initial: `[8, 4, 9, 3, 6]`\n- After `i = 1`: `[4, 8, 9, 3, 6]`\n- After `i = 2`: `[4, 8, 9, 3, 6]`\n- After `i = 3`: `[3, 4, 8, 9, 6]`\n- After `i = 4`: `[3, 4, 6, 8, 9]`\n\nWorst-case number of comparisons for $N$ elements: $1 + 2 + \\dots + (N-1) = \\frac{N(N-1)}{2}$."
+      ],
+      "rubric": "0.75 marks for each of the 4 iteration states (3 marks total); 1 mark for the worst-case formula $N(N-1)/2$.",
+      "explanation": "Each iteration inserts `A[i]` into the sorted subarray `A[0..i-1]`. On this specific array, the actual number of comparisons is $1 + 1 + 3 + 3 = 8$, while the worst-case maximum for $N=5$ is $5\\cdot 4/2 = 10$."
+    },
+    {
+      "id": "F1-3b",
+      "unit": "F1",
+      "section": "III. Sorting and Search — Q2 [4 marks]",
+      "topic": "Binary Search Pseudocode Completion",
+      "difficulty": 1,
+      "tags": [
+        "Final Mock",
+        "Binary Search",
+        "Pseudocode"
+      ],
+      "type": "fill_blank",
+      "question": "Complete the three missing expressions in the iterative **Binary Search** pseudocode over a sorted ascending integer array `arr[start..end]`:\n```cpp\nbool binarySearch(int arr[], int target, int start, int end) {\n    while (start <= end) {\n        int mid = ____;\n        if (arr[mid] == target)\n            return true;\n        else if (arr[mid] > target)\n            end = ____;\n        else\n            start = ____;\n    }\n    return false;\n}\n```",
+      "answer": [
+        "(start + end) / 2",
+        "mid - 1",
+        "mid + 1"
+      ],
+      "accept": [
+        [
+          "(start+end)/2",
+          "start + (end - start) / 2",
+          "start+(end-start)/2",
+          "floor((start+end)/2)"
+        ],
+        [
+          "mid-1"
+        ],
+        [
+          "mid+1"
+        ]
+      ],
+      "explanation": "At each iteration, `mid = (start + end) / 2` (or overflow-safe `start + (end - start) / 2`). If `arr[mid] > target`, `target` can only lie strictly to the left, so `end = mid - 1`; otherwise `target` lies strictly to the right, so `start = mid + 1`. Halving the search interval each step yields $O(\\log n)$ worst-case time."
+    },
+    {
+      "id": "F1-3c",
+      "unit": "F1",
+      "section": "III. Sorting and Search — Q3 [7 marks]",
+      "topic": "Min-Heap BuildHeap and DeleteMin",
+      "difficulty": 3,
+      "tags": [
+        "Final Mock",
+        "Binary Heap",
+        "BuildHeap",
+        "DeleteMin"
+      ],
+      "type": "essay",
+      "question": "Given the 8-element sequence `(42, 18, 55, 25, 67, 29, 34, 11)` stored in a 1-indexed complete binary tree array:\n(1) [4 marks] Construct a binary **min-heap** using bottom-up `BuildHeap`. Show the array (or tree) immediately after the first non-leaf adjustment (`i = 4`), each subsequent adjustment (`i = 3, 2, 1`), and the final min-heap.\n(2) [3 marks] Output and delete the minimum root element (`DeleteMin`) from the min-heap in (1), and show the adjusted min-heap after restoring the heap-order property.",
+      "answer": [
+        "(1) **Bottom-up `BuildHeap`** on initial 1-indexed array `[42, 18, 55, 25, 67, 29, 34, 11]` ($n = 8$, last non-leaf index $\\lfloor 8/2 \\rfloor = 4$):\n- **After Step `i = 4`** (node `25`, left child `11` at index `8`): swap `25` and `11` -> `[42, 18, 55, 11, 67, 29, 34, 25]`.\n- **After Step `i = 3`** (node `55`, children `29, 34`): swap `55` with smaller child `29` (index `6`) -> `[42, 18, 29, 11, 67, 55, 34, 25]`.\n- **After Step `i = 2`** (node `18`, children `11, 67`): swap `18` with smaller child `11` (index `4`) -> `[42, 11, 29, 18, 67, 55, 34, 25]` (`18 < 25`, stop).\n- **After Step `i = 1`** (node `42`, children `11, 29`): swap `42` with `11` (index `2`) -> `[11, 42, 29, 18, 67, 55, 34, 25]`; sift `42` at index `2` (children `18, 67`), swap with `18` (index `4`) -> `[11, 18, 29, 42, 67, 55, 34, 25]`; sift `42` at index `4` (left child `25` at index `8`), swap with `25` -> **`[11, 18, 29, 25, 67, 55, 34, 42]`**.\n- **Final min-heap**: root `11`, children `18, 29`; children of `18` are `25, 67`; children of `29` are `55, 34`; left child of `25` is `42`.\n\n(2) **`DeleteMin`** on `[11, 18, 29, 25, 67, 55, 34, 42]`:\n- Remove `11` and move last element `42` to root (size becomes `7`): `[42, 18, 29, 25, 67, 55, 34]`.\n- Sift `42` down from index `1`: swap with smaller child `18` (index `2`) -> `[18, 42, 29, 25, 67, 55, 34]`.\n- Sift `42` down from index `2`: swap with smaller child `25` (index `4`) -> **`[18, 25, 29, 42, 67, 55, 34]`** (index `4` is now a leaf, stop).\n- **Adjusted min-heap**: root `18`, children `25, 29`; children of `25` are `42, 67`; children of `29` are `55, 34`."
+      ],
+      "rubric": "Part (1) 4 marks: 1 mark for Step `i=4` `[42, 18, 55, 11, 67, 29, 34, 25]`; 1 mark for intermediate `i=3, 2`; 2 marks for full sift-down at `i=1` yielding `[11, 18, 29, 25, 67, 55, 34, 42]`. Part (2) 3 marks: 1 mark for promoting `42` to root; 2 marks for both sift-down swaps (`42<->18`, `42<->25`) yielding `[18, 25, 29, 42, 67, 55, 34]`.",
+      "explanation": "Note how at `i = 1`, key `42` sifts all the way down 3 levels to index `8`, and then immediately gets promoted back to the root during `DeleteMin` and sifts down 2 levels to index `4`."
+    },
+    {
+      "id": "F1-4a",
+      "unit": "F1",
+      "section": "IV. Stacks, Queues and Hash Tables — Q1 [3 marks]",
+      "topic": "Stack vs. Queue Comparison and Applications",
+      "difficulty": 1,
+      "tags": [
+        "Final Mock",
+        "Stack",
+        "Queue"
+      ],
+      "type": "short_answer",
+      "question": "State the defining difference between a **Stack** and a **Queue**, and give one classic algorithmic application of each.",
+      "answer": [
+        "- **Difference**: A Stack is a **LIFO (Last-In, First-Out)** structure where insertions (`push`) and deletions (`pop`) happen at the same end (the top), whereas a Queue is a **FIFO (First-In, First-Out)** structure where insertions (`enqueue`) happen at the rear and deletions (`dequeue`) happen at the front.\n- **Applications**: Stack is used in **Depth-First Search (DFS)**, function call stacks, and post-fix expression evaluation; Queue is used in **Breadth-First Search (BFS)**, level-order tree traversal, and task scheduling buffers."
+      ],
+      "rubric": "2 marks for accurately distinguishing LIFO (Stack) vs. FIFO (Queue); 1 mark for one valid algorithmic application of each.",
+      "explanation": "The choice between Stack and Queue alone transforms graph traversal from DFS (exploring deeply along the most recently discovered vertex) to BFS (exploring layer-by-layer from the oldest discovered vertex)."
+    },
+    {
+      "id": "F1-4b",
+      "unit": "F1",
+      "section": "IV. Stacks, Queues and Hash Tables — Q2 [6 marks]",
+      "topic": "Queue and Stack Operation Traces",
+      "difficulty": 1,
+      "tags": [
+        "Final Mock",
+        "Stack",
+        "Queue",
+        "Tracing"
+      ],
+      "type": "short_answer",
+      "question": "(1) [3 marks] A queue currently holds `[14, 28, 19, 32]`, where `14` is at the **FRONT**. Write down the queue contents (front to rear) after each step:\n- Step 1: `Enqueue(45)`\n- Step 2: `Dequeue()`\n- Step 3: `Enqueue(11)`\n\n(2) [3 marks] Trace the contents (from bottom to top) of an initially empty stack `S` stored in an array `S[3]` after **each** operation in the sequence:\n`PUSH(S, x)`, `PUSH(S, y)`, `POP(S)`, `PUSH(S, z)`, `PUSH(S, w)`, `POP(S)`, `PUSH(S, v)`.",
+      "answer": [
+        "(1) **Queue trace** (front -> rear):\n- After Step 1 (`Enqueue(45)`): `[14, 28, 19, 32, 45]`\n- After Step 2 (`Dequeue()`): `[28, 19, 32, 45]` (removed `14`)\n- After Step 3 (`Enqueue(11)`): `[28, 19, 32, 45, 11]`\n\n(2) **Stack trace** (bottom -> top):\n1. `PUSH(S, x)`: `[x]`\n2. `PUSH(S, y)`: `[x, y]`\n3. `POP(S)`: `[x]`\n4. `PUSH(S, z)`: `[x, z]`\n5. `PUSH(S, w)`: `[x, z, w]`\n6. `POP(S)`: `[x, z]`\n7. `PUSH(S, v)`: `[x, z, v]`"
+      ],
+      "rubric": "Part (1) 3 marks: 1 mark per correct queue state. Part (2) 3 marks: full 3 marks if all 7 stack states are exact (deduct 0.5 marks per erroneous state; verify capacity 3 is never exceeded).",
+      "explanation": "Notice the stack reaches its maximum size of 3 elements at step 5 (`[x, z, w]`) and step 7 (`[x, z, v]`), fitting cleanly within array `S[3]` with no overflow."
+    },
+    {
+      "id": "F1-4c",
+      "unit": "F1",
+      "section": "IV. Stacks, Queues and Hash Tables — Q3 [6 marks]",
+      "topic": "Linear Chaining Hash Table",
+      "difficulty": 2,
+      "tags": [
+        "Final Mock",
+        "Hashing",
+        "Chaining"
+      ],
+      "type": "essay",
+      "question": "Consider a hash table of size $m = 9$ (slots labeled `0, 1, ..., 8`) that resolves collisions by **linear chaining** using the hash function $h(x) = x \\bmod 9$. Insert the keys `{11, 29, 4, 20, 38, 15, 7, 24, 18}` in that exact order, appending collided keys to the tail of each slot's chain. Show the final contents of all 9 slots and state the maximum chain length.",
+      "answer": [
+        "(1) **First DFS on $G$ starting at `A`** (alphabetical adjacency: `A:[B]`, `B:[C]`, `C:[A,D]`, `D:[E]`, `E:[F]`, `F:[D,G]`, `G:[]`):\n- Traversal path: `A(1) -> B(2) -> C(3) -> D(4) -> E(5) -> F(6) -> G(7/8)` -> backtrack: `F(9) -> E(10) -> D(11) -> C(12) -> B(13) -> A(14)`.\n- Discovery / Finish times:\n  - `A: (1, 14)`, `B: (2, 13)`, `C: (3, 12)`, `D: (4, 11)`, `E: (5, 10)`, `F: (6, 9)`, `G: (7, 8)`.\n- **Decreasing finish-time order**: `A, B, C, D, E, F, G`.\n\n(2) **Reversed (transpose) graph $G^T$**:\n- $E^T = \\{(B, A),\\, (C, B),\\, (A, C),\\, (D, C),\\, (E, D),\\, (F, E),\\, (D, F),\\, (G, F)\\}$.\n- Adjacency lists of $G^T$: `A:[C]`, `B:[A]`, `C:[B]`, `D:[C,F]`, `E:[D]`, `F:[E]`, `G:[F]`.\n\n(3) **Second DFS on $G^T$ in decreasing finish-time order `A, B, C, D, E, F, G`**:\n- Start at `A`: visits `A -> C -> B` (`B -> A` already visited) -> **SCC 1: `{A, B, C}`**.\n- `B, C` already visited. Next unvisited is `D`: `D -> C` (already visited), `D -> F -> E` (`E -> D` already visited) -> **SCC 2: `{D, E, F}`**.\n- `E, F` already visited. Next unvisited is `G`: `G -> F` (already visited) -> **SCC 3: `{G}`**.\n\n**Total number of SCCs**: `3` (`{A, B, C}`, `{D, E, F}`, `{G}`)."
+      ],
+      "rubric": "2 marks for computing $x \\bmod 9$ accurately; 3 marks for listing all 9 slots with exact insertion order; 1 mark for identifying maximum chain length `4`.",
+      "explanation": "Although the load factor is $\\alpha = 9/9 = 1$, four keys (`11, 29, 20, 38`) collide at slot `2` because all four satisfy $x \\equiv 2 \\pmod 9$. Searching for `38` requires 4 key comparisons."
+    },
+    {
+      "id": "F1-5a",
+      "unit": "F1",
+      "section": "V. Trees and Graph Traversals — Q1 [6 marks]",
+      "topic": "Binary Expression Tree Traversals",
+      "difficulty": 2,
+      "tags": [
+        "Final Mock",
+        "Binary Tree",
+        "Tree Traversal"
+      ],
+      "type": "short_answer",
+      "question": "A binary expression tree is defined explicitly as follows:\n- Root is `-`.\n- Left child of `-` is `*`, whose left child is leaf `p` and right child is `+` (with left child leaf `q` and right child leaf `r`).\n- Right child of `-` is `/`, whose left child is leaf `s` and right child is leaf `t`.\n\nWrite down the **pre-order**, **in-order** (both the raw traversal sequence and the properly parenthesized arithmetic expression), and **post-order** traversal sequences of this tree.",
+      "answer": [
+        "- **Pre-order**: `- * p + q r / s t` (compact: `-*p+qr/st`)\n- **In-order** (raw traversal): `p * q + r - s / t`; (fully parenthesized expression): `(p * (q + r)) - (s / t)`\n- **Post-order**: `p q r + * s t / -` (compact: `pqr+*st/-`)"
+      ],
+      "rubric": "2 marks for exact pre-order (`-*p+qr/st`); 2 marks for exact in-order (`p*q+r-s/t` / `(p*(q+r))-(s/t)`); 2 marks for exact post-order (`pqr+*st/-`).",
+      "explanation": "Pre-order (`Node, Left, Right`) produces prefix notation; in-order (`Left, Node, Right`) visits operands in natural left-to-right order; post-order (`Left, Right, Node`) produces Reverse Polish Notation (RPN), which can be evaluated directly with a single stack."
+    },
+    {
+      "id": "F1-5b",
+      "unit": "F1",
+      "section": "V. Trees and Graph Traversals — Q2 [6 marks]",
+      "topic": "AVL Tree Insertions and Rotations",
+      "difficulty": 3,
+      "tags": [
+        "Final Mock",
+        "AVL Tree",
+        "Rotations"
+      ],
+      "type": "essay",
+      "question": "Show the **AVL tree** that results after each of the integer keys `10, 25, 40, 15, 12` is inserted, in that exact order, into an initially empty AVL tree. Clearly describe the tree after each insertion and state every rotation performed (imbalanced node and rotation type).",
+      "answer": [
+        "Notation: `parent(left, right)` where `.` denotes an empty child.\n\n1. **Insert `10`**: `10` (balanced).\n2. **Insert `25`**: `10(., 25)` (balanced).\n3. **Insert `40`**: Unbalanced `10(., 25(., 40))` — node `10` has balance factor `-2` (**RR** imbalance).\n   - Perform **Single Left Rotation at `10`** -> `25(10, 40)`.\n4. **Insert `15`**: Placed as right child of `10` -> `25(10(., 15), 40)` (balanced).\n5. **Insert `12`**: Placed as left child of `15` -> `25(10(., 15(12, .)), 40)` — node `10` has balance factor `-2` and right child `15` has balance factor `+1` (**RL** imbalance).\n   - Perform **Right-Left (RL) Double Rotation at `10`**: first Right Rotation at `15` (giving `10(., 12(., 15))`), then Left Rotation at `10` (giving `12(10, 15)`).\n   - **Final AVL tree**: `25(12(10, 15), 40)` (root `25`; left child `12` with children `10` and `15`; right child `40`)."
+      ],
+      "rubric": "1 mark for Steps 1–2; 2 marks for Step 3 (Left Rotation at `10` -> `25(10, 40)`); 0.5 marks for Step 4; 2.5 marks for Step 5 (RL double rotation at `10` yielding `25(12(10, 15), 40)`).",
+      "explanation": "Every single or double rotation restores the height of the affected subtree to its pre-insertion value, so at most one single or double rotation is ever needed per AVL insertion, guaranteeing $O(\\log n)$ worst-case insertion time."
+    },
+    {
+      "id": "F1-5c",
+      "unit": "F1",
+      "section": "V. Trees and Graph Traversals — Q3 [6 marks]",
+      "topic": "BFS and DFS Traversal Trees",
+      "difficulty": 2,
+      "tags": [
+        "Final Mock",
+        "Graphs",
+        "BFS",
+        "DFS"
+      ],
+      "type": "essay",
+      "question": "Consider the undirected graph $G = (V, E)$ with vertices $V = \\{S, A, B, C, D, E\\}$ and edges\n$$E = \\{\\{S, A\\},\\, \\{S, B\\},\\, \\{A, C\\},\\, \\{A, D\\},\\, \\{B, D\\},\\, \\{C, E\\},\\, \\{D, E\\}\\}.$$\nAssume adjacency lists are scanned in **alphabetical order** (e.g., `Adj[A] = [C, D, S]`). Starting from vertex `S`, give:\n(1) [3 marks] The **BFS** discovery order and the exact directed tree edges `(parent, child)` of the BFS spanning tree.\n(2) [3 marks] The recursive **DFS** discovery order and the exact directed tree edges `(parent, child)` of the DFS spanning tree.",
+      "answer": [
+        "Sorted adjacency lists: `S:[A,B]`, `A:[C,D,S]`, `B:[D,S]`, `C:[A,E]`, `D:[A,B,E]`, `E:[C,D]`.\n\n(1) **BFS starting from `S`**:\n- Queue trace: enqueue `S`; dequeue `S` -> discover `A, B`; dequeue `A` -> discover `C, D`; dequeue `B` -> `D, S` already visited; dequeue `C` -> discover `E`; dequeue `D, E` -> all neighbors visited.\n- **BFS traversal order**: `S, A, B, C, D, E`.\n- **BFS tree edges**: `(S, A), (S, B), (A, C), (A, D), (C, E)`.\n\n(2) **Recursive DFS starting from `S`**:\n- From `S`, visit `A` -> from `A`, visit `C` -> from `C`, visit `E` -> from `E`, visit `D` -> from `D`, visit `B` (`A, E` already visited; `B`'s neighbors `D, S` already visited; backtrack to `S`).\n- **DFS traversal order**: `S, A, C, E, D, B`.\n- **DFS tree edges**: `(S, A), (A, C), (C, E), (E, D), (D, B)`."
+      ],
+      "rubric": "Part (1) 3 marks: 1 mark for BFS order `S, A, B, C, D, E` + 2 marks for exact 5 BFS tree edges (notice `E` is discovered via `C`, not `D`, because `C` precedes `D` in the queue). Part (2) 3 marks: 1 mark for DFS order `S, A, C, E, D, B` + 2 marks for exact 5 DFS tree edges (forming a single path).",
+      "explanation": "BFS yields shortest-hop paths from `S` (distances: `S:0, A:1, B:1, C:2, D:2, E:3`), producing a shallow, wide tree. DFS dives as deeply as possible before backtracking, here producing a single path tree of depth 5."
+    },
+    {
+      "id": "F1-5d",
+      "unit": "F1",
+      "section": "V. Trees and Graph Traversals — Q4 [7 marks]",
+      "topic": "Strongly Connected Components (Kosaraju's Algorithm)",
+      "difficulty": 3,
+      "tags": [
+        "Final Mock",
+        "Graphs",
+        "SCC",
+        "Kosaraju"
+      ],
+      "type": "essay",
+      "question": "Use **Kosaraju's algorithm** (two-pass DFS) to find all **Strongly Connected Components (SCCs)** of the directed graph $G = (V, E)$ with $V = \\{A, B, C, D, E, F, G\\}$ and directed edge set\n$$E = \\{(A, B),\\, (B, C),\\, (C, A),\\, (C, D),\\, (D, E),\\, (E, F),\\, (F, D),\\, (F, G)\\}.$$\nStart the first DFS at vertex `A`, and break all neighbor ties in alphabetical order. Clearly show:\n(1) Discovery and finish times $(d[v], f[v])$ from the first DFS on $G$, and the vertex list ordered by **decreasing finish time**;\n(2) The edge set of the reversed (transpose) graph $G^T$;\n(3) The traversal order of each DFS tree in the second pass on $G^T$, and the final list and total count of SCCs.",
+      "answer": [
+        "(1) **First DFS on $G$ starting at `A`** (alphabetical adjacency: `A:[B]`, `B:[C]`, `C:[A,D]`, `D:[E]`, `E:[F]`, `F:[D,G]`, `G:[]`):\n- Traversal path: `A(1) -> B(2) -> C(3) -> D(4) -> E(5) -> F(6) -> G(7/8)` -> backtrack: `F(9) -> E(10) -> D(11) -> C(12) -> B(13) -> A(14)`.\n- Discovery / Finish times:\n  - `A: (1, 14)`, `B: (2, 13)`, `C: (3, 12)`, `D: (4, 11)`, `E: (5, 10)`, `F: (6, 9)`, `G: (7, 8)`.\n- **Decreasing finish-time order**: `A, B, C, D, E, F, G`.\n\n(2) **Reversed (transpose) graph $G^T$**:\n- $E^T = \\{(B, A),\\, (C, B),\\, (A, C),\\, (D, C),\\, (E, D),\\, (F, E),\\, (D, F),\\, (G, F)\\}$.\n- Adjacency lists of $G^T$: `A:[C]`, `B:[A]`, `C:[B,D]`, `D:[F]`, `E:[D]`, `F:[E]`, `G:[F]` (wait—verify `D` incoming in $G$ is `(C,D)` and `(F,D)`, so in $G^T$ `D` has outgoing edges `(D,C)` and `(D,F)`, while `C` has outgoing `(C,B)` only! Let's check exact $G^T$ adjacency: `A:[C]`, `B:[A]`, `C:[B]`, `D:[C,F]`, `E:[D]`, `F:[E]`, `G:[F]`).\n\n(3) **Second DFS on $G^T$ in decreasing finish-time order `A, B, C, D, E, F, G`**:\n- Start at `A`: visits `A -> C -> B` (`B -> A` already visited) -> **SCC 1: `{A, B, C}`**.\n- `B, C` already visited. Next unvisited is `D`: `D -> C` (already visited), `D -> F -> E` (`E -> D` already visited) -> **SCC 2: `{D, E, F}`**.\n- `E, F` already visited. Next unvisited is `G`: `G -> F` (already visited) -> **SCC 3: `{G}`**.\n\n**Total number of SCCs**: `3` (`{A, B, C}`, `{D, E, F}`, `{G}`)."
+      ],
+      "rubric": "2.5 marks for exact Pass 1 discovery/finish times and decreasing finish-time order `A, B, C, D, E, F, G`; 1.5 marks for correct reversed edges $E^T$; 3 marks for Pass 2 DFS trees on $G^T$ identifying the exact 3 SCCs `{A, B, C}`, `{D, E, F}`, `{G}`.",
+      "explanation": "Reversing edges ensures that DFS in Pass 2 starts at a sink component of $G^T$ (a source component of $G$, namely `{A, B, C}`), preventing traversal from leaking across inter-component edges like `(C, D)` or `(F, G)`. Total running time is $O(|V| + |E|)$."
+    },
+    {
+      "id": "F1-6a",
+      "unit": "F1",
+      "section": "VI. Shortest Path, MST and P vs. NP — Q1 [7 marks]",
+      "topic": "Dijkstra's Shortest Path Algorithm Trace",
+      "difficulty": 3,
+      "tags": [
+        "Final Mock",
+        "Shortest Paths",
+        "Dijkstra"
+      ],
+      "type": "essay",
+      "question": "Run **Dijkstra's algorithm** starting from source vertex `a` on the weighted undirected graph $G = (V, E)$ with $V = \\{a, b, c, d, e, z\\}$ and positive edge weights:\n$$(a, b)=4,\\quad (a, c)=2,\\quad (b, c)=1,\\quad (b, d)=5,\\quad (c, d)=8,\\quad (c, e)=10,\\quad (d, e)=2,\\quad (d, z)=6,\\quad (e, z)=3.$$\nFill in the iteration table (Iterations `0` through `5`) listing the tentative shortest distance from `a` to every vertex and the **Node added to $S$** at each iteration (following the lecture convention where Iteration `0` initializes $d(a)=0$ and others $\\infty$ and adds `a` to $S$, relaxing `a`'s neighbors before Iteration `1`). Finally, give the shortest path from `a` to `z` and its total weight.",
+      "answer": [
+        "**Dijkstra Iteration Table**:\n\n| Vertex / Action | Iter 0 | Iter 1 | Iter 2 | Iter 3 | Iter 4 | Iter 5 |\n|---|---|---|---|---|---|---|\n| `dist(a, a)` | 0 | 0 | 0 | 0 | 0 | 0 |\n| `dist(a, b)` | $\\infty$ | 4 | 3 | 3 | 3 | 3 |\n| `dist(a, c)` | $\\infty$ | 2 | 2 | 2 | 2 | 2 |\n| `dist(a, d)` | $\\infty$ | $\\infty$ | 10 | 8 | 8 | 8 |\n| `dist(a, e)` | $\\infty$ | $\\infty$ | 12 | 12 | 10 | 10 |\n| `dist(a, z)` | $\\infty$ | $\\infty$ | $\\infty$ | $\\infty$ | 14 | 13 |\n| **Node added to $S$** | **`a`** | **`c`** | **`b`** | **`d`** | **`e`** | **`z`** |\n\n- **Shortest path from `a` to `z`**: `a -> c -> b -> d -> e -> z`\n- **Total shortest-path distance**: `13` ($2 + 1 + 5 + 2 + 3 = 13$)."
+      ],
+      "rubric": "5 marks for the complete iteration table (exact distance updates across Iterations 0–5, especially relaxing `b` from `4` to `3` via `c`, `d` from `10` to `8` via `b`, `e` from `12` to `10` via `d`, and `z` from `14` to `13` via `e`, and exact selection order `a, c, b, d, e, z`); 2 marks for stating shortest path `a -> c -> b -> d -> e -> z` and total cost `13`.",
+      "explanation": "Every iteration here has a strictly unique unfinalized minimum distance, eliminating tie-breaking ambiguity. Notice how Dijkstra revises tentative estimates multiple times (`b`: $4\\to 3$, `d`: $10\\to 8$, `e`: $12\\to 10$, `z`: $14\\to 13$) before locking each vertex into $S$."
+    },
+    {
+      "id": "F1-6b",
+      "unit": "F1",
+      "section": "VI. Shortest Path, MST and P vs. NP — Q2 [7 marks]",
+      "topic": "Jarnik-Prim Minimum Spanning Tree",
+      "difficulty": 3,
+      "tags": [
+        "Final Mock",
+        "MST",
+        "Prim"
+      ],
+      "type": "essay",
+      "question": "Use **Jarnik-Prim's algorithm** starting at vertex `v1` to compute the Minimum Spanning Tree (MST) of the weighted undirected graph $G = (V, E)$ with $V = \\{v_1, v_2, v_3, v_4, v_5, v_6\\}$ and edges:\n$$(v_1, v_2)=3,\\; (v_1, v_3)=5,\\; (v_1, v_4)=1,\\; (v_2, v_4)=4,\\; (v_2, v_5)=6,\\; (v_3, v_4)=2,\\; (v_3, v_6)=7,\\; (v_4, v_5)=8,\\; (v_4, v_6)=9,\\; (v_5, v_6)=4.$$\nList the edges of the MST in the **exact order** Prim's algorithm adds them (using `(u, v)` format with `u` already in the growing tree and `v` newly added), and state the total cost of the MST.",
+      "answer": [
+        "Starting tree vertex set $T = \\{v_1\\}$:\n1. Minimum cut edge from $\\{v_1\\}$: **`(v1, v4)`** (weight `1`) -> $T = \\{v_1, v_4\\}$.\n2. Minimum cut edge from $\\{v_1, v_4\\}$: **`(v4, v3)`** (weight `2`) -> $T = \\{v_1, v_4, v_3\\}$.\n3. Minimum cut edge from $\\{v_1, v_4, v_3\\}$: **`(v1, v2)`** (weight `3`) -> $T = \\{v_1, v_4, v_3, v_2\\}$.\n4. Minimum cut edge from $\\{v_1, v_4, v_3, v_2\\}$: **`(v2, v5)`** (weight `6`, beating `(v3, v6)=7`, `(v4, v5)=8`, `(v4, v6)=9`) -> $T = \\{v_1, v_4, v_3, v_2, v_5\\}$.\n5. Minimum cut edge from $\\{v_1, v_4, v_3, v_2, v_5\\}$ to `v6`: **`(v5, v6)`** (weight `4`, beating `(v3, v6)=7`, `(v4, v6)=9`) -> $T = V$.\n\n- **Ordered MST edges**: `(v1, v4), (v4, v3), (v1, v2), (v2, v5), (v5, v6)`.\n- **Total MST cost**: $1 + 2 + 3 + 6 + 4 = 16$."
+      ],
+      "rubric": "5 marks for listing all 5 MST edges in exact Prim addition order (1 mark per edge); 2 marks for computing the correct total MST cost `16`.",
+      "explanation": "At every step, Prim's algorithm applies the **Cut Property** to the cut $(T, V \\setminus T)$, selecting the strictly lightest edge crossing from the current tree $T$ to an unvisited vertex. Note that `(v5, v6)=4` becomes available only after `v5` joins $T$ via `(v2, v5)=6`."
+    },
+    {
+      "id": "F1-6c",
+      "unit": "F1",
+      "section": "VI. Shortest Path, MST and P vs. NP — Q3 [6 marks]",
+      "topic": "Definitions of P and NP, Proof of P subseteq NP",
+      "difficulty": 2,
+      "tags": [
+        "Final Mock",
+        "P vs NP",
+        "Complexity Theory"
+      ],
+      "type": "essay",
+      "question": "(1) [3 marks] Give the definitions of the complexity classes **$\\mathrm{P}$** and **$\\mathrm{NP}$** (for decision problems), and clearly explain the difference between them.\n(2) [3 marks] Prove/explain why $\\mathrm{P} \\subseteq \\mathrm{NP}$.",
+      "answer": [
+        "(1) **Definitions and Difference**:\n- **Class $\\mathrm{P}$**: The set of decision problems that can be **solved** by a deterministic algorithm in polynomial time (i.e., $O(n^k)$ time for some constant $k$, where $n = |x|$ is the input size).\n- **Class $\\mathrm{NP}$** (Nondeterministic Polynomial time): The set of decision problems $\\Pi$ for which every \"yes\" instance $x$ possesses a polynomial-size **certificate** (witness) $y$ ($|y| \\le p(|x|)$ for some polynomial $p$) that can be **verified** by a deterministic polynomial-time algorithm $Q(x, y)$ (and no \"no\" instance has a valid certificate accepted by $Q$).\n- **Difference**: $\\mathrm{P}$ captures problems whose solutions can be **found** efficiently (in polynomial time), whereas $\\mathrm{NP}$ captures problems whose proposed solutions/certificates can be **checked/verified** efficiently (in polynomial time).\n\n(2) **Proof that $\\mathrm{P} \\subseteq \\mathrm{NP}$**:\nLet $\\Pi$ be any decision problem in $\\mathrm{P}$. Then there exists a deterministic polynomial-time algorithm $A$ that solves $\\Pi$ on any input $x$. We construct a polynomial-time verifier $Q(x, y)$ for $\\Pi$ that simply ignores the certificate $y$ (e.g., takes the empty certificate $y = \\varepsilon$, or the execution trace of $A$ on $x$), runs $A(x)$ in polynomial time, and returns \"accept\" if and only if $A(x)$ outputs \"yes\". Thus every \"yes\" instance has a trivially polynomial-size verifiable certificate (and no \"no\" instance is accepted), proving $\\Pi \\in \\mathrm{NP}$. Hence $\\mathrm{P} \\subseteq \\mathrm{NP}$."
+      ],
+      "rubric": "Part (1) 3 marks: 1 mark for defining P (polynomial-time solvable), 1 mark for defining NP (polynomial-time verifiable certificate for 'yes' instances), 1 mark for contrasting solving vs. verifying. Part (2) 3 marks: clearly showing that any polynomial-time solver $A$ for $\\Pi \\in \\mathrm{P}$ directly yields a polynomial-time verifier $Q$ (either ignoring $y$ and running $A(x)$, or checking the polynomial-size execution record of $A(x)$).",
+      "explanation": "Whether the reverse inclusion $\\mathrm{NP} \\subseteq \\mathrm{P}$ holds (the $\\mathrm{P} = \\mathrm{NP}$ question) remains the most famous open problem in theoretical computer science."
+    },
+    {
+      "id": "F2-Q1",
+      "unit": "F2",
+      "section": "Drills · Kruskal's Algorithm",
+      "topic": "Kruskal's MST Total Weight",
+      "difficulty": 2,
+      "tags": [
+        "Drill",
+        "MST",
+        "Kruskal"
+      ],
+      "type": "numeric",
+      "question": "Consider the weighted undirected graph $G = (V, E)$ with $V = \\{1, 2, 3, 4, 5\\}$ and edges $(1,2)=4$, $(1,3)=1$, $(2,3)=3$, $(2,4)=6$, $(3,4)=2$, $(3,5)=7$, $(4,5)=5$. Running **Kruskal's algorithm** produces a Minimum Spanning Tree of total weight ____.",
+      "answer": [
+        "11"
+      ],
+      "explanation": "Sort edges by weight: `(1,3)=1` (add), `(3,4)=2` (add), `(2,3)=3` (add), `(1,2)=4` (skip—creates cycle `1-2-3-1`), `(4,5)=5` (add). We now have $n - 1 = 4$ edges spanning all 5 vertices, so Kruskal stops. Total weight $= 1 + 2 + 3 + 5 = 11$."
+    },
+    {
+      "id": "F2-Q2",
+      "unit": "F2",
+      "section": "Drills · MST Structural Properties",
+      "topic": "Cut Property and Cycle Property",
+      "difficulty": 2,
+      "tags": [
+        "Drill",
+        "MST",
+        "Cycle Property"
+      ],
+      "type": "single_choice",
+      "question": "Assume an undirected connected graph $G = (V, E)$ has distinct edge weights. Which statement accurately describes the **Cycle Property** of Minimum Spanning Trees?",
+      "options": [
+        {
+          "label": "A",
+          "text": "The lightest edge in any cycle of $G$ must belong to every MST of $G$"
+        },
+        {
+          "label": "B",
+          "text": "The heaviest edge in any cycle of $G$ cannot belong to the MST of $G$"
+        },
+        {
+          "label": "C",
+          "text": "Every edge crossing any cut of $G$ with weight below the graph average belongs to the MST"
+        },
+        {
+          "label": "D",
+          "text": "Removing any edge from a cycle always decreases the weight of the MST"
+        }
+      ],
+      "answer": "B",
+      "explanation": "By the **Cycle Property**, if $e$ is the strictly heaviest edge on some cycle $C$ of $G$, then $e$ cannot appear in any MST (otherwise deleting $e$ from the MST splits the tree into two components that must be reconnected by some lighter edge $e' \\in C$, yielding a strictly lighter spanning tree). Note that A is false: the lightest edge in a cycle might still be the heaviest edge in another cycle."
+    },
+    {
+      "id": "F2-Q3",
+      "unit": "F2",
+      "section": "Drills · MST Complexity Comparison",
+      "topic": "Prim vs. Kruskal on Dense Graphs",
+      "difficulty": 2,
+      "tags": [
+        "Drill",
+        "MST",
+        "Prim",
+        "Kruskal",
+        "Complexity"
+      ],
+      "type": "single_choice",
+      "question": "Compare Kruskal's algorithm ($O(m \\log n)$) and Jarnik-Prim's algorithm (implemented with a Fibonacci heap in $O(m + n \\log n)$, or an unsorted array in $O(n^2)$) on a **dense** graph where $m = \\Theta(n^2)$. Which statement is correct?",
+      "options": [
+        {
+          "label": "A",
+          "text": "Kruskal's algorithm is asymptotically faster because sorting edges takes $O(n \\log n)$"
+        },
+        {
+          "label": "B",
+          "text": "Jarnik-Prim's algorithm achieves $O(n^2)$, asymptotically faster than Kruskal's $O(n^2 \\log n)$"
+        },
+        {
+          "label": "C",
+          "text": "Both algorithms require $\\Theta(n^3)$ time on dense graphs"
+        },
+        {
+          "label": "D",
+          "text": "Kruskal's algorithm does not work on dense graphs"
+        }
+      ],
+      "answer": "B",
+      "explanation": "When $m = \\Theta(n^2)$, sorting the $m$ edges in Kruskal's algorithm costs $\\Theta(m \\log m) = \\Theta(n^2 \\log n)$. Jarnik-Prim's algorithm runs in $O(m + n \\log n) = O(n^2)$ with a Fibonacci heap (or even with a simple array scan per iteration), eliminating the $\\log n$ factor on dense graphs."
+    },
+    {
+      "id": "F2-Q4",
+      "unit": "F2",
+      "section": "Drills · Shortest Paths with Negative Edges",
+      "topic": "Bellman-Ford Algorithm",
+      "difficulty": 3,
+      "tags": [
+        "Drill",
+        "Shortest Paths",
+        "Bellman-Ford"
+      ],
+      "type": "numeric",
+      "question": "Consider a 4-vertex directed weighted graph with vertices $V = \\{1, 2, 3, 4\\}$ and directed edges $(1, 2)=5$, $(1, 3)=2$, $(2, 4)=1$, $(3, 2)=-4$, $(3, 4)=4$ (no negative-weight cycles). After running the **Bellman-Ford algorithm** from source vertex `1`, what is the shortest-path distance from vertex `1` to vertex `4`? ____",
+      "answer": [
+        "-1"
+      ],
+      "explanation": "Bellman-Ford relaxes all edges up to $|V| - 1 = 3$ times, handling negative edge weights cleanly. Path `1 -> 3 -> 2 -> 4` has weight $2 + (-4) + 1 = -1$, beating `1 -> 2 -> 4` (weight `6`) and `1 -> 3 -> 4` (weight `6`). Thus $d(1, 4) = -1$."
+    },
+    {
+      "id": "F2-Q5",
+      "unit": "F2",
+      "section": "Drills · All-Pairs Shortest Paths",
+      "topic": "Floyd-Warshall Algorithm",
+      "difficulty": 2,
+      "tags": [
+        "Drill",
+        "Shortest Paths",
+        "Floyd-Warshall"
+      ],
+      "type": "numeric",
+      "question": "Consider the 4-vertex directed weighted graph with vertices $V = \\{1, 2, 3, 4\\}$ and directed edges $(1, 2)=3$, $(1, 4)=9$, $(2, 3)=2$, $(3, 4)=1$, $(4, 1)=4$. After running the **Floyd-Warshall algorithm** ($O(n^3)$), the all-pairs shortest-path distance $d(1, 4) =$ ____ and the distance $d(3, 2) =$ ____.",
+      "answer": [
+        "6",
+        "8"
+      ],
+      "explanation": "For $d(1, 4)$: direct edge `(1, 4)` costs `9`, but passing through intermediates `2` and `3` gives path `1 -> 2 -> 3 -> 4` of length $3 + 2 + 1 = 6$. For $d(3, 2)$: the only path from `3` to `2` is `3 -> 4 -> 1 -> 2`, with length $1 + 4 + 3 = 8$."
+    },
+    {
+      "id": "F2-Q6",
+      "unit": "F2",
+      "section": "Drills · NP-Completeness Proofs",
+      "topic": "Karp Reduction Direction",
+      "difficulty": 2,
+      "tags": [
+        "Drill",
+        "NP-Complete",
+        "Karp Reduction"
+      ],
+      "type": "single_choice",
+      "question": "Given a known NP-complete problem $\\Pi'$, which two steps are required to prove that a target decision problem $\\Pi$ is **NP-complete**?",
+      "options": [
+        {
+          "label": "A",
+          "text": "Show $\\Pi \\in \\mathrm{P}$ and construct a polynomial-time Karp reduction $\\Pi \\propto \\Pi'$"
+        },
+        {
+          "label": "B",
+          "text": "Show $\\Pi \\in \\mathrm{NP}$ and construct a polynomial-time Karp reduction $\\Pi \\propto \\Pi'$ (from $\\Pi$ to $\\Pi'$)"
+        },
+        {
+          "label": "C",
+          "text": "Show $\\Pi \\in \\mathrm{NP}$ and construct a polynomial-time Karp reduction $\\Pi' \\propto \\Pi$ (from the known NP-complete problem $\\Pi'$ to $\\Pi$)"
+        },
+        {
+          "label": "D",
+          "text": "Show $\\Pi \\notin \\mathrm{P}$ and construct an exponential-time reduction $\\Pi' \\propto \\Pi$"
+        }
+      ],
+      "answer": "C",
+      "explanation": "To prove $\\Pi$ is NP-complete, you must show (1) $\\Pi \\in \\mathrm{NP}$ (it is no harder than NP), and (2) $\\Pi$ is NP-hard by reducing a **known NP-complete problem $\\Pi'$ to $\\Pi$** ($\\Pi' \\propto \\Pi$) in polynomial time, proving $\\Pi$ is at least as hard as every problem in NP via transitivity of $\\propto$. Reversing the direction ($\\Pi \\propto \\Pi'$) only proves $\\Pi \\in \\mathrm{NP}$, not hardness!"
+    },
+    {
+      "id": "F2-Q7",
+      "unit": "F2",
+      "section": "Drills · Classic Karp Reduction",
+      "topic": "Reducing Hamiltonian Cycle to TSP",
+      "difficulty": 3,
+      "tags": [
+        "Drill",
+        "NP-Complete",
+        "Karp Reduction",
+        "TSP"
+      ],
+      "type": "short_answer",
+      "question": "Briefly describe the polynomial-time **Karp reduction** from the **Hamiltonian Cycle (`HC`)** problem on an undirected graph $G = (V, E)$ ($|V| = n$) to the decision version of the **Traveling Salesperson Problem (`TSP`)**: specify the constructed complete graph edge weights $d(i, j)$ and budget threshold $L$, and explain why $G$ has a Hamiltonian cycle if and only if the constructed `TSP` instance has a tour of total cost at most $L$.",
+      "answer": [
+        "- **Construction**: Given an instance $G = (V, E)$ of `HC` with $|V| = n$ cities, construct a complete graph on the same $n$ vertices with edge costs\n$$d(i, j) = \\begin{cases} 1, & \\text{if } (i, j) \\in E, \\\\ 2, & \\text{if } (i, j) \\notin E, \\end{cases}$$\nand set the TSP budget threshold to $L = n$. This construction runs in $O(n^2)$ (polynomial) time.\n- **Correctness ($\\iff$)**:\n  - ($\\Rightarrow$) If $G$ has a Hamiltonian cycle, visiting its $n$ vertices in cycle order uses $n$ edges all in $E$, each of cost `1`, yielding a valid TSP tour of total cost $n \\le L$.\n  - ($\\Leftarrow$) Conversely, any TSP tour visits all $n$ vertices using exactly $n$ edges, each of cost at least `1`. A tour has total cost $\\le n$ if and only if **every** edge on the tour has cost `1` (hence belongs to $E$), which directly defines a Hamiltonian cycle in $G$."
+      ],
+      "rubric": "2 marks for defining the complete graph weights $d(i,j)=1$ for $(i,j)\\in E$ and $2$ otherwise, plus budget $L = n$; 1 mark for noting polynomial construction time; 2 marks for proving both directions of the 'if and only if' equivalence.",
+      "explanation": "Together with the trivial observation that decision-TSP belongs to $\\mathrm{NP}$ (a tour of $n$ cities is a polynomial-size certificate whose total weight can be summed and compared against $L$ in $O(n)$ time), this reduction $\\mathrm{HC} \\propto \\mathrm{TSP}$ proves that decision-TSP is NP-complete."
+    }
+  ]
+}

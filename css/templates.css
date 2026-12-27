@@ -1,0 +1,85 @@
+/* Question templates in the contribution view and its editor. */
+.tpl-entry {
+  display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap;
+  gap: 12px; padding: 14px 0 16px; border-block: 1px solid var(--rule); margin-bottom: 18px;
+}
+.tpl-entry h3 { font-size: 1.05rem; }
+.tpl-entry p, .tpl-note, .tpl-notice { font-size: .82rem; color: var(--ink-70); line-height: 1.55; }
+.tpl-entry p { margin-top: 4px; }
+.tpl-editor.sheet {
+  width: min(1000px, calc(100vw - 32px)); max-height: 92vh; max-height: 92dvh;
+  overflow: hidden; overflow-wrap: anywhere;
+}
+.tpl-editor[open] { display: grid; grid-template-rows: auto minmax(0, 1fr) auto; }
+.tpl-content { padding: 16px 18px; overflow: auto; overscroll-behavior: contain; }
+.tpl-toolbar, .tpl-editor .sheet__foot { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.tpl-toolbar { margin-bottom: 10px; }
+.tpl-editor .btn { font-size: .8rem; padding: 7px 11px; letter-spacing: .01em; }
+.tpl-editor .btn--sm { padding: 4px 8px; }
+.tpl-editor :is(input[type=text], textarea, select) {
+  width: 100%; min-width: 0; font-family: inherit; font-size: .94rem;
+  padding: 6px 9px; border: 1px solid var(--rule-firm); border-radius: var(--radius);
+  color: var(--ink); background: var(--surface); line-height: 1.45;
+}
+.tpl-editor :is(input[type=text], textarea, select):focus { border-color: var(--accent); }
+.tpl-editor textarea { resize: vertical; }
+.tpl-toolbar select { flex: 1 1 200px; }
+.tpl-layout {
+  margin-top: 14px; padding-top: 16px; border-top: 1px solid var(--rule);
+  display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); align-items: start; gap: 24px;
+}
+.tpl-form { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px 14px; }
+.tpl-wide { grid-column: 1 / -1; }
+.tpl-field, .tpl-options {
+  display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px; align-items: center;
+  font-size: .84rem; color: var(--ink-70);
+}
+.tpl-field > :is(input,textarea,select), .tpl-option { grid-column: 1 / -1; grid-row: 2; }
+.tpl-option { display: grid; grid-template-columns: 68px minmax(0, 1fr) auto; gap: 6px; grid-row: auto; align-items: center; }
+.tpl-required { display: inline-flex; align-items: center; font-size: .78rem; cursor: pointer; }
+.tpl-required input { accent-color: var(--accent); margin: 0 5px 0 0; }
+.tpl-form summary { cursor: pointer; color: var(--accent-ink); font-size: .88rem; }
+.tpl-form details .tpl-field { margin-top: 8px; }
+.tpl-side { display: grid; gap: 10px; }
+.tpl-preview {
+  background: var(--surface-2); border-left: 3px solid var(--accent);
+  min-height: 5rem; max-height: 32vh; overflow: auto; padding: 14px; white-space: pre-wrap;
+  font-size: .95rem; margin-bottom: 8px;
+}
+.tpl-preview p { margin-top: 5px; }
+.tpl-preview strong { font-size: .83rem; color: var(--accent-ink); }
+.tpl-preview .tpl-answer { margin-top: 10px; padding-top: 9px; border-top: 1px solid var(--rule); }
+.tpl-questions { margin: 0; padding: 0; max-height: 24vh; overflow: auto; }
+.tpl-questions li { display: flex; align-items: center; gap: 12px; padding: 6px 0; border-top: 1px solid var(--rule); font-size: .88rem; }
+.tpl-questions span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tpl-notice { flex: 1 1 160px; color: var(--ok-ink); }
+.tpl-notice.is-bad { color: var(--bad-ink); }
+@media (max-width: 760px) {
+  .tpl-editor.sheet { width: calc(100vw - 16px); max-width: none; max-height: 96vh; max-height: 96dvh; }
+  .tpl-layout { grid-template-columns: minmax(0, 1fr); }
+  .tpl-editor :is(.sheet__head, .sheet__foot, .tpl-content) { padding: 10px 12px; }
+  .tpl-editor :is(input[type=text], textarea, select) { font-size: 1rem; }
+  .tpl-editor .btn { padding: 6px 8px; }
+  .tpl-notice { flex-basis: 100%; }
+  .tpl-editor .sheet__foot .btn { flex: 1 1 0; line-height: 1.3; }
+  .tpl-form { column-gap: 8px; }
+  .tpl-toolbar select { flex-basis: 100%; }
+}
+@media (max-width: 420px) {
+  .tpl-form { grid-template-columns: minmax(0, 1fr); }
+}
+/* The embedded Quiz distribution also offers the conversion prompt. */
+:where(.prompt-box) header {
+  display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  padding: 5px 8px 5px 18px; border-bottom: 1px solid var(--rule); background: var(--surface);
+}
+:where(.prompt-copy) {
+  display: inline-flex; align-items: center; gap: 8px; min-height: 42px;
+  padding: 0 10px; font-size: .86rem; font-weight: 600; white-space: nowrap; cursor: pointer;
+  border: 0; border-radius: var(--radius); background: transparent; color: var(--accent-ink);
+}
+:where(.prompt-copy) svg { width: 20px; height: 20px; }
+.codebox.prompt-box pre { white-space: pre-wrap; overflow-wrap: anywhere; max-height: clamp(150px,24vh,230px); }
+:where(.prompt-box) pre a { color: var(--accent-ink); text-decoration: underline; text-underline-offset: .18em; }
+.tpl-score { padding-block: 6px 12px; border-bottom: 1px solid var(--rule); }
+.tpl-score:last-child { border: 0; }

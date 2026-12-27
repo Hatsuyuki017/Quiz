@@ -1,0 +1,810 @@
+{
+  "schema": "quiz-ledger/bank@1",
+  "id": "ouc-oor-final-2026spring",
+  "course": {
+    "institution": "中国海洋大学",
+    "code": "OOR · Final",
+    "title": "Optimisation and Operations Research",
+    "term": "2026-spring",
+    "language": {
+      "question": "en",
+      "explanation": "en"
+    }
+  },
+  "meta": {
+    "version": "1.0.0",
+    "updated": "2026-12-14",
+    "authors": [
+      "Course Assessment & Review Team"
+    ],
+    "source": "Original English final-exam mock and topic practice aligned with OUC Haide College Optimisation and Operations Research sample final examination, lecture notes, tutorials, and assignments.",
+    "note": "Contains a full 5-question, 100-mark closed-book Final Exam Mock (Q1: 32, Q2: 14, Q3: 12, Q4: 18, Q5: 24) decomposed into 20 Quiz items, plus 12 additional topic-targeted practice questions spanning standard form, Phase I, sensitivity analysis, duality proofs, Simplex complexity, IP formulation, Dijkstra, TSP, maximum flow, and Branch-and-Bound."
+  },
+  "units": [
+    {
+      "id": "EXAM-Q1",
+      "title": "Final Mock — Q1: Feasible Regions & Simplex Operations [32 marks]",
+      "group": "100-Mark Final Exam Mock"
+    },
+    {
+      "id": "EXAM-Q2",
+      "title": "Final Mock — Q2: Linear Programming Formulation [14 marks]",
+      "group": "100-Mark Final Exam Mock"
+    },
+    {
+      "id": "EXAM-Q3",
+      "title": "Final Mock — Q3: Duality & Complementary Slackness [12 marks]",
+      "group": "100-Mark Final Exam Mock"
+    },
+    {
+      "id": "EXAM-Q4",
+      "title": "Final Mock — Q4: Greedy Knapsack Heuristic [18 marks]",
+      "group": "100-Mark Final Exam Mock"
+    },
+    {
+      "id": "EXAM-Q5",
+      "title": "Final Mock — Q5: Branch and Bound [24 marks]",
+      "group": "100-Mark Final Exam Mock"
+    },
+    {
+      "id": "PRAC-LP",
+      "title": "Practice — Standard Form, Phase I & Sensitivity Analysis",
+      "group": "Topic Practice"
+    },
+    {
+      "id": "PRAC-DUAL",
+      "title": "Practice — Duality Theory & Simplex Complexity",
+      "group": "Topic Practice"
+    },
+    {
+      "id": "PRAC-IP",
+      "title": "Practice — Integer Programming, Heuristics & Networks",
+      "group": "Topic Practice"
+    }
+  ],
+  "questions": [
+    {
+      "id": "F-Q1a",
+      "unit": "EXAM-Q1",
+      "section": "Question 1(a) [6 marks]",
+      "topic": "Feasible Region Inequalities from Vertices",
+      "difficulty": 1,
+      "tags": [
+        "final-mock",
+        "6-marks",
+        "feasible-region",
+        "topic-1"
+      ],
+      "type": "short_answer",
+      "question": "A bounded convex polygonal feasible region in the $(x_1, x_2)$-plane has its four vertices at $(0, 0)$, $(0, 2)$, $(2, 3)$, and $(3, 0)$, connected in that order around the boundary. Write down all linear inequalities that describe this feasible region, including non-negativity constraints.",
+      "answer": [
+        "$-x_1 + 2x_2 \\le 4$, $3x_1 + x_2 \\le 9$, $x_1 \\ge 0$, and $x_2 \\ge 0$."
+      ],
+      "rubric": "2 marks for the upper edge $-x_1 + 2x_2 \\le 4$ (or equivalent); 2 marks for the right edge $3x_1 + x_2 \\le 9$ (or equivalent); 2 marks for both non-negativity constraints $x_1 \\ge 0$ and $x_2 \\ge 0$ (1 mark each).",
+      "explanation": "The edge from $(0,0)$ to $(0,2)$ lies on $x_1 = 0$ with the interior on the side $x_1 \\ge 0$, and the edge from $(0,0)$ to $(3,0)$ lies on $x_2 = 0$ with the interior on the side $x_2 \\ge 0$. The line through $(0,2)$ and $(2,3)$ has slope $\\frac{3-2}{2-0} = \\frac{1}{2}$, giving $x_2 = \\frac{1}{2}x_1 + 2$, i.e., $-x_1 + 2x_2 = 4$; testing $(0,0)$ gives $0 \\le 4$, so $-x_1 + 2x_2 \\le 4$. The line through $(2,3)$ and $(3,0)$ has slope $\\frac{0-3}{3-2} = -3$, giving $x_2 = -3(x_1 - 3)$, i.e., $3x_1 + x_2 = 9$; testing $(0,0)$ gives $0 \\le 9$, so $3x_1 + x_2 \\le 9$. Checking $(2,3)$ confirms $-2 + 6 = 4$ and $6 + 3 = 9$."
+    },
+    {
+      "id": "F-Q1b",
+      "unit": "EXAM-Q1",
+      "section": "Question 1(b) [4 marks]",
+      "topic": "Constructing the Initial Simplex Tableau",
+      "difficulty": 1,
+      "tags": [
+        "final-mock",
+        "4-marks",
+        "simplex-tableau",
+        "topic-2"
+      ],
+      "type": "compound",
+      "question": "Construct the initial Simplex tableau (using columns $x_1, x_2, x_3, x_4 \\mid z \\mid b$, where $x_3$ and $x_4$ are slack variables after converting every constraint to $\\le$ form) for the linear program:\n$$\\max z = -3x_1 + 2x_2 - 5$$\nsubject to\n$$2x_1 - x_2 \\le 8, \\qquad -x_1 + 3x_2 \\ge 4, \\qquad x_1, x_2 \\ge 0.$$\nRow 1 of the tableau is $\\begin{array}{cccc|c|c} 2 & -1 & 1 & 0 & 0 & 8 \\end{array}$. Enter the missing entries specified below.",
+      "prompts": [
+        "Row 2, column $x_1$",
+        "Row 2, column $x_2$",
+        "Row 2, column $b$",
+        "Bottom ($z$) row, column $x_1$",
+        "Bottom ($z$) row, column $x_2$",
+        "Bottom ($z$) row, column $b$"
+      ],
+      "answer": [
+        "1",
+        "-3",
+        "-4",
+        "3",
+        "-2",
+        "-5"
+      ],
+      "explanation": "First convert the second constraint $-x_1 + 3x_2 \\ge 4$ to $\\le$ form by multiplying by $-1$: $x_1 - 3x_2 \\le -4$. Introducing slack variables $x_3, x_4 \\ge 0$ gives $2x_1 - x_2 + x_3 = 8$ and $x_1 - 3x_2 + x_4 = -4$. Rewriting the objective $z = -3x_1 + 2x_2 - 5$ as $3x_1 - 2x_2 + z = -5$ yields the full initial tableau:\n$$\\begin{array}{cccc|c|c} x_1 & x_2 & x_3 & x_4 & z & b \\\\ \\hline 2 & -1 & 1 & 0 & 0 & 8 \\\\ 1 & -3 & 0 & 1 & 0 & -4 \\\\ \\hline 3 & -2 & 0 & 0 & 1 & -5 \\end{array}$$\n(Note that $b_2 = -4 < 0$, so this initial tableau is not yet in feasible canonical form and would require Phase I before Phase II.)"
+    },
+    {
+      "id": "F-Q1c",
+      "unit": "EXAM-Q1",
+      "section": "Question 1(c) [2 marks]",
+      "topic": "Simplex Phase II Mandatory Pivot Rule",
+      "difficulty": 1,
+      "tags": [
+        "final-mock",
+        "2-marks",
+        "simplex-phase-ii",
+        "topic-2"
+      ],
+      "type": "short_answer",
+      "question": "Explain the next step of the Simplex (Phase II) algorithm for the following feasible canonical tableau:\n$$\\begin{array}{cccc|c|c} x_1 & x_2 & x_3 & x_4 & z & b \\\\ \\hline 4 & 2 & 1 & 0 & 0 & 6 \\\\ -1 & 3 & 0 & 1 & 0 & 5 \\\\ \\hline -3 & 2 & 0 & 0 & 1 & 4 \\end{array}$$",
+      "answer": [
+        "Pivot at entry $(1, 1)$ (row 1, column 1), so $x_1$ enters the basis and $x_3$ leaves."
+      ],
+      "rubric": "1 mark for identifying column 1 as the only negative entry in the bottom ($z$) row ($-3 < 0$); 1 mark for selecting row 1 as the only row with a positive entry $a_{11} = 4 > 0$ in column 1 (since $a_{21} = -1 < 0$ is excluded).",
+      "explanation": "By the mandatory column choice rule for Simplex Phase II, we must pick a column $j$ with a negative entry in the bottom ($z$) row; here column 1 ($x_1$) is the unique choice since $-c_1 = -3 < 0$. By the mandatory row choice rule, we only consider rows with $a_{i1} > 0$. Since $a_{21} = -1 < 0$ is inadmissible, row 1 ($a_{11} = 4 > 0$) is the sole candidate, so we pivot at $(1, 1)$."
+    },
+    {
+      "id": "F-Q1d",
+      "unit": "EXAM-Q1",
+      "section": "Question 1(d) [2 marks]",
+      "topic": "Simplex Phase II Minimum Ratio Test",
+      "difficulty": 1,
+      "tags": [
+        "final-mock",
+        "2-marks",
+        "simplex-phase-ii",
+        "ratio-test",
+        "topic-2"
+      ],
+      "type": "short_answer",
+      "question": "Explain the next step of the Simplex (Phase II) algorithm for the following feasible canonical tableau:\n$$\\begin{array}{cccccc|c|c} x_1 & x_2 & x_3 & x_4 & x_5 & x_6 & z & b \\\\ \\hline 0 & 3 & 1 & -1 & 1/2 & 0 & 0 & 5 \\\\ 1 & -2 & 0 & 2 & 3/2 & 0 & 0 & 3 \\\\ 0 & 1 & 0 & 0 & 1 & 1 & 0 & 4 \\\\ \\hline 0 & 4 & 0 & 2 & -3/2 & 0 & 1 & 11 \\end{array}$$",
+      "answer": [
+        "Pivot at entry $(2, 5)$ (row 2, column 5), so $x_5$ enters the basis and $x_1$ leaves."
+      ],
+      "rubric": "1 mark for identifying column 5 ($x_5$) as the unique negative entry in the $z$-row ($-3/2 < 0$); 1 mark for computing all three ratios $b_i/a_{i5}$ ($10, 2, 4$) and selecting the minimum ratio in row 2.",
+      "explanation": "Column 5 ($x_5$) is the only column with a negative bottom-row entry ($-3/2 < 0$), so $x_5$ must enter. All three entries in column 5 are positive, so we compute the minimum ratios $b_i / a_{i5}$: Row 1 gives $5 / (1/2) = 10$; Row 2 gives $3 / (3/2) = 2$; Row 3 gives $4 / 1 = 4$. The smallest ratio is $2$ in row 2, so we pivot at $(2, 5)$."
+    },
+    {
+      "id": "F-Q1e",
+      "unit": "EXAM-Q1",
+      "section": "Question 1(e) [2 marks]",
+      "topic": "Simplex Phase II Optimality Termination",
+      "difficulty": 1,
+      "tags": [
+        "final-mock",
+        "2-marks",
+        "simplex-termination",
+        "topic-2"
+      ],
+      "type": "short_answer",
+      "question": "Explain the next step of the Simplex (Phase II) algorithm for the following feasible canonical tableau:\n$$\\begin{array}{cccccc|c|c} x_1 & x_2 & x_3 & x_4 & x_5 & x_6 & z & b \\\\ \\hline 0 & 2 & 1 & 0 & 1/2 & 0 & 0 & 7/2 \\\\ 1 & 1/3 & 0 & 0 & 2/3 & 0 & 0 & 5/3 \\\\ 0 & -1 & 0 & 1 & -1/2 & 1 & 0 & 2 \\\\ \\hline 0 & 5/3 & 0 & 0 & 4/3 & 2 & 1 & 19/3 \\end{array}$$",
+      "answer": [
+        "Stop (terminate): there are no negative entries in the bottom ($z$) row, so no entering variable can be chosen and the current basic feasible solution is optimal."
+      ],
+      "rubric": "1 mark for observing that every non-RHS entry in the bottom ($z$) row is non-negative; 1 mark for concluding that Simplex Phase II terminates at an optimal solution.",
+      "explanation": "In the bottom ($z$) row, all variable coefficients are non-negative ($0, 5/3, 0, 0, 4/3, 2 \\ge 0$). Because no column satisfies the mandatory rule $-c_j < 0$, the objective value cannot be increased further. Simplex Phase II terminates, and the current basic feasible solution is optimal with $z^* = 19/3$."
+    },
+    {
+      "id": "F-Q1f",
+      "unit": "EXAM-Q1",
+      "section": "Question 1(f) [2 marks]",
+      "topic": "Simplex Phase II Unboundedness Termination",
+      "difficulty": 1,
+      "tags": [
+        "final-mock",
+        "2-marks",
+        "simplex-unbounded",
+        "topic-2"
+      ],
+      "type": "short_answer",
+      "question": "Explain the next step of the Simplex (Phase II) algorithm for the following feasible canonical tableau:\n$$\\begin{array}{cccc|c|c} x_1 & x_2 & x_3 & x_4 & z & b \\\\ \\hline 3 & -2 & 1 & 0 & 0 & 4 \\\\ 1 & 0 & 0 & 1 & 0 & 2 \\\\ \\hline 1 & -4 & 0 & 0 & 1 & 3 \\end{array}$$",
+      "answer": [
+        "Stop (terminate): column 2 ($x_2$) has $-c_2 = -4 < 0$, but all entries $a_{i2} \\le 0$ ($-2$ and $0$), so no leaving row exists and the LP is unbounded."
+      ],
+      "rubric": "1 mark for identifying column 2 ($x_2$) as the entering column ($-4 < 0$) and noting all $a_{i2} \\le 0$; 1 mark for concluding that Simplex terminates because the problem is unbounded.",
+      "explanation": "Column 2 ($x_2$) has the only negative entry in the bottom row ($-4 < 0$), so $x_2$ is chosen to enter. However, the constraint column entries are $a_{12} = -2 \\le 0$ and $a_{22} = 0 \\le 0$; none is strictly positive. Increasing $x_2 = t > 0$ keeps $x_3 = 4 + 2t \\ge 0$ and $x_4 = 2 \\ge 0$ feasible while driving $z = 3 + 4t \\to \\infty$. Thus Simplex terminates and the problem is unbounded."
+    },
+    {
+      "id": "F-Q1g",
+      "unit": "EXAM-Q1",
+      "section": "Question 1(g) [4 marks]",
+      "topic": "Feasible Canonical Form Criteria",
+      "difficulty": 2,
+      "tags": [
+        "final-mock",
+        "4-marks",
+        "feasible-canonical-form",
+        "topic-2"
+      ],
+      "type": "short_answer",
+      "question": "Is the following Simplex tableau in feasible canonical form? Explain your answer clearly.\n$$\\begin{array}{ccccccc|c|c} x_1 & x_2 & x_3 & x_4 & x_5 & x_6 & x_7 & z & b \\\\ \\hline 2 & 1 & 0 & -1/2 & 1 & 0 & 0 & 0 & 3 \\\\ -1 & 3 & 0 & 1/2 & 0 & 1 & 0 & 0 & 0 \\\\ 1 & -2 & 1 & 2 & 0 & 0 & 0 & 0 & 5 \\\\ \\hline 3 & -1 & 0 & 4 & 0 & 0 & 2 & 1 & -6 \\end{array}$$",
+      "answer": [
+        "Yes. It is in feasible canonical form because it has a full set of $m = 3$ unit basic columns ($x_5, x_6, x_3$) with zeros in the $z$-row, and all right-hand-side constraint values $b_i$ are non-negative ($3, 0, 5 \\ge 0$). The negative entry $-6$ in the bottom-right corner ($z_0$) does not violate feasibility."
+      ],
+      "rubric": "1 mark for stating 'Yes'; 1.5 marks for identifying the full set of three basic columns ($x_5$ for row 1, $x_6$ for row 2, $x_3$ for row 3) with zeros in the $z$-row; 1.5 marks for verifying all constraint RHS entries $b_1=3, b_2=0, b_3=5$ are non-negative (noting that $b_i = 0$ is permitted and $z_0 = -6$ may be negative).",
+      "explanation": "A Simplex tableau with $m = 3$ constraints is in feasible canonical form if: (1) there are $m = 3$ distinct basic columns forming the columns of the $3 \\times 3$ identity matrix (in any order) with $0$ in the $z$-row — here $x_5 = (1,0,0,0)^T$, $x_6 = (0,1,0,0)^T$, and $x_3 = (0,0,1,0)^T$ satisfy this; and (2) all constraint RHS values $b_i \\ge 0$ — here $b = (3, 0, 5)^T \\ge 0$ (zero is non-negative, giving a degenerate BFS). The objective value $z_0 = -6$ in the bottom-right corner is unrestricted in sign and does not affect feasibility."
+    },
+    {
+      "id": "F-Q1h",
+      "unit": "EXAM-Q1",
+      "section": "Question 1(h) [2 marks]",
+      "topic": "Executing One Simplex Pivot Step",
+      "difficulty": 2,
+      "tags": [
+        "final-mock",
+        "2-marks",
+        "simplex-pivot",
+        "topic-2"
+      ],
+      "type": "compound",
+      "question": "Perform one step of Simplex Phase II on the following tableau:\n$$\\begin{array}{ccccc|c|c} x_1 & x_2 & x_3 & s_4 & s_5 & z & b \\\\ \\hline 3 & 0 & 1/2 & 1 & -1/2 & 0 & 7/2 \\\\ 1 & 1 & 1/2 & 0 & 1/2 & 0 & 3/2 \\\\ \\hline 4 & 0 & -2 & 0 & 1 & 1 & 5 \\end{array}$$\nDetermine the pivot location and enter the specified entries of the resulting tableau.",
+      "prompts": [
+        "New Row 1, column $x_1$",
+        "New Row 1, column $x_2$",
+        "New Row 1, column $b$",
+        "New Row 2, column $x_1$",
+        "New Row 2, column $b$",
+        "New Bottom ($z$) row, column $x_1$",
+        "New Bottom ($z$) row, column $s_5$",
+        "New Bottom ($z$) row, column $b$"
+      ],
+      "answer": [
+        "2",
+        "-1",
+        "2",
+        "2",
+        "3",
+        "8",
+        "3",
+        "11"
+      ],
+      "explanation": "Column 3 ($x_3$) has the only negative $z$-row entry ($-2$). Ratios: Row 1 gives $(7/2)/(1/2) = 7$; Row 2 gives $(3/2)/(1/2) = 3$. Hence we pivot at $(2, 3)$ (pivot element $1/2$). Multiplying Row 2 by $2$ gives $R_2' = (2, 2, 1, 0, 1 \\mid 0 \\mid 3)$. Updating Row 1 via $R_1' = R_1 - \\frac{1}{2} R_2'$ gives $(2, -1, 0, 1, -1 \\mid 0 \\mid 2)$. Updating the $z$-row via $R_z' = R_z + 2 R_2'$ gives $(8, 4, 0, 0, 3 \\mid 1 \\mid 11)$."
+    },
+    {
+      "id": "F-Q1i",
+      "unit": "EXAM-Q1",
+      "section": "Question 1(i) [2 marks]",
+      "topic": "Simplex Pivot with Bland's Rule",
+      "difficulty": 2,
+      "tags": [
+        "final-mock",
+        "2-marks",
+        "blands-rule",
+        "simplex-pivot",
+        "topic-2"
+      ],
+      "type": "compound",
+      "question": "Perform one step of Simplex Phase II on the following tableau using **Bland's rule** to break any ties:\n$$\\begin{array}{cccccc|c|c} x_1 & x_2 & x_3 & x_4 & x_5 & x_6 & z & b \\\\ \\hline 3 & 2 & 1 & 2 & 1 & 0 & 0 & 6 \\\\ 2 & 4 & -1 & 1 & 0 & 1 & 0 & 5 \\\\ \\hline -2 & -2 & 0 & 1 & 0 & 0 & 1 & 4 \\end{array}$$\nEnter the specified exact entries (as integers or reduced fractions) of the resulting tableau.",
+      "prompts": [
+        "New Row 1, column $x_2$",
+        "New Row 1, column $b$",
+        "New Row 2, column $x_2$",
+        "New Row 2, column $x_3$",
+        "New Row 2, column $b$",
+        "New Bottom ($z$) row, column $x_2$",
+        "New Bottom ($z$) row, column $x_4$",
+        "New Bottom ($z$) row, column $b$"
+      ],
+      "answer": [
+        "2/3",
+        "2",
+        "8/3",
+        "-5/3",
+        "1",
+        "-2/3",
+        "7/3",
+        "8"
+      ],
+      "explanation": "Both $x_1$ and $x_2$ have $-c_j = -2 < 0$. By Bland's rule, we select the entering variable with the smallest index, so $x_1$ (column 1) enters. Ratio test on column 1: Row 1 gives $6/3 = 2$; Row 2 gives $5/2 = 2.5$. Thus Row 1 leaves and we pivot at $(1, 1)$ (pivot element $3$). Scaling Row 1 by $1/3$: $R_1' = (1, 2/3, 1/3, 2/3, 1/3, 0 \\mid 0 \\mid 2)$. Row 2: $R_2' = R_2 - 2 R_1' = (0, 8/3, -5/3, -1/3, -2/3, 1 \\mid 0 \\mid 1)$. Bottom row: $R_z' = R_z + 2 R_1' = (0, -2/3, 2/3, 7/3, 2/3, 0 \\mid 1 \\mid 8)$."
+    },
+    {
+      "id": "F-Q1j",
+      "unit": "EXAM-Q1",
+      "section": "Question 1(j) [2 marks]",
+      "topic": "Identifying Basic and Non-Basic Variables",
+      "difficulty": 1,
+      "tags": [
+        "final-mock",
+        "2-marks",
+        "basic-variables",
+        "topic-2"
+      ],
+      "type": "short_answer",
+      "question": "Given the following Simplex tableau, state which variables are basic and which variables are non-basic:\n$$\\begin{array}{ccccc|c|c} x_1 & x_2 & x_3 & x_4 & x_5 & z & b \\\\ \\hline 0 & 2 & 1 & -1/3 & 0 & 0 & 5/3 \\\\ 3 & -1 & 0 & 0 & 1 & 0 & 4 \\\\ \\hline 2 & -1/2 & 0 & 1/3 & 0 & 1 & 7/2 \\end{array}$$",
+      "answer": [
+        "Basic variables: $x_3$ and $x_5$. Non-basic variables: $x_1$, $x_2$, and $x_4$."
+      ],
+      "rubric": "1 mark for correctly listing the basic variables ($x_3, x_5$); 1 mark for correctly listing the non-basic variables ($x_1, x_2, x_4$).",
+      "explanation": "A variable is basic if its column is a standard unit vector (one entry equal to $1$ in the constraint rows and $0$ in all other rows, including the $z$-row). Column $x_3 = (1, 0, 0)^T$ and column $x_5 = (0, 1, 0)^T$ are unit columns, so $x_3$ and $x_5$ are basic. The remaining variables $x_1, x_2, x_4$ are non-basic."
+    },
+    {
+      "id": "F-Q1k",
+      "unit": "EXAM-Q1",
+      "section": "Question 1(k) [4 marks]",
+      "topic": "Reading the Optimal Solution from a Final Tableau",
+      "difficulty": 1,
+      "tags": [
+        "final-mock",
+        "4-marks",
+        "optimal-solution",
+        "topic-2"
+      ],
+      "type": "compound",
+      "question": "The following Simplex tableau is optimal:\n$$\\begin{array}{cccccc|c|c} x_1 & x_2 & x_3 & x_4 & x_5 & x_6 & z & b \\\\ \\hline 0 & 2 & 1 & 1/3 & 0 & 0 & 0 & 5/3 \\\\ 1 & -1 & 0 & 2/3 & 1 & 0 & 0 & 7/3 \\\\ 3 & 1 & 0 & 0 & 0 & 1 & 0 & 4 \\\\ \\hline 2 & 3 & 0 & 4/3 & 0 & 0 & 1 & 11/2 \\end{array}$$\nRead off the exact optimal values of all variables and the optimal objective value $z^*$.",
+      "prompts": [
+        "$x_1^*$",
+        "$x_2^*$",
+        "$x_3^*$",
+        "$x_4^*$",
+        "$x_5^*$",
+        "$x_6^*$",
+        "$z^*$"
+      ],
+      "answer": [
+        "0",
+        "0",
+        "5/3",
+        "0",
+        "7/3",
+        "4",
+        "11/2"
+      ],
+      "explanation": "The unit basic columns are $x_3$ (row 1), $x_5$ (row 2), and $x_6$ (row 3). Setting all non-basic variables to zero gives $x_1^* = x_2^* = x_4^* = 0$, and reading the corresponding $b$ entries gives $x_3^* = 5/3$, $x_5^* = 7/3$, and $x_6^* = 4$. The optimal objective value is the bottom-right entry $z^* = 11/2$."
+    },
+    {
+      "id": "F-Q2a",
+      "unit": "EXAM-Q2",
+      "section": "Question 2(a) [2 marks]",
+      "topic": "LP Modelling — Decision Variables",
+      "difficulty": 1,
+      "tags": [
+        "final-mock",
+        "2-marks",
+        "lp-modelling",
+        "topic-1"
+      ],
+      "type": "short_answer",
+      "question": "A specialty roastery produces four coffee blends: **Espresso Regular**, **Espresso Decaf**, **Filter Regular**, and **Filter Decaf**. Every blend sells at a fixed price of \\$20 per kg, while production costs differ:\n- Regular Espresso costs $C$ dollars per kg to roast and pack;\n- Decaf versions cost \\$0.80 per kg more than the corresponding Regular versions;\n- Filter blends cost \\$0.50 per kg more than the corresponding Espresso blends.\nAdditionally, at least 15% of weekly production must be allocated to each of the four blends, and the roastery can process at most 8,000 kg per week. Assuming every blend yields a positive profit per kg, the roastery wishes to maximise weekly profit.\n\n**Part (a):** Define all decision variables clearly, including units. (Do not solve the problem.)",
+      "answer": [
+        "Let $x_{E,R}$, $x_{E,D}$, $x_{F,R}$, and $x_{F,D}$ denote the number of kilograms (kg) per week of Espresso Regular, Espresso Decaf, Filter Regular, and Filter Decaf produced, respectively."
+      ],
+      "rubric": "1 mark for defining four distinct decision variables corresponding to the four blends; 1 mark for explicitly specifying units (kg per week).",
+      "explanation": "The controllable quantities are the weekly production amounts (in kg) of each of the four coffee blends: $x_{E,R}$ (Espresso Regular, kg/week), $x_{E,D}$ (Espresso Decaf, kg/week), $x_{F,R}$ (Filter Regular, kg/week), and $x_{F,D}$ (Filter Decaf, kg/week)."
+    },
+    {
+      "id": "F-Q2b",
+      "unit": "EXAM-Q2",
+      "section": "Question 2(b) [6 marks]",
+      "topic": "LP Modelling — Objective Function",
+      "difficulty": 2,
+      "tags": [
+        "final-mock",
+        "6-marks",
+        "lp-modelling",
+        "topic-1"
+      ],
+      "type": "short_answer",
+      "question": "Continuing the specialty roastery problem from Question 2(a) (selling price \\$20/kg for all four blends; base cost $C$ dollars per kg for Espresso Regular; +\\$0.80/kg for Decaf; +\\$0.50/kg for Filter; max 8,000 kg/week; all blends profitable):\n\n**Part (b):** Formulate the objective function $z$ to maximise weekly profit (in dollars) in terms of $x_{E,R}, x_{E,D}, x_{F,R}, x_{F,D}$ and $C$.",
+      "answer": [
+        "$\\max z = (20 - C)x_{E,R} + (19.2 - C)x_{E,D} + (19.5 - C)x_{F,R} + (18.7 - C)x_{F,D} = 20x_{E,R} + 19.2x_{E,D} + 19.5x_{F,R} + 18.7x_{F,D} - C(x_{E,R} + x_{E,D} + x_{F,R} + x_{F,D})$ (which simplifies at full capacity to $20x_{E,R} + 19.2x_{E,D} + 19.5x_{F,R} + 18.7x_{F,D} - 8000C$)."
+      ],
+      "rubric": "1 mark for stating maximisation of profit $z$ (in dollars); 4 marks for deriving the four unit profit margins correctly ($20-C$, $19.2-C$, $19.5-C$, $18.7-C$); 1 mark for combining into a linear expression in the four variables.",
+      "explanation": "The unit costs are: Espresso Regular $= C$, Espresso Decaf $= C + 0.80$, Filter Regular $= C + 0.50$, and Filter Decaf $= C + 0.80 + 0.50 = C + 1.30$. Subtracting from revenue \\$20/kg gives unit profits $20 - C$, $19.2 - C$, $19.5 - C$, and $18.7 - C$. Thus $\\max z = (20-C)x_{E,R} + (19.2-C)x_{E,D} + (19.5-C)x_{F,R} + (18.7-C)x_{F,D}$. Because every blend is strictly profitable, an optimal plan roasts the full capacity $8000$ kg, allowing the $-C\\sum x_{i,j}$ term to be written as $-8000C$."
+    },
+    {
+      "id": "F-Q2c",
+      "unit": "EXAM-Q2",
+      "section": "Question 2(c) [4 marks]",
+      "topic": "LP Modelling — Constraints",
+      "difficulty": 2,
+      "tags": [
+        "final-mock",
+        "4-marks",
+        "lp-modelling",
+        "topic-1"
+      ],
+      "type": "short_answer",
+      "question": "Continuing the specialty roastery problem from Question 2(a)–(b) (at least 15% of weekly production must be devoted to each of the four blends; weekly roasting capacity is at most 8,000 kg; every blend yields positive profit):\n\n**Part (c):** Formulate all constraints of the problem.",
+      "answer": [
+        "Capacity constraint: $x_{E,R} + x_{E,D} + x_{F,R} + x_{F,D} \\le 8000$ (attained with equality at optimality). Proportion constraints: $x_{i,j} \\ge 0.15(x_{E,R} + x_{E,D} + x_{F,R} + x_{F,D})$ for all $i \\in \\{E,F\\}, j \\in \\{R,D\\}$ (which reduce at full capacity $8000$ kg to $x_{i,j} \\ge 1200$). Non-negativity: $x_{E,R}, x_{E,D}, x_{F,R}, x_{F,D} \\ge 0$."
+      ],
+      "rubric": "1 mark for the capacity constraint $\\le 8000$ (or $= 8000$ justified by positive profits); 2 marks for the four 15% minimum-share constraints (either in general proportional form or simplified to $x_{i,j} \\ge 1200$); 1 mark for non-negativity of all four variables.",
+      "explanation": "Total weekly production cannot exceed $8000$ kg: $x_{E,R} + x_{E,D} + x_{F,R} + x_{F,D} \\le 8000$. Each blend must make up at least $15\\%$ of total production: $x_{i,j} \\ge 0.15(x_{E,R} + x_{E,D} + x_{F,R} + x_{F,D})$. Since every blend generates positive profit, the optimum always produces the full $8000$ kg, so $0.15 \\times 8000 = 1200$ kg gives $x_{i,j} \\ge 1200$ for each blend. Finally, all variables are non-negative: $x_{i,j} \\ge 0$."
+    },
+    {
+      "id": "F-Q2d",
+      "unit": "EXAM-Q2",
+      "section": "Question 2(d) [2 marks]",
+      "topic": "LP Modelling — Standard Inequality Form",
+      "difficulty": 1,
+      "tags": [
+        "final-mock",
+        "2-marks",
+        "standard-inequality-form",
+        "topic-1"
+      ],
+      "type": "short_answer",
+      "question": "Continuing Question 2(a)–(c), state the complete Linear Program in **standard inequality form** ($\\max z = c^T x + z_0$ subject to $Ax \\le b$ and $x \\ge 0$). Do not solve the problem.",
+      "answer": [
+        "$\\max z = 20x_{E,R} + 19.2x_{E,D} + 19.5x_{F,R} + 18.7x_{F,D} - 8000C$ subject to $x_{E,R} + x_{E,D} + x_{F,R} + x_{F,D} \\le 8000$, $-x_{E,R} \\le -1200$, $-x_{E,D} \\le -1200$, $-x_{F,R} \\le -1200$, $-x_{F,D} \\le -1200$ (or in general proportional form $-0.85x_{i,j} + 0.15\\sum_{(k,l)\\neq(i,j)} x_{k,l} \\le 0$), and $x_{E,R}, x_{E,D}, x_{F,R}, x_{F,D} \\ge 0$."
+      ],
+      "rubric": "1 mark for maximisation objective and converting all $\\ge$ constraints into $\\le$ form by multiplying by $-1$; 1 mark for stating all constraints cleanly together with $x_{i,j} \\ge 0$.",
+      "explanation": "Standard inequality form requires a maximisation objective, all functional constraints written as $\\le$, and all decision variables $\\ge 0$. Multiplying each lower-bound constraint $x_{i,j} \\ge 1200$ by $-1$ produces $-x_{i,j} \\le -1200$ (or multiplying $x_{i,j} - 0.15\\sum x \\ge 0$ by $-1$ produces $-0.85x_{i,j} + 0.15\\sum_{(k,l)\\neq(i,j)} x_{k,l} \\le 0$). Both formulations are valid in standard inequality form."
+    },
+    {
+      "id": "F-Q3a",
+      "unit": "EXAM-Q3",
+      "section": "Question 3(a) [4 marks]",
+      "topic": "Constructing the Dual Linear Program",
+      "difficulty": 2,
+      "tags": [
+        "final-mock",
+        "4-marks",
+        "duality",
+        "topic-2"
+      ],
+      "type": "short_answer",
+      "question": "Consider the primal linear program $(P)$:\n$$\\max z = 3x_1 + 4x_2 + x_3 + 5$$\nsubject to\n$$2x_1 + x_2 \\le 10, \\qquad -x_1 + x_2 + 2x_3 = 4, \\qquad x_1, x_2, x_3 \\ge 0.$$\nWrite down the dual linear program $(D)$ of $(P)$.",
+      "answer": [
+        "$(D):\\; \\min w = 10y_1 + 4y_2 + 5$ subject to $2y_1 - y_2 \\ge 3$, $y_1 + y_2 \\ge 4$, $2y_2 \\ge 1$, with $y_1 \\ge 0$ and $y_2$ free (unrestricted in sign)."
+      ],
+      "rubric": "1 mark for the dual objective $\\min w = 10y_1 + 4y_2 + 5$ (preserving constant $+5$); 2 marks for all three dual inequalities ($2y_1 - y_2 \\ge 3$, $y_1 + y_2 \\ge 4$, $2y_2 \\ge 1$); 1 mark for correct variable sign restrictions ($y_1 \\ge 0$, $y_2$ free).",
+      "explanation": "Assign dual variables $y_1$ to the first constraint ($\\le \\implies y_1 \\ge 0$) and $y_2$ to the second constraint ($= \\implies y_2$ free). The primal objective constant $+5$ carries directly into the dual objective: $\\min w = 10y_1 + 4y_2 + 5$. Transposing the constraint matrix columns against $x_1, x_2, x_3 \\ge 0$ yields the three $\\ge$ constraints: $2y_1 - y_2 \\ge 3$, $y_1 + y_2 \\ge 4$, and $2y_2 \\ge 1$."
+    },
+    {
+      "id": "F-Q3b",
+      "unit": "EXAM-Q3",
+      "section": "Question 3(b) [4 marks]",
+      "topic": "Complementary Slackness Relations",
+      "difficulty": 2,
+      "tags": [
+        "final-mock",
+        "4-marks",
+        "complementary-slackness",
+        "topic-2"
+      ],
+      "type": "short_answer",
+      "question": "For the primal $(P)$ and dual $(D)$ from Question 3(a):\n$$(P)\\; \\max z = 3x_1 + 4x_2 + x_3 + 5 \\quad\\text{s.t. } 2x_1 + x_2 \\le 10,\\; -x_1 + x_2 + 2x_3 = 4,\\; x_1,x_2,x_3 \\ge 0,$$\nwrite down all five Complementary Slackness Relations (CSRs) for $(P)$ and $(D)$.",
+      "answer": [
+        "(i) $y_1(2x_1 + x_2 - 10) = 0$; (ii) $y_2(-x_1 + x_2 + 2x_3 - 4) = 0$; (iii) $x_1(2y_1 - y_2 - 3) = 0$; (iv) $x_2(y_1 + y_2 - 4) = 0$; (v) $x_3(2y_2 - 1) = 0$."
+      ],
+      "rubric": "2 marks for the two primal-constraint CSRs (i)–(ii) (noting (ii) holds automatically for any feasible primal solution); 2 marks for the three dual-constraint CSRs (iii)–(v).",
+      "explanation": "Each primal constraint pairs with its dual variable, and each dual constraint pairs with its primal variable: (i) $y_1(2x_1 + x_2 - 10) = 0$; (ii) $y_2(-x_1 + x_2 + 2x_3 - 4) = 0$; (iii) $x_1(2y_1 - y_2 - 3) = 0$; (iv) $x_2(y_1 + y_2 - 4) = 0$; (v) $x_3(2y_2 - 1) = 0$."
+    },
+    {
+      "id": "F-Q3c",
+      "unit": "EXAM-Q3",
+      "section": "Question 3(c) [4 marks]",
+      "topic": "Solving the Dual via Complementary Slackness",
+      "difficulty": 2,
+      "tags": [
+        "final-mock",
+        "4-marks",
+        "complementary-slackness",
+        "duality",
+        "topic-2"
+      ],
+      "type": "short_answer",
+      "question": "Continuing Question 3(a)–(b), the optimal primal solution is $x_1^* = 2$, $x_2^* = 6$, and $x_3^* = 0$, with $z^* = 35$. Use the Complementary Slackness Relations to calculate the optimal dual solution $(y_1^*, y_2^*)$ and $w^*$, verifying dual feasibility and all five CSRs in the process.",
+      "answer": [
+        "$y_1^* = \\frac{7}{3}$, $y_2^* = \\frac{5}{3}$, and $w^* = 35 = z^*$. All dual constraints ($2y_1^*-y_2^*=3$, $y_1^*+y_2^*=4$, $2y_2^*=\\frac{10}{3} \\ge 1$, $y_1^*=\\frac{7}{3} \\ge 0$) and all five CSRs hold."
+      ],
+      "rubric": "1.5 marks for using $x_1^* > 0, x_2^* > 0$ in CSRs (iii)–(iv) to solve $2y_1 - y_2 = 3$ and $y_1 + y_2 = 4$ giving $y_1^* = 7/3, y_2^* = 5/3$; 1 mark for verifying dual feasibility ($y_1^* \\ge 0$ and $2y_2^* = 10/3 \\ge 1$); 1.5 marks for verifying CSRs (i), (ii), (v) and strong duality $w^* = 35 = z^*$.",
+      "explanation": "Since $x_1^* = 2 > 0$ and $x_2^* = 6 > 0$, CSRs (iii) and (iv) force $2y_1^* - y_2^* = 3$ and $y_1^* + y_2^* = 4$. Adding gives $3y_1^* = 7 \\implies y_1^* = 7/3 \\ge 0$, and $y_2^* = 4 - 7/3 = 5/3$. Checking the remaining dual constraint: $2y_2^* = 10/3 \\ge 1$, so $(y_1^*, y_2^*)$ is dual feasible. Verifying the remaining CSRs: (i) $2(2) + 6 - 10 = 0$; (ii) $-2 + 6 + 0 - 4 = 0$; (v) $x_3^* = 0$. Finally, $w^* = 10(7/3) + 4(5/3) + 5 = 90/3 + 5 = 35 = z^*$, confirming optimality by strong duality."
+    },
+    {
+      "id": "F-Q4",
+      "unit": "EXAM-Q4",
+      "section": "Question 4 [18 marks]",
+      "topic": "Dantzig Greedy Heuristic for the 0-1 Knapsack Problem",
+      "difficulty": 2,
+      "tags": [
+        "final-mock",
+        "18-marks",
+        "knapsack",
+        "greedy-heuristic",
+        "topic-4"
+      ],
+      "type": "essay",
+      "question": "A marine field researcher can pack at most one of each of five instruments into an equipment pack whose mass limit is $3.0\\text{ kg}$:\n\n| Item $i$ | Instrument | Mass $w_i$ (kg) | Value $v_i$ |\n|---|---|---|---|\n| 1 | Battery pack | $0.8$ | $3.6$ |\n| 2 | Sonar sensor | $1.2$ | $7.2$ |\n| 3 | Sample jars | $0.6$ | $3.0$ |\n| 4 | Dive light | $1.8$ | $7.2$ |\n| 5 | GPS buoy | $0.5$ | $1.2$ |\n\n(a) Compute the value-to-mass ratio $v_i / w_i$ for each item and sort the items in descending order of ratio.\n(b) Apply Dantzig's greedy heuristic (as covered in the course) step by step to determine which items are packed, stating the total mass and total value obtained.\n(c) Is the greedy solution optimal for this 0-1 integer knapsack problem? Justify your answer explicitly.",
+      "answer": [
+        "(a) Ratios $v_i/w_i$: Item 2 $= 6.0$, Item 3 $= 5.0$, Item 1 $= 4.5$, Item 4 $= 4.0$, Item 5 $= 2.4$. Descending order: 2, 3, 1, 4, 5.\n(b) Greedy selection: pack Item 2 (mass $1.2$, value $7.2$), pack Item 3 (cumulative mass $1.8$, value $10.2$), pack Item 1 (cumulative mass $2.6$, value $13.8$). Remaining capacity is $0.4\\text{ kg}$, so Item 4 ($1.8\\text{ kg}$) and Item 5 ($0.5\\text{ kg}$) do not fit. Greedy solution: $\\mathbf{z} = (1, 1, 1, 0, 0)$ (Items 1, 2, 3), total mass $2.6\\text{ kg}$, total value $13.8$.\n(c) No, the greedy solution is not optimal: packing Items 2 and 4 ($\\mathbf{z} = (0, 1, 0, 1, 0)$) has total mass $1.2 + 1.8 = 3.0\\text{ kg} \\le 3.0\\text{ kg}$ and strictly higher total value $7.2 + 7.2 = 14.4 > 13.8$."
+      ],
+      "rubric": "5 marks for computing all five $v_i/w_i$ ratios accurately and sorting in descending order (2, 3, 1, 4, 5); 8 marks for executing the greedy loop step by step, checking capacity for every item (including rejecting Items 4 and 5) and reporting total mass $2.6\\text{ kg}$ and total value $13.8$; 5 marks for correctly concluding greedy is suboptimal here and exhibiting the better feasible combination {Item 2, Item 4} with mass $3.0\\text{ kg}$ and value $14.4$.",
+      "explanation": "Following Section 4.6 of the course notes (Dantzig's greedy knapsack heuristic): compute $v_1/w_1 = 3.6/0.8 = 4.5$, $v_2/w_2 = 7.2/1.2 = 6.0$, $v_3/w_3 = 3.0/0.6 = 5.0$, $v_4/w_4 = 7.2/1.8 = 4.0$, and $v_5/w_5 = 1.2/0.5 = 2.4$. Sorted in descending order: 2, 3, 1, 4, 5. Scanning in order against capacity $W = 3.0\\text{ kg}$: add Item 2 ($w = 1.2$), add Item 3 ($w = 1.8$), add Item 1 ($w = 2.6$), skip Item 4 ($2.6 + 1.8 = 4.4 > 3.0$), skip Item 5 ($2.6 + 0.5 = 3.1 > 3.0$). This yields value $13.8$ with $0.4\\text{ kg}$ unused capacity. Because the 0-1 knapsack problem is NP-hard, greedy is only a heuristic: here packing Items 2 and 4 uses all $3.0\\text{ kg}$ and achieves the true optimal value $14.4$."
+    },
+    {
+      "id": "F-Q5",
+      "unit": "EXAM-Q5",
+      "section": "Question 5 [24 marks]",
+      "topic": "Branch and Bound for Integer Linear Programming",
+      "difficulty": 3,
+      "tags": [
+        "final-mock",
+        "24-marks",
+        "branch-and-bound",
+        "integer-programming",
+        "topic-5"
+      ],
+      "type": "essay",
+      "question": "Solve the following integer linear program using **Branch and Bound**:\n$$\\max z = 6x_1 + 9x_2$$\nsubject to\n$$5x_1 + 10x_2 \\le 12,$$\nwhere $x_1, x_2 \\ge 0$ and integer.\n\nDescribe the full Branch-and-Bound solution tree, clearly stating the LP relaxation solution $(\\mathbf{x}_R, z_R)$ at every node, the branching constraints added, the incumbent value $z_{ip}$, the exact reason each leaf node is fathomed, and the optimal integer solution.",
+      "answer": [
+        "Tree with 5 nodes:\n- **IP1 (Root)**: Relaxation LP1 has $6/5 = 1.2 > 9/10 = 0.9$, so $\\mathbf{x}_R = (2.4, 0)$, $z_R = 14.4$. Since $x_1 = 2.4$ is non-integer, branch on $x_1$ into **IP2** ($x_1 \\le 2$) and **IP3** ($x_1 \\ge 3$).\n- **IP3** ($x_1 \\ge 3$): Requires $5x_1 \\ge 15 > 12$, contradicting $5x_1 + 10x_2 \\le 12$ ($x_2 \\ge 0$). **Fathomed (infeasible)**.\n- **IP2** ($x_1 \\le 2$): Relaxation LP2 sets $x_1 = 2$ and $x_2 = (12 - 10)/10 = 0.2$, giving $\\mathbf{x}_R = (2, 0.2)$, $z_R = 13.8$. Since $x_2 = 0.2$ is non-integer, branch on $x_2$ into **IP4** ($x_1 \\le 2, x_2 \\le 0$) and **IP5** ($x_1 \\le 2, x_2 \\ge 1$).\n- **IP4** ($x_1 \\le 2, x_2 \\le 0$): Relaxation LP4 gives $\\mathbf{x}_R = (2, 0)$, $z_R = 12$. All variables are integer, so update incumbent $z_{ip} = 12$. **Fathomed (integer feasible)**.\n- **IP5** ($x_1 \\le 2, x_2 \\ge 1$): Relaxation LP5 sets $x_2 = 1$ and $x_1 = (12 - 10)/5 = 0.4$, giving $\\mathbf{x}_R = (0.4, 1)$, $z_R = 11.4 < z_{ip} = 12$. **Fathomed (bounded by incumbent IP4)**.\n\nNo open subproblems remain; the optimal integer solution is $\\mathbf{x}^* = (2, 0)$ with $z^* = 12$."
+      ],
+      "rubric": "4 marks for correctly solving LP1 ($\\mathbf{x}_R=(2.4,0), z_R=14.4$) and branching on $x_1 \\le 2, x_1 \\ge 3$; 3 marks for fathoming IP3 as infeasible; 5 marks for solving LP2 ($\\mathbf{x}_R=(2,0.2), z_R=13.8$) and branching on $x_2 \\le 0, x_2 \\ge 1$; 4 marks for solving LP4 ($\\mathbf{x}_R=(2,0), z_R=12$), setting $z_{ip}=12$, and fathoming as integer feasible; 5 marks for solving LP5 ($\\mathbf{x}_R=(0.4,1), z_R=11.4$) and fathoming by bounding ($z_R = 11.4 < z_{ip} = 12$); 3 marks for clear tree structure and stating the final optimal solution $\\mathbf{x}^*=(2,0), z^*=12$.",
+      "explanation": "Because the objective-to-weight ratio of $x_1$ ($6/5 = 1.2$) exceeds that of $x_2$ ($9/10 = 0.9$), every LP relaxation prioritises increasing $x_1$ before $x_2$ up to any active bounds. Thus LP1 attains $\\mathbf{x}_R = (12/5, 0) = (2.4, 0)$ with $z_R = 14.4$. Branching on $x_1$ creates IP2 ($x_1 \\le 2$) and IP3 ($x_1 \\ge 3$). IP3 is infeasible since $5(3) = 15 > 12$. In IP2, setting $x_1 = 2$ leaves $12 - 10 = 2$ units of capacity for $10x_2$, giving $x_2 = 0.2$ and $z_R = 13.8$. Branching on $x_2$ creates IP4 ($x_2 \\le 0$, giving integer solution $(2,0)$ with $z_{ip} = 12$) and IP5 ($x_2 \\ge 1$, giving $(0.4, 1)$ with $z_R = 11.4 < 12$, fathomed by bounding). All branches are fathomed, proving $(2,0)$ with $z^* = 12$ is optimal."
+    },
+    {
+      "id": "P-LP1",
+      "unit": "PRAC-LP",
+      "section": "Topic 1–2 Practice",
+      "topic": "Converting to Standard Equality Form",
+      "difficulty": 2,
+      "tags": [
+        "practice",
+        "standard-equality-form",
+        "topic-1"
+      ],
+      "type": "short_answer",
+      "question": "Convert the following linear program into **standard equality form** ($\\max \\tilde{z} = c^T \\tilde{x}$ subject to $A\\tilde{x} = b$, $\\tilde{x} \\ge 0$):\n$$\\min z = 3x_1 - 2x_2 + 4x_3$$\nsubject to\n$$x_1 + 2x_2 - x_3 \\le 5, \\qquad 2x_1 - x_2 + 3x_3 \\ge -3,$$\nwith $x_1 \\ge 0$, $x_2 \\le 0$, and $x_3$ free.",
+      "answer": [
+        "Let $y_2 = -x_2 \\ge 0$, $x_3 = u_3 - v_3$ ($u_3, v_3 \\ge 0$), and introduce slack variables $s_1, s_2 \\ge 0$. Then:\n$$\\max \\tilde{z} = -3x_1 - 2y_2 - 4u_3 + 4v_3$$\nsubject to\n$$x_1 - 2y_2 - u_3 + v_3 + s_1 = 5, \\qquad -2x_1 - y_2 - 3u_3 + 3v_3 + s_2 = 3,$$\nwith $x_1, y_2, u_3, v_3, s_1, s_2 \\ge 0$."
+      ],
+      "rubric": "1 mark for converting $\\min z$ to $\\max (-z)$; 1 mark for substituting $y_2 = -x_2 \\ge 0$; 1 mark for substituting $x_3 = u_3 - v_3$ with $u_3, v_3 \\ge 0$; 1 mark for converting $\\ge$ to $\\le$ (or subtracting surplus) and adding slack variables so all constraints are equalities with non-negative variables.",
+      "explanation": "Following Section 1.8 and Tutorial 1: (1) replace $\\min z$ by $\\max \\tilde{z} = -z = -3x_1 + 2x_2 - 4x_3$; (2) replace the non-positive variable $x_2 \\le 0$ with $x_2 = -y_2$ ($y_2 \\ge 0$); (3) split the free variable as $x_3 = u_3 - v_3$ ($u_3, v_3 \\ge 0$); (4) multiply $2x_1 - x_2 + 3x_3 \\ge -3$ by $-1$ to get $-2x_1 + x_2 - 3x_3 \\le 3$; (5) add slacks $s_1, s_2 \\ge 0$. Substituting $x_2 = -y_2$ and $x_3 = u_3 - v_3$ yields the stated standard equality form (note that subtracting a surplus variable from $2x_1 + y_2 + 3u_3 - 3v_3 \\ge -3$ is also algebraically equivalent)."
+    },
+    {
+      "id": "P-LP2",
+      "unit": "PRAC-LP",
+      "section": "Topic 1–2 Practice",
+      "topic": "Simplex Phase I and Artificial Variables",
+      "difficulty": 2,
+      "tags": [
+        "practice",
+        "simplex-phase-i",
+        "topic-2"
+      ],
+      "type": "short_answer",
+      "question": "Consider the constraints $x_1 + x_2 \\ge 6$, $2x_1 + x_2 \\le 8$, with $x_1, x_2 \\ge 0$. Explain why Simplex Phase II cannot be started immediately after adding slack variables, formulate the **Phase I auxiliary problem** (including artificial variable(s)), and state the feasibility criterion based on the optimal Phase I objective value.",
+      "answer": [
+        "Converting $x_1 + x_2 \\ge 6$ to $-x_1 - x_2 + s_1 = -6$ gives $b_1 = -6 < 0$, so the initial slack basis $(s_1, s_2) = (-6, 8)$ is infeasible (not in feasible canonical form). To run Phase I, rewrite the first constraint with positive RHS and subtract surplus $s_1 \\ge 0$ while adding an artificial variable $a_1 \\ge 0$: $x_1 + x_2 - s_1 + a_1 = 6$, alongside $2x_1 + x_2 + s_2 = 8$, and solve $\\max z_I = -a_1$ (equivalently $\\min a_1$). The original LP has a feasible solution if and only if the optimal Phase I objective satisfies $z_I^* = 0$ (i.e., $a_1^* = 0$); if $z_I^* < 0$ ($a_1^* > 0$), the original LP is infeasible."
+      ],
+      "rubric": "1 mark for explaining why the initial tableau fails feasible canonical form ($b_1 < 0$ / origin infeasible); 2 marks for setting up the Phase I auxiliary problem with surplus $s_1$, artificial variable $a_1 \\ge 0$, and objective $\\max (-a_1)$ (or $\\min a_1$); 1 mark for stating the exact feasibility criterion ($a_1^* = 0$ feasible, $a_1^* > 0$ infeasible).",
+      "explanation": "At $x_1 = x_2 = 0$, the constraint $x_1 + x_2 \\ge 6$ is violated ($s_1 = -6 < 0$), so the slack basis is not feasible. Phase I introduces a non-negative artificial variable $a_1$ to supply an immediate feasible basis $(a_1, s_2) = (6, 8)$ and drives $a_1$ toward zero by maximising $-a_1$ (minimising $a_1$). Any original feasible point has $a_1 = 0$, so the original LP is feasible if and only if Phase I achieves $a_1^* = 0$."
+    },
+    {
+      "id": "P-LP3",
+      "unit": "PRAC-LP",
+      "section": "Topic 1–2 Practice",
+      "topic": "Sensitivity Analysis and Shadow Prices",
+      "difficulty": 2,
+      "tags": [
+        "practice",
+        "sensitivity-analysis",
+        "shadow-prices",
+        "topic-2"
+      ],
+      "type": "compound",
+      "question": "A workshop maximises profit $z = 8x_1 + 12x_2$ subject to Resource 1 ($x_1 + 2x_2 \\le 20$, slack $s_1$) and Resource 2 ($3x_1 + 2x_2 \\le 36$, slack $s_2$), with $x_1, x_2 \\ge 0$. The final optimal Simplex tableau is:\n$$\\begin{array}{cccc|c|c} x_1 & x_2 & s_1 & s_2 & z & b \\\\ \\hline 0 & 1 & 3/4 & -1/4 & 0 & 6 \\\\ 1 & 0 & -1/2 & 1/2 & 0 & 8 \\\\ \\hline 0 & 0 & 5 & 1 & 1 & 136 \\end{array}$$\nAnswer the following sensitivity questions (exact integers or fractions).",
+      "prompts": [
+        "Shadow price of Resource 1 (constraint 1)",
+        "Shadow price of Resource 2 (constraint 2)",
+        "Value of slack $s_1^*$ at optimality",
+        "Predicted optimal profit $z^*$ if Resource 1 increases from $20$ to $22$ (assuming the optimal basis remains feasible)"
+      ],
+      "answer": [
+        "5",
+        "1",
+        "0",
+        "146"
+      ],
+      "explanation": "From the $z$-row under the slack columns $s_1$ and $s_2$, the shadow prices (optimal dual values) are $y_1^* = 5$ for Resource 1 and $y_2^* = 1$ for Resource 2. Both $s_1$ and $s_2$ are non-basic, so $s_1^* = s_2^* = 0$ (both constraints are binding). Increasing $b_1$ by $\\Delta b_1 = +2$ (from $20$ to $22$) updates the basic variables via the $s_1$-column to $x_2 = 6 + (3/4)(2) = 7.5 \\ge 0$ and $x_1 = 8 + (-1/2)(2) = 7 \\ge 0$, so the basis stays feasible and the new optimal profit is $z_{\\text{new}}^* = 136 + 5 \\times 2 = 146$."
+    },
+    {
+      "id": "P-LP4",
+      "unit": "PRAC-LP",
+      "section": "Topic 1–2 Practice",
+      "topic": "Dual Optimal Value via Strong Duality & CSRs",
+      "difficulty": 2,
+      "tags": [
+        "practice",
+        "duality",
+        "complementary-slackness",
+        "topic-2"
+      ],
+      "type": "numeric",
+      "question": "Consider the primal LP $\\max z = 5x_1 + 7x_2 + 4x_3$ subject to $x_1 + 2x_2 + x_3 \\le 12$, $2x_1 + x_2 + 3x_3 \\le 15$, and $x_1, x_2, x_3 \\ge 0$. Given that $x^* = (6, 3, 0)$ is optimal for the primal, use the Complementary Slackness Relations to compute the optimal dual variable $y_1^*$ corresponding to the first constraint (enter an exact integer or fraction).",
+      "answer": [
+        "3"
+      ],
+      "explanation": "The dual $(D)$ is $\\min w = 12y_1 + 15y_2$ subject to $y_1 + 2y_2 \\ge 5$, $2y_1 + y_2 \\ge 7$, $y_1 + 3y_2 \\ge 4$, and $y_1, y_2 \\ge 0$. Since $x_1^* = 6 > 0$ and $x_2^* = 3 > 0$, the first two dual constraints must hold with equality: $y_1^* + 2y_2^* = 5$ and $2y_1^* + y_2^* = 7$. Solving gives $3y_1^* = 9 \\implies y_1^* = 3$ and $y_2^* = 1$. Checking the third dual constraint: $3 + 3(1) = 6 \\ge 4$, and $w^* = 12(3) + 15(1) = 51 = 5(6) + 7(3) = z^*$, confirming $y_1^* = 3$."
+    },
+    {
+      "id": "P-DUAL1",
+      "unit": "PRAC-DUAL",
+      "section": "Topic 2–3 Practice",
+      "topic": "Proof of Weak Duality",
+      "difficulty": 3,
+      "tags": [
+        "practice",
+        "weak-duality",
+        "proof",
+        "topic-2"
+      ],
+      "type": "essay",
+      "question": "Consider the primal-dual pair with a constant term $z_0 \\in \\mathbb{R}$:\n$$(P)\\quad \\max z = c^T x + z_0 \\quad\\text{s.t. } Ax \\le b,\\; x \\ge 0,$$\n$$(D)\\quad \\min w = b^T y + z_0 \\quad\\text{s.t. } A^T y \\ge c,\\; y \\ge 0.$$\nProve the **Weak Duality Theorem**: for every primal feasible solution $x$ and every dual feasible solution $y$, we have $z \\le w$. Deduce what happens if $x^*$ is primal feasible, $y^*$ is dual feasible, and $c^T x^* + z_0 = b^T y^* + z_0$.",
+      "answer": [
+        "Let $x$ be primal feasible ($Ax \\le b, x \\ge 0$) and $y$ be dual feasible ($A^T y \\ge c, y \\ge 0$). Since $x \\ge 0$ and $c \\le A^T y$, taking the inner product preserves the inequality: $c^T x \\le (A^T y)^T x = y^T A x$. Since $y \\ge 0$ and $Ax \\le b$, taking the inner product gives $y^T (Ax) \\le y^T b = b^T y$. Combining and adding $z_0$ to both sides yields $z = c^T x + z_0 \\le y^T A x + z_0 \\le b^T y + z_0 = w$.\n\nCorollary: If $x^*$ is primal feasible, $y^*$ is dual feasible, and $z(x^*) = w(y^*)$, then for any primal feasible $x$, $z(x) \\le w(y^*) = z(x^*)$ (so $x^*$ is primal optimal), and for any dual feasible $y$, $w(y) \\ge z(x^*) = w(y^*)$ (so $y^*$ is dual optimal)."
+      ],
+      "rubric": "2 marks for using $x \\ge 0$ with $A^T y \\ge c$ to get $c^T x \\le y^T A x$; 2 marks for using $y \\ge 0$ with $Ax \\le b$ to get $y^T A x \\le b^T y$; 1 mark for adding $z_0$ to conclude $z \\le w$; 2 marks for correctly proving the optimality corollary when $z(x^*) = w(y^*)$.",
+      "explanation": "Weak duality is a two-line algebraic chain driven by non-negativity: $x \\ge 0$ lets us multiply $c \\le A^T y$ on the left by $x^T$ to obtain $c^T x \\le y^T A x$, and $y \\ge 0$ lets us multiply $Ax \\le b$ on the left by $y^T$ to obtain $y^T A x \\le y^T b = b^T y$. Adding $z_0$ gives $z \\le w$. Consequently, any feasible pair with equal objectives achieves both the global maximum of $(P)$ and the global minimum of $(D)$."
+    },
+    {
+      "id": "P-DUAL2",
+      "unit": "PRAC-DUAL",
+      "section": "Topic 2–3 Practice",
+      "topic": "Dual Infeasibility and Primal Unboundedness vs Integer Restriction",
+      "difficulty": 3,
+      "tags": [
+        "practice",
+        "duality",
+        "infeasibility",
+        "integer-programming",
+        "topic-2",
+        "topic-4"
+      ],
+      "type": "short_answer",
+      "question": "Consider the primal LP $(P)$: $\\max z = 4x_1 - 2x_2 + 5x_3$ subject to $-x_1 + 2x_2 + x_3 \\le 6$ and $x_1, x_2, x_3 \\ge 0$.\n(a) Write down the dual $(D)$ and show by inspection that $(D)$ is infeasible.\n(b) What can you conclude about $(P)$?\n(c) Does the same LP duality conclusion apply in general if variables are restricted to be integers (ILP)? Explain briefly.",
+      "answer": [
+        "(a) Dual $(D)$: $\\min w = 6y_1$ subject to $-y_1 \\ge 4$, $2y_1 \\ge -2$, $y_1 \\ge 5$, and $y_1 \\ge 0$. Since $-y_1 \\ge 4$ requires $y_1 \\le -4$, which contradicts $y_1 \\ge 0$ (and $y_1 \\ge 5$), $(D)$ is infeasible.\n(b) By duality theory, a dual-infeasible LP is either primal unbounded or primal infeasible. Since $x = (0,0,0)$ is feasible for $(P)$ (indeed $x = (t, 0, 0)$ is feasible for all $t \\ge 0$ with $z = 4t \\to \\infty$), $(P)$ is unbounded.\n(c) Standard LP duality (strong duality / zero duality gap) does not hold in general for integer linear programs because integer feasible regions are discrete non-convex sets, though the LP relaxation dual still provides an upper bound on a maximisation ILP when feasible (and here $(t,0,0)$ for $t \\in \\mathbb{Z}_{\\ge 0}$ remains unbounded)."
+      ],
+      "rubric": "1.5 marks for writing $(D)$ correctly and identifying the contradiction $-y_1 \\ge 4$ vs $y_1 \\ge 0$; 1.5 marks for stating $(P)$ is either infeasible or unbounded and verifying $(P)$ is feasible (hence unbounded); 1 mark for explaining that LP strong duality fails in general for ILPs (a duality gap may exist).",
+      "explanation": "From the single constraint $-x_1 + 2x_2 + x_3 \\le 6$, the dual variable $y_1 \\ge 0$ must satisfy $-y_1 \\ge 4$, which is impossible for $y_1 \\ge 0$. By Weak Duality, if $(P)$ had a finite optimum then $(D)$ would be feasible; hence $(P)$ must be either infeasible or unbounded. Because $(0,0,0)$ is feasible (and setting $x_1 = t \\to \\infty, x_2=x_3=0$ stays feasible with $z = 4t \\to \\infty$), $(P)$ is unbounded. For general ILPs, strong LP duality does not hold (an integrality/duality gap can occur between the ILP optimum and its LP relaxation dual)."
+    },
+    {
+      "id": "P-COMP1",
+      "unit": "PRAC-DUAL",
+      "section": "Topic 2–3 Practice",
+      "topic": "Worst-Case Complexity of the Simplex Algorithm",
+      "difficulty": 1,
+      "tags": [
+        "practice",
+        "complexity",
+        "klee-minty",
+        "topic-3"
+      ],
+      "type": "single_choice",
+      "question": "Which statement accurately describes the computational complexity of the Simplex algorithm as studied in Topic 3?",
+      "options": [
+        {
+          "label": "A",
+          "text": "Its worst-case number of pivots is exponential in the number of variables (as demonstrated by Klee–Minty problems), even though it is very fast in typical practical instances."
+        },
+        {
+          "label": "B",
+          "text": "Its worst-case running time is $O(n^2)$ for every LP with $n$ variables."
+        },
+        {
+          "label": "C",
+          "text": "Using Bland's rule guarantees a polynomial worst-case number of pivots."
+        },
+        {
+          "label": "D",
+          "text": "Simplex visits every feasible integer point, so its complexity is always $O(n!)$."
+        }
+      ],
+      "answer": "A",
+      "explanation": "Klee–Minty cubes (as explored in Topic 3 and Assignment 2) show that standard pivoting rules can visit all $2^n$ vertices, giving exponential worst-case complexity for Simplex. Bland's rule prevents cycling in degenerate problems (ensuring finite termination) but does not guarantee polynomial worst-case time. In practice, however, Simplex typically requires only a small multiple of the number of constraints in pivots."
+    },
+    {
+      "id": "P-IP1",
+      "unit": "PRAC-IP",
+      "section": "Topic 4–5 Practice",
+      "topic": "Mixed-Integer Programming Formulation with Binary Setup Variables",
+      "difficulty": 2,
+      "tags": [
+        "practice",
+        "integer-programming",
+        "big-m",
+        "topic-4"
+      ],
+      "type": "short_answer",
+      "question": "A workshop can manufacture two types of precision valves, $A$ and $B$:\n- Unit profits are \\$40 for $A$ and \\$65 for $B$.\n- Manufacturing any positive quantity of $A$ incurs a one-time setup cost of \\$600; manufacturing any positive quantity of $B$ incurs a setup cost of \\$900.\n- At most $240$ machine hours are available; Valve $A$ requires $4$ hours/unit and Valve $B$ requires $6$ hours/unit.\n- Due to tooling policy, if Valve $A$ is produced at all, at least $15$ units of $A$ must be produced.\n\nDefine all decision variables (including binary variables) and formulate the complete Mixed-Integer Linear Program to maximise net profit, using tight big-$M$ upper bounds.",
+      "answer": [
+        "Variables: let $x_A, x_B \\in \\mathbb{Z}_{\\ge 0}$ be the numbers of units of Valves $A$ and $B$ produced, and let $y_A, y_B \\in \\{0, 1\\}$ be binary setup variables ($y_i = 1$ if Valve $i$ is produced, $0$ otherwise).\nObjective: $\\max z = 40x_A + 65x_B - 600y_A - 900y_B$.\nConstraints: machine hours $4x_A + 6x_B \\le 240$; tight big-$M$ linking constraints $x_A \\le 60 y_A$ (since $240/4 = 60$) and $x_B \\le 40 y_B$ (since $240/6 = 40$); minimum batch logical constraint $x_A \\ge 15 y_A$; with $x_A, x_B \\in \\mathbb{Z}_{\\ge 0}$ and $y_A, y_B \\in \\{0, 1\\}$."
+      ],
+      "rubric": "1 mark for defining integer production variables $x_A, x_B$ and binary setup indicators $y_A, y_B \\in \\{0,1\\}$; 1 mark for net profit objective $40x_A + 65x_B - 600y_A - 900y_B$; 1 mark for machine-hour constraint $4x_A + 6x_B \\le 240$; 2 marks for tight linking constraints $x_A \\le 60 y_A, x_B \\le 40 y_B$ and minimum-batch constraint $x_A \\ge 15 y_A$.",
+      "explanation": "Binary indicator variables $y_A, y_B \\in \\{0,1\\}$ switch setup costs and logical rules on or off. From $4x_A + 6x_B \\le 240$ with non-negative quantities, the maximum possible production is $M_A = 240/4 = 60$ and $M_B = 240/6 = 40$. Thus $x_A \\le 60y_A$ and $x_B \\le 40y_B$ force $y_i = 1$ whenever $x_i > 0$. Combining $15y_A \\le x_A \\le 60y_A$ enforces that $x_A = 0$ if $y_A = 0$, and $15 \\le x_A \\le 60$ if $y_A = 1$."
+    },
+    {
+      "id": "P-IP2",
+      "unit": "PRAC-IP",
+      "section": "Topic 4–5 Practice",
+      "topic": "Dijkstra's Shortest Path Algorithm",
+      "difficulty": 2,
+      "tags": [
+        "practice",
+        "dijkstra",
+        "networks",
+        "topic-4"
+      ],
+      "type": "compound",
+      "question": "Consider an undirected weighted network with vertices $\\{1, 2, 3, 4, 5, 6\\}$ and edge weights:\n$$(1,2)=3,\\; (1,3)=7,\\; (2,3)=2,\\; (2,4)=6,\\; (3,4)=3,\\; (3,5)=8,\\; (4,5)=2,\\; (4,6)=7,\\; (5,6)=4.$$\nApply **Dijkstra's algorithm** starting from source node $1$ to find the exact shortest path distance $d(v)$ from node $1$ to each of nodes $2, 3, 4, 5, 6$.",
+      "prompts": [
+        "$d(2)$",
+        "$d(3)$",
+        "$d(4)$",
+        "$d(5)$",
+        "$d(6)$"
+      ],
+      "answer": [
+        "3",
+        "5",
+        "8",
+        "10",
+        "14"
+      ],
+      "explanation": "Step 0: $d = (0, \\infty, \\infty, \\infty, \\infty, \\infty)$, permanent set $S = \\{1\\}$. Relax from $1$: $d(2)=3, d(3)=7$.\nStep 1: Permanently label $2$ ($d(2)=3$). Relax from $2$: $d(3)=\\min(7, 3+2)=5$, $d(4)=3+6=9$.\nStep 2: Permanently label $3$ ($d(3)=5$). Relax from $3$: $d(4)=\\min(9, 5+3)=8$, $d(5)=5+8=13$.\nStep 3: Permanently label $4$ ($d(4)=8$). Relax from $4$: $d(5)=\\min(13, 8+2)=10$, $d(6)=8+7=15$.\nStep 4: Permanently label $5$ ($d(5)=10$). Relax from $5$: $d(6)=\\min(15, 10+4)=14$.\nStep 5: Permanently label $6$ ($d(6)=14$). The shortest route to node 6 is $1 \\to 2 \\to 3 \\to 4 \\to 5 \\to 6$ with total length $14$."
+    },
+    {
+      "id": "P-IP3",
+      "unit": "PRAC-IP",
+      "section": "Topic 4–5 Practice",
+      "topic": "Travelling Salesperson Problem — Nearest Neighbour Heuristic",
+      "difficulty": 1,
+      "tags": [
+        "practice",
+        "tsp",
+        "greedy-heuristic",
+        "topic-4"
+      ],
+      "type": "numeric",
+      "question": "A delivery drone must visit five stations $A, B, C, D, E$ exactly once, starting and finishing at $A$. The symmetric travel distances (in km) are:\n\n|   | $A$ | $B$ | $C$ | $D$ | $E$ |\n|---|---|---|---|---|---|\n| $A$ | 0 | 12 | 18 | 25 | 15 |\n| $B$ | 12 | 0 | 9 | 14 | 20 |\n| $C$ | 18 | 9 | 0 | 11 | 16 |\n| $D$ | 25 | 14 | 11 | 0 | 10 |\n| $E$ | 15 | 20 | 16 | 10 | 0 |\n\nApply the **Nearest Neighbour greedy heuristic** starting from $A$. What is the exact total tour distance (in km)?",
+      "answer": [
+        "57"
+      ],
+      "explanation": "Starting at $A$: nearest unvisited station is $B$ (distance $12$). From $B$: nearest unvisited is $C$ (distance $9$). From $C$: nearest unvisited is $D$ (distance $11$). From $D$: only unvisited is $E$ (distance $10$). Return from $E$ to $A$ (distance $15$). Tour: $A \\to B \\to C \\to D \\to E \\to A$, total distance $12 + 9 + 11 + 10 + 15 = 57\\text{ km}$."
+    },
+    {
+      "id": "P-IP4",
+      "unit": "PRAC-IP",
+      "section": "Topic 4–5 Practice",
+      "topic": "Maximum Flow Problem as a Linear Program",
+      "difficulty": 2,
+      "tags": [
+        "practice",
+        "network-flow",
+        "lp-modelling",
+        "topic-4"
+      ],
+      "type": "short_answer",
+      "question": "Given a directed flow network $G = (V, E)$ with source node $s \\in V$, sink node $t \\in V$, and non-negative edge capacities $c_{u,v} \\ge 0$ for each directed edge $(u,v) \\in E$, formulate the **Maximum Flow Problem** as a linear program. Clearly specify the decision variables, objective function, capacity constraints, flow conservation constraints, and non-negativity.",
+      "answer": [
+        "Variables: $f_{u,v}$ for each directed edge $(u,v) \\in E$, representing the flow along $(u,v)$.\nObjective: $\\max \\sum_{v:\\,(s,v)\\in E} f_{s,v} - \\sum_{u:\\,(u,s)\\in E} f_{u,s}$ (net flow leaving source $s$; equivalently net flow entering sink $t$).\nConstraints:\n1. Capacity constraints: $f_{u,v} \\le c_{u,v}$ for all $(u,v) \\in E$.\n2. Flow conservation at every intermediate node $v \\in V \\setminus \\{s, t\\}$: $\\sum_{u:\\,(u,v)\\in E} f_{u,v} = \\sum_{w:\\,(v,w)\\in E} f_{v,w}$.\n3. Non-negativity: $f_{u,v} \\ge 0$ for all $(u,v) \\in E$."
+      ],
+      "rubric": "1 mark for defining edge flow variables $f_{u,v}$; 1 mark for the net-outflow-from-$s$ (or net-inflow-to-$t$) objective; 1 mark for edge capacity bounds $0 \\le f_{u,v} \\le c_{u,v}$; 2 marks for flow conservation at all intermediate nodes $v \\notin \\{s,t\\}$.",
+      "explanation": "As developed in Tutorial 4 (Bonus Q1), a flow network LP has one non-negative variable $f_{u,v}$ per directed edge, bounded above by edge capacity $c_{u,v}$. At every internal node $v \\in V \\setminus \\{s, t\\}$, total inflow equals total outflow (conservation of flow), which automatically guarantees that net flow leaving $s$ equals net flow arriving at $t$. Maximising this net flow gives the Maximum Flow LP."
+    },
+    {
+      "id": "P-IP5",
+      "unit": "PRAC-IP",
+      "section": "Topic 4–5 Practice",
+      "topic": "Completing a 3-Variable Branch-and-Bound Tree Table",
+      "difficulty": 3,
+      "tags": [
+        "practice",
+        "branch-and-bound",
+        "topic-5"
+      ],
+      "type": "compound",
+      "question": "The 3-variable ILP\n$$\\max z = 6x_1 + 5x_2 + 3x_3$$\nsubject to $3x_1 + 4x_2 + 4x_3 \\le 13$, $4x_2 + x_3 \\le 15$, $2x_1 + 4x_2 + 4x_3 \\le 16$, $x_1, x_2, x_3 \\ge 0$ integer, is solved by Branch and Bound with the following node table:\n\n| Problem | Parent | New Constraint | Relaxed Solution $\\mathbf{x}_R$ | $z_R$ | Status |\n|---|---|---|---|---|---|\n| IP1 | — | — | $(13/3, 0, 0)$ | $26$ | Branched on $x_1$ |\n| IP2 | IP1 | $x_1 \\le 4$ | $(4, 1/4, 0)$ | ? | Branched on $x_2$ |\n| IP3 | IP1 | $x_1 \\ge 5$ | infeasible | — | Fathomed (infeasible) |\n| IP4 | IP2 | $x_2 \\le 0$ | $(4, 0, 1/4)$ | ? | Branched on $x_3$ |\n| IP5 | IP2 | $x_2 \\ge 1$ | $(3, 1, 0)$ | ? | Fathomed (integer feasible) |\n| IP6 | IP4 | $x_3 \\le 0$ | $(4, 0, 0)$ | ? | Fathomed (integer feasible) |\n| IP7 | IP4 | $x_3 \\ge 1$ | $(3, 0, 1)$ | $21$ | Fathomed (bounded by IP6) |\n\nCompute the missing exact relaxed objective values (as integers or fractions) and state the optimal integer objective $z^*$.",
+      "prompts": [
+        "$z_R$ for IP2",
+        "$z_R$ for IP4",
+        "$z_R$ for IP5",
+        "$z_R$ for IP6",
+        "Optimal integer objective $z^*$ of the ILP"
+      ],
+      "answer": [
+        "101/4",
+        "99/4",
+        "23",
+        "24",
+        "24"
+      ],
+      "explanation": "Evaluate $z = 6x_1 + 5x_2 + 3x_3$ at each relaxed solution:\n- IP2: $6(4) + 5(1/4) + 3(0) = 24 + 5/4 = 101/4 = 25.25$.\n- IP4: $6(4) + 5(0) + 3(1/4) = 24 + 3/4 = 99/4 = 24.75$.\n- IP5: $6(3) + 5(1) + 3(0) = 23$ (sets incumbent $z_{ip} = 23$).\n- IP6: $6(4) + 5(0) + 3(0) = 24$ (updates incumbent $z_{ip} = 24$).\nSince IP7 has $z_R = 21 \\le 24$ and all leaf nodes are fathomed, the optimal ILP objective is $z^* = 24$ at $\\mathbf{x}^* = (4, 0, 0)$."
+    }
+  ]
+}

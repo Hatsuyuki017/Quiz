@@ -8,8 +8,9 @@
  */
 (function (root) {
   'use strict';
+  const tr = (zh, en) => root.QL?.lang === 'en' ? en : zh;
   var QL = root.QL = root.QL || {};
-  var TYPES = ['true_false', 'single_choice', 'multiple_choice', 'fill_blank'];
+  var TYPES = QL.types.ids;
   var BASE = 'banks/';
 
   /* Pages opened straight from disk (file://) cannot fetch; banks/bundle.js,
@@ -38,55 +39,37 @@
     }).catch(fallback);
   }
 
-  /** Returns a reason when the question cannot be used, otherwise ''. */
-  function problem(q, units) {
-    if (!q || typeof q !== 'object') return 'not an object';
-    if (typeof q.id !== 'string' || !q.id) return 'missing id';
-    if (TYPES.indexOf(q.type) < 0) return 'unknown type ' + q.type;
-    if (typeof q.question !== 'string' || !q.question.trim()) return 'missing question';
-    if (!(q.unit in units)) return 'unknown unit ' + q.unit;
-    if (q.type === 'true_false') return typeof q.answer === 'boolean' ? '' : 'answer must be true or false';
-    if (q.type === 'fill_blank') {
-      return Array.isArray(q.answer) && q.answer.length && q.answer.every(function (a) { return typeof a === 'string'; })
-        ? '' : 'answer must be an array of strings';
-    }
-    if (!Array.isArray(q.options) || q.options.length < 2) return 'options missing';
-    var labels = q.options.map(function (o) { return o && o.label; });
-    if (q.type === 'single_choice') return labels.indexOf(q.answer) >= 0 ? '' : 'answer is not an option label';
-    return Array.isArray(q.answer) && q.answer.length && q.answer.every(function (a) { return labels.indexOf(a) >= 0; })
-      ? '' : 'answer must be an array of option labels';
-  }
-
   function normalise(raw, entry) {
+    // Reject a malformed bank as a whole, including in local/offline builds.
+    // Keep the original course metadata and use only checked question fields.
+    if (!entry.remote && raw.id !== entry.id) throw Error(tr('题库 ID 与目录不符', 'Bank ID does not match the catalog'));
+    const clean = QL.validation.publishable(raw);
+    if (!entry.remote) {
+      const info = QL.validation.offering(raw.course);
+      if (entry.bank && !QL.validation.sameOffering(entry,info)) throw Error(tr('课程信息与目录不符', 'Course information does not match the catalog'));
+    }
     var course = raw.course || {};
     var bank = {
       id: entry.id, code: course.code || entry.code || entry.id, title: course.title || entry.title || entry.id,
       course: course, meta: raw.meta || {}, units: [], unitMap: {}, questions: [], byId: {}, figures: {}, issues: [],
       counts: {}, hasDifficulty: false, tags: [], tagCounts: {}, untagged: 0
     };
-    (raw.units || []).forEach(function (u, i) {
-      if (!u || u.id == null) return;
+    clean.units.forEach(function (u, i) {
       var unit = { id: String(u.id), title: u.title || String(u.id), group: u.group || '', index: i, count: 0 };
       bank.units.push(unit);
       bank.unitMap[unit.id] = unit;
     });
-    (raw.questions || []).forEach(function (q, i) {
-      if (q && Array.isArray(q.options) === false && q.options && typeof q.options === 'object') {
-        q.options = Object.keys(q.options).map(function (k) { return { label: k, text: q.options[k] }; });
-      }
-      var why = problem(q, bank.unitMap);
-      if (!why && bank.byId[q.id]) why = 'duplicate id';
-      if (why) { bank.issues.push((q && q.id ? q.id : '#' + i) + ': ' + why); return; }
+    clean.questions.forEach(function (q, i) {
       var fig = q.figure && typeof q.figure.latex === 'string'
         ? { key: q.figure.id || q.id, latex: q.figure.latex, caption: q.figure.caption || '' } : null;
       var item = {
-        key: bank.id + ':' + q.id, id: q.id, bank: bank.id, type: q.type, unit: String(q.unit),
+        ...q,
+        key: bank.id + ':' + q.id, bank: bank.id,
         section: q.section || '', topic: q.topic || '', difficulty: q.difficulty || 0,
-        question: q.question, options: q.options || null, answer: q.answer, accept: q.accept || null,
         explanation: q.explanation || '', figure: fig, order: i,
-        tags: Array.isArray(q.tags) ? q.tags.filter(function (x, j, a) { return typeof x === 'string' && x && a.indexOf(x) === j; }) : []
+        tags: q.tags || []
       };
-      if (item.type === 'multiple_choice') item.answer = item.answer.slice().sort();
+      if (QL.types.get(item.type).mode === 'multiple') item.answer = item.answer.slice().sort();
       if (item.difficulty) bank.hasDifficulty = true;
       bank.questions.push(item);
       bank.byId[item.id] = item;
@@ -98,7 +81,6 @@
         bank.tagCounts[tg] += 1;
       });
     });
-    if (bank.issues.length && root.console) root.console.warn('[quiz-ledger] ' + bank.id + ': skipped', bank.issues);
     return bank;
   }
 
@@ -107,13 +89,14 @@
   async function attachBundledFigures(bank) {
     var course = bank.course;
     if (!bank.questions.some(function (q) { return q.figure; })) return;
+    var offering = Object.assign({}, course, {school: course.institution});
     var source = Object.values(catalog.courses).find(function (c) {
-      return !c.remote && c.bank && c.school === course.institution && c.term === course.term &&
-        c.code === course.code && c.title === course.title;
+      return !c.remote && c.bank && c.code === course.code && QL.validation.sameOffering(c, offering);
     });
     if (!source) return;
     var reference = await catalog.load(source.id);
     if (!reference) return;
+    await catalog.loadFigures(source.id);
     bank.questions.forEach(function (q) {
       if (!q.figure) return;
       var original = reference.byId[q.id], key = q.figure.key;
@@ -125,6 +108,7 @@
   }
 
   var catalog = {
+    normalise: normalise,
     TYPES: TYPES,
     semesters: [],
     courses: {},          // id -> { id, code, title, bank, semester, slot }
@@ -147,7 +131,16 @@
         if (!catalog.semesters.length) throw new Error('catalog.json lists no semesters');
         var ids = catalog.semesters.map(function (s) { return s.id; });
         catalog.defaultSemester = ids.indexOf(data.default_semester) >= 0 ? data.default_semester : ids[ids.length - 1];
-        return catalog;
+        // Task 17: question counts for course cards before any bank is downloaded.
+        // Offline pages hold every bank already and skip this.
+        if (root.QL_BUNDLE) return catalog;
+        return fetchJSON(BASE + 'summary.json').then(function (summary) {
+          Object.keys((summary && summary.courses) || {}).forEach(function (id) {
+            var c = catalog.courses[id], s = summary.courses[id];
+            if (c && !c.remote && typeof s.count === 'number') { c.count = s.count; c.figs = s.figures || 0; c.lazy = true; }
+          });
+          return catalog;
+        }, function () { return catalog; });
       });
     },
 
@@ -174,10 +167,14 @@
         return catalog.pending[id];
       }
       var url = BASE + entry.bank;
-      var figures = fetchJSON(url.replace(/\.json$/, '.figures.json')).catch(function () { return {}; });
-      catalog.pending[id] = Promise.all([fetchJSON(url), figures]).then(function (res) {
-        var bank = normalise(res[0], entry);
-        bank.figures = res[1] || {};
+      // Task 17: figures are fetched only when a question that shows one is opened.
+      catalog.pending[id] = fetchJSON(url).then(function (raw) {
+        var bank = normalise(raw, entry);
+        bank.figuresUrl = url.replace(/\.json$/, '.figures.json');
+        bank.figuresState = bank.questions.some(function (q) { return q.figure; }) ? 'idle' : 'none';
+        // Offline pages already hold every figure in banks/bundle.js: attach them at once.
+        var local = bank.figuresState === 'idle' ? bundled(bank.figuresUrl) : undefined;
+        if (local) { bank.figures = local; bank.figuresState = 'ready'; }
         catalog.banks[id] = bank;
         delete catalog.pending[id];
         return bank;
@@ -191,6 +188,20 @@
     },
 
     loadMany: function (ids) { return Promise.all(ids.map(catalog.load)); },
+
+    /** Fetch a built-in bank's compiled figures once. Resolves true when they are available. */
+    loadFigures: function (id) {
+      var bank = catalog.banks[id];
+      if (!bank || !bank.figuresUrl || bank.figuresState === 'ready' || bank.figuresState === 'none') return Promise.resolve(!!bank && bank.figuresState !== 'failed');
+      if (bank.figuresPending) return bank.figuresPending;
+      bank.figuresState = 'loading';
+      bank.figuresPending = fetchJSON(bank.figuresUrl).then(function (figs) {
+        Object.keys(figs || {}).forEach(function (k) { bank.figures[k] = figs[k]; });
+        bank.figuresState = 'ready';
+        return true;
+      }, function () { bank.figuresState = 'failed'; return false; }).finally(function () { delete bank.figuresPending; });
+      return bank.figuresPending;
+    },
 
     question: function (key) {
       var i = String(key).indexOf(':');

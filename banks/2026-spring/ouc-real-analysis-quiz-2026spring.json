@@ -1,0 +1,606 @@
+{
+  "schema": "quiz-ledger/bank@1",
+  "id": "ouc-real-analysis-quiz-2026spring",
+  "course": {
+    "institution": "中国海洋大学",
+    "code": "实变函数 · 理论小测",
+    "title": "实变函数",
+    "term": "2026-spring",
+    "language": {
+      "question": "zh-CN",
+      "explanation": "zh-CN"
+    }
+  },
+  "meta": {
+    "version": "1.0.0",
+    "updated": "2026-12-14",
+    "authors": [
+      "课程命题与审校组"
+    ],
+    "source": "中国海洋大学海德学院《实变函数》（Real Analysis）理论小测原卷、雨课堂习题集及第2–3章知识点自查清单",
+    "note": "严格对标海德学院《实变函数》60分钟阶段理论小测结构（覆盖第1–4章，满分100分）：一、定义与定理叙述（10×5分=50分）+ 二、判断对错（20×2分=40分）+ 三、举例说明（2×5分=10分），全部原创重编。"
+  },
+  "units": [
+    {
+      "id": "Q1",
+      "title": "一、定义与定理叙述（5分×10）",
+      "group": "理论小测模拟"
+    },
+    {
+      "id": "Q2",
+      "title": "二、判断对错（2分×20）",
+      "group": "理论小测模拟"
+    },
+    {
+      "id": "Q3",
+      "title": "三、举例说明（5分×2）",
+      "group": "理论小测模拟"
+    }
+  ],
+  "questions": [
+    {
+      "id": "QZ-D1",
+      "unit": "Q1",
+      "section": "一、定义与定理叙述（5分）",
+      "topic": "Riesz定理与Lusin定理",
+      "difficulty": 2,
+      "tags": [
+        "理论小测",
+        "Riesz定理",
+        "Lusin定理",
+        "定义叙述"
+      ],
+      "type": "short_answer",
+      "question": "准确叙述 **Riesz（里斯）定理** 与 **Lusin（鲁金）定理**（第一形式）的完整内容（须写全前置条件）。",
+      "answer": [
+        "1. **Riesz 定理**：设 $\\{f_n\\}_{n=1}^\\infty$ 与 $f$ 为可测集 $E\\subset\\mathbb{R}^n$ 上几乎处处有限的可测函数，若 $\\{f_n\\}$ 在 $E$ 上依测度收敛于 $f$（$f_n\\Rightarrow f$），则存在子列 $\\{f_{n_k}\\}_{k=1}^\\infty$，使得 $f_{n_k}\\to f\\;\\text{a.e.}$ 于 $E$。\n2. **Lusin 定理（第一形式）**：设 $f$ 是可测集 $E\\subset\\mathbb{R}^n$ 上几乎处处有限的可测函数，则对任意 $\\varepsilon > 0$，存在闭集 $F\\subset E$，使得 $m(E\\setminus F) < \\varepsilon$，且 $f$ 在 $F$ 上的限制 $f|_F$ 是 $F$ 上的连续函数。"
+      ],
+      "rubric": "满分5分：Riesz 定理 2.5 分（可测函数列依测度收敛 $\\Rightarrow$ 存在几乎处处收敛子列，不要求 $m(E)<\\infty$）；Lusin 定理 2.5 分（几乎处处有限可测函数、$\\forall\\varepsilon>0$、闭集 $F\\subset E$、$m(E\\setminus F)<\\varepsilon$、$f|_F$ 连续，漏“几乎处处有限”或“闭集”各扣 0.5 分）。",
+      "explanation": "注意两个定理均不强制要求 $m(E)<+\\infty$（Lusin 定理可借由将 $E$ 分解为可数个有限测度块推广至一般可测集），但必须保证函数几乎处处有限。"
+    },
+    {
+      "id": "QZ-D2",
+      "unit": "Q1",
+      "section": "一、定义与定理叙述（5分）",
+      "topic": "Egoroff定理",
+      "difficulty": 2,
+      "tags": [
+        "理论小测",
+        "Egoroff定理",
+        "定义叙述"
+      ],
+      "type": "short_answer",
+      "question": "准确叙述 **Egoroff（叶戈罗夫）定理** 的完整内容，并简要说明为何有限测度条件 $m(E)<+\\infty$ 不可缺少。",
+      "answer": [
+        "**Egoroff 定理**：设 $E\\subset\\mathbb{R}^n$ 为可测集且满足 $m(E)<+\\infty$，$\\{f_n\\}_{n=1}^\\infty$ 与 $f$ 为 $E$ 上几乎处处有限的可测函数。若 $f_n \\to f\\;\\text{a.e.}$ 于 $E$，则对任意 $\\delta > 0$，存在可测子集 $E_\\delta\\subset E$（或闭集 $F\\subset E$），使得 $m(E_\\delta) < \\delta$（相应地 $m(E\\setminus F)<\\delta$），且 $\\{f_n\\}$ 在 $E\\setminus E_\\delta$（或 $F$）上一致收敛于 $f$（即 $f_n\\to f\\;\\text{a.u.}$ 于 $E$）。\n**有限测度必要性**：若 $m(E)=+\\infty$，取 $E=[0,+\\infty)$、$f_n=\\chi_{[n,+\\infty)}$，则 $f_n\\to 0$ 处处成立，但除去任何有限测度集后剩余集合仍无界，其上 $\\sup|f_n|=1\\not\\to 0$，结论失效。"
+      ],
+      "rubric": "满分5分：定理完整条件（$E$ 可测、$m(E)<\\infty$、$f_n,f$ 几乎处处有限可测、$f_n\\to f\\;\\text{a.e.}$）占 2 分；准确结论（$\\forall\\delta>0$ 存在小测度集外一致收敛）占 2 分；反例说明 $m(E)<\\infty$ 必要性占 1 分。",
+      "explanation": "Egoroff 定理与 Lusin 定理、Riesz 定理并称实变函数第 4 章的三大基本定理，核心在于牢记 $m(E)<\\infty$ 是 Egoroff 定理的硬门槛。"
+    },
+    {
+      "id": "QZ-D3",
+      "unit": "Q1",
+      "section": "一、定义与定理叙述（5分）",
+      "topic": "a.e.有限、a.e.有界与a.e.相等的定义",
+      "difficulty": 1,
+      "tags": [
+        "理论小测",
+        "几乎处处性质",
+        "定义叙述"
+      ],
+      "type": "short_answer",
+      "question": "设 $E\\subset\\mathbb{R}^n$ 为可测集，分别给出定义在 $E$ 上的广义实函数 **$f$ 在 $E$ 上 $\\text{a.e.}$ 有限**、**$f$ 在 $E$ 上 $\\text{a.e.}$ 有界** 以及 **$f$ 与 $g$ 在 $E$ 上 $\\text{a.e.}$ 相等** 的精确定义。",
+      "answer": [
+        "1. **$f$ 在 $E$ 上 $\\text{a.e.}$ 有限**：集合 $E[|f|=+\\infty] = \\{x\\in E : |f(x)|=+\\infty\\}$ 是零测集，即 $m(E[|f|=+\\infty]) = 0$。\n2. **$f$ 在 $E$ 上 $\\text{a.e.}$ 有界**：存在正常数 $M > 0$，使得集合 $E[|f| > M]$ 是零测集，即 $m(E[|f| > M]) = 0$（等价地，存在零测集 $Z\\subset E$ 使 $|f(x)|\\le M$ 对一切 $x\\in E\\setminus Z$ 成立）。\n3. **$f$ 与 $g$ 在 $E$ 上 $\\text{a.e.}$ 相等**：集合 $E[f\\neq g] = \\{x\\in E : f(x)\\neq g(x)\\}$ 是零测集，即 $m(E[f\\neq g]) = 0$。"
+      ],
+      "rubric": "满分5分：a.e. 有限 1.5 分；a.e. 有界 2 分（须强调存在常数 $M>0$ 使 $m(E[|f|>M])=0$，区分于 a.e. 有限）；a.e. 相等 1.5 分。",
+      "explanation": "注意 a.e. 有界强于 a.e. 有限：如 $f(x)=\\frac{1}{x}$ 在 $(0,1]$ 上处处有限，但对任意 $M>0$ 均有 $m(E[f>M])=\\frac{1}{M}>0$，故不是 a.e. 有界。"
+    },
+    {
+      "id": "QZ-D4",
+      "unit": "Q1",
+      "section": "一、定义与定理叙述（5分）",
+      "topic": "Lebesgue外测度与Carathéodory可测条件",
+      "difficulty": 1,
+      "tags": [
+        "理论小测",
+        "外测度",
+        "Carathéodory条件",
+        "定义叙述"
+      ],
+      "type": "short_answer",
+      "question": "给出 $\\mathbb{R}^n$ 中任意点集 $E$ 的 **Lebesgue 外测度 $m^*(E)$** 的定义，并叙述 $E$ 为 Lebesgue 可测集的 **Carathéodory 条件**。",
+      "answer": [
+        "1. **Lebesgue 外测度**：对任意点集 $E\\subset \\mathbb{R}^n$，定义\n$$m^*(E) = \\inf\\left\\{\\sum_{k=1}^\\infty |I_k| : E \\subset \\bigcup_{k=1}^\\infty I_k,\\; I_k \\text{ 为 }\\mathbb{R}^n\\text{ 中的开矩体（或半开/闭矩体）}\\right\\},$$\n其中 $|I_k|$ 表示 $n$ 维矩体 $I_k$ 的体积，下确界取遍覆盖 $E$ 的一切至多可数开矩体族。\n2. **Carathéodory 条件**：若对**任意**测试点集 $T\\subset\\mathbb{R}^n$，均有\n$$m^*(T) = m^*(T\\cap E) + m^*(T\\cap E^c),$$\n则称 $E$ 是 $\\mathbb{R}^n$ 中的 Lebesgue 可测集，并记其测度 $m(E) = m^*(E)$。"
+      ],
+      "rubric": "满分5分：外测度定义 2.5 分（可数开矩体覆盖、体积级数和、取下确界）；Carathéodory 条件 2.5 分（必须写明“对任意点集 $T\\subset\\mathbb{R}^n$”，漏写全称量词扣 1 分）。",
+      "explanation": "Carathéodory 条件只需检验不等式 $m^*(T)\\ge m^*(T\\cap E)+m^*(T\\cap E^c)$（反向不等式由外测度次可加性自动成立），且只需对 $m^*(T)<\\infty$ 检验即可。"
+    },
+    {
+      "id": "QZ-D5",
+      "unit": "Q1",
+      "section": "一、定义与定理叙述（5分）",
+      "topic": "集合对等与Cantor-Bernstein定理",
+      "difficulty": 1,
+      "tags": [
+        "理论小测",
+        "对等",
+        "Bernstein定理",
+        "定义叙述"
+      ],
+      "type": "short_answer",
+      "question": "给出两个集合 **对等（等势）** 的定义，并准确叙述 **Cantor–Bernstein 定理**。",
+      "answer": [
+        "1. **对等（等势）**：设 $A, B$ 为两个集合，若存在从 $A$ 到 $B$ 的一一映射（双射，即既是单射又是满射）$\\varphi: A\\to B$，则称 $A$ 与 $B$ 对等（等势），记作 $A\\sim B$（规定 $\\varnothing\\sim\\varnothing$）。\n2. **Cantor–Bernstein 定理**：设 $A, B$ 为两个集合，若 $A$ 与 $B$ 的某个子集 $B_1\\subset B$ 对等，同时 $B$ 与 $A$ 的某个子集 $A_1\\subset A$ 对等（等价地，存在单射 $f:A\\to B$ 与单射 $g:B\\to A$），则 $A$ 与 $B$ 对等，即 $A\\sim B$。"
+      ],
+      "rubric": "满分5分：对等定义 2 分（存在双射/一一对应）；Cantor–Bernstein 定理 3 分（双向与对方子集对等或存在双向单射 $\\Rightarrow A\\sim B$）。",
+      "explanation": "Cantor–Bernstein 定理表明基数的偏序关系 $\\le$ 满足反对称性：$\\overline{\\overline{A}}\\le \\overline{\\overline{B}}$ 且 $\\overline{\\overline{B}}\\le \\overline{\\overline{A}} \\implies \\overline{\\overline{A}}=\\overline{\\overline{B}}$。"
+    },
+    {
+      "id": "QZ-D6",
+      "unit": "Q1",
+      "section": "一、定义与定理叙述（5分）",
+      "topic": "内点、外点、边界点、聚点与孤立点的定义",
+      "difficulty": 1,
+      "tags": [
+        "理论小测",
+        "点集拓扑",
+        "定义叙述"
+      ],
+      "type": "short_answer",
+      "question": "设 $E\\subset \\mathbb{R}^n$，$x_0\\in \\mathbb{R}^n$。分别给出 $x_0$ 为 $E$ 的 **内点、外点、边界点、聚点、孤立点** 的精确定义。",
+      "answer": [
+        "记 $B(x_0,\\delta)=\\{x\\in\\mathbb{R}^n: |x-x_0|<\\delta\\}$ 为 $x_0$ 的 $\\delta$-邻域：\n1. **内点**：存在 $\\delta>0$，使得 $B(x_0,\\delta)\\subset E$（内点必属于 $E$）。\n2. **外点**：存在 $\\delta>0$，使得 $B(x_0,\\delta)\\subset E^c$（即 $B(x_0,\\delta)\\cap E=\\varnothing$，外点必不属于 $E$）。\n3. **边界点**：对任意 $\\delta>0$，均有 $B(x_0,\\delta)\\cap E\\neq\\varnothing$ 且 $B(x_0,\\delta)\\cap E^c\\neq\\varnothing$（边界点既非内点也非外点，可属于也可不属于 $E$）。\n4. **聚点（极限点）**：对任意 $\\delta>0$，去心邻域 $(B(x_0,\\delta)\\setminus\\{x_0\\})\\cap E \\neq \\varnothing$（等价地，任一邻域均含 $E$ 中无穷多个点；聚点可属于也可不属于 $E$）。\n5. **孤立点**：$x_0\\in E$ 且存在 $\\delta>0$，使得 $B(x_0,\\delta)\\cap E = \\{x_0\\}$（孤立点必属于 $E$，且不是 $E$ 的聚点）。"
+      ],
+      "rubric": "满分5分：五个概念各占 1 分。特别核查：聚点须用“去心邻域”非空；孤立点须明确 $x_0\\in E$ 且某邻域仅含 $x_0$ 一点；边界点须同时与 $E$ 及 $E^c$ 相交。",
+      "explanation": "全空间 $\\mathbb{R}^n$ 的任一点恰为内点、外点、边界点之一；而 $E$ 中任一点恰为聚点或孤立点之一。"
+    },
+    {
+      "id": "QZ-D7",
+      "unit": "Q1",
+      "section": "一、定义与定理叙述（5分）",
+      "topic": "开集、闭集、完备集、稠密集、疏朗集、孤立集与离散集",
+      "difficulty": 2,
+      "tags": [
+        "理论小测",
+        "点集拓扑",
+        "定义叙述"
+      ],
+      "type": "short_answer",
+      "question": "设 $E\\subset \\mathbb{R}^n$，分别给出 $E$ 为 **开集、闭集、完备集、稠密集（在 $\\mathbb{R}^n$ 中）、疏朗集、孤立集、离散集** 的精确定义。",
+      "answer": [
+        "1. **开集**：$E$ 中每一点都是 $E$ 的内点，即 $E^\\circ = E$。\n2. **闭集**：$E$ 包含其所有聚点，即 $E'\\subset E$（等价地 $\\overline{E}=E$，或 $E^c$ 为开集）。\n3. **完备集**：没有孤立点的闭集，即 $E' = E$。\n4. **稠密集**：$\\overline{E} = \\mathbb{R}^n$（等价地，与 $\\mathbb{R}^n$ 中每个非空开球均相交）。\n5. **疏朗集（无处稠密集）**：$E$ 的闭包的内部为空集，即 $(\\overline{E})^\\circ = \\varnothing$（等价地，对任意非空开球 $B$，存在子开球 $B'\\subset B$ 使 $B'\\cap E=\\varnothing$）。\n6. **孤立集**：$E$ 中每一点都是 $E$ 的孤立点，即 $E\\cap E' = \\varnothing$。\n7. **离散集**：$E$ 在 $\\mathbb{R}^n$ 中没有聚点，即 $E' = \\varnothing$（离散集必是闭的孤立集）。"
+      ],
+      "rubric": "满分5分：七个概念全部准确得 5 分（每缺或错一核心概念扣 0.5–1 分）。重点检查“疏朗集”写为 $(\\overline{E})^\\circ=\\varnothing$（不可误写为 $E^\\circ=\\varnothing$，如 $\\mathbb{Q}$ 满足 $\\mathbb{Q}^\\circ=\\varnothing$ 但并不疏朗），以及准确区分孤立集（$E\\cap E'=\\varnothing$）与离散集（$E'=\\varnothing$）。",
+      "explanation": "最易混淆的两组概念：(1) 孤立集 vs 离散集：$\\{1/n\\}$ 是孤立集但不是离散集（聚点 $0\\notin E$）；(2) 无内点集 vs 疏朗集：$\\mathbb{Q}$ 无内点但 $\\overline{\\mathbb{Q}}=\\mathbb{R}$ 有内点，故不疏朗。"
+    },
+    {
+      "id": "QZ-D8",
+      "unit": "Q1",
+      "section": "一、定义与定理叙述（5分）",
+      "topic": "几乎处处收敛、近乎一致收敛与依测度收敛",
+      "difficulty": 2,
+      "tags": [
+        "理论小测",
+        "函数列收敛",
+        "定义叙述"
+      ],
+      "type": "short_answer",
+      "question": "设 $\\{f_n\\}_{n=1}^\\infty$ 与 $f$ 是可测集 $E\\subset \\mathbb{R}^n$ 上几乎处处有限的可测函数，分别给出 $\\{f_n\\}$ 在 $E$ 上 **几乎处处收敛**、**近乎一致收敛** 与 **依测度收敛** 于 $f$ 的精确定义。",
+      "answer": [
+        "1. **几乎处处收敛（$f_n\\to f\\;\\text{a.e.}$）**：存在零测集 $Z\\subset E$（$m(Z)=0$），使得对一切 $x\\in E\\setminus Z$ 均有 $\\lim_{n\\to\\infty} f_n(x) = f(x)$（即 $m(E[f_n\\not\\to f]) = 0$）。\n2. **近乎一致收敛（$f_n\\to f\\;\\text{a.u.}$）**：对任意 $\\delta > 0$，存在可测子集 $E_\\delta\\subset E$ 使得 $m(E_\\delta) < \\delta$，且 $\\{f_n\\}$ 在 $E\\setminus E_\\delta$ 上一致收敛于 $f$（即 $\\lim_{n\\to\\infty}\\sup_{x\\in E\\setminus E_\\delta}|f_n(x)-f(x)|=0$）。\n3. **依测度收敛（$f_n \\Rightarrow f$）**：对任意 $\\varepsilon > 0$，均有\n$$\\lim_{n\\to\\infty} m\\left(E\\left[|f_n - f| \\ge \\varepsilon\\right]\\right) = 0.$$"
+      ],
+      "rubric": "满分5分：几乎处处收敛 1.5 分；近乎一致收敛 2 分（须写全 $\\forall\\delta>0$、存在 $E_\\delta$ 测度小于 $\\delta$、余集上一致收敛）；依测度收敛 1.5 分（须写全 $\\forall\\varepsilon>0$ 及测度极限为 $0$）。",
+      "explanation": "在 $m(E)<+\\infty$ 时，几乎处处收敛与近乎一致收敛等价（Egoroff 定理+可数取 $\\delta=1/k$），且二者皆强于依测度收敛。"
+    },
+    {
+      "id": "QZ-D9",
+      "unit": "Q1",
+      "section": "一、定义与定理叙述（5分）",
+      "topic": "集列上下极限与函数列上下极限的定义",
+      "difficulty": 1,
+      "tags": [
+        "理论小测",
+        "上下极限",
+        "定义叙述"
+      ],
+      "type": "short_answer",
+      "question": "分别给出集列 $\\{A_n\\}_{n=1}^\\infty$ 的 **上限集与下限集** 的定义，以及实函数列 $\\{f_n(x)\\}_{n=1}^\\infty$ 的 **上极限与下极限** 的定义。",
+      "answer": [
+        "1. **集列的上限集与下限集**：\n• 上限集：$\\overline{\\lim}_{n\\to\\infty} A_n = \\bigcap_{N=1}^\\infty \\bigcup_{n=N}^\\infty A_n$（恰由属于无穷多个 $A_n$ 的元素组成）；\n• 下限集：$\\underline{\\lim}_{n\\to\\infty} A_n = \\bigcup_{N=1}^\\infty \\bigcap_{n=N}^\\infty A_n$（恰由除有限个外属于一切 $A_n$ 的元素组成）。\n2. **实函数列的上极限与下极限**：对每个固定 $x\\in E$，\n• 上极限：$\\overline{\\lim}_{n\\to\\infty} f_n(x) = \\inf_{N\\ge 1} \\sup_{n\\ge N} f_n(x) = \\lim_{N\\to\\infty} \\sup_{n\\ge N} f_n(x)$；\n• 下极限：$\\underline{\\lim}_{n\\to\\infty} f_n(x) = \\sup_{N\\ge 1} \\inf_{n\\ge N} f_n(x) = \\lim_{N\\to\\infty} \\inf_{n\\ge N} f_n(x)$。"
+      ],
+      "rubric": "满分5分：集列上限集与下限集公式各 1.25 分（交并顺序写反不得分）；函数列上极限与下极限公式各 1.25 分（$\\inf\\sup$ 与 $\\sup\\inf$ 顺序写反不得分）。",
+      "explanation": "注意集列运算与函数列运算的完全对偶：$\\bigcap\\leftrightarrow \\inf$，$\\bigcup\\leftrightarrow \\sup$，借由特征函数满足 $\\chi_{\\overline{\\lim} A_n} = \\overline{\\lim} \\chi_{A_n}$ 与 $\\chi_{\\underline{\\lim} A_n} = \\underline{\\lim} \\chi_{A_n}$。"
+    },
+    {
+      "id": "QZ-D10",
+      "unit": "Q1",
+      "section": "一、定义与定理叙述（5分）",
+      "topic": "可测函数、简单函数与一致连续的定义",
+      "difficulty": 1,
+      "tags": [
+        "理论小测",
+        "可测函数",
+        "简单函数",
+        "一致连续",
+        "定义叙述"
+      ],
+      "type": "short_answer",
+      "question": "设 $f$ 是定义在可测集 $E\\subset \\mathbb{R}^n$ 上的实值函数，分别给出 **$f$ 在 $E$ 上可测**、**$f$ 为 $E$ 上的简单函数** 以及 **$f$ 在 $E$ 上一致连续** 的精确定义。",
+      "answer": [
+        "1. **$f$ 在 $E$ 上可测**：对任意实数 $a\\in\\mathbb{R}$，水平集 $E[f>a] = \\{x\\in E : f(x)>a\\}$ 均是 Lebesgue 可测集（等价于对任意 $a\\in\\mathbb{R}$，$E[f\\ge a]$、$E[f<a]$、$E[f\\le a]$ 四者之一均可测）。\n2. **简单函数**：若 $f$ 在 $E$ 上只取有限个互异实数值 $c_1, c_2, \\dots, c_m$，且对每个 $i=1,\\dots,m$ 集合 $E_i = E[f=c_i]$ 均是可测集（从而 $f(x)=\\sum_{i=1}^m c_i\\chi_{E_i}(x)$），则称 $f$ 是 $E$ 上的简单函数。\n3. **$f$ 在 $E$ 上一致连续**：对任意 $\\varepsilon > 0$，存在仅依赖于 $\\varepsilon$ 的 $\\delta > 0$，使得对任意 $x, y\\in E$，只要 $|x-y| < \\delta$，便有 $|f(x)-f(y)| < \\varepsilon$。"
+      ],
+      "rubric": "满分5分：可测函数 1.5 分（$\\forall a\\in\\mathbb{R}$，水平集可测）；简单函数 1.5 分（取有限值且各值原像可测，漏“可测”扣 0.5 分）；一致连续 2 分（$\\forall\\varepsilon>0,\\exists\\delta>0,\\forall x,y\\in E$ 的量词顺序必须正确）。",
+      "explanation": "注意简单函数定义中不能只说“取有限个值”，还必须保证每个取值对应的原像集 $E_i$ 可测（即简单函数天然要求是可测函数）。"
+    },
+    {
+      "id": "QZ-TF01",
+      "unit": "Q2",
+      "section": "二、判断对错（每题2分，共40分）",
+      "topic": "无限集与真子集对等",
+      "difficulty": 1,
+      "tags": [
+        "理论小测",
+        "集合对等",
+        "判断题"
+      ],
+      "type": "true_false",
+      "question": "任意一个无限集必能与其自身的某个真子集对等。",
+      "answer": true,
+      "explanation": "正确。由可数子集抽取性质，任何无限集 $A$ 均包含一个可数无穷子集 $D=\\{a_1,a_2,\\dots\\}$。定义映射 $\\varphi: A\\to A\\setminus\\{a_1\\}$ 使 $\\varphi(a_k)=a_{k+1}$ 且对 $x\\in A\\setminus D$ 有 $\\varphi(x)=x$，则 $\\varphi$ 为双射，故 $A\\sim A\\setminus\\{a_1\\}$（反之有限集绝不能与真子集对等）。"
+    },
+    {
+      "id": "QZ-TF02",
+      "unit": "Q2",
+      "section": "二、判断对错（每题2分，共40分）",
+      "topic": "疏朗集与稠密集的余集关系",
+      "difficulty": 1,
+      "tags": [
+        "理论小测",
+        "点集拓扑",
+        "判断题"
+      ],
+      "type": "true_false",
+      "question": "在 $\\mathbb{R}^n$ 中，疏朗集的余集必为稠密集，反之稠密集的余集也必为疏朗集。",
+      "answer": false,
+      "explanation": "错误。前半句成立（若 $(\\overline{E})^\\circ=\\varnothing$，则对任意非空开球 $B$ 均有 $B\\not\\subset\\overline{E}$，从而 $B\\cap E^c \\supset B\\cap (\\overline{E})^c \\neq \\varnothing$，故 $E^c$ 稠密），但后半句不成立：例如 $\\mathbb{Q}$ 在 $\\mathbb{R}$ 中稠密，但其余集 $\\mathbb{R}\\setminus\\mathbb{Q}$ 也是稠密集（闭包为 $\\mathbb{R}$，内部为 $\\mathbb{R}\\neq\\varnothing$），并非疏朗集。"
+    },
+    {
+      "id": "QZ-TF03",
+      "unit": "Q2",
+      "section": "二、判断对错（每题2分，共40分）",
+      "topic": "集合并运算的消去律",
+      "difficulty": 1,
+      "tags": [
+        "理论小测",
+        "集合运算",
+        "判断题"
+      ],
+      "type": "true_false",
+      "question": "对任意集合 $A, B, C$，若 $A\\cup C = B\\cup C$，则必有 $A = B$。",
+      "answer": false,
+      "explanation": "错误。反例：取 $A=\\{1\\}$，$B=\\{2\\}$，$C=\\{1,2\\}$，则 $A\\cup C = B\\cup C = \\{1,2\\}$，但 $A\\neq B$。集合的并、交、差运算一般均不满足消去律。"
+    },
+    {
+      "id": "QZ-TF04",
+      "unit": "Q2",
+      "section": "二、判断对错（每题2分，共40分）",
+      "topic": "整系数多项式集合的可数性",
+      "difficulty": 1,
+      "tags": [
+        "理论小测",
+        "可数集",
+        "判断题"
+      ],
+      "type": "true_false",
+      "question": "全体整系数多项式构成的集合 $\\mathbb{Z}[x]$ 是可数集。",
+      "answer": true,
+      "explanation": "正确。对每个非负整数 $d$，次数不超过 $d$ 的整系数多项式全体与 $\\mathbb{Z}^{d+1}$ 对等，从而是可数集；而 $\\mathbb{Z}[x]=\\bigcup_{d=0}^\\infty \\mathbb{Z}_d[x]$ 是可数个可数集之并，故为可数集。"
+    },
+    {
+      "id": "QZ-TF05",
+      "unit": "Q2",
+      "section": "二、判断对错（每题2分，共40分）",
+      "topic": "闭集与Gδ集的关系",
+      "difficulty": 2,
+      "tags": [
+        "理论小测",
+        "点集拓扑",
+        "Borel集",
+        "判断题"
+      ],
+      "type": "true_false",
+      "question": "$\\mathbb{R}^n$ 中的任意闭集必可表示为可数个开集的交集（即任意闭集必是 $G_\\delta$ 集）。",
+      "answer": true,
+      "explanation": "正确。若 $F=\\varnothing$，取 $G_k=\\varnothing$ 即得；若 $F\\subset\\mathbb{R}^n$ 为非空闭集，令 $G_k = \\{x\\in\\mathbb{R}^n : d(x, F) < \\frac{1}{k}\\}$（$k=1,2,\\dots$）。由距离函数连续知每个 $G_k$ 是开集，且 $x\\in\\bigcap_{k=1}^\\infty G_k \\iff d(x,F)=0 \\iff x\\in\\overline{F}=F$，故 $F=\\bigcap_{k=1}^\\infty G_k$ 为 $G_\\delta$ 集（对偶地，任意开集必为 $F_\\sigma$ 集）。"
+    },
+    {
+      "id": "QZ-TF06",
+      "unit": "Q2",
+      "section": "二、判断对错（每题2分，共40分）",
+      "topic": "可测集族对任意并的封闭性",
+      "difficulty": 1,
+      "tags": [
+        "理论小测",
+        "可测集族",
+        "判断题"
+      ],
+      "type": "true_false",
+      "question": "$\\mathbb{R}^n$ 中任意多个（未必可数个）Lebesgue 可测集的并集仍是 Lebesgue 可测集。",
+      "answer": false,
+      "explanation": "错误。Lebesgue 可测集族构成 $\\sigma$-代数，仅对**可数**并、可数交封闭，对不可数并不封闭。反例：任意不可测集 $V\\subset\\mathbb{R}$ 均可写成 $V=\\bigcup_{x\\in V}\\{x\\}$，每个单点集 $\\{x\\}$ 均是可测集，但它们的不可数并 $V$ 不可测。"
+    },
+    {
+      "id": "QZ-TF07",
+      "unit": "Q2",
+      "section": "二、判断对错（每题2分，共40分）",
+      "topic": "外测度有限与集合有界性",
+      "difficulty": 1,
+      "tags": [
+        "理论小测",
+        "外测度",
+        "判断题"
+      ],
+      "type": "true_false",
+      "question": "若点集 $E\\subset \\mathbb{R}$ 满足外测度 $m^*(E) < +\\infty$，则 $E$ 必为有界集。",
+      "answer": false,
+      "explanation": "错误。反例：取 $E=\\mathbb{N}$ 有 $m^*(\\mathbb{N})=0 < +\\infty$（或取开集 $E=\\bigcup_{k=1}^\\infty (k, k+2^{-k})$ 有 $m(E)=1 < +\\infty$），但均无界。反之有界集必有有限外测度。"
+    },
+    {
+      "id": "QZ-TF08",
+      "unit": "Q2",
+      "section": "二、判断对错（每题2分，共40分）",
+      "topic": "离散集与孤立集的聚点辨析",
+      "difficulty": 2,
+      "tags": [
+        "理论小测",
+        "点集拓扑",
+        "孤立集",
+        "离散集",
+        "判断题"
+      ],
+      "type": "true_false",
+      "question": "$\\mathbb{R}^n$ 中的离散集一定没有聚点，而孤立集虽然必为至多可数集，但仍可能拥有聚点（该聚点不属于该孤立集）。",
+      "answer": true,
+      "explanation": "正确。离散集定义为 $E'=\\varnothing$，故绝无聚点；孤立集仅要求 $E\\cap E'=\\varnothing$（每个属于 $E$ 的点都是孤立点，但 $E$ 之外可以有聚点），例如 $E=\\{\\frac{1}{n} : n\\in\\mathbb{N}_+\\}$ 是孤立集，其聚点 $0\\notin E$。且利用有理中心有理半径开球分离每个孤立点易证孤立集至多可数。"
+    },
+    {
+      "id": "QZ-TF09",
+      "unit": "Q2",
+      "section": "二、判断对错（每题2分，共40分）",
+      "topic": "映射像与原像的复合包含关系",
+      "difficulty": 2,
+      "tags": [
+        "理论小测",
+        "映射",
+        "判断题"
+      ],
+      "type": "true_false",
+      "question": "设映射 $\\varphi: X\\to Y$，则对任意 $A\\subset X$ 恒有 $A\\subset \\varphi^{-1}(\\varphi(A))$，且对任意 $B\\subset Y$ 恒有 $B\\subset \\varphi(\\varphi^{-1}(B))$。",
+      "answer": false,
+      "explanation": "错误。第一式 $A\\subset \\varphi^{-1}(\\varphi(A))$ 恒成立；但第二式方向写反，一般恒成立的是 $\\varphi(\\varphi^{-1}(B))\\subset B$（仅当 $\\varphi$ 在 $B$ 上满射时才相等）。例如 $\\varphi(x)\\equiv 0$ 映射 $\\mathbb{R}\\to\\mathbb{R}$，取 $B=\\{0,1\\}$，则 $\\varphi(\\varphi^{-1}(B))=\\{0\\}\\subsetneq B$。"
+    },
+    {
+      "id": "QZ-TF10",
+      "unit": "Q2",
+      "section": "二、判断对错（每题2分，共40分）",
+      "topic": "正外测度集合必含不可测子集",
+      "difficulty": 2,
+      "tags": [
+        "理论小测",
+        "不可测集",
+        "Vitali集",
+        "判断题"
+      ],
+      "type": "true_false",
+      "question": "$\\mathbb{R}^1$ 中任意一个外测度大于零的点集 $E$ 中，都必定含有不可测子集。",
+      "answer": true,
+      "explanation": "正确（在承认选择公理的前提下）。可将 $E$ 截到某个有界区间 $[k,k+1]$ 上使其外测度仍大于 $0$，随后仿照 Vitali 构造在等价类 $x-y\\in\\mathbb{Q}$ 中各选一代表元构成子集 $V\\subset E\\cap[k,k+1]$，若 $V$ 可测，则由平移不变性与有界性必同时导出 $m(V)=0$ 与 $m^*(E\\cap[k,k+1])=0$ 矛盾，故 $V$ 不可测。"
+    },
+    {
+      "id": "QZ-TF11",
+      "unit": "Q2",
+      "section": "二、判断对错（每题2分，共40分）",
+      "topic": "有限测度集上几乎处处收敛推依测度收敛",
+      "difficulty": 1,
+      "tags": [
+        "理论小测",
+        "Lebesgue定理",
+        "函数列收敛",
+        "判断题"
+      ],
+      "type": "true_false",
+      "question": "在测度有限的可测集 $E\\subset\\mathbb{R}^n$ 上，若几乎处处有限的可测函数列 $\\{f_n\\}$ 几乎处处收敛于几乎处处有限的可测函数 $f$，则 $\\{f_n\\}$ 必依测度收敛于 $f$。",
+      "answer": true,
+      "explanation": "正确，这就是 Lebesgue 收敛关系定理（也可由 Egoroff 定理推近乎一致收敛，再推依测度收敛）。注意条件 $m(E)<+\\infty$ 是关键前提，若无此条件则结论为假。"
+    },
+    {
+      "id": "QZ-TF12",
+      "unit": "Q2",
+      "section": "二、判断对错（每题2分，共40分）",
+      "topic": "正距离集合的外测度可加性",
+      "difficulty": 2,
+      "tags": [
+        "理论小测",
+        "外测度",
+        "Carathéodory度量性质",
+        "判断题"
+      ],
+      "type": "true_false",
+      "question": "设 $A, B$ 是 $\\mathbb{R}^n$ 中两个非空点集（未必可测），若它们之间的距离 $d(A, B) > 0$，则必有 $m^*(A\\cup B) = m^*(A) + m^*(B)$。",
+      "answer": true,
+      "explanation": "正确，这是 Lebesgue 外测度的 Carathéodory 度量外测度性质：只需将覆盖 $A\\cup B$ 的开矩体细分为直径小于 $d(A,B)$ 的子矩体，任何单个子矩体均不能同时与 $A,B$ 相交，从而严格拆分体积和，得到 $m^*(A\\cup B)=m^*(A)+m^*(B)$。若仅有 $A\\cap B=\\varnothing$ 而 $d(A,B)=0$，结论则不恒成立。"
+    },
+    {
+      "id": "QZ-TF13",
+      "unit": "Q2",
+      "section": "二、判断对错（每题2分，共40分）",
+      "topic": "不相交闭集之间的距离",
+      "difficulty": 2,
+      "tags": [
+        "理论小测",
+        "点集拓扑",
+        "闭集距离",
+        "判断题"
+      ],
+      "type": "true_false",
+      "question": "在 $\\mathbb{R}^2$ 中，若两个非空闭集 $F_1, F_2$ 互不相交，且其中至少有一个是有界集，则两集合之间的距离 $d(F_1, F_2) > 0$。",
+      "answer": true,
+      "explanation": "正确。不妨设 $F_1$ 有界闭（从而紧致）。距离函数 $x\\mapsto d(x, F_2)$ 在紧集 $F_1$ 上连续，故必在某点 $x_0\\in F_1$ 处达到最小值 $d(F_1,F_2)=d(x_0, F_2)$。因 $F_1\\cap F_2=\\varnothing$ 故 $x_0\\notin F_2$，又 $F_2$ 为闭集，故 $d(x_0, F_2) > 0$。注意若两者均无界则不成立（如 $y=0$ 与 $xy=1$）。"
+    },
+    {
+      "id": "QZ-TF14",
+      "unit": "Q2",
+      "section": "二、判断对错（每题2分，共40分）",
+      "topic": "孤立点与边界点、内点与聚点的蕴涵关系",
+      "difficulty": 1,
+      "tags": [
+        "理论小测",
+        "点集拓扑",
+        "判断题"
+      ],
+      "type": "true_false",
+      "question": "设 $E\\subset \\mathbb{R}^n$，则 $E$ 的每一个孤立点都是 $E$ 的边界点，且 $E$ 的每一个内点都是 $E$ 的聚点。",
+      "answer": true,
+      "explanation": "正确。(1) 若 $x_0$ 为 $E$ 的孤立点，则 $x_0\\in E$ 且存在 $\\delta>0$ 使 $B(x_0,\\delta)\\cap E=\\{x_0\\}$，故对任何 $r>0$，开球 $B(x_0,r)$ 既含 $x_0\\in E$ 又含 $B(x_0,\\min(r,\\delta))\\setminus\\{x_0\\}\\subset E^c$ 中的点，所以 $x_0\\in\\partial E$。(2) 若 $x_0$ 为 $E$ 的内点，则某开球 $B(x_0,\\delta)\\subset E$，而在 $\\mathbb{R}^n$ 中任意开球含无穷多点，故 $x_0\\in E'$。"
+    },
+    {
+      "id": "QZ-TF15",
+      "unit": "Q2",
+      "section": "二、判断对错（每题2分，共40分）",
+      "topic": "并集与交集的导集运算",
+      "difficulty": 1,
+      "tags": [
+        "理论小测",
+        "点集拓扑",
+        "导集",
+        "判断题"
+      ],
+      "type": "true_false",
+      "question": "设 $E, F\\subset\\mathbb{R}^n$，若点 $p$ 是并集 $E\\cup F$ 的聚点，则 $p$ 至少是 $E$ 或 $F$ 中某一个集合的聚点。",
+      "answer": true,
+      "explanation": "正确，即导集保持有限并：$(E\\cup F)' = E'\\cup F'$。反证：若 $p\\notin E'$ 且 $p\\notin F'$，则存在 $\\delta_1,\\delta_2>0$ 使 $(B(p,\\delta_1)\\setminus\\{p\\})\\cap E=\\varnothing$ 且 $(B(p,\\delta_2)\\setminus\\{p\\})\\cap F=\\varnothing$，取 $\\delta=\\min(\\delta_1,\\delta_2)$ 即知 $p\\notin (E\\cup F)'$。对比：交集仅满足 $(E\\cap F)'\\subset E'\\cap F'$，反向不成立（如 $E=\\mathbb{Q}, F=\\mathbb{R}\\setminus\\mathbb{Q}$）。"
+    },
+    {
+      "id": "QZ-TF16",
+      "unit": "Q2",
+      "section": "二、判断对错（每题2分，共40分）",
+      "topic": "对等集合减去对等子集后的差集势",
+      "difficulty": 2,
+      "tags": [
+        "理论小测",
+        "集合对等",
+        "判断题"
+      ],
+      "type": "true_false",
+      "question": "设集合 $A\\sim B$，且子集 $C\\subset A$、$D\\subset B$ 满足 $C\\sim D$，则差集 $A\\setminus C$ 与 $B\\setminus D$ 必对等。",
+      "answer": false,
+      "explanation": "错误。无限集不满足差集对等消去律。反例：取 $A = B = \\mathbb{N}$，$C = \\mathbb{N}$，$D = \\{2k : k\\in\\mathbb{N}\\}$。显然 $A\\sim B$ 且 $C\\sim D$，但 $A\\setminus C = \\varnothing$，而 $B\\setminus D = \\{2k+1 : k\\in\\mathbb{N}\\}$ 为无穷集，二者不对等。"
+    },
+    {
+      "id": "QZ-TF17",
+      "unit": "Q2",
+      "section": "二、判断对错（每题2分，共40分）",
+      "topic": "映射原像保持集合运算",
+      "difficulty": 1,
+      "tags": [
+        "理论小测",
+        "映射",
+        "判断题"
+      ],
+      "type": "true_false",
+      "question": "设 $\\varphi: X\\to Y$ 为任意映射，$A, B\\subset Y$，则恒有 $\\varphi^{-1}(A\\cap B) = \\varphi^{-1}(A)\\cap\\varphi^{-1}(B)$ 与 $\\varphi^{-1}(A\\setminus B) = \\varphi^{-1}(A)\\setminus\\varphi^{-1}(B)$。",
+      "answer": true,
+      "explanation": "正确。原像运算完全保持任意并、任意交与差集运算：$x\\in\\varphi^{-1}(A\\cap B)\\iff \\varphi(x)\\in A\\cap B \\iff \\varphi(x)\\in A \\text{ 且 }\\varphi(x)\\in B \\iff x\\in\\varphi^{-1}(A)\\cap\\varphi^{-1}(B)$，差集同理。注意像映射 $\\varphi(A\\cap B)$ 一般只满足 $\\varphi(A\\cap B)\\subset\\varphi(A)\\cap\\varphi(B)$。"
+    },
+    {
+      "id": "QZ-TF18",
+      "unit": "Q2",
+      "section": "二、判断对错（每题2分，共40分）",
+      "topic": "等值水平集可测不能推出函数可测",
+      "difficulty": 3,
+      "tags": [
+        "理论小测",
+        "可测函数",
+        "反例陷阱",
+        "判断题"
+      ],
+      "type": "true_false",
+      "question": "设 $f$ 是可测集 $E\\subset \\mathbb{R}$ 上的处处有限实函数。若对任意实数 $a\\in\\mathbb{R}$，集合 $E[f=a]$ 均可测，则 $f$ 必是 $E$ 上的可测函数。",
+      "answer": false,
+      "explanation": "错误！这是经典的高频陷阱。反例：取 $E=(0,1)$ 及其中 Vitali 不可测子集 $V$，定义 $f(x)=\\begin{cases}x, & x\\in V,\\\\ -x, & x\\in (0,1)\\setminus V.\\end{cases}$ 对任意 $a\\in\\mathbb{R}$，水平集 $E[f=a]$ 至多只包含一个点（为单点集或空集），故测度为 $0$ 从而必可测；但 $E[f>0] = V$ 不可测，因此 $f$ 不是可测函数！（根源在于 $\\mathbb{R}$ 不可数，无法将 $E[f>0]$ 写成可数个 $E[f=a]$ 的并。）"
+    },
+    {
+      "id": "QZ-TF19",
+      "unit": "Q2",
+      "section": "二、判断对错（每题2分，共40分）",
+      "topic": "函数列上确界的可测性水平集公式",
+      "difficulty": 2,
+      "tags": [
+        "理论小测",
+        "可测函数",
+        "上确界",
+        "判断题"
+      ],
+      "type": "true_false",
+      "question": "设 $\\{f_n\\}_{n=1}^\\infty$ 是可测集 $E$ 上的一列实值可测函数，令 $g(x)=\\sup_{n\\ge 1} f_n(x)$，则对任意 $a\\in\\mathbb{R}$ 均有 $E[g > a] = \\bigcup_{n=1}^\\infty E[f_n > a]$，从而 $g$ 在 $E$ 上可测。",
+      "answer": true,
+      "explanation": "正确。由上确界定义，$\\sup_{n\\ge 1} f_n(x) > a \\iff \\exists n\\ge 1$ 使 $f_n(x) > a$，即 $E[g>a]=\\bigcup_{n=1}^\\infty E[f_n>a]$；因每个 $E[f_n>a]$ 可测且可测集对可数并封闭，故 $g$ 可测。特别提醒对比：对下确界 $h=\\inf_{n\\ge 1} f_n$，$E[h>a] \\neq \\bigcap_{n=1}^\\infty E[f_n>a]$（如 $f_n\\equiv a+1/n$），正确公式应为 $E[\\inf f_n \\ge a] = \\bigcap_{n=1}^\\infty E[f_n\\ge a]$。"
+    },
+    {
+      "id": "QZ-TF20",
+      "unit": "Q2",
+      "section": "二、判断对错（每题2分，共40分）",
+      "topic": "分段奇偶集列的上下限集判定",
+      "difficulty": 2,
+      "tags": [
+        "理论小测",
+        "集列极限",
+        "判断题"
+      ],
+      "type": "true_false",
+      "question": "设集列 $\\{A_k\\}_{k=1}^\\infty$ 定义为 $A_{2m-1}=\\left[-1, 1-\\frac{1}{m}\\right)$，$A_{2m}=\\left[-\\frac{1}{m}, 2\\right)$（$m=1,2,\\dots$），则其下限集为 $[0, 1)$，上限集为 $[-1, 2)$。",
+      "answer": true,
+      "explanation": "正确。奇数子列 $A_{2m-1}=[-1, 1-1/m)$ 单调递增，极限为 $\\bigcup_{m=1}^\\infty [-1, 1-1/m) = [-1, 1)$；偶数子列 $A_{2m}=[-1/m, 2)$ 单调递减，极限为 $\\bigcap_{m=1}^\\infty [-1/m, 2) = [0, 2)$。因此下限集 $\\underline{\\lim} A_k = [-1,1)\\cap[0,2) = [0,1)$，上限集 $\\overline{\\lim} A_k = [-1,1)\\cup[0,2) = [-1,2)$。"
+    },
+    {
+      "id": "QZ-EX1",
+      "unit": "Q3",
+      "section": "三、举例说明（5分）",
+      "topic": "基数为a、c、2^c的代表集合构造",
+      "difficulty": 1,
+      "tags": [
+        "理论小测",
+        "基数",
+        "举例构造"
+      ],
+      "type": "short_answer",
+      "question": "分别举出一个基数为 $a$（可数势）、基数为 $c$（连续势）与基数为 $2^c$ 的具体数学集合，并简要说明各集合的势。",
+      "answer": [
+        "• **基数为 $a$（$\\aleph_0$）的集合**：正整数集 $\\mathbb{N}_+$（或有理数集 $\\mathbb{Q}$、整数集 $\\mathbb{Z}$），其元素可与自然数一一对应。\n• **基数为 $c$ 的集合**：实数集 $\\mathbb{R}$（或闭区间 $[0,1]$、标准 Cantor 三分集 $C$、$C[0,1]$），与 $(0,1)$ 等势。\n• **基数为 $2^c$ 的集合**：实数集 $\\mathbb{R}$ 的幂集 $\\mathcal{P}(\\mathbb{R})$（或 $[0,1]$ 上全体实值函数集合 $\\mathbb{R}^{[0,1]}$、$\\mathbb{R}$ 中全体 Lebesgue 可测集族 $\\mathcal{M}$、$[0,1]$ 上全体可测函数集合），由幂集定义与 Cantor 定理其基数为 $2^c$。"
+      ],
+      "rubric": "满分5分：三个集合各占 1.5 分（示例明确无歧义），简述理由共 0.5 分。注意不可将 $[0,1]$ 上全体连续函数误作 $2^c$（其势为 $c$），也不可将 Borel 集族误作 $2^c$（Borel 集族的势为 $c$）。",
+      "explanation": "常考易错基数对比：$\\overline{\\overline{\\mathbb{Q}}}=a$；$\\overline{\\overline{\\mathbb{R}}}=\\overline{\\overline{C}}=\\overline{\\overline{C[0,1]}}=\\overline{\\overline{\\mathcal{B}(\\mathbb{R})}}=c$；$\\overline{\\overline{\\mathcal{P}(\\mathbb{R})}}=\\overline{\\overline{\\mathcal{M}(\\mathbb{R})}}=\\overline{\\overline{\\mathbb{R}^{[0,1]}}}=2^c$。"
+    },
+    {
+      "id": "QZ-EX2",
+      "unit": "Q3",
+      "section": "三、举例说明（5分）",
+      "topic": "测度等于1/3的疏朗闭集构造",
+      "difficulty": 3,
+      "tags": [
+        "理论小测",
+        "胖Cantor集",
+        "疏朗闭集",
+        "举例构造"
+      ],
+      "type": "short_answer",
+      "question": "构造一个包含在 $[0,1]$ 内、Lebesgue 测度恰好等于 $\\frac{1}{3}$ 的疏朗闭集，并简要验证其闭性、疏朗性与测度值。",
+      "answer": [
+        "采用广义（胖）Cantor 集迭代构造，使挖去的两两不交开区间总长度为 $1 - \\frac{1}{3} = \\frac{2}{3}$：\n令 $F_0 = [0,1]$。对每个 $k=1,2,\\dots$，第 $k$ 步从第 $k-1$ 步余下的 $2^{k-1}$ 个等长闭区间正中各挖去长度为 $d_k = \\frac{1}{3\\cdot 4^{k-1}}$ 的开区间（该步共挖去总长 $2^{k-1} d_k = \\frac{1}{3\\cdot 2^{k-1}}$），将余下的 $2^k$ 个闭区间之并记为 $F_k$。最后令 $K = \\bigcap_{k=1}^\\infty F_k$。\n**合法性检验**：第 $k-1$ 步后 $m(F_{k-1}) = 1 - \\sum_{j=1}^{k-1}\\frac{1}{3\\cdot 2^{j-1}} = \\frac{1}{3} + \\frac{2}{3\\cdot 2^{k-1}}$，每个剩余闭区间长度为 $l_{k-1} = \\frac{m(F_{k-1})}{2^{k-1}} = \\frac{1}{3\\cdot 2^{k-1}} + \\frac{2}{3\\cdot 4^{k-1}} > \\frac{1}{3\\cdot 4^{k-1}} = d_k$，故每步均可合法挖去正中开区间。\n1. **闭性**：每个 $F_k$ 是有限个闭区间之并（闭集），故任意交 $K=\\bigcap_{k=1}^\\infty F_k$ 为闭集。\n2. **测度**：所有挖去开区间两两不交，总测度为 $\\sum_{k=1}^\\infty \\frac{1}{3\\cdot 2^{k-1}} = \\frac{1/3}{1-1/2} = \\frac{2}{3}$，由测度有限可减性得 $m(K) = 1 - \\frac{2}{3} = \\frac{1}{3}$。\n3. **疏朗性**：第 $k$ 步每个剩余闭区间长度 $l_k = \\frac{m(F_k)}{2^k} < \\frac{1}{2^k} \\to 0$，故 $K$ 不含任何非空开区间，即 $(\\overline{K})^\\circ = K^\\circ = \\varnothing$，因此 $K$ 是测度等于 $\\frac{1}{3}$ 的疏朗闭集。"
+      ],
+      "rubric": "满分5分：明确给出每步挖去区间长度且总和为 $2/3$（并满足单区间挖去长度小于剩余闭区间长度）占 2.5 分；验证闭性、测度为 $1/3$ 与疏朗性（剩余子区间长度趋于 $0$）占 2.5 分。",
+      "explanation": "一般地，欲在 $[0,1]$ 中构造测度为 $1-\\alpha$（$0<\\alpha<1$）的疏朗闭集，只需在第 $k$ 步从 $2^{k-1}$ 个剩余等长闭区间正中各挖去长度为 $\\alpha\\cdot 4^{-k}\\cdot 2 = \\frac{\\alpha}{2^{2k-1}}$（即该步总长 $\\frac{\\alpha}{2^k}$）的开区间即可。"
+    }
+  ]
+}

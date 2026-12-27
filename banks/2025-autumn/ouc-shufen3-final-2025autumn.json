@@ -1,0 +1,847 @@
+{
+  "schema": "quiz-ledger/bank@1",
+  "id": "ouc-shufen3-final-2025autumn",
+  "course": {
+    "institution": "中国海洋大学",
+    "code": "数学分析Ⅲ",
+    "title": "数学分析Ⅲ",
+    "term": "2025-autumn",
+    "language": {
+      "question": "zh-CN",
+      "explanation": "zh-CN"
+    }
+  },
+  "meta": {
+    "version": "1.0.0",
+    "updated": "2026-12-14",
+    "authors": [
+      "课程命题与审校组"
+    ],
+    "source": "中国海洋大学海德学院《数学分析Ⅲ》（Mathematical Analysis Ⅲ）2024秋期末考试A卷及参考答案、2023秋期末复习与解析、课上题库及2024秋小测试题、第16–22章课程讲义",
+    "note": "含两套严格对标 2024 秋官方期末 A 卷规范（7 填空 [21分] + 7 计算 [70分] + 1 证明 [9分] = 15 题 / 100 分，闭卷）的原创期末模拟试卷，以及 9 道覆盖第 17–22 章核心考点的专项巩固练习（共 39 题）。"
+  },
+  "units": [
+    {
+      "id": "F1",
+      "title": "期末模拟试卷（一）",
+      "group": "期末规范模拟"
+    },
+    {
+      "id": "F2",
+      "title": "期末模拟试卷（二）",
+      "group": "期末规范模拟"
+    },
+    {
+      "id": "CH17_18",
+      "title": "多元微分与隐函数专题",
+      "group": "核心专题巩固"
+    },
+    {
+      "id": "CH19_20",
+      "title": "重积分与含参量积分专题",
+      "group": "核心专题巩固"
+    },
+    {
+      "id": "CH21_22",
+      "title": "曲线曲面积分与场论专题",
+      "group": "核心专题巩固"
+    }
+  ],
+  "questions": [
+    {
+      "id": "F1-B1",
+      "unit": "F1",
+      "section": "一、填空题（3分）",
+      "topic": "二元函数可微性判别",
+      "difficulty": 2,
+      "tags": [
+        "期末模拟一",
+        "填空题",
+        "多元微分",
+        "可微性"
+      ],
+      "type": "fill_blank",
+      "question": "下列三个函数 $f, g, h$ 在点 $(0,0)$ 处可微的是 ____（填字母 $f$、$g$ 或 $h$）：\n$$f(x,y)=\\begin{cases} \\dfrac{x^2y}{x^2+y^2}, & x^2+y^2\\neq 0, \\\\ 0, & x^2+y^2=0; \\end{cases} \\quad g(x,y)=\\sqrt[3]{x^2+y^2}; \\quad h(x,y)=\\begin{cases} (x^2+y^2)\\sin\\dfrac{1}{\\sqrt{x^2+y^2}}, & x^2+y^2\\neq 0, \\\\ 0, & x^2+y^2=0. \\end{cases}$$",
+      "answer": [
+        "h"
+      ],
+      "accept": [
+        [
+          "$h$",
+          "h(x,y)",
+          "$h(x,y)$"
+        ]
+      ],
+      "explanation": "逐一检验三个函数在 $(0,0)$ 处的可微性：\n1. 对 $f(x,y)$：由定义得 $f_x(0,0)=\\lim_{x\\to 0}\\frac{f(x,0)-0}{x}=0$，$f_y(0,0)=0$。取路径 $y=x$（$x>0$），有 $\\frac{f(x,x)-f(0,0)-0}{\\sqrt{x^2+x^2}}=\\frac{x^3/(2x^2)}{\\sqrt{2}x}=\\frac{1}{2\\sqrt{2}}\\neq 0$，故 $f$ 在 $(0,0)$ 处不可微。\n2. 对 $g(x,y)$：$g(x,0)=|x|^{2/3}$，差商 $\\frac{g(x,0)-g(0,0)}{x}=\\frac{|x|^{2/3}}{x}$ 在 $x\\to 0$ 时无极限，偏导数不存在，故不可微。\n3. 对 $h(x,y)$：$h(x,0)=x^2\\sin\\frac{1}{|x|}$，故 $h_x(0,0)=\\lim_{x\\to 0}x\\sin\\frac{1}{|x|}=0$，同理 $h_y(0,0)=0$。令 $\\rho=\\sqrt{x^2+y^2}$，则\n$$\\left|\\dfrac{h(x,y)-h(0,0)-h_x(0,0)x-h_y(0,0)y}{\\rho}\\right|=\\rho\\left|\\sin\\dfrac{1}{\\rho}\\right|\\le \\rho \\to 0\\quad (\\rho\\to 0),$$\n因此 $h$ 在 $(0,0)$ 处可微（尽管其偏导数在 $(0,0)$ 处不连续）。"
+    },
+    {
+      "id": "F1-B2",
+      "unit": "F1",
+      "section": "一、填空题（3分）",
+      "topic": "抽象隐函数偏导数",
+      "difficulty": 2,
+      "tags": [
+        "期末模拟一",
+        "填空题",
+        "隐函数"
+      ],
+      "type": "numeric",
+      "question": "设 $F(u,v)$ 具有连续偏导数且 $F_u + F_v \\neq 0$，已知方程 $F(3x+2z,\\; 6y+2z)=0$ 确定隐函数 $z=z(x,y)$，则 $2\\dfrac{\\partial z}{\\partial x} + \\dfrac{\\partial z}{\\partial y} =$ ____。",
+      "answer": [
+        "-3"
+      ],
+      "explanation": "令 $u=3x+2z$，$v=6y+2z$。将方程 $F(u,v)=0$ 两边分别对 $x$ 和 $y$ 求偏导：\n1. 对 $x$ 求偏导：$F_u\\left(3+2\\frac{\\partial z}{\\partial x}\\right)+F_v\\left(2\\frac{\\partial z}{\\partial x}\\right)=0 \\implies \\frac{\\partial z}{\\partial x}=-\\frac{3F_u}{2(F_u+F_v)}$；\n2. 对 $y$ 求偏导：$F_u\\left(2\\frac{\\partial z}{\\partial y}\\right)+F_v\\left(6+2\\frac{\\partial z}{\\partial y}\\right)=0 \\implies \\frac{\\partial z}{\\partial y}=-\\frac{3F_v}{F_u+F_v}$。\n\n于是\n$$2\\dfrac{\\partial z}{\\partial x}+\\dfrac{\\partial z}{\\partial y}=-\\dfrac{3F_u}{F_u+F_v}-\\dfrac{3F_v}{F_u+F_v}=-3.$$"
+    },
+    {
+      "id": "F1-B3",
+      "unit": "F1",
+      "section": "一、填空题（3分）",
+      "topic": "梯度与散度计算",
+      "difficulty": 1,
+      "tags": [
+        "期末模拟一",
+        "填空题",
+        "场论"
+      ],
+      "type": "numeric",
+      "question": "设标量场 $f(x,y,z)=x^2y+y^2z+z^2x$，则梯度场的散度 $\\operatorname{div}(\\operatorname{grad}f)$ 在点 $(1,-2,3)$ 处的值为 ____。",
+      "answer": [
+        "4"
+      ],
+      "explanation": "先求梯度场：$\\operatorname{grad}f=\\{f_x,f_y,f_z\\}=\\{2xy+z^2,\\; x^2+2yz,\\; y^2+2zx\\}$。再求散度：\n$$\\operatorname{div}(\\operatorname{grad}f)=\\dfrac{\\partial(2xy+z^2)}{\\partial x}+\\dfrac{\\partial(x^2+2yz)}{\\partial y}+\\dfrac{\\partial(y^2+2zx)}{\\partial z}=2y+2z+2x=2(x+y+z).$$\n代入点 $(1,-2,3)$，得 $2(1-2+3)=4$。"
+    },
+    {
+      "id": "F1-B4",
+      "unit": "F1",
+      "section": "一、填空题（3分）",
+      "topic": "沿曲线内法向量的方向导数",
+      "difficulty": 2,
+      "tags": [
+        "期末模拟一",
+        "填空题",
+        "方向导数"
+      ],
+      "type": "numeric",
+      "question": "函数 $f(x,y)=x^2y-y^3$ 在点 $(2,1)$ 处沿椭圆 $2x^2+3y^2=11$ 在该点的内法向量方向的方向导数等于 ____。",
+      "answer": [
+        "-19/5"
+      ],
+      "explanation": "记 $G(x,y)=2x^2+3y^2-11$。点 $(2,1)$ 在椭圆上，且外法向量为 $\\nabla G(2,1)=\\{4x,6y\\}|_{(2,1)}=\\{8,6\\}$。因此内法向量为 $\\vec{n}=\\{-8,-6\\}$，单位内法向量为\n$$\\vec{n}_0=\\dfrac{\\vec{n}}{|\\vec{n}|}=\\left\\{-\\dfrac{4}{5},\\;-\\dfrac{3}{5}\\right\\}.$$\n又 $f_x(x,y)=2xy$，$f_y(x,y)=x^2-3y^2$，在 $(2,1)$ 处 $\\nabla f(2,1)=\\{4,1\\}$。故所求方向导数为\n$$\\left.\\dfrac{\\partial f}{\\partial \\vec{n}}\\right|_{(2,1)}=4\\cdot\\left(-\\dfrac{4}{5}\\right)+1\\cdot\\left(-\\dfrac{3}{5}\\right)=-\\dfrac{19}{5}.$$"
+    },
+    {
+      "id": "F1-B5",
+      "unit": "F1",
+      "section": "一、填空题（3分）",
+      "topic": "Beta 函数计算",
+      "difficulty": 1,
+      "tags": [
+        "期末模拟一",
+        "填空题",
+        "Euler积分"
+      ],
+      "type": "numeric",
+      "question": "设 $\\mathrm{B}(p,q)=\\displaystyle\\int_0^1 x^{p-1}(1-x)^{q-1}\\,dx$（$p>0,q>0$），则 $\\mathrm{B}(4,4)=$ ____。",
+      "answer": [
+        "1/140"
+      ],
+      "explanation": "利用 Beta 函数与 Gamma 函数的关系 $\\mathrm{B}(p,q)=\\dfrac{\\Gamma(p)\\Gamma(q)}{\\Gamma(p+q)}$ 以及 $\\Gamma(n)=(n-1)!$，得\n$$\\mathrm{B}(4,4)=\\dfrac{\\Gamma(4)\\Gamma(4)}{\\Gamma(8)}=\\dfrac{3!\\cdot 3!}{7!}=\\dfrac{6\\times 6}{5040}=\\dfrac{1}{140}.$$"
+    },
+    {
+      "id": "F1-B6",
+      "unit": "F1",
+      "section": "一、填空题（3分）",
+      "topic": "含参量变限积分求导",
+      "difficulty": 2,
+      "tags": [
+        "期末模拟一",
+        "填空题",
+        "含参量积分"
+      ],
+      "type": "fill_blank",
+      "question": "已知 $\\varphi(x)=\\displaystyle\\int_{x}^{x^3} e^{x^2 y}\\,dy$，则 $\\varphi'(1)=$ ____。",
+      "answer": [
+        "$2e$"
+      ],
+      "accept": [
+        [
+          "2e",
+          "2*e",
+          "$2\\mathrm{e}$"
+        ]
+      ],
+      "explanation": "由含参量变限积分求导公式（Leibniz 法则）：\n$$\\varphi'(x)=\\int_{x}^{x^3} \\dfrac{\\partial}{\\partial x}\\bigl(e^{x^2 y}\\bigr)\\,dy + e^{x^2\\cdot x^3}\\cdot (x^3)' - e^{x^2\\cdot x}\\cdot (x)'=\\int_{x}^{x^3} 2xy e^{x^2 y}\\,dy + 3x^2 e^{x^5} - e^{x^3}.$$\n令 $x=1$，积分上下限重合故积分项为 $0$，从而 $\\varphi'(1)=0 + 3e - e = 2e$。"
+    },
+    {
+      "id": "F1-B7",
+      "unit": "F1",
+      "section": "一、填空题（3分）",
+      "topic": "二重积分的对称性与轮换对称性",
+      "difficulty": 2,
+      "tags": [
+        "期末模拟一",
+        "填空题",
+        "二重积分"
+      ],
+      "type": "fill_blank",
+      "question": "设平面区域 $D: x^2+y^2\\le 4$，则二重积分 $\\displaystyle\\iint_D \\dfrac{e^{x^2}+x\\cos y}{e^{x^2}+e^{y^2}}\\,dxdy =$ ____。",
+      "answer": [
+        "$2\\pi$"
+      ],
+      "accept": [
+        [
+          "2\\pi",
+          "2pi",
+          "2*pi"
+        ]
+      ],
+      "explanation": "将积分拆为两项 $I=I_1+I_2$：\n1. 对 $I_2=\\iint_D \\frac{x\\cos y}{e^{x^2}+e^{y^2}}\\,dxdy$：区域 $D$ 关于 $y$ 轴对称，被积函数关于 $x$ 为奇函数，故 $I_2=0$。\n2. 对 $I_1=\\iint_D \\frac{e^{x^2}}{e^{x^2}+e^{y^2}}\\,dxdy$：区域 $D$ 关于直线 $y=x$ 对称，交换变量 $x,y$ 得 $I_1=\\iint_D \\frac{e^{y^2}}{e^{x^2}+e^{y^2}}\\,dxdy$。两式相加得\n$$2I_1=\\iint_D \\dfrac{e^{x^2}+e^{y^2}}{e^{x^2}+e^{y^2}}\\,dxdy=\\iint_D 1\\,dxdy=\\pi\\cdot 2^2=4\\pi \\implies I_1=2\\pi.$$\n故原积分 $I=2\\pi$。"
+    },
+    {
+      "id": "F1-C1",
+      "unit": "F1",
+      "section": "二、计算题（10分）",
+      "topic": "多元复合函数二阶偏导与调和方程",
+      "difficulty": 2,
+      "tags": [
+        "期末模拟一",
+        "计算题",
+        "多元微分",
+        "拉普拉斯方程"
+      ],
+      "type": "essay",
+      "question": "设 $f(u)$ 在 $(0,+\\infty)$ 上具有二阶连续导数，已知函数 $w(x,y)=f(x^2+y^2)$ 在 $\\mathbb{R}^2\\setminus\\{(0,0)\\}$ 上满足调和方程\n$$\\dfrac{\\partial^2 w}{\\partial x^2}+\\dfrac{\\partial^2 w}{\\partial y^2}=0,$$\n求 $f(u)$ 的一般表达式。",
+      "answer": [
+        "解：令 $u = x^2 + y^2 > 0$，则 $u_x = 2x$，$u_y = 2y$。\n\n第一步，求一阶偏导数：\n$$\\dfrac{\\partial w}{\\partial x}=2x f'(u),\\qquad \\dfrac{\\partial w}{\\partial y}=2y f'(u).$$\n\n第二步，求二阶偏导数：\n$$\\dfrac{\\partial^2 w}{\\partial x^2}=2f'(u)+4x^2 f''(u),\\qquad \\dfrac{\\partial^2 w}{\\partial y^2}=2f'(u)+4y^2 f''(u).$$\n\n第三步，代入调和方程并化简：\n$$\\dfrac{\\partial^2 w}{\\partial x^2}+\\dfrac{\\partial^2 w}{\\partial y^2}=4(x^2+y^2)f''(u)+4f'(u)=4\\bigl(u f''(u)+f'(u)\\bigr)=0.$$\n因此对任意 $u>0$ 有\n$$u f''(u)+f'(u)=\\bigl(u f'(u)\\bigr)'=0.$$\n积分一次得 $u f'(u)=C_1$，即 $f'(u)=\\dfrac{C_1}{u}$；再积分一次得\n$$f(u)=C_1\\ln u + C_2\\quad (u>0),$$\n其中 $C_1,C_2$ 为任意常数。"
+      ],
+      "rubric": "1. 正确求出两个一阶偏导数 $w_x,w_y$（3 分）；2. 正确求出两个二阶偏导数 $w_{xx},w_{yy}$（4 分）；3. 正确化为常微分方程 $(uf'(u))'=0$ 并求得一般表达式 $f(u)=C_1\\ln u+C_2$（3 分，漏任意常数扣 1 分）。",
+      "explanation": "本题给出二维拉普拉斯方程径向对称解（即二维调和基本解 $C_1\\ln(x^2+y^2)+C_2$）。验算：若 $w=\\ln(x^2+y^2)$，则 $w_{xx}=\\frac{2(y^2-x^2)}{(x^2+y^2)^2}$，$w_{yy}=\\frac{2(x^2-y^2)}{(x^2+y^2)^2}$，两者之和恒为 $0$。"
+    },
+    {
+      "id": "F1-C2",
+      "unit": "F1",
+      "section": "二、计算题（10分）",
+      "topic": "拉格朗日乘数法求条件极值",
+      "difficulty": 2,
+      "tags": [
+        "期末模拟一",
+        "计算题",
+        "条件极值"
+      ],
+      "type": "essay",
+      "question": "求函数 $f(x,y,z)=x+2y-6z$ 在条件 $x^2+2y^2+6z^2=9$ 下的极大值与极小值（最值）。",
+      "answer": [
+        "解：构造拉格朗日函数\n$$L(x,y,z,\\lambda)=x+2y-6z+\\lambda(x^2+2y^2+6z^2-9).$$\n令各偏导数为零，列方程组：\n$$\\begin{cases} L_x=1+2\\lambda x=0, \\\\ L_y=2+4\\lambda y=0, \\\\ L_z=-6+12\\lambda z=0, \\\\ L_\\lambda=x^2+2y^2+6z^2-9=0. \\end{cases}$$\n由前三式知 $\\lambda\\neq 0$，且\n$$x=-\\dfrac{1}{2\\lambda},\\qquad y=-\\dfrac{1}{2\\lambda},\\qquad z=\\dfrac{1}{2\\lambda},$$\n即 $x=y=-z$。将其代入约束方程 $x^2+2y^2+6z^2=9$，得\n$$x^2+2x^2+6x^2=9x^2=9 \\implies x=\\pm 1.$$\n由此得到两个条件驻点：\n$$P_1(1,1,-1)\\quad\\text{与}\\quad P_2(-1,-1,1).$$\n由于约束曲面 $x^2+2y^2+6z^2=9$ 是 $\\mathbb{R}^3$ 中的有界闭集（椭球面），连续函数 $f$ 在其上必取得最大值与最小值，且必在条件驻点处取到。计算函数值：\n$$f(P_1)=1+2(1)-6(-1)=9,\\qquad f(P_2)=-1+2(-1)-6(1)=-9.$$\n故在所给条件下，$f$ 的极大值（最大值）为 $9$，在 $(1,1,-1)$ 处取得；极小值（最小值）为 $-9$，在 $(-1,-1,1)$ 处取得。"
+      ],
+      "rubric": "1. 正确构造拉格朗日函数并列出四个偏导方程（3 分）；2. 准确解出关系 $x=y=-z$ 及两个条件驻点 $P_1(1,1,-1)$、$P_2(-1,-1,1)$（5 分）；3. 结合有界闭区域连续性说明极值/最值存在并算出极大值 $9$ 与极小值 $-9$（2 分）。",
+      "explanation": "也可用 Cauchy–Schwarz 不等式快速核验：$|x+2y-6z|=|1\\cdot x+\\sqrt{2}\\cdot(\\sqrt{2}y)-\\sqrt{6}\\cdot(\\sqrt{6}z)|\\le \\sqrt{(1+2+6)(x^2+2y^2+6z^2)}=\\sqrt{9\\times 9}=9$，等号在 $x=y=-z=\\pm 1$ 处成立，完全吻合。"
+    },
+    {
+      "id": "F1-C3",
+      "unit": "F1",
+      "section": "二、计算题（10分）",
+      "topic": "参数方程空间曲面的切平面与法线",
+      "difficulty": 2,
+      "tags": [
+        "期末模拟一",
+        "计算题",
+        "多元微分几何应用"
+      ],
+      "type": "essay",
+      "question": "求空间参数曲面\n$$S:\\begin{cases} x=u+v^2, \\\\ y=u^2-v, \\\\ z=uv \\end{cases}$$\n在参数 $(u,v)=(1,1)$ 对应点处的切平面方程与法线方程。",
+      "answer": [
+        "解：当 $(u,v)=(1,1)$ 时，曲面上对应点的坐标为\n$$x_0=1+1^2=2,\\qquad y_0=1^2-1=0,\\qquad z_0=1\\cdot 1=1,$$\n即切点为 $P_0(2,0,1)$。\n\n记位置向量 $\\vec{r}(u,v)=\\{u+v^2,\\; u^2-v,\\; uv\\}$，分别对 $u,v$ 求偏导向量：\n$$\\vec{r}_u=\\{1,\\; 2u,\\; v\\},\\qquad \\vec{r}_v=\\{2v,\\; -1,\\; u\\}.$$\n在 $(u,v)=(1,1)$ 处：\n$$\\vec{r}_u(1,1)=\\{1,2,1\\},\\qquad \\vec{r}_v(1,1)=\\{2,-1,1\\}.$$\n曲面在点 $P_0$ 处的法向量为\n$$\\vec{n}=\\vec{r}_u(1,1)\\times\\vec{r}_v(1,1)=\\begin{vmatrix} \\vec{i} & \\vec{j} & \\vec{k} \\\\ 1 & 2 & 1 \\\\ 2 & -1 & 1 \\end{vmatrix}=\\{2-(-1),\\; -(1-2),\\; -1-4\\}=\\{3,1,-5\\}.$$\n\n因此，曲面 $S$ 在 $P_0(2,0,1)$ 处的切平面方程为：\n$$3(x-2)+1\\cdot(y-0)-5(z-1)=0,\\quad\\text{即}\\quad 3x+y-5z-1=0.$$\n法线方程为：\n$$\\dfrac{x-2}{3}=\\dfrac{y}{1}=\\dfrac{z-1}{-5}.$$"
+      ],
+      "rubric": "1. 正确求出切点 $P_0(2,0,1)$ 与切向量 $\\vec{r}_u(1,1)=\\{1,2,1\\}$、$\\vec{r}_v(1,1)=\\{2,-1,1\\}$（4 分）；2. 准确通过叉积（或三个雅可比行列式）求出法向量 $\\vec{n}=\\{3,1,-5\\}$（3 分）；3. 正确写出切平面方程 $3x+y-5z-1=0$（2 分）及法线方程（1 分）。",
+      "explanation": "验算正交性：$\\{3,1,-5\\}\\cdot\\{1,2,1\\}=3+2-5=0$，$\\{3,1,-5\\}\\cdot\\{2,-1,1\\}=6-1-5=0$，且 $3(2)+0-5(1)-1=0$，均准确无误。"
+    },
+    {
+      "id": "F1-C4",
+      "unit": "F1",
+      "section": "二、计算题（10分）",
+      "topic": "第二类曲线积分与格林公式（补线法）",
+      "difficulty": 2,
+      "tags": [
+        "期末模拟一",
+        "计算题",
+        "曲线积分",
+        "格林公式"
+      ],
+      "type": "essay",
+      "question": "设 $L$ 是从点 $A(0,0)$ 沿上半圆弧 $y=\\sqrt{4x-x^2}$ 到点 $B(4,0)$ 的有向曲线段，计算第二类曲线积分\n$$I=\\int_L \\bigl(e^x\\cos y + 2xy - y\\bigr)\\,dx + \\bigl(-e^x\\sin y + x^2 + 3x\\bigr)\\,dy.$$",
+      "answer": [
+        "解：记 $P(x,y)=e^x\\cos y + 2xy - y$，$Q(x,y)=-e^x\\sin y + x^2 + 3x$。两者在全平面上具有连续一阶偏导数，计算得：\n$$\\dfrac{\\partial P}{\\partial y}=-e^x\\sin y + 2x - 1,\\qquad \\dfrac{\\partial Q}{\\partial x}=-e^x\\sin y + 2x + 3,$$\n于是\n$$\\dfrac{\\partial Q}{\\partial x}-\\dfrac{\\partial P}{\\partial y}=4.$$\n\n为应用格林公式，补充直线段 $L_1$：沿 $y=0$ 从 $B(4,0)$ 回到 $A(0,0)$。注意 $L$ 与 $L_1$ 共同围成以 $(2,0)$ 为圆心、半径 $R=2$ 的上半圆闭区域 $D$，且 $L+L_1$ 构成 $D$ 的**负向（顺时针）边界**。\n\n由格林公式：\n$$\\oint_{L+L_1} P\\,dx+Q\\,dy=-\\iint_D \\left(\\dfrac{\\partial Q}{\\partial x}-\\dfrac{\\partial P}{\\partial y}\\right)d\\sigma=-\\iint_D 4\\,d\\sigma=-4\\cdot\\dfrac{1}{2}\\pi\\cdot 2^2=-8\\pi.$$\n再计算沿线段 $L_1$ 的积分（$y=0$，$dy=0$，$x$ 从 $4$ 变到 $0$）：\n$$\\int_{L_1} P\\,dx+Q\\,dy=\\int_4^0 e^x\\,dx=1-e^4.$$\n\n因此\n$$I=\\oint_{L+L_1} P\\,dx+Q\\,dy - \\int_{L_1} P\\,dx+Q\\,dy=-8\\pi-(1-e^4)=e^4-1-8\\pi.$$"
+      ],
+      "rubric": "1. 正确计算 $\\frac{\\partial Q}{\\partial x}-\\frac{\\partial P}{\\partial y}=4$（3 分）；2. 正确补线 $L_1$ 并准确判断闭合曲线 $L+L_1$ 为顺时针（负向）边界，写出格林公式带负号得 $-8\\pi$（4 分，方向符号出错扣 2 分）；3. 正确算出 $\\int_{L_1}=1-e^4$ 并得出最终结果 $e^4-1-8\\pi$（3 分）。",
+      "explanation": "本题陷阱在于方向：$L$ 从 $(0,0)$ 沿上半圆到 $(4,0)$ 是顺时针方向，补上从 $(4,0)$ 到 $(0,0)$ 的底边后整体仍是顺时针（负向），故格林公式前必须加负号。亦可将原积分拆为恰当部分 $d(e^x\\cos y+x^2y)$ 与剩余部分 $\\int_L (-y\\,dx+3x\\,dy)$ 核验，两者结果一致。"
+    },
+    {
+      "id": "F1-C5",
+      "unit": "F1",
+      "section": "二、计算题（10分）",
+      "topic": "曲面面积计算",
+      "difficulty": 2,
+      "tags": [
+        "期末模拟一",
+        "计算题",
+        "曲面积分",
+        "曲面面积"
+      ],
+      "type": "essay",
+      "question": "求旋转抛物面 $z=x^2+y^2$ 含在圆柱面 $x^2+y^2=2$ 内的那部分曲面的面积。",
+      "answer": [
+        "解：曲面方程为 $z=x^2+y^2$，其在 $xOy$ 面上的投影区域为圆域 $D: x^2+y^2\\le 2$。\n\n求偏导数得 $z_x=2x$，$z_y=2y$，故面积微元为\n$$dS=\\sqrt{1+z_x^2+z_y^2}\\,dxdy=\\sqrt{1+4(x^2+y^2)}\\,dxdy.$$\n利用极坐标变换 $x=r\\cos\\theta$，$y=r\\sin\\theta$（$0\\le\\theta\\le 2\\pi$，$0\\le r\\le\\sqrt{2}$），所求曲面面积为：\n$$A=\\iint_D \\sqrt{1+4(x^2+y^2)}\\,dxdy=\\int_0^{2\\pi} d\\theta\\int_0^{\\sqrt{2}} r\\sqrt{1+4r^2}\\,dr.$$\n令 $t=1+4r^2$，则 $dt=8r\\,dr$；当 $r=0$ 时 $t=1$，当 $r=\\sqrt{2}$ 时 $t=9$。于是\n$$A=2\\pi\\cdot\\dfrac{1}{8}\\int_1^9 t^{1/2}\\,dt=\\dfrac{\\pi}{4}\\cdot\\left[\\dfrac{2}{3}t^{3/2}\\right]_1^9=\\dfrac{\\pi}{6}(27-1)=\\dfrac{13\\pi}{3}.$$"
+      ],
+      "rubric": "1. 正确确定投影区域 $D: x^2+y^2\\le 2$ 并写出曲面面积公式 $A=\\iint_D \\sqrt{1+4x^2+4y^2}\\,d\\sigma$（5 分）；2. 正确化为极坐标累次积分（含雅可比 $r$）（2 分）；3. 正确换元积分并化简得最终结果 $\\frac{13\\pi}{3}$（3 分）。",
+      "explanation": "验算合理性：投影圆域面积为 $2\\pi$，曲面面积必大于 $2\\pi$；$\\frac{13\\pi}{3}\\approx 4.33\\pi > 2\\pi$，量级合理。"
+    },
+    {
+      "id": "F1-C6",
+      "unit": "F1",
+      "section": "二、计算题（10分）",
+      "topic": "广义柱坐标计算三重积分",
+      "difficulty": 2,
+      "tags": [
+        "期末模拟一",
+        "计算题",
+        "三重积分",
+        "广义柱坐标"
+      ],
+      "type": "essay",
+      "question": "设空间区域 $\\Omega:\\begin{cases} \\dfrac{x^2}{a^2}+\\dfrac{y^2}{b^2}\\le 1, \\\\ 0\\le z\\le 2 \\end{cases}$（$a>0,b>0$），试选取合适的坐标变换计算三重积分\n$$I=\\iiint_\\Omega z^2\\left(\\dfrac{x^2}{a^2}+\\dfrac{y^2}{b^2}\\right)^{2025} dxdydz.$$",
+      "answer": [
+        "解：作广义柱坐标变换\n$$\\begin{cases} x=ar\\cos\\theta, \\\\ y=br\\sin\\theta, \\\\ z=z, \\end{cases}$$\n其雅可比行列式为\n$$J=\\dfrac{\\partial(x,y,z)}{\\partial(r,\\theta,z)}=\\begin{vmatrix} a\\cos\\theta & -ar\\sin\\theta & 0 \\\\ b\\sin\\theta & br\\cos\\theta & 0 \\\\ 0 & 0 & 1 \\end{vmatrix}=abr.$$\n变换后积分区域化为 $\\Omega': 0\\le\\theta\\le 2\\pi$，$0\\le r\\le 1$，$0\\le z\\le 2$，且 $\\dfrac{x^2}{a^2}+\\dfrac{y^2}{b^2}=r^2$。\n\n代入原积分得：\n$$I=\\iiint_{\\Omega'} z^2 (r^2)^{2025}\\cdot abr\\,drd\\theta dz=ab\\int_0^{2\\pi} d\\theta\\int_0^1 r^{4051}\\,dr\\int_0^2 z^2\\,dz.$$\n分别计算三个定积分：\n$$\\int_0^{2\\pi} d\\theta=2\\pi,\\qquad \\int_0^1 r^{4051}\\,dr=\\dfrac{1}{4052},\\qquad \\int_0^2 z^2\\,dz=\\left.\\dfrac{z^3}{3}\\right|_0^2=\\dfrac{8}{3}.$$\n相乘并约分得：\n$$I=ab\\cdot 2\\pi\\cdot\\dfrac{1}{4052}\\cdot\\dfrac{8}{3}=\\dfrac{4\\pi ab}{3039}.$$"
+      ],
+      "rubric": "1. 正确选取广义柱坐标变换并写出雅可比行列式 $J=abr$ 与新积分限（4 分）；2. 准确化简被积函数指数为 $(r^2)^{2025}\\cdot r=r^{4051}$（3 分，误将 $(r^2)^{2025}$ 写作 $r^{2025}$ 扣 2 分）；3. 正确完成三次积分并化为最简分数 $\\frac{4\\pi ab}{3039}$（3 分）。",
+      "explanation": "特别注意 $\\frac{x^2}{a^2}+\\frac{y^2}{b^2}=r^2$，因此其 $2025$ 次幂是 $r^{4050}$，再乘以雅可比因子中的 $r$ 得到 $r^{4051}$，积分后分母为 $4052=4\\times 1013$，与分子 $16$ 约去公因子 $4$ 得 $\\frac{4\\pi ab}{3039}$。"
+    },
+    {
+      "id": "F1-C7",
+      "unit": "F1",
+      "section": "二、计算题（10分）",
+      "topic": "高斯公式计算第二类曲面积分",
+      "difficulty": 2,
+      "tags": [
+        "期末模拟一",
+        "计算题",
+        "曲面积分",
+        "高斯公式"
+      ],
+      "type": "essay",
+      "question": "设 $S$ 是由抛物面 $z=4-x^2-y^2$ 与平面 $z=0$ 所围立体 $\\Omega$ 的全表面外侧，计算第二类曲面积分\n$$I=\\oiint_S (x^3+yz)\\,dydz + (y^3-xz)\\,dzdx + (z^2+xy)\\,dxdy.$$",
+      "answer": [
+        "解：记 $P=x^3+yz$，$Q=y^3-xz$，$R=z^2+xy$，它们在 $\\Omega$ 上连续可微。计算散度：\n$$\\dfrac{\\partial P}{\\partial x}+\\dfrac{\\partial Q}{\\partial y}+\\dfrac{\\partial R}{\\partial z}=3x^2+3y^2+2z.$$\n由于 $S$ 是闭区域 $\\Omega$ 的外侧边界曲面，由高斯公式得\n$$I=\\iiint_\\Omega (3x^2+3y^2+2z)\\,dxdydz.$$\n\n立体 $\\Omega$ 在 $xOy$ 面上的投影为 $x^2+y^2\\le 4$，采用柱坐标变换 $x=r\\cos\\theta$，$y=r\\sin\\theta$，$z=z$，积分限为 $0\\le\\theta\\le 2\\pi$，$0\\le r\\le 2$，$0\\le z\\le 4-r^2$。于是：\n$$\\begin{aligned} I &= \\int_0^{2\\pi} d\\theta\\int_0^2 r\\,dr\\int_0^{4-r^2} (3r^2+2z)\\,dz \\\\ &= 2\\pi\\int_0^2 r\\bigl[3r^2(4-r^2)+(4-r^2)^2\\bigr]\\,dr. \\end{aligned}$$\n令 $u=r^2$，则 $r\\,dr=\\frac{1}{2}du$，$u\\in[0,4]$：\n$$\\begin{aligned} I &= \\pi\\int_0^4 \\bigl[3u(4-u)+(4-u)^2\\bigr]\\,du = \\pi\\int_0^4 (4-u)(4+2u)\\,du \\\\ &= \\pi\\int_0^4 (16+4u-2u^2)\\,du = \\pi\\left[16u+2u^2-\\dfrac{2}{3}u^3\\right]_0^4 \\\\ &= \\pi\\left(64+32-\\dfrac{128}{3}\\right)=\\dfrac{160\\pi}{3}. \\end{aligned}$$"
+      ],
+      "rubric": "1. 正确应用高斯公式并算出散度 $3x^2+3y^2+2z$（3 分）；2. 准确建立柱坐标三重积分限 $0\\le r\\le 2, 0\\le z\\le 4-r^2$（含雅可比 $r$）（3 分）；3. 正确完成逐次积分算出最终结果 $\\frac{160\\pi}{3}$（4 分）。",
+      "explanation": "直接对 $r$ 积分亦可核验：$2\\pi\\int_0^2 (16r+4r^3-2r^5)\\,dr=2\\pi[8r^2+r^4-\\frac{1}{3}r^6]_0^2=2\\pi(32+16-\\frac{64}{3})=\\frac{160\\pi}{3}$。"
+    },
+    {
+      "id": "F1-P1",
+      "unit": "F1",
+      "section": "三、证明题（9分）",
+      "topic": "二重积分变量替换证明",
+      "difficulty": 3,
+      "tags": [
+        "期末模拟一",
+        "证明题",
+        "二重积分",
+        "雅可比行列式"
+      ],
+      "type": "essay",
+      "question": "设 $f(u)$ 在 $[1,4]$ 上连续，$D$ 是第一象限内由曲线 $x^2 y=1$，$x^2 y=4$ 与 $x y^2=1$，$x y^2=8$ 所围成的平面有界闭区域。证明：\n$$\\iint_D \\dfrac{f(x^2 y)}{xy}\\,dxdy = \\ln 2 \\int_1^4 \\dfrac{f(u)}{u}\\,du.$$",
+      "answer": [
+        "证明：在第一象限（$x>0,y>0$）作变量替换\n$$\\begin{cases} u = x^2 y, \\\\ v = x y^2. \\end{cases}$$\n反解可得 $x=u^{2/3}v^{-1/3}>0$，$y=u^{-1/3}v^{2/3}>0$，可见该变换将区域 $D$ 一一对应且 $C^1$ 光滑地映射到矩形区域\n$$D'=\\{(u,v)\\mid 1\\le u\\le 4,\\; 1\\le v\\le 8\\}.$$\n\n计算反变换的雅可比行列式 $J'=\\dfrac{\\partial(u,v)}{\\partial(x,y)}$：\n$$J'=\\begin{vmatrix} u_x & u_y \\\\ v_x & v_y \\end{vmatrix}=\\begin{vmatrix} 2xy & x^2 \\\\ y^2 & 2xy \\end{vmatrix}=4x^2 y^2 - x^2 y^2 = 3x^2 y^2 > 0.$$\n因此正变换的雅可比行列式为\n$$|J|=\\left|\\dfrac{\\partial(x,y)}{\\partial(u,v)}\\right|=\\dfrac{1}{|J'|}=\\dfrac{1}{3x^2 y^2}.$$\n注意到 $uv=(x^2 y)(xy^2)=x^3 y^3$，故\n$$\\dfrac{1}{xy}\\cdot |J|=\\dfrac{1}{3x^3 y^3}=\\dfrac{1}{3uv}.$$\n\n由二重积分的换元公式，将积分化到矩形 $D'$ 上：\n$$\\begin{aligned} \\iint_D \\dfrac{f(x^2 y)}{xy}\\,dxdy &= \\iint_{D'} f(u)\\cdot\\dfrac{1}{3uv}\\,dudv \\\\ &= \\dfrac{1}{3}\\left(\\int_1^8 \\dfrac{1}{v}\\,dv\\right)\\left(\\int_1^4 \\dfrac{f(u)}{u}\\,du\\right) \\\\ &= \\dfrac{\\ln 8}{3}\\int_1^4 \\dfrac{f(u)}{u}\\,du = \\ln 2\\int_1^4 \\dfrac{f(u)}{u}\\,du. \\end{aligned}$$\n证毕。"
+      ],
+      "rubric": "1. 正确构造变量替换 $u=x^2y, v=xy^2$ 并说明一一对应与新区域 $D'=[1,4]\\times[1,8]$（2 分）；2. 正确计算雅可比行列式 $J'=3x^2y^2$ 并化出 $\\frac{|J|}{xy}=\\frac{1}{3uv}$（4 分）；3. 正确应用二重积分换元公式分离变量并化简 $\\frac{\\ln 8}{3}=\\ln 2$ 完成证明（3 分）。",
+      "explanation": "也可直接用 $x=u^{2/3}v^{-1/3}, y=u^{-1/3}v^{2/3}$ 计算正变换雅可比 $J=\\frac{1}{3}(uv)^{-2/3}$，再除以 $xy=(uv)^{1/3}$ 同样得 $\\frac{1}{3uv}$。取特例 $f(u)=u$ 可直观核验等式两端均等于 $3\\ln 2$。"
+    },
+    {
+      "id": "F2-B1",
+      "unit": "F2",
+      "section": "一、填空题（3分）",
+      "topic": "二元函数可微性判别",
+      "difficulty": 2,
+      "tags": [
+        "期末模拟二",
+        "填空题",
+        "多元微分",
+        "可微性"
+      ],
+      "type": "fill_blank",
+      "question": "下列三个函数 $f, g, h$ 在点 $(0,0)$ 处可微的是 ____（填字母 $f$、$g$ 或 $h$）：\n$$f(x,y)=\\sqrt[3]{x^3+y^3}; \\quad g(x,y)=y(x^2+y^2)^{1/3}; \\quad h(x,y)=\\begin{cases} \\dfrac{x^3}{x^2+y^2}, & x^2+y^2\\neq 0, \\\\ 0, & x^2+y^2=0. \\end{cases}$$",
+      "answer": [
+        "g"
+      ],
+      "accept": [
+        [
+          "$g$",
+          "g(x,y)",
+          "$g(x,y)$"
+        ]
+      ],
+      "explanation": "逐一检验在 $(0,0)$ 处的可微性：\n1. 对 $f(x,y)=\\sqrt[3]{x^3+y^3}$：有 $f_x(0,0)=1$，$f_y(0,0)=1$。沿 $y=x$（$x>0$）检验线性逼近误差：$\\frac{f(x,x)-x-x}{\\sqrt{2}x}=\\frac{\\sqrt[3]{2}-2}{\\sqrt{2}}\\neq 0$，故 $f$ 不可微。\n2. 对 $g(x,y)=y(x^2+y^2)^{1/3}$：$g(x,0)=0 \\implies g_x(0,0)=0$；$g(0,y)=y|y|^{2/3} \\implies g_y(0,0)=\\lim_{y\\to 0}|y|^{2/3}=0$。又 $\\frac{|g(x,y)-0|}{\\sqrt{x^2+y^2}}=\\frac{|y|}{\\sqrt{x^2+y^2}}(x^2+y^2)^{1/3}\\le (x^2+y^2)^{1/3}\\to 0$，故 $g$ 在 $(0,0)$ 处可微。\n3. 对 $h(x,y)$：$h_x(0,0)=1$，$h_y(0,0)=0$。沿 $y=x$（$x>0$），$\\frac{h(x,x)-x}{\\sqrt{2}x}=\\frac{x/2-x}{\\sqrt{2}x}=-\\frac{1}{2\\sqrt{2}}\\neq 0$，故 $h$ 不可微。"
+    },
+    {
+      "id": "F2-B2",
+      "unit": "F2",
+      "section": "一、填空题（3分）",
+      "topic": "抽象隐函数偏导数",
+      "difficulty": 2,
+      "tags": [
+        "期末模拟二",
+        "填空题",
+        "隐函数"
+      ],
+      "type": "numeric",
+      "question": "设 $F(u,v)$ 具有连续偏导数且 $F_u + 2F_v \\neq 0$，由方程 $F(x+z,\\; y+2z)=0$ 确定隐函数 $z=z(x,y)$，则 $\\dfrac{\\partial z}{\\partial x}+2\\dfrac{\\partial z}{\\partial y} =$ ____。",
+      "answer": [
+        "-1"
+      ],
+      "explanation": "令 $u=x+z$，$v=y+2z$。将 $F(u,v)=0$ 分别对 $x,y$ 求偏导：\n- 对 $x$：$F_u(1+z_x)+2F_v z_x=0 \\implies z_x=-\\frac{F_u}{F_u+2F_v}$；\n- 对 $y$：$F_u z_y+F_v(1+2z_y)=0 \\implies z_y=-\\frac{F_v}{F_u+2F_v}$。\n于是 $z_x+2z_y=-\\frac{F_u+2F_v}{F_u+2F_v}=-1$。"
+    },
+    {
+      "id": "F2-B3",
+      "unit": "F2",
+      "section": "一、填空题（3分）",
+      "topic": "向量场的散度",
+      "difficulty": 1,
+      "tags": [
+        "期末模拟二",
+        "填空题",
+        "场论"
+      ],
+      "type": "numeric",
+      "question": "设向量场 $\\vec{A}=\\{x^2 y,\\; y^2 z,\\; z^2 x\\}$，则其散度 $\\operatorname{div}\\vec{A}$ 在点 $(2,1,-1)$ 处的值为 ____。",
+      "answer": [
+        "-2"
+      ],
+      "explanation": "由散度定义：\n$$\\operatorname{div}\\vec{A}=\\dfrac{\\partial(x^2 y)}{\\partial x}+\\dfrac{\\partial(y^2 z)}{\\partial y}+\\dfrac{\\partial(z^2 x)}{\\partial z}=2xy+2yz+2zx.$$\n代入 $(2,1,-1)$，得 $2(2)(1)+2(1)(-1)+2(-1)(2)=4-2-4=-2$。"
+    },
+    {
+      "id": "F2-B4",
+      "unit": "F2",
+      "section": "一、填空题（3分）",
+      "topic": "沿曲线内法向量的方向导数",
+      "difficulty": 2,
+      "tags": [
+        "期末模拟二",
+        "填空题",
+        "方向导数"
+      ],
+      "type": "fill_blank",
+      "question": "函数 $f(x,y)=x^2-3xy+y^2$ 在点 $(1,1)$ 处沿椭圆 $2x^2+y^2=3$ 在该点的内法向量方向的方向导数等于 ____。",
+      "answer": [
+        "$\\frac{3\\sqrt{5}}{5}$"
+      ],
+      "accept": [
+        [
+          "3\\sqrt{5}/5",
+          "\\frac{3}{\\sqrt{5}}",
+          "3/\\sqrt{5}",
+          "$\\frac{3}{\\sqrt{5}}$"
+        ]
+      ],
+      "explanation": "令 $G(x,y)=2x^2+y^2-3$，在点 $(1,1)$ 处外法向量为 $\\nabla G(1,1)=\\{4x,2y\\}|_{(1,1)}=\\{4,2\\}$，故内法向量为 $\\{-4,-2\\}$，单位内法向量为 $\\vec{n}_0=\\left\\{-\\frac{2}{\\sqrt{5}},\\;-\\frac{1}{\\sqrt{5}}\\right\\}$。又 $\\nabla f(x,y)=\\{2x-3y,\\;-3x+2y\\}$，在 $(1,1)$ 处为 $\\{-1,-1\\}$。因此\n$$\\left.\\dfrac{\\partial f}{\\partial \\vec{n}}\\right|_{(1,1)}=(-1)\\left(-\\dfrac{2}{\\sqrt{5}}\\right)+(-1)\\left(-\\dfrac{1}{\\sqrt{5}}\\right)=\\dfrac{3}{\\sqrt{5}}=\\dfrac{3\\sqrt{5}}{5}.$$"
+    },
+    {
+      "id": "F2-B5",
+      "unit": "F2",
+      "section": "一、填空题（3分）",
+      "topic": "Beta 函数计算",
+      "difficulty": 1,
+      "tags": [
+        "期末模拟二",
+        "填空题",
+        "Euler积分"
+      ],
+      "type": "numeric",
+      "question": "已知 $\\mathrm{B}(p,q)=\\displaystyle\\int_0^1 x^{p-1}(1-x)^{q-1}\\,dx$（$p>0,q>0$），则 $\\mathrm{B}(5,2)=$ ____。",
+      "answer": [
+        "1/30"
+      ],
+      "explanation": "由 $\\mathrm{B}(p,q)=\\dfrac{\\Gamma(p)\\Gamma(q)}{\\Gamma(p+q)}$ 得 $\\mathrm{B}(5,2)=\\dfrac{\\Gamma(5)\\Gamma(2)}{\\Gamma(7)}=\\dfrac{4!\\cdot 1!}{6!}=\\dfrac{1}{6\\times 5}=\\dfrac{1}{30}$。"
+    },
+    {
+      "id": "F2-B6",
+      "unit": "F2",
+      "section": "一、填空题（3分）",
+      "topic": "含参量变限积分求导",
+      "difficulty": 2,
+      "tags": [
+        "期末模拟二",
+        "填空题",
+        "含参量积分"
+      ],
+      "type": "fill_blank",
+      "question": "设 $\\varphi(x)=\\displaystyle\\int_{x^2}^{x^3} \\cos(xy^2)\\,dy$，则 $\\varphi'(1)=$ ____。",
+      "answer": [
+        "$\\cos 1$"
+      ],
+      "accept": [
+        [
+          "\\cos 1",
+          "\\cos(1)",
+          "$\\cos(1)$",
+          "cos 1",
+          "cos(1)"
+        ]
+      ],
+      "explanation": "由含参量变限积分求导公式：\n$$\\varphi'(x)=\\int_{x^2}^{x^3} \\bigl(-y^2\\sin(xy^2)\\bigr)\\,dy + 3x^2\\cos(x^7) - 2x\\cos(x^5).$$\n代入 $x=1$，积分上下限均为 $1$ 故积分项为 $0$，因此 $\\varphi'(1)=3\\cos 1 - 2\\cos 1 = \\cos 1$。"
+    },
+    {
+      "id": "F2-B7",
+      "unit": "F2",
+      "section": "一、填空题（3分）",
+      "topic": "三重积分对称性与球坐标",
+      "difficulty": 2,
+      "tags": [
+        "期末模拟二",
+        "填空题",
+        "三重积分"
+      ],
+      "type": "fill_blank",
+      "question": "设球体 $\\Omega: x^2+y^2+z^2\\le 4$，则三重积分 $\\displaystyle\\iiint_\\Omega (x^2+2xy-3yz)\\,dV =$ ____。",
+      "answer": [
+        "$\\frac{128\\pi}{15}$"
+      ],
+      "accept": [
+        [
+          "128\\pi/15",
+          "\\frac{128}{15}\\pi",
+          "$\\frac{128}{15}\\pi$"
+        ]
+      ],
+      "explanation": "由球体 $\\Omega$ 的奇偶对称性，交叉项积分 $\\iiint_\\Omega xy\\,dV=0$，$\\iiint_\\Omega yz\\,dV=0$。再由轮换对称性：\n$$\\iiint_\\Omega x^2\\,dV=\\dfrac{1}{3}\\iiint_\\Omega (x^2+y^2+z^2)\\,dV=\\dfrac{1}{3}\\int_0^{2\\pi}d\\theta\\int_0^\\pi\\sin\\varphi\\,d\\varphi\\int_0^2 r^2\\cdot r^2\\,dr=\\dfrac{4\\pi}{3}\\cdot\\dfrac{2^5}{5}=\\dfrac{128\\pi}{15}.$$"
+    },
+    {
+      "id": "F2-C1",
+      "unit": "F2",
+      "section": "二、计算题（10分）",
+      "topic": "变量替换化简二阶偏微分方程",
+      "difficulty": 2,
+      "tags": [
+        "期末模拟二",
+        "计算题",
+        "多元微分"
+      ],
+      "type": "essay",
+      "question": "设函数 $z=f(u,v)$ 具有二阶连续偏导数，作变量替换 $u=x+y$，$v=x-y$。\n（1）将 $\\dfrac{\\partial^2 z}{\\partial x^2}-\\dfrac{\\partial^2 z}{\\partial y^2}$ 用 $f$ 对 $u,v$ 的偏导数表示；\n（2）利用（1）的结果求偏微分方程 $\\dfrac{\\partial^2 z}{\\partial x^2}-\\dfrac{\\partial^2 z}{\\partial y^2}=0$ 的一般解。",
+      "answer": [
+        "解：（1）由复合函数求导法则（注意 $u_x=1, u_y=1, v_x=1, v_y=-1$），先求一阶偏导数：\n$$\\dfrac{\\partial z}{\\partial x}=f_u + f_v,\\qquad \\dfrac{\\partial z}{\\partial y}=f_u - f_v.$$\n再分别对 $x,y$ 求二阶偏导数（因 $f$ 具有二阶连续偏导数，混合偏导数满足 $f_{uv}=f_{vu}$）：\n$$\\dfrac{\\partial^2 z}{\\partial x^2}=(f_{uu}+f_{uv})+(f_{vu}+f_{vv})=f_{uu}+2f_{uv}+f_{vv},$$\n$$\\dfrac{\\partial^2 z}{\\partial y^2}=(f_{uu}-f_{uv})-(f_{vu}-f_{vv})=f_{uu}-2f_{uv}+f_{vv}.$$\n两式相减得：\n$$\\dfrac{\\partial^2 z}{\\partial x^2}-\\dfrac{\\partial^2 z}{\\partial y^2}=4\\dfrac{\\partial^2 f}{\\partial u\\partial v}.$$\n\n（2）原方程化为 $\\dfrac{\\partial^2 f}{\\partial u\\partial v}=0$。先对 $v$ 积分，得 $\\dfrac{\\partial f}{\\partial u}=\\alpha(u)$（仅与 $u$ 有关的函数）；再对 $u$ 积分，得\n$$f(u,v)=\\phi(u)+\\psi(v),$$\n其中 $\\phi,\\psi$ 为任意二阶连续可微的一元函数。代回 $u=x+y, v=x-y$，得方程的一般解为：\n$$z(x,y)=\\phi(x+y)+\\psi(x-y).$$"
+      ],
+      "rubric": "1. 正确求出 $z_x=f_u+f_v$ 与 $z_y=f_u-f_v$（3 分）；2. 正确求出 $z_{xx},z_{yy}$ 并说明 $f_{uv}=f_{vu}$ 得 $z_{xx}-z_{yy}=4f_{uv}$（4 分）；3. 正确逐次积分求出通解 $z=\\phi(x+y)+\\psi(x-y)$ 并注明 $\\phi,\\psi$ 为任意二阶可微函数（3 分）。",
+      "explanation": "这就是一维波动方程 $z_{xx}-z_{yy}=0$ 的达朗贝尔（d'Alembert）一般解。检验：对任意 $C^2$ 函数 $\\phi,\\psi$，$z_{xx}=\\phi''(x+y)+\\psi''(x-y)=z_{yy}$。"
+    },
+    {
+      "id": "F2-C2",
+      "unit": "F2",
+      "section": "二、计算题（10分）",
+      "topic": "隐式空间曲线的切线与法平面",
+      "difficulty": 2,
+      "tags": [
+        "期末模拟二",
+        "计算题",
+        "隐函数",
+        "多元微分几何应用"
+      ],
+      "type": "essay",
+      "question": "求空间曲线\n$$\\Gamma:\\begin{cases} 2x-y+z=3, \\\\ x^2+y^2+z^2=14 \\end{cases}$$\n在点 $P_0(1,2,3)$ 处的切线方程与法平面方程。",
+      "answer": [
+        "解：首先核验 $2(1)-2+3=3$ 且 $1^2+2^2+3^2=14$，故点 $P_0(1,2,3)$ 在曲线 $\\Gamma$ 上。\n\n方法一（两曲面法向量叉积法）：\n记 $F(x,y,z)=2x-y+z-3$，$G(x,y,z)=x^2+y^2+z^2-14$。在点 $P_0(1,2,3)$ 处，两曲面的法向量分别为\n$$\\vec{n}_1=\\nabla F(1,2,3)=\\{2,-1,1\\},\\qquad \\vec{n}_2=\\nabla G(1,2,3)=\\{2x,2y,2z\\}|_{(1,2,3)}=\\{2,4,6\\}.$$\n曲线在 $P_0$ 处的切向量平行于 $\\vec{n}_1\\times\\vec{n}_2$：\n$$\\vec{n}_1\\times\\vec{n}_2=\\begin{vmatrix} \\vec{i} & \\vec{j} & \\vec{k} \\\\ 2 & -1 & 1 \\\\ 2 & 4 & 6 \\end{vmatrix}=\\{-10,-10,10\\}.$$\n化简取切向量 $\\vec{\\tau}=\\{1,1,-1\\}$。\n\n（方法二亦可将 $y,z$ 视作 $x$ 的隐函数，对两方程求导得 $2-y'+z'=0$ 与 $2x+2yy'+2zz'=0$，代入 $(1,2,3)$ 解得 $y'=1, z'=-1$，切向量同样为 $\\{1,1,-1\\}$。）\n\n于是曲线 $\\Gamma$ 在点 $P_0(1,2,3)$ 处的切线方程为：\n$$\\dfrac{x-1}{1}=\\dfrac{y-2}{1}=\\dfrac{z-3}{-1}.$$\n法平面方程为：\n$$(x-1)+(y-2)-(z-3)=0,\\quad\\text{即}\\quad x+y-z=0.$$"
+      ],
+      "rubric": "1. 正确通过两曲面梯度叉积或隐函数求导建立切向量计算式（4 分）；2. 准确求出切向量 $\\vec{\\tau}=\\{1,1,-1\\}$（或其非零倍数）（3 分）；3. 正确写出切线方程（2 分）及法平面方程 $x+y-z=0$（1 分）。",
+      "explanation": "验算：$P_0(1,2,3)$ 满足法平面 $1+2-3=0$，切向量 $\\{1,1,-1\\}$ 与平面法向 $\\{2,-1,1\\}$ 及球面法向 $\\{1,2,3\\}$ 内积均为 $0$。"
+    },
+    {
+      "id": "F2-C3",
+      "unit": "F2",
+      "section": "二、计算题（10分）",
+      "topic": "拉格朗日乘数法求条件最值",
+      "difficulty": 2,
+      "tags": [
+        "期末模拟二",
+        "计算题",
+        "条件极值"
+      ],
+      "type": "essay",
+      "question": "用拉格朗日乘数法求函数 $f(x,y,z)=xyz$ 在条件 $x+2y+3z=6$（$x>0,y>0,z>0$）下的最大值，并指出取得最大值的点。",
+      "answer": [
+        "解：构造拉格朗日函数\n$$L(x,y,z,\\lambda)=xyz+\\lambda(x+2y+3z-6).$$\n令一阶偏导数为零：\n$$\\begin{cases} L_x=yz+\\lambda=0, \\\\ L_y=xz+2\\lambda=0, \\\\ L_z=xy+3\\lambda=0, \\\\ L_\\lambda=x+2y+3z-6=0. \\end{cases}$$\n因为 $x,y,z>0$，由前三式知 $\\lambda=-yz<0$。将前三式分别乘以 $x,y,z$，得\n$$xyz=-\\lambda x=-2\\lambda y=-3\\lambda z.$$\n消去 $-\\lambda>0$，得 $x=2y=3z$。代入约束条件 $x+2y+3z=6$：\n$$x+x+x=6 \\implies x=2,\\quad y=1,\\quad z=\\dfrac{2}{3}.$$\n\n在闭单纯形 $K=\\{(x,y,z)\\mid x\\ge 0,y\\ge 0,z\\ge 0, x+2y+3z=6\\}$ 上，$f$ 连续必有最大值；在 $K$ 的边界上至少有一个坐标为 $0$，故 $f\\equiv 0$；而在内部 $f>0$ 且仅有唯一条件驻点 $\\left(2,1,\\frac{2}{3}\\right)$。因此最大值必在该点取得，最大值为\n$$f\\left(2,1,\\dfrac{2}{3}\\right)=2\\times 1\\times\\dfrac{2}{3}=\\dfrac{4}{3}.$$"
+      ],
+      "rubric": "1. 正确构造拉格朗日函数并列出方程组（3 分）；2. 准确解出唯一内部驻点 $\\left(2,1,\\frac{2}{3}\\right)$（4 分）；3. 结合边界值 $f=0$ 说明该驻点即为最大值点并算出最大值 $\\frac{4}{3}$（3 分）。",
+      "explanation": "用三元均值不等式核验：$6=x+2y+3z\\ge 3\\sqrt[3]{6xyz} \\implies 6xyz\\le 8 \\implies xyz\\le \\frac{4}{3}$，当且仅当 $x=2y=3z=2$ 时取等号。"
+    },
+    {
+      "id": "F2-C4",
+      "unit": "F2",
+      "section": "二、计算题（10分）",
+      "topic": "第二类曲线积分与路径无关性",
+      "difficulty": 2,
+      "tags": [
+        "期末模拟二",
+        "计算题",
+        "曲线积分",
+        "格林公式"
+      ],
+      "type": "essay",
+      "question": "设 $L$ 是从点 $A(2,0)$ 沿抛物线弧 $y=\\dfrac{\\pi}{4}(4-x^2)$ 到点 $B(0,\\pi)$ 的有向曲线段，计算第二类曲线积分\n$$I=\\int_L \\bigl(2x\\cos y + ye^{xy}+3x^2\\bigr)\\,dx + \\bigl(-x^2\\sin y + xe^{xy}-2y\\bigr)\\,dy.$$",
+      "answer": [
+        "解：记 $P(x,y)=2x\\cos y+ye^{xy}+3x^2$，$Q(x,y)=-x^2\\sin y+xe^{xy}-2y$。在全平面 $\\mathbb{R}^2$ 上 $P,Q$ 连续可微，且\n$$\\dfrac{\\partial P}{\\partial y}=-2x\\sin y + e^{xy}+xye^{xy},\\qquad \\dfrac{\\partial Q}{\\partial x}=-2x\\sin y + e^{xy}+xye^{xy}.$$\n因此 $\\dfrac{\\partial Q}{\\partial x}\\equiv\\dfrac{\\partial P}{\\partial y}$ 在单连通区域 $\\mathbb{R}^2$ 上恒成立，由格林公式推论知该曲线积分与路径无关。\n\n方法一（改换折线路径）：取折线 $L_1\\cup L_2$，其中 $L_1$ 为沿 $y=0$ 从 $(2,0)$ 到 $(0,0)$ 的线段，$L_2$ 为沿 $x=0$ 从 $(0,0)$ 到 $(0,\\pi)$ 的线段：\n- 沿 $L_1$（$y=0, dy=0$）：$\\displaystyle\\int_{L_1} P\\,dx+Q\\,dy=\\int_2^0 (2x+3x^2)\\,dx=\\bigl[x^2+x^3\\bigr]_2^0=-(4+8)=-12$；\n- 沿 $L_2$（$x=0, dx=0$）：$\\displaystyle\\int_{L_2} P\\,dx+Q\\,dy=\\int_0^\\pi (-2y)\\,dy=\\bigl[-y^2\\bigr]_0^\\pi=-\\pi^2$。\n\n故所求积分为\n$$I=-12-\\pi^2.$$\n\n（方法二：直接求得原函数 $u(x,y)=x^2\\cos y+e^{xy}+x^3-y^2$，则 $I=u(0,\\pi)-u(2,0)=(1-\\pi^2)-(4+1+8)=-12-\\pi^2$。）"
+      ],
+      "rubric": "1. 正确检验 $\\frac{\\partial Q}{\\partial x}=\\frac{\\partial P}{\\partial y}$ 并指出在全平面上积分与路径无关（4 分）；2. 合理选择折线路径或构造原函数 $u(x,y)$（3 分）；3. 准确计算端点值或分段积分得到最终结果 $-12-\\pi^2$（3 分）。",
+      "explanation": "原函数法与折线法结果完全一致；若试图直接代入抛物线参数方程会遇到不可初等积分的 $\\cos\\bigl(\\frac{\\pi}{4}(4-x^2)\\bigr)$ 项，因此必须先检验路径无关。"
+    },
+    {
+      "id": "F2-C5",
+      "unit": "F2",
+      "section": "二、计算题（10分）",
+      "topic": "第一类曲线积分计算",
+      "difficulty": 2,
+      "tags": [
+        "期末模拟二",
+        "计算题",
+        "曲线积分"
+      ],
+      "type": "essay",
+      "question": "已知空间螺旋线 $\\Gamma:\\begin{cases} x=3\\cos t, \\\\ y=3\\sin t, \\\\ z=4t, \\end{cases}$ $t\\in[0,2\\pi]$，计算第一类曲线积分\n$$I=\\int_\\Gamma (x^2+y^2+2z)\\,ds.$$",
+      "answer": [
+        "解：先计算弧长微元 $ds$。由参数方程得\n$$x'(t)=-3\\sin t,\\qquad y'(t)=3\\cos t,\\qquad z'(t)=4,$$\n故\n$$ds=\\sqrt{(x'(t))^2+(y'(t))^2+(z'(t))^2}\\,dt=\\sqrt{9\\sin^2 t+9\\cos^2 t+16}\\,dt=\\sqrt{25}\\,dt=5\\,dt.$$\n在曲线 $\\Gamma$ 上，$x^2+y^2+2z=9\\cos^2 t+9\\sin^2 t+8t=9+8t$。\n\n将参数方程代入第一类曲线积分计算公式：\n$$I=\\int_0^{2\\pi} (9+8t)\\cdot 5\\,dt = 5\\bigl[9t+4t^2\\bigr]_0^{2\\pi} = 5(18\\pi+16\\pi^2) = 90\\pi+80\\pi^2.$$"
+      ],
+      "rubric": "1. 正确计算导数及弧长微元 $ds=5\\,dt$（4 分）；2. 准确化简被积函数为 $9+8t$ 并化为关于 $t\\in[0,2\\pi]$ 的定积分（3 分）；3. 正确积分算出结果 $90\\pi+80\\pi^2$（3 分）。",
+      "explanation": "注意第一类曲线积分的下限必须小于上限（$t$ 从 $0$ 到 $2\\pi$），且 $ds>0$ 与曲线定向无关。"
+    },
+    {
+      "id": "F2-C6",
+      "unit": "F2",
+      "section": "二、计算题（10分）",
+      "topic": "广义球坐标计算三重积分",
+      "difficulty": 2,
+      "tags": [
+        "期末模拟二",
+        "计算题",
+        "三重积分",
+        "广义球坐标"
+      ],
+      "type": "essay",
+      "question": "设椭球体 $\\Omega: \\dfrac{x^2}{a^2}+\\dfrac{y^2}{b^2}+\\dfrac{z^2}{c^2}\\le 1$（$a,b,c>0$），试选取合适的坐标变换计算三重积分\n$$I=\\iiint_\\Omega \\sqrt{\\dfrac{x^2}{a^2}+\\dfrac{y^2}{b^2}+\\dfrac{z^2}{c^2}}\\,dxdydz.$$",
+      "answer": [
+        "解：作广义球坐标变换\n$$\\begin{cases} x=ar\\sin\\varphi\\cos\\theta, \\\\ y=br\\sin\\varphi\\sin\\theta, \\\\ z=cr\\cos\\varphi, \\end{cases}$$\n其中 $0\\le\\theta\\le 2\\pi$，$0\\le\\varphi\\le\\pi$，$0\\le r\\le 1$。其雅可比行列式为\n$$J=\\dfrac{\\partial(x,y,z)}{\\partial(r,\\varphi,\\theta)}=abc\\,r^2\\sin\\varphi.$$\n在广义球坐标下，$\\sqrt{\\dfrac{x^2}{a^2}+\\dfrac{y^2}{b^2}+\\dfrac{z^2}{c^2}}=r$。\n\n于是\n$$\\begin{aligned} I &= \\int_0^{2\\pi} d\\theta\\int_0^\\pi \\sin\\varphi\\,d\\varphi\\int_0^1 r\\cdot abc\\,r^2\\,dr \\\\ &= abc\\cdot(2\\pi)\\cdot\\bigl[-\\cos\\varphi\\bigr]_0^\\pi\\cdot\\left[\\dfrac{r^4}{4}\\right]_0^1 \\\\ &= abc\\cdot 2\\pi\\cdot 2\\cdot\\dfrac{1}{4}=\\pi abc. \\end{aligned}$$"
+      ],
+      "rubric": "1. 正确写出广义球坐标变换及新积分限 $0\\le\\theta\\le 2\\pi, 0\\le\\varphi\\le\\pi, 0\\le r\\le 1$（3 分）；2. 准确给出雅可比行列式 $J=abc\\,r^2\\sin\\varphi$（3 分）；3. 正确化简被积函数并完成积分得 $\\pi abc$（4 分）。",
+      "explanation": "对比椭球体体积 $\\frac{4}{3}\\pi abc$，由于被积函数在球内满足 $0\\le r\\le 1$，其平均值为 $\\frac{\\pi abc}{\\frac{4}{3}\\pi abc}=\\frac{3}{4}\\in(0,1)$，完全合理。"
+    },
+    {
+      "id": "F2-C7",
+      "unit": "F2",
+      "section": "二、计算题（10分）",
+      "topic": "高斯公式与球坐标计算第二类曲面积分",
+      "difficulty": 3,
+      "tags": [
+        "期末模拟二",
+        "计算题",
+        "曲面积分",
+        "高斯公式",
+        "球坐标"
+      ],
+      "type": "essay",
+      "question": "设 $S$ 是由锥面 $z=\\sqrt{3(x^2+y^2)}$ 与半球面 $z=\\sqrt{R^2-x^2-y^2}$（$R>0$）所围立体 $\\Omega$ 的全表面外侧，计算第二类曲面积分\n$$I=\\oiint_S (xz^2+y)\\,dydz + (yz^2-x)\\,dzdx + \\left(\\dfrac{1}{3}z^3+xy\\right)dxdy.$$",
+      "answer": [
+        "解：记 $P=xz^2+y$，$Q=yz^2-x$，$R_0=\\frac{1}{3}z^3+xy$。计算向量场的散度：\n$$\\dfrac{\\partial P}{\\partial x}+\\dfrac{\\partial Q}{\\partial y}+\\dfrac{\\partial R_0}{\\partial z}=z^2+z^2+z^2=3z^2.$$\n由高斯公式得\n$$I=\\iiint_\\Omega 3z^2\\,dxdydz.$$\n\n采用球坐标变换 $x=r\\sin\\varphi\\cos\\theta$，$y=r\\sin\\varphi\\sin\\theta$，$z=r\\cos\\varphi$，雅可比 $J=r^2\\sin\\varphi$。\n锥面 $z=\\sqrt{3(x^2+y^2)}$ 化为 $r\\cos\\varphi=\\sqrt{3}r\\sin\\varphi \\implies \\tan\\varphi=\\dfrac{1}{\\sqrt{3}}$，故极角上限为 $\\varphi=\\dfrac{\\pi}{6}$。因此立体 $\\Omega$ 对应球坐标区域：\n$$0\\le\\theta\\le 2\\pi,\\qquad 0\\le\\varphi\\le\\dfrac{\\pi}{6},\\qquad 0\\le r\\le R.$$\n代入计算：\n$$\\begin{aligned} I &= 3\\int_0^{2\\pi} d\\theta\\int_0^{\\pi/6} \\cos^2\\varphi\\sin\\varphi\\,d\\varphi\\int_0^R r^2\\cdot r^2\\,dr \\\\ &= 3\\cdot 2\\pi\\cdot\\left[-\\dfrac{\\cos^3\\varphi}{3}\\right]_0^{\\pi/6}\\cdot\\dfrac{R^5}{5} \\\\ &= \\dfrac{2\\pi R^5}{5}\\left(1-\\left(\\dfrac{\\sqrt{3}}{2}\\right)^3\\right) = \\dfrac{2\\pi R^5}{5}\\left(1-\\dfrac{3\\sqrt{3}}{8}\\right)=\\dfrac{\\pi R^5(8-3\\sqrt{3})}{20}. \\end{aligned}$$"
+      ],
+      "rubric": "1. 正确使用高斯公式并算出散度 $3z^2$（3 分）；2. 准确确定球坐标积分限，尤其是锥面半顶角 $\\varphi=\\frac{\\pi}{6}$（3 分，误取 $\\frac{\\pi}{3}$ 或 $\\frac{\\pi}{4}$ 扣 2 分）；3. 正确写出球坐标被积函数 $3r^4\\cos^2\\varphi\\sin\\varphi$ 并算得最终结果 $\\frac{\\pi R^5(8-3\\sqrt{3})}{20}$（4 分）。",
+      "explanation": "注意锥面 $z=\\sqrt{3(x^2+y^2)}$ 比标准锥面 $z=\\sqrt{x^2+y^2}$ 更“陡峭”，因此与 $z$ 轴夹角 $\\varphi=\\arctan(1/\\sqrt{3})=\\frac{\\pi}{6}$ 而非 $\\frac{\\pi}{3}$。"
+    },
+    {
+      "id": "F2-P1",
+      "unit": "F2",
+      "section": "三、证明题（9分）",
+      "topic": "二重积分变量替换与 Beta 函数证明",
+      "difficulty": 3,
+      "tags": [
+        "期末模拟二",
+        "证明题",
+        "二重积分",
+        "Euler积分"
+      ],
+      "type": "essay",
+      "question": "设 $f(u)$ 在 $[0,1]$ 上连续，$p>0, q>0$，平面三角形区域 $D=\\{(x,y)\\mid x\\ge 0,\\; y\\ge 0,\\; x+y\\le 1\\}$。证明：\n$$\\iint_D f(x+y)\\,x^p y^q\\,dxdy = \\mathrm{B}(p+1,q+1)\\int_0^1 u^{p+q+1} f(u)\\,du.$$",
+      "answer": [
+        "证明：在 $D$ 的内部（边界测度为零，不影响二重积分值）作变量替换\n$$\\begin{cases} x = u(1-v), \\\\ y = uv, \\end{cases}$$\n其反变换为 $u=x+y$，$v=\\dfrac{y}{x+y}$。当 $(x,y)$ 跑遍 $D$ 的内部 $\\{x>0, y>0, x+y<1\\}$ 时，新变量 $(u,v)$ 一一对应地跑遍开矩形 $(0,1)\\times(0,1)$。\n\n计算变换的雅可比行列式：\n$$J=\\dfrac{\\partial(x,y)}{\\partial(u,v)}=\\begin{vmatrix} 1-v & -u \\\\ v & u \\end{vmatrix}=u(1-v)+uv=u > 0.$$\n\n应用二重积分换元公式，并注意 $x+y=u$、$x^p y^q = u^p(1-v)^p u^q v^q = u^{p+q}v^q(1-v)^p$，得：\n$$\\begin{aligned} \\iint_D f(x+y)\\,x^p y^q\\,dxdy &= \\int_0^1\\!\\!\\int_0^1 f(u)\\,u^{p+q}v^q(1-v)^p\\cdot u\\,dudv \\\\ &= \\left(\\int_0^1 v^{(q+1)-1}(1-v)^{(p+1)-1}\\,dv\\right)\\left(\\int_0^1 u^{p+q+1}f(u)\\,du\\right) \\\\ &= \\mathrm{B}(q+1,p+1)\\int_0^1 u^{p+q+1}f(u)\\,du. \\end{aligned}$$\n再由 Beta 函数的对称性 $\\mathrm{B}(q+1,p+1)=\\mathrm{B}(p+1,q+1)$，即得\n$$\\iint_D f(x+y)\\,x^p y^q\\,dxdy = \\mathrm{B}(p+1,q+1)\\int_0^1 u^{p+q+1} f(u)\\,du.$$\n证毕。"
+      ],
+      "rubric": "1. 正确引入变换 $x=u(1-v), y=uv$（或 $u=x+y, v=y/x$ 等等价变换）并确定对应区域 $(0,1)\\times(0,1)$（3 分）；2. 准确算出雅可比行列式 $J=u$（3 分）；3. 正确分离变量并识别出 $\\mathrm{B}(q+1,p+1)=\\mathrm{B}(p+1,q+1)$ 完成证明（3 分）。",
+      "explanation": "这是二维 Dirichlet 积分公式的核心情形，将二重积分换元与 Euler 第一类积分有机结合。取 $f(u)\\equiv 1, p=1, q=2$ 验算：左端 $=\\int_0^1 x\\,dx\\int_0^{1-x} y^2\\,dy=\\frac{1}{60}$，右端 $=\\mathrm{B}(2,3)\\cdot\\frac{1}{5}=\\frac{1}{12}\\cdot\\frac{1}{5}=\\frac{1}{60}$，完全一致。"
+    },
+    {
+      "id": "S1-1",
+      "unit": "CH17_18",
+      "section": "专题巩固（概念辨析）",
+      "topic": "可微性与偏导数连续性的逻辑关系",
+      "difficulty": 2,
+      "tags": [
+        "多元微分",
+        "可微性",
+        "概念辨析"
+      ],
+      "type": "true_false",
+      "question": "判断正误：若二元函数 $f(x,y)$ 在点 $(x_0,y_0)$ 处可微，则其两个一阶偏导数 $f_x(x,y)$ 和 $f_y(x,y)$ 在点 $(x_0,y_0)$ 处必然连续。",
+      "answer": false,
+      "explanation": "错误。“一阶偏导数在 $(x_0,y_0)$ 处连续”只是二元函数在该点可微的**充分非必要**条件。经典反例：$h(x,y)=(x^2+y^2)\\sin\\frac{1}{\\sqrt{x^2+y^2}}$（$x^2+y^2\\neq 0$），$h(0,0)=0$。该函数在 $(0,0)$ 处可微且 $h_x(0,0)=h_y(0,0)=0$，但在 $(x,0)$（$x\\neq 0$）处 $h_x(x,0)=2x\\sin\\frac{1}{|x|}-\\operatorname{sgn}(x)\\cos\\frac{1}{|x|}$，当 $x\\to 0$ 时极限不存在，故偏导数在原点不连续。"
+    },
+    {
+      "id": "S1-2",
+      "unit": "CH17_18",
+      "section": "专题巩固（计算与推导）",
+      "topic": "隐函数组存在条件与偏导数计算",
+      "difficulty": 3,
+      "tags": [
+        "隐函数",
+        "隐函数组",
+        "雅可比行列式"
+      ],
+      "type": "essay",
+      "question": "设方程组\n$$\\begin{cases} u^2+v^2 = x^2+y+1, \\\\ u-v = xy \\end{cases}$$\n在点 $P_0(x_0,y_0,u_0,v_0)=(1,0,1,1)$ 的某邻域内确定连续可微的隐函数 $u=u(x,y)$，$v=v(x,y)$。\n（1）验证隐函数组存在定理的条件在 $P_0$ 处成立；\n（2）求在 $(x,y)=(1,0)$ 处的偏导数 $\\dfrac{\\partial u}{\\partial x},\\dfrac{\\partial v}{\\partial x},\\dfrac{\\partial u}{\\partial y},\\dfrac{\\partial v}{\\partial y}$。",
+      "answer": [
+        "解：（1）令 $F(x,y,u,v)=u^2+v^2-x^2-y-1$，$G(x,y,u,v)=u-v-xy$。\n- 显然 $F,G$ 在 $\\mathbb{R}^4$ 上具有一阶连续偏导数；\n- 代入 $P_0(1,0,1,1)$：$F(1,0,1,1)=1+1-1-0-1=0$，$G(1,0,1,1)=1-1-0=0$；\n- 计算关于 $(u,v)$ 的函数行列式（雅可比行列式）：\n$$\\left.\\dfrac{\\partial(F,G)}{\\partial(u,v)}\\right|_{P_0}=\\left.\\begin{vmatrix} 2u & 2v \\\\ 1 & -1 \\end{vmatrix}\\right|_{(1,0,1,1)}=\\begin{vmatrix} 2 & 2 \\\\ 1 & -1 \\end{vmatrix}=-4\\neq 0.$$\n故隐函数组存在定理的全部条件成立，方程组在 $P_0$ 某邻域内唯一确定连续可微的隐函数 $u(x,y),v(x,y)$。\n\n（2）将原方程组两边对 $x$ 求偏导：\n$$\\begin{cases} 2u\\dfrac{\\partial u}{\\partial x}+2v\\dfrac{\\partial v}{\\partial x}=2x, \\\\ \\dfrac{\\partial u}{\\partial x}-\\dfrac{\\partial v}{\\partial x}=y. \\end{cases}$$\n代入 $(x,y,u,v)=(1,0,1,1)$，得 $u_x+v_x=1$ 且 $u_x-v_x=0$，解得\n$$\\left.\\dfrac{\\partial u}{\\partial x}\\right|_{(1,0)}=\\dfrac{1}{2},\\qquad \\left.\\dfrac{\\partial v}{\\partial x}\\right|_{(1,0)}=\\dfrac{1}{2}.$$\n\n将原方程组两边对 $y$ 求偏导：\n$$\\begin{cases} 2u\\dfrac{\\partial u}{\\partial y}+2v\\dfrac{\\partial v}{\\partial y}=1, \\\\ \\dfrac{\\partial u}{\\partial y}-\\dfrac{\\partial v}{\\partial y}=x. \\end{cases}$$\n代入 $(1,0,1,1)$，得 $u_y+v_y=\\dfrac{1}{2}$ 且 $u_y-v_y=1$，解得\n$$\\left.\\dfrac{\\partial u}{\\partial y}\\right|_{(1,0)}=\\dfrac{3}{4},\\qquad \\left.\\dfrac{\\partial v}{\\partial y}\\right|_{(1,0)}=-\\dfrac{1}{4}.$$"
+      ],
+      "rubric": "1. 验证 $F=G=0$、连续可微性及雅可比行列式 $\\frac{\\partial(F,G)}{\\partial(u,v)}=-4\\neq 0$（4 分）；2. 正确解出 $u_x=\\frac{1}{2}, v_x=\\frac{1}{2}$（3 分）；3. 正确解出 $u_y=\\frac{3}{4}, v_y=-\\frac{1}{4}$（3 分）。",
+      "explanation": "也可用克莱姆法则直接由 $-\\frac{\\partial(F,G)}{\\partial(x,v)}/\\frac{\\partial(F,G)}{\\partial(u,v)}$ 等雅可比比值公式计算，但在具体数值点处直接对方程组求偏导再解二元线性方程组更不易出错。"
+    },
+    {
+      "id": "S1-3",
+      "unit": "CH17_18",
+      "section": "专题巩固（计算与判别）",
+      "topic": "二元函数无条件极值判别",
+      "difficulty": 2,
+      "tags": [
+        "多元微分",
+        "无条件极值",
+        "海塞矩阵"
+      ],
+      "type": "short_answer",
+      "question": "求二元函数 $f(x,y)=x^3+3xy^2-15x-12y$ 的全部驻点，并利用二阶充分条件判别各驻点的极值性质，写出相应极值。",
+      "answer": [
+        "全部驻点为 $(2,1)$、$(-2,-1)$、$(1,2)$、$(-1,-2)$。其中：$(2,1)$ 为极小值点，极小值 $f(2,1)=-28$；$(-2,-1)$ 为极大值点，极大值 $f(-2,-1)=28$；$(1,2)$ 与 $(-1,-2)$ 不是极值点（鞍点）。"
+      ],
+      "rubric": "1. 正确列出 $f_x=3(x^2+y^2-5)=0$ 与 $f_y=6(xy-2)=0$ 并求齐全部 4 个驻点（4 分，漏解每个扣 1 分）；2. 正确计算二阶偏导 $A=6x, B=6y, C=6x$ 与判别式 $AC-B^2=36(x^2-y^2)$（3 分）；3. 准确判断 $(2,1)$ 极小值 $-28$、$(-2,-1)$ 极大值 $28$、$(1,2)$ 与 $(-1,-2)$ 非极值点（3 分）。",
+      "explanation": "解驻点方程组 $x^2+y^2=5, xy=2$：由 $(x\\pm y)^2=5\\pm 4$ 得 $x+y=\\pm 3$、$x-y=\\pm 1$，组合出 4 个实驻点 $(2,1),(-2,-1),(1,2),(-1,-2)$。二阶判别式 $AC-B^2=36(x^2-y^2)$：\n- 在 $(2,1)$：$AC-B^2=108>0$，$A=12>0 \\implies$ 极小值 $8+6-30-12=-28$；\n- 在 $(-2,-1)$：$AC-B^2=108>0$，$A=-12<0 \\implies$ 极大值 $-8-6+30+12=28$；\n- 在 $(1,2)$ 与 $(-1,-2)$：$AC-B^2=-108<0 \\implies$ 均非极值点。"
+    },
+    {
+      "id": "S2-1",
+      "unit": "CH19_20",
+      "section": "专题巩固（计算）",
+      "topic": "交换二重积分次序",
+      "difficulty": 2,
+      "tags": [
+        "二重积分",
+        "交换积分次序"
+      ],
+      "type": "essay",
+      "question": "交换累次积分的积分次序，并计算\n$$I=\\int_0^1 dy\\int_{\\sqrt{y}}^1 \\sin(\\pi x^3)\\,dx.$$",
+      "answer": [
+        "解：原积分区域为\n$$D=\\{(x,y)\\mid 0\\le y\\le 1,\\; \\sqrt{y}\\le x\\le 1\\}.$$\n由 $\\sqrt{y}\\le x\\le 1$ 及 $y\\ge 0$ 等价改写为 $x$-型区域：\n$$D=\\{(x,y)\\mid 0\\le x\\le 1,\\; 0\\le y\\le x^2\\}.$$\n\n交换积分次序得：\n$$\\begin{aligned} I &= \\int_0^1 dx\\int_0^{x^2} \\sin(\\pi x^3)\\,dy = \\int_0^1 x^2\\sin(\\pi x^3)\\,dx \\\\ &= \\left[-\\dfrac{\\cos(\\pi x^3)}{3\\pi}\\right]_0^1 = \\dfrac{1-(-1)}{3\\pi} = \\dfrac{2}{3\\pi}. \\end{aligned}$$"
+      ],
+      "rubric": "1. 正确画出或描述积分区域 $D$ 并写出交换次序后的累次积分 $\\int_0^1 dx\\int_0^{x^2}\\sin(\\pi x^3)\\,dy$（5 分）；2. 准确完成内层积分得 $\\int_0^1 x^2\\sin(\\pi x^3)\\,dx$（2 分）；3. 换元积分算得精确结果 $\\frac{2}{3\\pi}$（3 分）。",
+      "explanation": "$\\sin(\\pi x^3)$ 关于 $x$ 无初等原函数，交换次序后自然产生因子 $x^2$，凑微分 $d(\\pi x^3)=3\\pi x^2\\,dx$ 即可直接积出。"
+    },
+    {
+      "id": "S2-2",
+      "unit": "CH19_20",
+      "section": "专题巩固（填空）",
+      "topic": "三重积分中值定理与极限",
+      "difficulty": 2,
+      "tags": [
+        "三重积分",
+        "积分中值定理",
+        "小测风格"
+      ],
+      "type": "fill_blank",
+      "question": "设球体 $\\Omega_\\rho: x^2+y^2+z^2\\le\\rho^2$（$\\rho>0$），则极限 $\\displaystyle\\lim_{\\rho\\to 0^+}\\dfrac{1}{\\rho^3}\\iiint_{\\Omega_\\rho} \\bigl(2+\\sin(x^2+2y^2+3z^2)\\bigr)\\,dxdydz =$ ____。",
+      "answer": [
+        "$\\frac{8\\pi}{3}$"
+      ],
+      "accept": [
+        [
+          "8\\pi/3",
+          "\\frac{8}{3}\\pi",
+          "$\\frac{8}{3}\\pi$"
+        ]
+      ],
+      "explanation": "被积函数 $F(x,y,z)=2+\\sin(x^2+2y^2+3z^2)$ 在 $\\Omega_\\rho$ 上连续。由三重积分中值定理，存在点 $(\\xi_\\rho,\\eta_\\rho,\\zeta_\\rho)\\in\\Omega_\\rho$，使得\n$$\\iiint_{\\Omega_\\rho} F(x,y,z)\\,dV = F(\\xi_\\rho,\\eta_\\rho,\\zeta_\\rho)\\cdot V(\\Omega_\\rho)=F(\\xi_\\rho,\\eta_\\rho,\\zeta_\\rho)\\cdot\\dfrac{4}{3}\\pi\\rho^3.$$\n当 $\\rho\\to 0^+$ 时，$(\\xi_\\rho,\\eta_\\rho,\\zeta_\\rho)\\to(0,0,0)$，由连续性知 $F(\\xi_\\rho,\\eta_\\rho,\\zeta_\\rho)\\to F(0,0,0)=2+\\sin 0=2$，故极限为 $2\\times\\dfrac{4\\pi}{3}=\\dfrac{8\\pi}{3}$。"
+    },
+    {
+      "id": "S2-3",
+      "unit": "CH19_20",
+      "section": "专题巩固（计算与推导）",
+      "topic": "含参量积分的微分法",
+      "difficulty": 3,
+      "tags": [
+        "含参量积分",
+        "积分号下求导"
+      ],
+      "type": "essay",
+      "question": "利用含参量积分对参数求导的方法，计算定积分\n$$I(a)=\\int_0^1 \\dfrac{x^a - 1}{\\ln x}\\,dx \\quad (a > -1).$$",
+      "answer": [
+        "解：首先说明积分收敛且可在积分号下对 $a$ 求导。对任意闭子区间 $[a_1,a_2]\\subset(-1,+\\infty)$：\n- 当 $x\\to 1^-$ 时，$\\dfrac{x^a-1}{\\ln x}\\to a$，故 $x=1$ 为可去奇点；\n- 当 $x\\to 0^+$ 且 $a\\in[a_1,a_2]$ 时，$|x^a|\\le x^{a_1}$（$x\\in(0,1)$），且 $\\int_0^1 x^{a_1}\\,dx=\\dfrac{1}{a_1+1}<+\\infty$，因此导函数积分 $\\int_0^1 \\dfrac{\\partial}{\\partial a}\\left(\\dfrac{x^a-1}{\\ln x}\\right)dx=\\int_0^1 x^a\\,dx$ 在 $[a_1,a_2]$ 上一致收敛。\n\n由含参量反常积分求导定理，在 $(-1,+\\infty)$ 上有：\n$$I'(a)=\\int_0^1 \\dfrac{\\partial}{\\partial a}\\left(\\dfrac{x^a-1}{\\ln x}\\right)dx = \\int_0^1 \\dfrac{x^a\\ln x}{\\ln x}\\,dx = \\int_0^1 x^a\\,dx = \\dfrac{1}{a+1}.$$\n对 $a$ 积分得 $I(a)=\\ln(a+1)+C$。又当 $a=0$ 时，直接代入定义得 $I(0)=\\int_0^1 0\\,dx=0$，故 $C=0$。\n\n因此，对一切 $a>-1$ 有：\n$$I(a)=\\ln(a+1).$$"
+      ],
+      "rubric": "1. 说明 $x=1$ 可去及对 $a\\in[a_1,a_2]\\subset(-1,+\\infty)$ 导函数积分一致收敛，允许积分号下求导（3 分）；2. 正确求导并算得 $I'(a)=\\int_0^1 x^a\\,dx=\\frac{1}{a+1}$（4 分）；3. 结合 $I(0)=0$ 定出常数得到 $I(a)=\\ln(a+1)$（3 分）。",
+      "explanation": "这是利用含参量积分消去分母 $\\ln x$ 的经典技巧。亦可检验当 $a=1$ 时 $I(1)=\\int_0^1 \\frac{x-1}{\\ln x}\\,dx=\\ln 2$。"
+    },
+    {
+      "id": "S3-1",
+      "unit": "CH21_22",
+      "section": "专题巩固（计算）",
+      "topic": "格林公式与奇点挖洞法",
+      "difficulty": 3,
+      "tags": [
+        "曲线积分",
+        "格林公式",
+        "奇点挖洞"
+      ],
+      "type": "essay",
+      "question": "设 $L$ 是 $xOy$ 平面上沿逆时针方向绕原点一周的任意分段光滑简单闭曲线（不过原点），计算第二类曲线积分\n$$I=\\oint_L \\dfrac{-y\\,dx + x\\,dy}{4x^2 + y^2}.$$",
+      "answer": [
+        "解：记 $P(x,y)=\\dfrac{-y}{4x^2+y^2}$，$Q(x,y)=\\dfrac{x}{4x^2+y^2}$。在 $\\mathbb{R}^2\\setminus\\{(0,0)\\}$ 上，$P,Q$ 连续可微，且\n$$\\dfrac{\\partial Q}{\\partial x}=\\dfrac{(4x^2+y^2)-x(8x)}{(4x^2+y^2)^2}=\\dfrac{y^2-4x^2}{(4x^2+y^2)^2},$$\n$$\\dfrac{\\partial P}{\\partial y}=\\dfrac{-(4x^2+y^2)-(-y)(2y)}{(4x^2+y^2)^2}=\\dfrac{y^2-4x^2}{(4x^2+y^2)^2}.$$\n可见在除原点外的区域内恒有 $\\dfrac{\\partial Q}{\\partial x}=\\dfrac{\\partial P}{\\partial y}$，但原点 $(0,0)$ 是奇点，位于 $L$ 内部。\n\n在 $L$ 内部作充分小的椭圆闭曲线 $C_\\varepsilon: 4x^2+y^2=\\varepsilon^2$（取顺时针定向 $C_\\varepsilon^-$），则 $L$ 与 $C_\\varepsilon^-$ 共同围成不含奇点的复连通闭区域 $D_\\varepsilon$。在 $D_\\varepsilon$ 上应用格林公式：\n$$\\oint_L P\\,dx+Q\\,dy + \\oint_{C_\\varepsilon^-} P\\,dx+Q\\,dy = \\iint_{D_\\varepsilon}\\left(\\dfrac{\\partial Q}{\\partial x}-\\dfrac{\\partial P}{\\partial y}\\right)d\\sigma = 0,$$\n从而\n$$I=\\oint_{C_\\varepsilon^+} \\dfrac{-y\\,dx+x\\,dy}{4x^2+y^2}=\\dfrac{1}{\\varepsilon^2}\\oint_{C_\\varepsilon^+} (-y\\,dx+x\\,dy),$$\n其中 $C_\\varepsilon^+$ 为椭圆 $4x^2+y^2=\\varepsilon^2$ 取逆时针方向。\n\n对 $C_\\varepsilon^+$ 取参数方程 $x=\\dfrac{\\varepsilon}{2}\\cos t$，$y=\\varepsilon\\sin t$（$t\\in[0,2\\pi]$），计算得\n$$-y\\,dx+x\\,dy=(-\\varepsilon\\sin t)\\left(-\\dfrac{\\varepsilon}{2}\\sin t\\,dt\\right)+\\left(\\dfrac{\\varepsilon}{2}\\cos t\\right)(\\varepsilon\\cos t\\,dt)=\\dfrac{\\varepsilon^2}{2}\\,dt.$$\n因此\n$$I=\\dfrac{1}{\\varepsilon^2}\\int_0^{2\\pi} \\dfrac{\\varepsilon^2}{2}\\,dt = \\pi.$$"
+      ],
+      "rubric": "1. 正确计算并验证在 $\\mathbb{R}^2\\setminus\\{(0,0)\\}$ 上 $\\frac{\\partial Q}{\\partial x}=\\frac{\\partial P}{\\partial y}$ 且指出原点为奇点（3 分）；2. 合理选取与分母匹配的小椭圆 $C_\\varepsilon: 4x^2+y^2=\\varepsilon^2$ 挖洞并由格林公式化为 $\\frac{1}{\\varepsilon^2}\\oint_{C_\\varepsilon^+}(-y\\,dx+x\\,dy)$（4 分）；3. 正确通过参数方程或椭圆面积公式算得最终结果 $\\pi$（3 分）。",
+      "explanation": "最后一步也可再对无奇点的分子 $-y\\,dx+x\\,dy$ 直接用格林公式：$\\frac{1}{\\varepsilon^2}\\iint_{4x^2+y^2\\le\\varepsilon^2}(1-(-1))\\,d\\sigma=\\frac{2}{\\varepsilon^2}\\cdot\\left(\\pi\\cdot\\frac{\\varepsilon}{2}\\cdot\\varepsilon\\right)=\\pi$，更加简捷。"
+    },
+    {
+      "id": "S3-2",
+      "unit": "CH21_22",
+      "section": "专题巩固（计算）",
+      "topic": "补面法结合高斯公式计算第二类曲面积分",
+      "difficulty": 3,
+      "tags": [
+        "曲面积分",
+        "高斯公式",
+        "补面法"
+      ],
+      "type": "essay",
+      "question": "设 $\\Sigma$ 是锥面 $z=\\sqrt{x^2+y^2}$（$0\\le z\\le 2$）的**下侧**，计算第二类曲面积分\n$$I=\\iint_\\Sigma x\\,dydz + y\\,dzdx + z^2\\,dxdy.$$",
+      "answer": [
+        "解：曲面 $\\Sigma$ 不封闭，补充顶盖圆盘 $\\Sigma_1: z=2,\\; x^2+y^2\\le 4$，取**上侧**。此时 $\\Sigma\\cup\\Sigma_1$ 恰好构成锥体区域 $\\Omega=\\{(x,y,z)\\mid \\sqrt{x^2+y^2}\\le z\\le 2\\}$ 的全表面**外侧**。\n\n记 $P=x, Q=y, R=z^2$，其散度为 $P_x+Q_y+R_z=1+1+2z=2+2z$。由高斯公式：\n$$\\begin{aligned} \\oiint_{\\Sigma+\\Sigma_1} x\\,dydz+y\\,dzdx+z^2\\,dxdy &= \\iiint_\\Omega (2+2z)\\,dxdydz \\\\ &= \\int_0^{2\\pi} d\\theta\\int_0^2 r\\,dr\\int_r^2 (2+2z)\\,dz \\\\ &= 2\\pi\\int_0^2 r\\bigl[2(2-r)+(4-r^2)\\bigr]\\,dr \\\\ &= 2\\pi\\int_0^2 (8r-2r^2-r^3)\\,dr \\\\ &= 2\\pi\\left[4r^2-\\dfrac{2}{3}r^3-\\dfrac{1}{4}r^4\\right]_0^2 = 2\\pi\\left(16-\\dfrac{16}{3}-4\\right)=\\dfrac{40\\pi}{3}. \\end{aligned}$$\n\n再计算沿顶盖 $\\Sigma_1$（$z=2$，上侧，$dz=0$）的积分：\n$$\\iint_{\\Sigma_1} x\\,dydz+y\\,dzdx+z^2\\,dxdy = \\iint_{x^2+y^2\\le 4} 2^2\\,dxdy = 4\\cdot(\\pi\\cdot 2^2) = 16\\pi.$$\n\n因此所求曲面积分为：\n$$I = \\dfrac{40\\pi}{3} - 16\\pi = -\\dfrac{8\\pi}{3}.$$"
+      ],
+      "rubric": "1. 正确补加顶盖 $\\Sigma_1: z=2, x^2+y^2\\le 4$（上侧）使 $\\Sigma+\\Sigma_1$ 为 $\\Omega$ 的外侧边界（3 分）；2. 准确应用高斯公式并利用柱坐标算得闭曲面积分 $\\frac{40\\pi}{3}$（4 分）；3. 正确计算 $\\Sigma_1$ 上积分 $16\\pi$ 并相减得出最终结果 $-\\frac{8\\pi}{3}$（3 分）。",
+      "explanation": "直接投影法验证：$\\Sigma$ 下侧法向量与 $\\{x/z, y/z, -1\\}$ 同向，$(x\\cdot\\frac{x}{z}+y\\cdot\\frac{y}{z}-z^2)\\,dxdy=(z-z^2)\\,dxdy$，在 $x^2+y^2\\le 4$ 上积分 $2\\pi\\int_0^2 (r-r^2)r\\,dr=2\\pi[\\frac{r^3}{3}-\\frac{r^4}{4}]_0^2=2\\pi(\\frac{8}{3}-4)=-\\frac{8\\pi}{3}$，完全一致。"
+    },
+    {
+      "id": "S3-3",
+      "unit": "CH21_22",
+      "section": "专题巩固（计算）",
+      "topic": "梯度、散度与旋度综合计算",
+      "difficulty": 2,
+      "tags": [
+        "场论",
+        "梯度",
+        "散度",
+        "旋度"
+      ],
+      "type": "short_answer",
+      "question": "已知标量场 $f(x,y,z)=xy^2z^3$，求 $\\operatorname{grad}f$、$\\operatorname{div}(\\operatorname{grad}f)$ 与 $\\operatorname{rot}(\\operatorname{grad}f)$。",
+      "answer": [
+        "$\\operatorname{grad}f=\\{y^2z^3,\\; 2xyz^3,\\; 3xy^2z^2\\}$；$\\operatorname{div}(\\operatorname{grad}f)=2xz(z^2+3y^2)$；$\\operatorname{rot}(\\operatorname{grad}f)=\\{0,0,0\\}=\\vec{0}$。"
+      ],
+      "rubric": "1. 正确求出梯度 $\\operatorname{grad}f=\\{y^2z^3, 2xyz^3, 3xy^2z^2\\}$（3 分）；2. 正确求出散度 $\\operatorname{div}(\\operatorname{grad}f)=2xz^3+6xy^2z$（4 分）；3. 正确写出旋度行列式并得出 $\\operatorname{rot}(\\operatorname{grad}f)=\\{0,0,0\\}$（3 分）。",
+      "explanation": "1. $\\operatorname{grad}f=\\{f_x,f_y,f_z\\}=\\{y^2z^3,\\; 2xyz^3,\\; 3xy^2z^2\\}$；\n2. $\\operatorname{div}(\\operatorname{grad}f)=\\frac{\\partial(y^2z^3)}{\\partial x}+\\frac{\\partial(2xyz^3)}{\\partial y}+\\frac{\\partial(3xy^2z^2)}{\\partial z}=0+2xz^3+6xy^2z=2xz(z^2+3y^2)$；\n3. 旋度\n$$\\operatorname{rot}(\\operatorname{grad}f)=\\begin{vmatrix} \\vec{i} & \\vec{j} & \\vec{k} \\\\ \\partial_x & \\partial_y & \\partial_z \\\\ y^2z^3 & 2xyz^3 & 3xy^2z^2 \\end{vmatrix}=\\{6xyz^2-6xyz^2,\\; 3y^2z^2-3y^2z^2,\\; 2yz^3-2yz^3\\}=\\{0,0,0\\}.$$\n一般地，任何二阶连续可微标量场的梯度场都是无旋场。"
+    }
+  ]
+}

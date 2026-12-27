@@ -1,0 +1,737 @@
+{
+  "schema": "quiz-ledger/bank@1",
+  "id": "ouc-prob-stat-2025autumn",
+  "course": {
+    "institution": "中国海洋大学",
+    "code": "ProbStat",
+    "title": "Probability Statistics",
+    "term": "2025-autumn",
+    "language": {
+      "question": "en",
+      "explanation": "en"
+    }
+  },
+  "meta": {
+    "version": "1.0.0",
+    "updated": "2026-12-14",
+    "authors": [
+      "Course Question Authoring & Verification Team"
+    ],
+    "source": "OUC Haide College Probability Statistics Lecture Notes (130 pp., Chapters 1-5) and Course Assignments 2 and 3.",
+    "note": "Module-based practice bank (B-class) strictly grounded in Chapters 1-5 of the English-taught Probability Statistics lecture notes and Assignments 2-3: probability axioms & counting, Bayes' rule & odds, discrete/continuous distributions, Markov/Chebyshev bounds, MGF/PGF, transformations & order statistics, bivariate/multivariate distributions, conditional expectation/variance, WLLN & CLT, and discrete-time Markov chains. Formal statistical estimation (e.g., MLE/confidence intervals) does not appear in the verified lecture notes and is therefore omitted; no claim of official final exam blueprint compliance is made."
+  },
+  "units": [
+    {
+      "id": "U1",
+      "title": "Probability Axioms, Counting & Bayes' Rule",
+      "group": "Chapter 1: Foundations of Probability"
+    },
+    {
+      "id": "U2",
+      "title": "Discrete Distributions, Bounds & Generating Functions",
+      "group": "Chapter 2: Discrete Random Variables"
+    },
+    {
+      "id": "U3",
+      "title": "Continuous Distributions, Poisson Processes & Order Statistics",
+      "group": "Chapter 3: Continuous Random Variables"
+    },
+    {
+      "id": "U4",
+      "title": "Bivariate Distributions, Conditional Expectation & Limit Theorems",
+      "group": "Chapter 4: Joint Distributions & Convergence"
+    },
+    {
+      "id": "U5",
+      "title": "Discrete-Time Markov Chains & Analytical Proofs",
+      "group": "Chapter 5: Markov Chains & Synthesis"
+    }
+  ],
+  "questions": [
+    {
+      "id": "PS-01",
+      "unit": "U1",
+      "section": "Chapter 1: Probability Axioms",
+      "topic": "Inclusion-exclusion and set differences from axioms",
+      "difficulty": 1,
+      "tags": [
+        "axioms",
+        "inclusion-exclusion",
+        "probability"
+      ],
+      "type": "compound",
+      "question": "Let $A$ and $B$ be two events in a sample space $\\Omega$ with $P(A) = 0.55$, $P(B) = 0.40$, and $P(A \\cap B) = 0.15$. Compute the exact probabilities $P(A \\cup B)$ and $P(A^c \\cap B)$.",
+      "prompts": [
+        "$P(A \\cup B)$",
+        "$P(A^c \\cap B)$"
+      ],
+      "answer": [
+        "0.8",
+        "0.25"
+      ],
+      "explanation": "By inclusion–exclusion, $P(A \\cup B) = P(A) + P(B) - P(A \\cap B) = 0.55 + 0.40 - 0.15 = 0.80$. Because $B = (A \\cap B) \\cup (A^c \\cap B)$ is a disjoint partition of $B$, Axiom 3 gives $P(A^c \\cap B) = P(B) - P(A \\cap B) = 0.40 - 0.15 = 0.25$."
+    },
+    {
+      "id": "PS-02",
+      "unit": "U1",
+      "section": "Chapter 1: Combinatorial Counting",
+      "topic": "Multinomial partitions and complement counting",
+      "difficulty": 2,
+      "tags": [
+        "counting",
+        "combinations",
+        "multinomial"
+      ],
+      "type": "compound",
+      "question": "Solve the following two independent counting problems:\n1. In how many ways can $9$ distinct students be partitioned into three labelled lab teams of sizes $2$, $3$, and $4$?\n2. From $6$ mathematicians and $4$ statisticians, how many $4$-person committees can be formed that include **at least one** statistician?",
+      "prompts": [
+        "Number of ways to partition $9$ students into labelled teams of sizes $2, 3, 4$",
+        "Number of $4$-person committees with at least one statistician"
+      ],
+      "answer": [
+        "1260",
+        "195"
+      ],
+      "explanation": "1. Using the multinomial coefficient, the number of allocations is $\\frac{9!}{2!\\,3!\\,4!} = \\frac{362880}{2 \\times 6 \\times 24} = 1260$. 2. Counting the complement (committees with zero statisticians), there are $\\binom{10}{4} = 210$ total committees and $\\binom{6}{4} = 15$ all-mathematician committees, leaving $210 - 15 = 195$ valid committees."
+    },
+    {
+      "id": "PS-03",
+      "unit": "U1",
+      "section": "Chapter 1: Independence",
+      "topic": "Pairwise independence versus mutual independence",
+      "difficulty": 2,
+      "tags": [
+        "independence",
+        "pairwise-independence",
+        "conceptual"
+      ],
+      "type": "single_choice",
+      "question": "Two fair six-sided dice are rolled independently. Define three events:\n- $A$: the first die shows an odd number;\n- $B$: the second die shows an odd number;\n- $C$: the sum of the two dice is odd.\n\nWhich statement correctly describes the independence structure of $A$, $B$, and $C$?",
+      "options": [
+        {
+          "label": "A",
+          "text": "$A$, $B$, and $C$ are mutually independent."
+        },
+        {
+          "label": "B",
+          "text": "$A$, $B$, and $C$ are pairwise independent, but **not** mutually independent."
+        },
+        {
+          "label": "C",
+          "text": "$A$ and $B$ are independent, but $A$ and $C$ are dependent."
+        },
+        {
+          "label": "D",
+          "text": "No two of the three events are independent."
+        }
+      ],
+      "answer": "B",
+      "explanation": "Each event has probability $P(A) = P(B) = P(C) = 1/2$. Checking pairs: $P(A \\cap B) = 9/36 = 1/4 = P(A)P(B)$, $P(A \\cap C) = 9/36 = 1/4 = P(A)P(C)$ (first odd, second even), and $P(B \\cap C) = 9/36 = 1/4 = P(B)P(C)$ (first even, second odd). Hence the three events are pairwise independent. However, if both dice are odd, their sum is even, so $A \\cap B \\cap C = \\emptyset$ and $P(A \\cap B \\cap C) = 0 \\neq \\frac{1}{8} = P(A)P(B)P(C)$; thus they are not mutually independent."
+    },
+    {
+      "id": "PS-04",
+      "unit": "U1",
+      "section": "Chapter 1: Law of Total Probability & Bayes' Rule",
+      "topic": "Conditional probability and Bayes' theorem",
+      "difficulty": 2,
+      "tags": [
+        "bayes-rule",
+        "total-probability",
+        "conditional-probability"
+      ],
+      "type": "compound",
+      "question": "In a commercial shipping fleet, $25\\%$ of vessels run on Fuel Type A and the remaining $75\\%$ run on Fuel Type B. The probability of an engine failure during a voyage given that a vessel uses Fuel Type A is **five times** the probability of an engine failure given Fuel Type B. If the overall probability of engine failure across the fleet is $0.008$, find the exact conditional probabilities $P(\\text{Failure} \\mid \\text{Fuel A})$ and $P(\\text{Fuel A} \\mid \\text{Failure})$.",
+      "prompts": [
+        "$P(\\text{Failure} \\mid \\text{Fuel A})$",
+        "$P(\\text{Fuel A} \\mid \\text{Failure})$"
+      ],
+      "answer": [
+        "0.02",
+        "0.625"
+      ],
+      "explanation": "Let $p = P(F \\mid B)$, so $P(F \\mid A) = 5p$. By the law of total probability, $P(F) = P(F \\mid A)P(A) + P(F \\mid B)P(B) = (5p)(0.25) + p(0.75) = 2p = 0.008$, giving $p = 0.004$ and $P(F \\mid A) = 5(0.004) = 0.02$. By Bayes' rule, $P(A \\mid F) = \\frac{P(F \\mid A)P(A)}{P(F)} = \\frac{0.02 \\times 0.25}{0.008} = \\frac{0.005}{0.008} = \\frac{5}{8} = 0.625$."
+    },
+    {
+      "id": "PS-05",
+      "unit": "U1",
+      "section": "Chapter 1: Odds & Bayes' Rule",
+      "topic": "Posterior odds and likelihood ratio",
+      "difficulty": 2,
+      "tags": [
+        "odds",
+        "bayes-rule",
+        "likelihood-ratio"
+      ],
+      "type": "numeric",
+      "question": "A polygraph screening is evaluated on a population in which the prior probability that a subject is lying is $P(B) = 0.20$. Let $A$ be the event that the detector flags the subject as lying, with $P(A \\mid B) = 0.90$ and $P(A \\mid B^c) = 0.15$. Compute the exact **posterior odds** in favour of $B$ given $A$, defined as $\\mathrm{Odds}(B \\mid A) = \\frac{P(B \\mid A)}{P(B^c \\mid A)}$.",
+      "answer": [
+        "1.5"
+      ],
+      "explanation": "The prior odds in favour of $B$ are $\\mathrm{Odds}(B) = \\frac{0.20}{0.80} = \\frac{1}{4}$. The likelihood ratio is $\\frac{P(A \\mid B)}{P(A \\mid B^c)} = \\frac{0.90}{0.15} = 6$. By the odds form of Bayes' rule, $\\mathrm{Odds}(B \\mid A) = \\mathrm{Odds}(B) \\cdot \\frac{P(A \\mid B)}{P(A \\mid B^c)} = \\frac{1}{4} \\times 6 = \\frac{3}{2} = 1.5$."
+    },
+    {
+      "id": "PS-06",
+      "unit": "U2",
+      "section": "Chapter 2: Geometric Distribution",
+      "topic": "Geometric trials until first success and transformed expectation",
+      "difficulty": 2,
+      "tags": [
+        "geometric",
+        "discrete-rv",
+        "expectation"
+      ],
+      "type": "compound",
+      "question": "Let $Y \\sim \\mathrm{Geo}(p)$ denote the total number of independent Bernoulli trials until the first success, with PMF $P(Y = y) = (1 - p)^{y - 1}p$ for $y = 1, 2, \\dots$, and suppose $p = 1/4$. Compute exact values (as integers, decimals, or reduced fractions) for $E[Y]$, $P(Y \\ge 4)$, and $E[2^{-Y}]$.",
+      "prompts": [
+        "$E[Y]$",
+        "$P(Y \\ge 4)$",
+        "$E[2^{-Y}]$"
+      ],
+      "answer": [
+        "4",
+        "27/64",
+        "0.2"
+      ],
+      "explanation": "For $Y \\sim \\mathrm{Geo}(1/4)$ supported on $\\{1, 2, \\dots\\}$: (1) $E[Y] = 1/p = 4$. (2) $P(Y \\ge 4)$ is the probability that the first $3$ trials all fail: $(1 - p)^3 = (3/4)^3 = 27/64$. (3) $E[2^{-Y}] = \\sum_{y=1}^{\\infty} 2^{-y} p(1 - p)^{y-1} = \\frac{p}{2}\\sum_{k=0}^{\\infty}\\left(\\frac{1-p}{2}\\right)^k = \\frac{p/2}{1 - (1-p)/2} = \\frac{p}{1+p} = \\frac{1/4}{5/4} = \\frac{1}{5} = 0.2$."
+    },
+    {
+      "id": "PS-07",
+      "unit": "U2",
+      "section": "Chapter 2: Hypergeometric Distribution",
+      "topic": "Sampling without replacement probabilities and moments",
+      "difficulty": 2,
+      "tags": [
+        "hypergeometric",
+        "sampling-without-replacement",
+        "variance"
+      ],
+      "type": "compound",
+      "question": "A shipment of $N = 12$ microchips contains $r = 4$ defective chips. An inspector selects $n = 3$ chips at random **without replacement**, and lets $Y$ be the number of defective chips selected. Compute the exact values (as integers or reduced fractions) of $P(Y \\ge 1)$, $E[Y]$, and $\\mathrm{Var}(Y)$.",
+      "prompts": [
+        "$P(Y \\ge 1)$",
+        "$E[Y]$",
+        "$\\mathrm{Var}(Y)$"
+      ],
+      "answer": [
+        "41/55",
+        "1",
+        "6/11"
+      ],
+      "explanation": "Here $Y \\sim \\mathrm{Hyper}(N = 12, n = 3, r = 4)$. By complementation, $P(Y \\ge 1) = 1 - P(Y = 0) = 1 - \\frac{\\binom{8}{3}}{\\binom{12}{3}} = 1 - \\frac{56}{220} = 1 - \\frac{14}{55} = \\frac{41}{55}$. Using the hypergeometric moment formulas, $E[Y] = \\frac{rn}{N} = \\frac{4 \\times 3}{12} = 1$, and $\\mathrm{Var}(Y) = n\\left(\\frac{r}{N}\\right)\\left(\\frac{N-r}{N}\\right)\\left(\\frac{N-n}{N-1}\\right) = 3 \\cdot \\frac{4}{12} \\cdot \\frac{8}{12} \\cdot \\frac{9}{11} = \\frac{6}{11}$."
+    },
+    {
+      "id": "PS-08",
+      "unit": "U2",
+      "section": "Chapter 2: Poisson Distribution & Thinning",
+      "topic": "Poisson random thinning",
+      "difficulty": 2,
+      "tags": [
+        "poisson",
+        "thinning",
+        "discrete-rv"
+      ],
+      "type": "numeric",
+      "question": "The number of customer messages $N$ arriving at a support desk in one hour follows a Poisson distribution with mean $\\lambda = 12$. Independently of all other messages, each message is classified as urgent with probability $\\gamma = 1/4$. Let $M$ be the number of urgent messages arriving in one hour. Compute $P(M \\le 2)$, rounded to $4$ decimal places.",
+      "answer": [
+        "0.4232"
+      ],
+      "tolerance": {
+        "absolute": 0.0005
+      },
+      "explanation": "By Poisson thinning (given $N = n$, $M \\mid N = n \\sim \\mathrm{Bin}(n, \\gamma)$), the marginal distribution of $M$ is $\\mathrm{Pois}(\\lambda\\gamma) = \\mathrm{Pois}(12 \\times \\frac{1}{4}) = \\mathrm{Pois}(3)$. Therefore $P(M \\le 2) = e^{-3}\\left(1 + 3 + \\frac{3^2}{2!}\\right) = 8.5\\,e^{-3} \\approx 0.42319 \\approx 0.4232$."
+    },
+    {
+      "id": "PS-09",
+      "unit": "U2",
+      "section": "Chapter 2: Probability Inequalities",
+      "topic": "Markov's inequality and Chebyshev's inequality",
+      "difficulty": 2,
+      "tags": [
+        "markov-inequality",
+        "chebyshev-inequality",
+        "bounds"
+      ],
+      "type": "compound",
+      "question": "A non-negative random variable $X$ has mean $\\mu = 20$ and standard deviation $\\sigma = 4$, with no further distributional assumptions. Using Markov's inequality and Chebyshev's inequality respectively, compute:\n1. The sharpest Markov upper bound on $P(X \\ge 80)$;\n2. The sharpest Chebyshev lower bound on $P(10 < X < 30)$.",
+      "prompts": [
+        "Markov upper bound on $P(X \\ge 80)$",
+        "Chebyshev lower bound on $P(10 < X < 30)$"
+      ],
+      "answer": [
+        "0.25",
+        "0.84"
+      ],
+      "explanation": "1. Because $X \\ge 0$, Markov's inequality gives $P(X \\ge 80) \\le \\frac{E[X]}{80} = \\frac{20}{80} = 0.25$. 2. Rewrite $P(10 < X < 30) = P(|X - 20| < 10) = P(|X - \\mu| < 2.5\\sigma)$, so $k = 2.5 = 5/2$. By Chebyshev's inequality, $P(|X - \\mu| < k\\sigma) \\ge 1 - \\frac{1}{k^2} = 1 - \\frac{4}{25} = \\frac{21}{25} = 0.84$."
+    },
+    {
+      "id": "PS-10",
+      "unit": "U2",
+      "section": "Chapter 2: Moment Generating Functions",
+      "topic": "Extracting moments from an MGF",
+      "difficulty": 2,
+      "tags": [
+        "mgf",
+        "moments",
+        "binomial"
+      ],
+      "type": "compound",
+      "question": "A discrete random variable $Y$ has moment generating function $m_Y(t) = (0.4e^t + 0.6)^{10}$ for all $t \\in \\mathbb{R}$. Using MGF differentiation (or uniqueness of MGFs), find the exact values of $E[Y]$, $E[Y^2]$, and $\\mathrm{Var}(Y)$.",
+      "prompts": [
+        "$E[Y]$",
+        "$E[Y^2]$",
+        "$\\mathrm{Var}(Y)$"
+      ],
+      "answer": [
+        "4",
+        "18.4",
+        "2.4"
+      ],
+      "explanation": "Differentiating $m_Y(t) = (0.4e^t + 0.6)^{10}$ gives $m_Y'(t) = 4e^t(0.4e^t + 0.6)^9$, so $E[Y] = m_Y'(0) = 4$. Differentiating again yields $m_Y''(t) = 4e^t(0.4e^t + 0.6)^9 + 14.4e^{2t}(0.4e^t + 0.6)^8$, so $E[Y^2] = m_Y''(0) = 4 + 14.4 = 18.4$. Hence $\\mathrm{Var}(Y) = E[Y^2] - (E[Y])^2 = 18.4 - 16 = 2.4$. (Equivalently, by MGF uniqueness, $Y \\sim \\mathrm{Bin}(10, 0.4)$.)"
+    },
+    {
+      "id": "PS-11",
+      "unit": "U2",
+      "section": "Chapter 2: Probability Generating Functions",
+      "topic": "Recovering probabilities and factorial moments from a PGF",
+      "difficulty": 2,
+      "tags": [
+        "pgf",
+        "factorial-moments",
+        "discrete-rv"
+      ],
+      "type": "compound",
+      "question": "A non-negative integer-valued random variable $Y$ has probability generating function\n$$P_Y(t) = E[t^Y] = \\left(\\frac{2 + t}{3}\\right)^3.$$\nFind the exact values (as integers or reduced fractions) of $P(Y = 0)$, $E[Y]$, and the second factorial moment $E[Y(Y - 1)]$.",
+      "prompts": [
+        "$P(Y = 0)$",
+        "$E[Y]$",
+        "$E[Y(Y - 1)]$"
+      ],
+      "answer": [
+        "8/27",
+        "1",
+        "2/3"
+      ],
+      "explanation": "By the properties of the PGF: $P(Y = 0) = P_Y(0) = (2/3)^3 = 8/27$. Differentiating once gives $P_Y'(t) = \\frac{(2+t)^2}{9}$, so $E[Y] = P_Y'(1) = 9/9 = 1$. Differentiating a second time gives $P_Y''(t) = \\frac{2(2+t)}{9}$, so $E[Y(Y - 1)] = P_Y''(1) = \\frac{6}{9} = \\frac{2}{3}$."
+    },
+    {
+      "id": "PS-12",
+      "unit": "U3",
+      "section": "Chapter 3: Continuous PDF & CDF",
+      "topic": "Normalizing constant, probability, and mean of a continuous RV",
+      "difficulty": 1,
+      "tags": [
+        "continuous-rv",
+        "pdf",
+        "expectation"
+      ],
+      "type": "compound",
+      "question": "A continuous random variable $X$ has probability density function\n$$f(x) = \\begin{cases} c(4 - x^2), & 0 \\le x \\le 2, \\\\ 0, & \\text{otherwise.} \\end{cases}$$\nCompute the exact values (as reduced fractions or finite decimals) of the normalising constant $c$, the probability $P(X \\le 1)$, and the expected value $E[X]$.",
+      "prompts": [
+        "Normalising constant $c$",
+        "$P(X \\le 1)$",
+        "$E[X]$"
+      ],
+      "answer": [
+        "3/16",
+        "11/16",
+        "3/4"
+      ],
+      "explanation": "Setting $\\int_0^2 c(4 - x^2)\\,dx = c\\left[4x - \\frac{x^3}{3}\\right]_0^2 = c\\cdot\\frac{16}{3} = 1$ yields $c = \\frac{3}{16}$. Then $P(X \\le 1) = \\frac{3}{16}\\int_0^1 (4 - x^2)\\,dx = \\frac{3}{16}\\left(4 - \\frac{1}{3}\\right) = \\frac{3}{16}\\cdot\\frac{11}{3} = \\frac{11}{16}$. Finally, $E[X] = \\frac{3}{16}\\int_0^2 (4x - x^3)\\,dx = \\frac{3}{16}\\left[2x^2 - \\frac{x^4}{4}\\right]_0^2 = \\frac{3}{16}(8 - 4) = \\frac{3}{4}$."
+    },
+    {
+      "id": "PS-13",
+      "unit": "U3",
+      "section": "Chapter 3: Exponential Distribution & Hazard Rate",
+      "topic": "Memoryless property, hazard function, and median of Exp(lambda)",
+      "difficulty": 2,
+      "tags": [
+        "exponential",
+        "memoryless",
+        "hazard-function"
+      ],
+      "type": "compound",
+      "question": "The lifetime $T$ (in hours) of an electronic sensor follows an exponential distribution $\\mathrm{Exp}(\\lambda)$ with mean lifetime $20$ hours. Compute:\n1. The exact hazard function value $h_T(15)$;\n2. The conditional probability $P(T > 30 \\mid T > 10)$ (round to $4$ decimal places);\n3. The median lifetime $m$ satisfying $F_T(m) = 0.5$ (round to $2$ decimal places).",
+      "prompts": [
+        "Hazard rate $h_T(15)$ (exact)",
+        "$P(T > 30 \\mid T > 10)$ (to $4$ decimal places)",
+        "Median lifetime $m$ in hours (to $2$ decimal places)"
+      ],
+      "answer": [
+        "0.05",
+        "0.3679",
+        "13.86"
+      ],
+      "tolerance": [
+        null,
+        {
+          "absolute": 0.0005
+        },
+        {
+          "absolute": 0.01
+        }
+      ],
+      "explanation": "Since $E[T] = 1/\\lambda = 20$, the rate parameter is $\\lambda = 1/20 = 0.05$. (1) The hazard function of an exponential distribution is constant: $h_T(t) = \\frac{f_T(t)}{1 - F_T(t)} = \\frac{\\lambda e^{-\\lambda t}}{e^{-\\lambda t}} = \\lambda = 0.05$. (2) By the memoryless property, $P(T > 30 \\mid T > 10) = P(T > 20) = e^{-20/20} = e^{-1} \\approx 0.3679$. (3) Solving $1 - e^{-m/20} = 0.5$ gives $m = 20\\ln 2 \\approx 13.86$ hours."
+    },
+    {
+      "id": "PS-14",
+      "unit": "U3",
+      "section": "Chapter 3: Gamma, Chi-Square & Poisson Processes",
+      "topic": "Waiting times in a Poisson process and Gamma/Chi-square moments",
+      "difficulty": 2,
+      "tags": [
+        "gamma",
+        "chi-square",
+        "poisson-process"
+      ],
+      "type": "compound",
+      "question": "Data packets arrive at a router according to a Poisson process at rate $\\lambda = 2$ packets per minute, and $S_6$ denotes the waiting time (in minutes) until the $6$th packet arrives. Independently, let $Q \\sim \\chi^2_{10}$ (a chi-square random variable with $10$ degrees of freedom). Using the Gamma parameterisation $\\Gamma(\\alpha, \\lambda)$ with mean $\\alpha/\\lambda$ and variance $\\alpha/\\lambda^2$, compute exact values of $E[S_6]$, $\\mathrm{Var}(S_6)$, and $\\mathrm{Var}(Q)$.",
+      "prompts": [
+        "$E[S_6]$",
+        "$\\mathrm{Var}(S_6)$",
+        "$\\mathrm{Var}(Q)$"
+      ],
+      "answer": [
+        "3",
+        "1.5",
+        "20"
+      ],
+      "explanation": "In a Poisson process of rate $\\lambda = 2$, the arrival time of the $6$th event is the sum of $6$ i.i.d. $\\mathrm{Exp}(2)$ inter-arrival times, so $S_6 \\sim \\Gamma(6, 2)$. Thus $E[S_6] = 6/2 = 3$ and $\\mathrm{Var}(S_6) = 6/2^2 = 1.5$. A $\\chi^2_{\\nu}$ distribution is $\\Gamma(\\nu/2, 1/2)$; for $\\nu = 10$, $Q \\sim \\Gamma(5, 1/2)$, giving $\\mathrm{Var}(Q) = \\frac{5}{(1/2)^2} = 20$."
+    },
+    {
+      "id": "PS-15",
+      "unit": "U3",
+      "section": "Chapter 3: Normal Distribution",
+      "topic": "Standardisation and symmetry of the normal distribution",
+      "difficulty": 1,
+      "tags": [
+        "normal-distribution",
+        "standardisation",
+        "continuous-rv"
+      ],
+      "type": "numeric",
+      "question": "Let $Y \\sim N(\\mu = 40, \\sigma^2 = 25)$. Using the standard normal cumulative distribution values $\\Phi(1.6) = 0.9452$ and $\\Phi(0.8) = 0.7881$, compute $P(36 \\le Y \\le 48)$.",
+      "answer": [
+        "0.7333"
+      ],
+      "explanation": "With $\\mu = 40$ and $\\sigma = \\sqrt{25} = 5$, standardising gives $P(36 \\le Y \\le 48) = P\\left(\\frac{36 - 40}{5} \\le Z \\le \\frac{48 - 40}{5}\\right) = P(-0.8 \\le Z \\le 1.6) = \\Phi(1.6) - \\Phi(-0.8)$. By symmetry, $\\Phi(-0.8) = 1 - \\Phi(0.8) = 1 - 0.7881 = 0.2119$, so $P(36 \\le Y \\le 48) = 0.9452 - 0.2119 = 0.7333$."
+    },
+    {
+      "id": "PS-16",
+      "unit": "U3",
+      "section": "Chapter 3: Transformations of Random Variables",
+      "topic": "CDF method for a non-monotonic transformation",
+      "difficulty": 2,
+      "tags": [
+        "transformations",
+        "cdf-method",
+        "continuous-rv"
+      ],
+      "type": "single_choice",
+      "question": "Let $Y \\sim U(-1, 1)$ have PDF $f_Y(y) = \\frac{1}{2}$ for $-1 \\le y \\le 1$ (and $0$ elsewhere). What is the probability density function $f_W(w)$ of the transformed random variable $W = Y^2$ on its support $0 < w < 1$?",
+      "options": [
+        {
+          "label": "A",
+          "text": "$f_W(w) = \\frac{1}{4\\sqrt{w}}$ for $0 < w < 1$"
+        },
+        {
+          "label": "B",
+          "text": "$f_W(w) = \\frac{1}{2\\sqrt{w}}$ for $0 < w < 1$"
+        },
+        {
+          "label": "C",
+          "text": "$f_W(w) = \\frac{1}{2}$ for $0 < w < 1$"
+        },
+        {
+          "label": "D",
+          "text": "$f_W(w) = \\sqrt{w}$ for $0 < w < 1$"
+        }
+      ],
+      "answer": "B",
+      "explanation": "Since $W = Y^2$ is non-monotonic on $[-1, 1]$, use the CDF method: for $0 < w < 1$, $F_W(w) = P(Y^2 \\le w) = P(-\\sqrt{w} \\le Y \\le \\sqrt{w}) = \\int_{-\\sqrt{w}}^{\\sqrt{w}} \\frac{1}{2}\\,dy = \\sqrt{w}$. Differentiating yields $f_W(w) = \\frac{d}{dw}(\\sqrt{w}) = \\frac{1}{2\\sqrt{w}}$ for $0 < w < 1$ (option A misses the negative branch of $Y$)."
+    },
+    {
+      "id": "PS-17",
+      "unit": "U3",
+      "section": "Chapter 3: Order Statistics",
+      "topic": "Distribution and expectation of order statistics from Uniform(0, 1)",
+      "difficulty": 3,
+      "tags": [
+        "order-statistics",
+        "uniform",
+        "continuous-rv"
+      ],
+      "type": "compound",
+      "question": "Let $Y_1, Y_2, Y_3, Y_4 \\stackrel{\\text{iid}}{\\sim} U(0, 1)$, and let $Y_{(1)} \\le Y_{(2)} \\le Y_{(3)} \\le Y_{(4)}$ denote their order statistics. Compute the exact values (as reduced fractions or decimals) of $P(Y_{(4)} \\le 1/2)$, $E[Y_{(4)}]$, and $E[Y_{(2)}]$.",
+      "prompts": [
+        "$P(Y_{(4)} \\le 1/2)$",
+        "$E[Y_{(4)}]$",
+        "$E[Y_{(2)}]$"
+      ],
+      "answer": [
+        "1/16",
+        "0.8",
+        "0.4"
+      ],
+      "explanation": "For $n = 4$ i.i.d. $U(0, 1)$ variables, $F(u) = u$ and $f(u) = 1$ on $[0, 1]$. The maximum satisfies $F_{Y_{(4)}}(u) = P(\\max_i Y_i \\le u) = u^4$, so $P(Y_{(4)} \\le 1/2) = (1/2)^4 = 1/16$ and $f_{Y_{(4)}}(u) = 4u^3$, giving $E[Y_{(4)}] = \\int_0^1 4u^4\\,du = 4/5 = 0.8$. For $k = 2$, $f_{Y_{(2)}}(u) = \\frac{4!}{1!\\,2!} u(1 - u)^2 = 12u(1 - u)^2$, so $E[Y_{(2)}] = 12\\int_0^1 (u^2 - 2u^3 + u^4)\\,du = 12\\left(\\frac{1}{3} - \\frac{1}{2} + \\frac{1}{5}\\right) = 12 \\cdot \\frac{1}{30} = \\frac{2}{5} = 0.4$."
+    },
+    {
+      "id": "PS-18",
+      "unit": "U4",
+      "section": "Chapter 4: Joint Continuous Distributions",
+      "topic": "Joint PDF on a triangular region, marginal, and conditional expectation",
+      "difficulty": 3,
+      "tags": [
+        "bivariate",
+        "joint-pdf",
+        "conditional-expectation"
+      ],
+      "type": "compound",
+      "question": "Two continuous random variables $X$ and $Y$ have joint probability density function\n$$f(x, y) = \\begin{cases} k x, & 0 \\le x \\le y \\le 1, \\\\ 0, & \\text{otherwise.} \\end{cases}$$\nCompute exact values for the normalising constant $k$, the marginal density $f_Y(1/2)$, the conditional expectation $E[X \\mid Y = 3/4]$, and the joint probability $P(X \\le 1/2,\\; Y \\le 1/2)$.",
+      "prompts": [
+        "Normalising constant $k$",
+        "Marginal density $f_Y(1/2)$",
+        "Conditional expectation $E[X \\mid Y = 3/4]$",
+        "Joint probability $P(X \\le 1/2,\\; Y \\le 1/2)$"
+      ],
+      "answer": [
+        "6",
+        "0.75",
+        "0.5",
+        "0.125"
+      ],
+      "explanation": "Integrating over $0 \\le x \\le y \\le 1$: $\\int_0^1 \\int_0^y kx\\,dx\\,dy = \\int_0^1 \\frac{ky^2}{2}\\,dy = \\frac{k}{6} = 1 \\implies k = 6$. The marginal density of $Y$ is $f_Y(y) = \\int_0^y 6x\\,dx = 3y^2$ for $0 \\le y \\le 1$, so $f_Y(1/2) = 3(1/4) = 0.75$. The conditional density is $f_{X|Y}(x \\mid y) = \\frac{6x}{3y^2} = \\frac{2x}{y^2}$ on $0 \\le x \\le y$, hence $E[X \\mid Y = y] = \\int_0^y \\frac{2x^2}{y^2}\\,dx = \\frac{2}{3}y$, giving $E[X \\mid Y = 3/4] = 0.5$. Finally, because $x \\le y \\le 1/2$ automatically satisfies $x \\le 1/2$, $P(X \\le 1/2, Y \\le 1/2) = \\int_0^{1/2} 3y^2\\,dy = (1/2)^3 = 1/8 = 0.125$."
+    },
+    {
+      "id": "PS-19",
+      "unit": "U4",
+      "section": "Chapter 4: Covariance & Linear Combinations",
+      "topic": "Correlation and variance/covariance of linear combinations",
+      "difficulty": 2,
+      "tags": [
+        "covariance",
+        "correlation",
+        "linear-combinations"
+      ],
+      "type": "compound",
+      "question": "Suppose random variables $X$ and $Y$ have $\\mathrm{Var}(X) = 9$, $\\mathrm{Var}(Y) = 16$, and $\\mathrm{Cov}(X, Y) = -6$. Compute exact values for $\\rho(X, Y)$, $\\mathrm{Var}(2X + Y)$, and $\\mathrm{Cov}(X + Y, X - Y)$.",
+      "prompts": [
+        "Correlation $\\rho(X, Y)$",
+        "$\\mathrm{Var}(2X + Y)$",
+        "$\\mathrm{Cov}(X + Y, X - Y)$"
+      ],
+      "answer": [
+        "-0.5",
+        "28",
+        "-7"
+      ],
+      "explanation": "The correlation is $\\rho(X, Y) = \\frac{\\mathrm{Cov}(X, Y)}{\\sqrt{\\mathrm{Var}(X)\\,\\mathrm{Var}(Y)}} = \\frac{-6}{3 \\times 4} = -0.5$. For the linear combination, $\\mathrm{Var}(2X + Y) = 4\\mathrm{Var}(X) + \\mathrm{Var}(Y) + 4\\mathrm{Cov}(X, Y) = 36 + 16 - 24 = 28$. By bilinearity of covariance, $\\mathrm{Cov}(X + Y, X - Y) = \\mathrm{Cov}(X, X) - \\mathrm{Cov}(X, Y) + \\mathrm{Cov}(Y, X) - \\mathrm{Cov}(Y, Y) = \\mathrm{Var}(X) - \\mathrm{Var}(Y) = 9 - 16 = -7$."
+    },
+    {
+      "id": "PS-20",
+      "unit": "U4",
+      "section": "Chapter 4: Bivariate Normal Distribution",
+      "topic": "Conditional mean and conditional variance of a bivariate normal",
+      "difficulty": 2,
+      "tags": [
+        "bivariate-normal",
+        "conditional-distribution",
+        "covariance"
+      ],
+      "type": "compound",
+      "question": "Suppose $(X, Y)$ follows a bivariate normal distribution with $\\mu_X = 10$, $\\mu_Y = 20$, $\\sigma_X = 4$, $\\sigma_Y = 5$, and correlation $\\rho = 0.6$. Compute the exact conditional mean $E[Y \\mid X = 14]$ and conditional variance $\\mathrm{Var}(Y \\mid X = 14)$.",
+      "prompts": [
+        "Conditional mean $E[Y \\mid X = 14]$",
+        "Conditional variance $\\mathrm{Var}(Y \\mid X = 14)$"
+      ],
+      "answer": [
+        "23",
+        "16"
+      ],
+      "explanation": "For a bivariate normal vector $(X, Y)$, $Y \\mid (X = x) \\sim N\\!\\left(\\mu_Y + \\rho\\frac{\\sigma_Y}{\\sigma_X}(x - \\mu_X),\\; \\sigma_Y^2(1 - \\rho^2)\\right)$. Substituting the parameters gives $E[Y \\mid X = 14] = 20 + 0.6\\left(\\frac{5}{4}\\right)(14 - 10) = 20 + 3 = 23$, and $\\mathrm{Var}(Y \\mid X = 14) = 5^2(1 - 0.6^2) = 25(0.64) = 16$."
+    },
+    {
+      "id": "PS-21",
+      "unit": "U4",
+      "section": "Chapter 4: Law of Total Expectation & Total Variance",
+      "topic": "Tower property and law of total variance on a hierarchical model",
+      "difficulty": 3,
+      "tags": [
+        "conditional-expectation",
+        "total-variance",
+        "hierarchical-model"
+      ],
+      "type": "compound",
+      "question": "The number of daily orders $N$ received by a warehouse follows $N \\sim \\mathrm{Pois}(20)$. Given $N$, each order independently contains a fragile item with probability $p = 0.25$, so $X \\mid N \\sim \\mathrm{Bin}(N, 0.25)$ counts the number of fragile orders in a day. Using the laws of total expectation and total variance, compute the exact values of $E[X]$, $E[\\mathrm{Var}(X \\mid N)]$, $\\mathrm{Var}(E[X \\mid N])$, and $\\mathrm{Var}(X)$.",
+      "prompts": [
+        "$E[X] = E[E[X \\mid N]]$",
+        "$E[\\mathrm{Var}(X \\mid N)]$",
+        "$\\mathrm{Var}(E[X \\mid N])$",
+        "$\\mathrm{Var}(X)$"
+      ],
+      "answer": [
+        "5",
+        "3.75",
+        "1.25",
+        "5"
+      ],
+      "explanation": "Since $X \\mid N \\sim \\mathrm{Bin}(N, 0.25)$, we have $E[X \\mid N] = 0.25N$ and $\\mathrm{Var}(X \\mid N) = 0.25(0.75)N = 0.1875N$. Because $N \\sim \\mathrm{Pois}(20)$, $E[N] = \\mathrm{Var}(N) = 20$. Thus: $E[X] = E[0.25N] = 5$; $E[\\mathrm{Var}(X \\mid N)] = 0.1875(20) = 3.75$; $\\mathrm{Var}(E[X \\mid N]) = 0.25^2 \\mathrm{Var}(N) = 0.0625(20) = 1.25$; and $\\mathrm{Var}(X) = 3.75 + 1.25 = 5$ (consistent with $X \\sim \\mathrm{Pois}(5)$)."
+    },
+    {
+      "id": "PS-22",
+      "unit": "U4",
+      "section": "Chapter 4: Weak Law of Large Numbers",
+      "topic": "Convergence in probability of the sample mean",
+      "difficulty": 2,
+      "tags": [
+        "wlln",
+        "limit-theorems",
+        "chebyshev-inequality"
+      ],
+      "type": "single_choice",
+      "question": "Let $X_1, X_2, \\dots$ be i.i.d. random variables with finite mean $\\mu$ and finite variance $\\sigma^2$, and let $\\bar{X}_n = \\frac{1}{n}\\sum_{i=1}^n X_i$. Which statement accurately captures the Weak Law of Large Numbers (WLLN) and its standard Chebyshev proof?",
+      "options": [
+        {
+          "label": "A",
+          "text": "For every $\\varepsilon > 0$, $P(|\\bar{X}_n - \\mu| > \\varepsilon) \\le \\frac{\\sigma^2}{n\\varepsilon^2} \\to 0$ as $n \\to \\infty$."
+        },
+        {
+          "label": "B",
+          "text": "For every $n \\ge 30$, $\\bar{X}_n$ is guaranteed to equal $\\mu$ with probability $1$."
+        },
+        {
+          "label": "C",
+          "text": "The variance $\\mathrm{Var}(\\bar{X}_n) = \\sigma^2 / \\sqrt{n}$ converges to $0$ only if each $X_i$ is normally distributed."
+        },
+        {
+          "label": "D",
+          "text": "For every $\\varepsilon > 0$, $P(|\\bar{X}_n - \\mu| > \\varepsilon) \\to \\Phi(\\varepsilon)$ as $n \\to \\infty$."
+        }
+      ],
+      "answer": "A",
+      "explanation": "Since $E[\\bar{X}_n] = \\mu$ and $\\mathrm{Var}(\\bar{X}_n) = \\sigma^2/n$ for i.i.d. variables with finite variance (regardless of whether $X_i$ is normal), applying Chebyshev's inequality to $\\bar{X}_n$ gives $P(|\\bar{X}_n - \\mu| \\ge \\varepsilon) \\le \\frac{\\mathrm{Var}(\\bar{X}_n)}{\\varepsilon^2} = \\frac{\\sigma^2}{n\\varepsilon^2} \\to 0$ as $n \\to \\infty$, establishing convergence in probability."
+    },
+    {
+      "id": "PS-23",
+      "unit": "U4",
+      "section": "Chapter 4: Central Limit Theorem",
+      "topic": "Normal approximation to the distribution of the sample mean",
+      "difficulty": 2,
+      "tags": [
+        "clt",
+        "limit-theorems",
+        "normal-approximation"
+      ],
+      "type": "numeric",
+      "question": "Let $X_1, X_2, \\dots, X_{64}$ be i.i.d. random variables from a skewed distribution with mean $\\mu = 15$ and variance $\\sigma^2 = 16$. Using the Central Limit Theorem and the value $\\Phi(1.5) = 0.9332$, approximate $P(\\bar{X}_{64} > 15.75)$.",
+      "answer": [
+        "0.0668"
+      ],
+      "explanation": "The sample mean $\\bar{X}_{64}$ has mean $\\mu = 15$ and standard deviation $\\sigma/\\sqrt{n} = 4/\\sqrt{64} = 0.5$. By the CLT, $U_{64} = \\frac{\\bar{X}_{64} - 15}{0.5} \\approx N(0, 1)$. Thus $P(\\bar{X}_{64} > 15.75) \\approx P\\left(Z > \\frac{15.75 - 15}{0.5}\\right) = P(Z > 1.5) = 1 - \\Phi(1.5) = 1 - 0.9332 = 0.0668$."
+    },
+    {
+      "id": "PS-24",
+      "unit": "U5",
+      "section": "Chapter 5: Discrete-Time Markov Chains",
+      "topic": "Computing m-step transition probabilities via matrix powers",
+      "difficulty": 2,
+      "tags": [
+        "markov-chains",
+        "transition-matrix",
+        "chapman-kolmogorov"
+      ],
+      "type": "numeric",
+      "question": "A time-homogeneous discrete-time Markov chain on state space $S = \\{1, 2, 3\\}$ has one-step transition matrix\n$$P = \\begin{pmatrix} 0.2 & 0.5 & 0.3 \\\\ 0.4 & 0.4 & 0.2 \\\\ 0.1 & 0.3 & 0.6 \\end{pmatrix}.$$\nCompute the exact two-step transition probability $p^{(2)}_{1,3} = P(X_2 = 3 \\mid X_0 = 1)$.",
+      "answer": [
+        "0.34"
+      ],
+      "explanation": "By the $m$-step transition theorem, $P^{(2)} = P^2$, so $p^{(2)}_{1,3} = \\sum_{k=1}^3 p_{1k} p_{k3} = (0.2)(0.3) + (0.5)(0.2) + (0.3)(0.6) = 0.06 + 0.10 + 0.18 = 0.34$."
+    },
+    {
+      "id": "PS-25",
+      "unit": "U5",
+      "section": "Chapter 5: Stationary & Equilibrium Distributions",
+      "topic": "Solving equilibrium equations pi = pi P for a finite DTMC",
+      "difficulty": 2,
+      "tags": [
+        "markov-chains",
+        "stationary-distribution",
+        "equilibrium"
+      ],
+      "type": "compound",
+      "question": "Consider a three-state ergodic discrete-time Markov chain on $S = \\{0, 1, 2\\}$ with transition matrix\n$$P = \\begin{pmatrix} 0.5 & 0.5 & 0 \\\\ 0.25 & 0.5 & 0.25 \\\\ 0 & 0.5 & 0.5 \\end{pmatrix}.$$\nSolve the equilibrium system $\\boldsymbol{\\pi} = \\boldsymbol{\\pi} P$ together with $\\pi_0 + \\pi_1 + \\pi_2 = 1$ to find the exact stationary probabilities $\\pi_0, \\pi_1, \\pi_2$.",
+      "prompts": [
+        "$\\pi_0$",
+        "$\\pi_1$",
+        "$\\pi_2$"
+      ],
+      "answer": [
+        "0.25",
+        "0.5",
+        "0.25"
+      ],
+      "explanation": "Writing out $\\boldsymbol{\\pi} = \\boldsymbol{\\pi} P$: $\\pi_0 = 0.5\\pi_0 + 0.25\\pi_1 \\implies \\pi_1 = 2\\pi_0$, and $\\pi_2 = 0.25\\pi_1 + 0.5\\pi_2 \\implies \\pi_1 = 2\\pi_2$, so $\\pi_2 = \\pi_0$. Substituting into the normalising equation $\\pi_0 + 2\\pi_0 + \\pi_0 = 1$ gives $4\\pi_0 = 1$, hence $\\boldsymbol{\\pi} = (0.25,\\; 0.50,\\; 0.25)$."
+    },
+    {
+      "id": "PS-26",
+      "unit": "U5",
+      "section": "Chapter 5: Infinite-State Queue Markov Chains",
+      "topic": "Equilibrium distribution of a discrete-time birth-death queue",
+      "difficulty": 3,
+      "tags": [
+        "markov-chains",
+        "queueing",
+        "difference-equations"
+      ],
+      "type": "compound",
+      "question": "In an infinite-capacity discrete-time queue on $S = \\{0, 1, 2, \\dots\\}$, the queue length increases by $1$ with probability $p = 0.2$, decreases by $1$ with probability $q = 0.5$ (when in state $i \\ge 1$), and remains unchanged otherwise. Since $p < q$, an equilibrium distribution $\\pi_i = \\left(1 - \\frac{p}{q}\\right)\\left(\\frac{p}{q}\\right)^i$ ($i \\ge 0$) exists. Compute the exact long-run probabilities $\\pi_0$ and $\\pi_2$.",
+      "prompts": [
+        "$\\pi_0$",
+        "$\\pi_2$"
+      ],
+      "answer": [
+        "0.6",
+        "0.096"
+      ],
+      "explanation": "Here the traffic ratio is $\\frac{p}{q} = \\frac{0.2}{0.5} = 0.4 < 1$. Solving the difference equation $(p + q)\\pi_i = p\\pi_{i-1} + q\\pi_{i+1}$ with boundary condition $p\\pi_0 = q\\pi_1$ and $\\sum_{i=0}^\\infty \\pi_i = 1$ yields $\\pi_i = (1 - 0.4)(0.4)^i = 0.6(0.4)^i$. Therefore $\\pi_0 = 0.6$ and $\\pi_2 = 0.6(0.16) = 0.096$."
+    },
+    {
+      "id": "PS-27",
+      "unit": "U5",
+      "section": "Chapter 3 & 4: Analytical Proof via MGFs",
+      "topic": "Closure of independent Gamma random variables under addition",
+      "difficulty": 3,
+      "tags": [
+        "proof",
+        "mgf",
+        "gamma",
+        "exponential"
+      ],
+      "type": "short_answer",
+      "question": "Suppose $X \\sim \\Gamma(\\alpha_1, \\lambda)$ and $Y \\sim \\Gamma(\\alpha_2, \\lambda)$ are independent random variables with common rate parameter $\\lambda > 0$. Recall that a $\\Gamma(\\alpha, \\lambda)$ random variable has moment generating function $m(t) = \\left(1 - \\frac{t}{\\lambda}\\right)^{-\\alpha}$ for $t < \\lambda$.\n1. Use MGFs and the uniqueness theorem to prove that $Z = X + Y \\sim \\Gamma(\\alpha_1 + \\alpha_2, \\lambda)$.\n2. Briefly deduce the exact distribution of $S_n = \\sum_{i=1}^n T_i$ when $T_1, \\dots, T_n \\stackrel{\\text{iid}}{\\sim} \\mathrm{Exp}(\\lambda)$.",
+      "answer": [
+        "1. Because X and Y are independent, the MGF of Z = X + Y is m_Z(t) = E[e^{t(X+Y)}] = E[e^{tX}] E[e^{tY}] = m_X(t) m_Y(t) = (1 - t/lambda)^{-alpha_1} (1 - t/lambda)^{-alpha_2} = (1 - t/lambda)^{-(alpha_1 + alpha_2)} for all t < lambda. This matches the MGF of the Gamma(alpha_1 + alpha_2, lambda) distribution on an open interval containing 0. By the uniqueness theorem for MGFs, Z ~ Gamma(alpha_1 + alpha_2, lambda). 2. Since Exp(lambda) is identical to Gamma(1, lambda), applying part 1 inductively (or multiplying n identical MGFs (1 - t/lambda)^{-1}) gives m_{S_n}(t) = (1 - t/lambda)^{-n} for t < lambda, so S_n ~ Gamma(n, lambda)."
+      ],
+      "rubric": "Award full marks if the solution: (1) explicitly invokes independence to factor m_Z(t) = m_X(t)m_Y(t); (2) simplifies the product to (1 - t/lambda)^{-(alpha_1 + alpha_2)} noting the domain t < lambda; (3) invokes the MGF uniqueness theorem to conclude Z ~ Gamma(alpha_1 + alpha_2, lambda); and (4) identifies Exp(lambda) = Gamma(1, lambda) to deduce S_n ~ Gamma(n, lambda).",
+      "explanation": "Independence allows $E[e^{t(X+Y)}] = E[e^{tX}]E[e^{tY}] = (1 - t/\\lambda)^{-\\alpha_1}(1 - t/\\lambda)^{-\\alpha_2} = (1 - t/\\lambda)^{-(\\alpha_1 + \\alpha_2)}$ for $t < \\lambda$. By the MGF uniqueness theorem, $X + Y \\sim \\Gamma(\\alpha_1 + \\alpha_2, \\lambda)$. Because $\\mathrm{Exp}(\\lambda) \\equiv \\Gamma(1, \\lambda)$, summing $n$ independent $\\mathrm{Exp}(\\lambda)$ inter-arrival times yields $S_n \\sim \\Gamma(n, \\lambda)$."
+    },
+    {
+      "id": "PS-28",
+      "unit": "U5",
+      "section": "Chapter 3: Analytical Derivation via CDF Method",
+      "topic": "Deriving the complete CDF and PDF of a non-monotonic transformation",
+      "difficulty": 3,
+      "tags": [
+        "proof",
+        "transformations",
+        "cdf-method"
+      ],
+      "type": "short_answer",
+      "question": "Let $Y$ be a continuous random variable with probability density function\n$$f_Y(y) = \\begin{cases} \\frac{3}{16}y^2, & -2 \\le y \\le 2, \\\\ 0, & \\text{otherwise.} \\end{cases}$$\nUsing the CDF method, derive:\n1. The complete piecewise cumulative distribution function $F_W(w)$ of $W = Y^2$ (for all $w \\in \\mathbb{R}$);\n2. The probability density function $f_W(w)$, specifying its support clearly.",
+      "answer": [
+        "Since -2 <= Y <= 2, the support of W = Y^2 is 0 <= w <= 4. For w < 0, F_W(w) = 0; for w > 4, F_W(w) = 1. For 0 <= w <= 4, F_W(w) = P(Y^2 <= w) = P(-sqrt(w) <= Y <= sqrt(w)) = integral from -sqrt(w) to sqrt(w) of (3/16) y^2 dy = 2 * (3/16) * [y^3 / 3]_0^{sqrt(w)} = w^{3/2} / 8. Differentiating F_W(w) on (0, 4) yields f_W(w) = (3/16) sqrt(w) for 0 <= w <= 4, and f_W(w) = 0 otherwise."
+      ],
+      "rubric": "Award full marks if the solution: (1) states the correct support 0 <= w <= 4; (2) writes the complete 3-piece CDF F_W(w) = 0 (w < 0), w^{3/2}/8 (0 <= w <= 4), and 1 (w > 4), properly integrating over [-sqrt(w), sqrt(w)]; and (3) differentiates to obtain f_W(w) = (3/16) sqrt(w) on 0 <= w <= 4 and 0 elsewhere.",
+      "explanation": "First verify $\\int_{-2}^2 \\frac{3}{16}y^2\\,dy = 1$. Since $W = Y^2 \\in [0, 4]$, for $0 \\le w \\le 4$ we integrate over both branches: $F_W(w) = P(-\\sqrt{w} \\le Y \\le \\sqrt{w}) = 2\\int_0^{\\sqrt{w}} \\frac{3}{16}y^2\\,dy = \\frac{w^{3/2}}{8}$, with $F_W(w) = 0$ for $w < 0$ and $F_W(w) = 1$ for $w > 4$. Differentiating gives $f_W(w) = \\frac{3}{16}\\sqrt{w}$ for $0 \\le w \\le 4$ (and $0$ otherwise), which satisfies $\\int_0^4 \\frac{3}{16}\\sqrt{w}\\,dw = 1$."
+    }
+  ]
+}

@@ -1,0 +1,1111 @@
+{
+  "schema": "quiz-ledger/bank@1",
+  "id": "ouc-phy3-2-2025autumn",
+  "course": {
+    "institution": "中国海洋大学",
+    "code": "大学物理Ⅲ2",
+    "title": "大学物理Ⅲ2",
+    "term": "2025-autumn",
+    "language": {
+      "question": "zh-CN",
+      "explanation": "zh-CN"
+    }
+  },
+  "meta": {
+    "version": "1.1.0",
+    "updated": "2026-12-14",
+    "authors": [
+      "课程命题与审校组"
+    ],
+    "source": "中国海洋大学《大学物理Ⅲ2》（College Physics Ⅲ2）2025秋期中考试A卷、期中复习练习20–28、《大学物理学（第7版）（下）》第九章静电场习题与手写解答、第十章稳恒磁场毕奥–萨伐尔定律讲义、电磁感应与光-近代练习29–40及第9–15章双语课件",
+    "note": "含1套严格对标2025秋闭卷期中A卷规范（9道单选27分 + 8道填空12空24分 + 5道计算49分 = 100分，静电场50% + 稳恒磁场50%）的原创模拟试卷、第11–15章（电磁感应、光的干涉、衍射、偏振、量子物理基础）章节专项练习，以及新增的 U7 静电场与稳恒磁场进阶习题精选（三平行金属板、同心球壳依次接地、接地导体球感应电荷、偏心球形空腔补偿法），共 42 题；因本地无期末真题，未虚构期末试卷规范。"
+  },
+  "units": [
+    {
+      "id": "M1",
+      "title": "期中模拟试卷（闭卷 100 分）",
+      "group": "期中规范模拟"
+    },
+    {
+      "id": "CH11",
+      "title": "第十一章 电磁感应与麦克斯韦方程组",
+      "group": "章节专项巩固"
+    },
+    {
+      "id": "CH12",
+      "title": "第十二章 光的干涉",
+      "group": "章节专项巩固"
+    },
+    {
+      "id": "CH13",
+      "title": "第十三章 光的衍射",
+      "group": "章节专项巩固"
+    },
+    {
+      "id": "CH14",
+      "title": "第十四章 光的偏振",
+      "group": "章节专项巩固"
+    },
+    {
+      "id": "CH15",
+      "title": "第十五章 量子物理基础",
+      "group": "章节专项巩固"
+    },
+    {
+      "id": "U7",
+      "title": "静电场与稳恒磁场进阶习题精选",
+      "group": "章节专项巩固"
+    }
+  ],
+  "questions": [
+    {
+      "id": "M1-SC1",
+      "unit": "M1",
+      "section": "一、选择题（3分）",
+      "topic": "静电场高斯定理与电通量",
+      "difficulty": 1,
+      "tags": [
+        "期中模拟",
+        "静电场",
+        "高斯定理",
+        "选择题"
+      ],
+      "type": "single_choice",
+      "question": "一点电荷 $Q$ 被任意闭合曲面 $S$ 包围，现将另一点电荷 $q$ 从无穷远处移至曲面 $S$ 外部的某一点，则引入 $q$ 前后，通过闭合曲面 $S$ 的电通量 $\\Phi_e$ 以及曲面 $S$ 上各点的电场强度 $\\vec{E}$ 将如何变化？",
+      "options": [
+        {
+          "label": "A",
+          "text": "$\\Phi_e$ 不变，曲面 $S$ 上各点的 $\\vec{E}$ 也不变"
+        },
+        {
+          "label": "B",
+          "text": "$\\Phi_e$ 不变，曲面 $S$ 上各点的 $\\vec{E}$ 发生改变"
+        },
+        {
+          "label": "C",
+          "text": "$\\Phi_e$ 改变，曲面 $S$ 上各点的 $\\vec{E}$ 不变"
+        },
+        {
+          "label": "D",
+          "text": "$\\Phi_e$ 改变，曲面 $S$ 上各点的 $\\vec{E}$ 也发生改变"
+        }
+      ],
+      "answer": "B",
+      "explanation": "由静电场高斯定理 $\\Phi_e = \\oint_S \\vec{E}\\cdot\\mathrm{d}\\vec{S} = \\frac{1}{\\varepsilon_0}\\sum q_{\\text{内}}$，曲面 $S$ 内包围的电荷仍仅为 $Q$，因此总电通量 $\\Phi_e$ 不变；而曲面 $S$ 上任意一点的电场强度 $\\vec{E}$ 由空间中全部电荷（$Q$ 与 $q$）叠加决定，引入外部电荷 $q$ 后各点 $\\vec{E}$ 必发生改变，故选 B。"
+    },
+    {
+      "id": "M1-SC2",
+      "unit": "M1",
+      "section": "一、选择题（3分）",
+      "topic": "静电场强与电势的关系",
+      "difficulty": 1,
+      "tags": [
+        "期中模拟",
+        "静电场",
+        "电势",
+        "选择题"
+      ],
+      "type": "single_choice",
+      "question": "关于静电场中某点或某区域内的电场强度 $\\vec{E}$ 与电势 $U$ 的关系，下列说法正确的是：",
+      "options": [
+        {
+          "label": "A",
+          "text": "某点电场强度为零，则该点电势一定为零"
+        },
+        {
+          "label": "B",
+          "text": "某点电势为零，则该点电场强度一定为零"
+        },
+        {
+          "label": "C",
+          "text": "若空间某一区域内各点电势相等，则该区域内各点电场强度处处为零"
+        },
+        {
+          "label": "D",
+          "text": "沿电场线方向移动，电势可能升高也可能降低"
+        }
+      ],
+      "answer": "C",
+      "explanation": "由 $\\vec{E}=-\\nabla U$ 可知：单一点处的 $E=0$ 与 $U=0$ 互不蕴含（例如等量同号点电荷连线中点 $E=0$ 但 $U\\neq 0$，等量异号点电荷中垂面上 $U=0$ 但 $E\\neq 0$），故 A、B 错；若某区域内电势为常量，则其梯度恒为零，即该区域内 $\\vec{E}\\equiv \\vec{0}$，C 正确；沿电场线方向 $\\mathrm{d}U = -\\vec{E}\\cdot\\mathrm{d}\\vec{l} < 0$，电势必然降低，D 错。"
+    },
+    {
+      "id": "M1-SC3",
+      "unit": "M1",
+      "section": "一、选择题（3分）",
+      "topic": "电场线与等势面分布",
+      "difficulty": 1,
+      "tags": [
+        "期中模拟",
+        "静电场",
+        "电场线",
+        "选择题"
+      ],
+      "type": "single_choice",
+      "question": "某静电场区域内有一簇自左向右逐渐汇聚变密的电场线（电场线箭头均向右），点 $A$、$B$、$C$ 按从左到右的顺序依次位于同一条电场线上。比较这三点的电场强度大小 $E_A, E_B, E_C$ 与电势高低 $U_A, U_B, U_C$，正确的结论是：",
+      "options": [
+        {
+          "label": "A",
+          "text": "$E_A > E_B > E_C$，$U_A > U_B > U_C$"
+        },
+        {
+          "label": "B",
+          "text": "$E_A < E_B < E_C$，$U_A < U_B < U_C$"
+        },
+        {
+          "label": "C",
+          "text": "$E_A > E_B > E_C$，$U_A < U_B < U_C$"
+        },
+        {
+          "label": "D",
+          "text": "$E_A < E_B < E_C$，$U_A > U_B > U_C$"
+        }
+      ],
+      "answer": "D",
+      "explanation": "电场线的疏密程度反映电场强度的大小，自左向右电场线逐渐变密，因此 $E_A < E_B < E_C$；顺着电场线方向电势单调降低，因 $A\\to B\\to C$ 沿电场线箭头方向，故 $U_A > U_B > U_C$，选 D。"
+    },
+    {
+      "id": "M1-SC4",
+      "unit": "M1",
+      "section": "一、选择题（3分）",
+      "topic": "空腔导体与静电平衡",
+      "difficulty": 2,
+      "tags": [
+        "期中模拟",
+        "静电场",
+        "静电屏蔽",
+        "选择题"
+      ],
+      "type": "single_choice",
+      "question": "一孤立不带电的厚壁球形金属壳，在其球形空腔的球心 $O$ 处固定一点电荷 $+q_1$，随后在金属球壳外部某处移来另一点电荷 $+q_2$。达到静电平衡后，判断下列四个论断：\n（1）球壳内表面上的感应电荷仍呈球对称均匀分布；\n（2）球壳外表面上的感应电荷仍呈球对称均匀分布；\n（3）球壳内表面与外表面之间的电势差为零；\n（4）点电荷 $q_2$ 与球壳外表面电荷在空腔内部任一点产生的合场强为零。\n其中全部成立的组合是：",
+      "options": [
+        {
+          "label": "A",
+          "text": "（1）（2）（3）"
+        },
+        {
+          "label": "B",
+          "text": "（1）（3）（4）"
+        },
+        {
+          "label": "C",
+          "text": "（2）（3）（4）"
+        },
+        {
+          "label": "D",
+          "text": "（1）（2）（4）"
+        }
+      ],
+      "answer": "B",
+      "explanation": "静电平衡时金属球壳是等势体，故内外表面电势差为零，（3）成立；由静电屏蔽原理，外部电荷 $q_2$ 与球壳外表面感应电荷在金属内部及空腔内产生的合电场处处为零，（4）成立；因此空腔内的电场仅由球心处的 $q_1$ 与球壳内表面感应电荷 $-q_1$ 决定，结合球对称边界条件，内表面电荷仍均匀分布，（1）成立；但外表面受外部电荷 $q_2$ 影响，电荷分布不再球对称，（2）不成立。故选 B。"
+    },
+    {
+      "id": "M1-SC5",
+      "unit": "M1",
+      "section": "一、选择题（3分）",
+      "topic": "平行板电容器与电介质",
+      "difficulty": 2,
+      "tags": [
+        "期中模拟",
+        "静电场",
+        "电容器",
+        "电介质",
+        "选择题"
+      ],
+      "type": "single_choice",
+      "question": "一空气平行板电容器始终与电压恒为 $U$ 的直流电源相连，极板间距 $d$ 保持不变。现将一块相对介电常量为 $\\varepsilon_r$（$\\varepsilon_r > 1$）的均匀各向同性电介质充满两极板之间，则稳定后两极板间的电场强度大小 $E$、极板上的自由电荷量 $Q$ 以及电容器储存的电场能量 $W$ 将如何变化？",
+      "options": [
+        {
+          "label": "A",
+          "text": "$E$ 不变，$Q$ 增大，$W$ 增大"
+        },
+        {
+          "label": "B",
+          "text": "$E$ 减小，$Q$ 不变，$W$ 减小"
+        },
+        {
+          "label": "C",
+          "text": "$E$ 不变，$Q$ 不变，$W$ 增大"
+        },
+        {
+          "label": "D",
+          "text": "$E$ 减小，$Q$ 增大，$W$ 增大"
+        }
+      ],
+      "answer": "A",
+      "explanation": "电容器始终接电源，两极板电势差 $U$ 保持恒定，又极板间距 $d$ 不变，故匀强电场 $E = U/d$ 不变；充满电介质后电容由 $C_0$ 增大为 $C = \\varepsilon_r C_0$，于是自由电荷量 $Q = CU = \\varepsilon_r C_0 U$ 增大为原来的 $\\varepsilon_r$ 倍，电场能量 $W = \\frac{1}{2}CU^2 = \\varepsilon_r W_0$ 也增大为原来的 $\\varepsilon_r$ 倍。故选 A。"
+    },
+    {
+      "id": "M1-SC6",
+      "unit": "M1",
+      "section": "一、选择题（3分）",
+      "topic": "磁介质中的安培环路定理",
+      "difficulty": 2,
+      "tags": [
+        "期中模拟",
+        "稳恒磁场",
+        "磁介质",
+        "安培环路定理",
+        "选择题"
+      ],
+      "type": "single_choice",
+      "question": "在存在顺磁质的稳恒电流磁场中，关于磁感强度 $\\vec{B}$ 与磁场强度 $\\vec{H}$，下列说法正确的是：",
+      "options": [
+        {
+          "label": "A",
+          "text": "闭合路径 $L$ 上的环流 $\\oint_L \\vec{B}\\cdot\\mathrm{d}\\vec{l}$ 仅与路径 $L$ 内包围的传导电流有关"
+        },
+        {
+          "label": "B",
+          "text": "空间任意一点处的磁场强度 $\\vec{H}$ 仅由传导电流决定，与磁介质分布完全无关"
+        },
+        {
+          "label": "C",
+          "text": "若闭合路径 $L$ 内包围的传导电流代数和为零，则路径 $L$ 上各点的 $\\vec{H}$ 必处处为零"
+        },
+        {
+          "label": "D",
+          "text": "闭合路径 $L$ 上的环流 $\\oint_L \\vec{H}\\cdot\\mathrm{d}\\vec{l}$ 等于路径 $L$ 内所包围传导电流的代数和"
+        }
+      ],
+      "answer": "D",
+      "explanation": "由有磁介质时的安培环路定理，$\\oint_L \\vec{H}\\cdot\\mathrm{d}\\vec{l} = \\sum I_{\\text{传导}}$，故 D 正确。A 错，因为 $\\vec{B}$ 的环流与传导电流和磁化电流之和有关；B 错，虽然 $\\vec{H}$ 的旋度只与传导电流密度有关，但非均匀或有限磁介质边界面上的等效磁荷会影响空间各点 $\\vec{H}$ 的具体分布；C 错，环流为零只能说明积分抵消，不能推出路径上各点 $\\vec{H}$ 处处为零。"
+    },
+    {
+      "id": "M1-SC7",
+      "unit": "M1",
+      "section": "一、选择题（3分）",
+      "topic": "载流圆线圈磁场与磁矩",
+      "difficulty": 2,
+      "tags": [
+        "期中模拟",
+        "稳恒磁场",
+        "毕奥-萨伐尔定律",
+        "磁矩",
+        "选择题"
+      ],
+      "type": "single_choice",
+      "question": "一根总长为 $L$ 的细导线弯成半径为 $R$ 的单匝平面圆线圈并通以稳恒电流 $I$。若保持导线总长 $L$ 和电流 $I$ 均不变，将其重新紧密绕成匝数 $N = 3$ 的平面圆线圈，则新线圈圆心处的磁感强度大小和线圈的总磁矩大小分别为原来的：",
+      "options": [
+        {
+          "label": "A",
+          "text": "$3$ 倍和 $1/3$"
+        },
+        {
+          "label": "B",
+          "text": "$9$ 倍和 $1/3$"
+        },
+        {
+          "label": "C",
+          "text": "$9$ 倍和 $1/9$"
+        },
+        {
+          "label": "D",
+          "text": "$3$ 倍和 $1/9$"
+        }
+      ],
+      "answer": "B",
+      "explanation": "导线总长 $L = 2\\pi R = N \\cdot 2\\pi R'$，当 $N=3$ 时新半径 $R' = R/3$。原圆心磁感强度 $B = \\frac{\\mu_0 I}{2R}$，新线圈圆心磁感强度 $B' = N\\frac{\\mu_0 I}{2R'} = 3\\cdot\\frac{\\mu_0 I}{2(R/3)} = 9B$；原磁矩 $p_m = I\\pi R^2$，新总磁矩 $p_m' = N I \\pi (R')^2 = 3 I \\pi (R/3)^2 = \\frac{1}{3}p_m$。故选 B。"
+    },
+    {
+      "id": "M1-SC8",
+      "unit": "M1",
+      "section": "一、选择题（3分）",
+      "topic": "磁场高斯定理与磁通量",
+      "difficulty": 2,
+      "tags": [
+        "期中模拟",
+        "稳恒磁场",
+        "磁通量",
+        "磁场高斯定理",
+        "选择题"
+      ],
+      "type": "single_choice",
+      "question": "在磁感强度为 $\\vec{B}$ 的均匀磁场中，有一底面半径为 $R$、高为 $h$ 的无底正圆锥侧面 $S$（取圆锥侧面朝向外部的法线为正方向）。若该圆锥底面圆盘的朝外单位法矢量 $\\vec{n}_0$（远离锥顶方向）与 $\\vec{B}$ 的夹角为 $\\alpha$，则通过圆锥侧面 $S$ 的磁通量 $\\Phi_m$ 为：",
+      "options": [
+        {
+          "label": "A",
+          "text": "$\\pi R^2 B \\cos\\alpha$"
+        },
+        {
+          "label": "B",
+          "text": "$-\\pi R^2 B \\cos\\alpha$"
+        },
+        {
+          "label": "C",
+          "text": "$-\\pi R^2 B \\sin\\alpha$"
+        },
+        {
+          "label": "D",
+          "text": "$-\\pi R\\sqrt{R^2+h^2}\\,B\\cos\\alpha$"
+        }
+      ],
+      "answer": "B",
+      "explanation": "将圆锥侧面 $S$ 与其圆形底面 $S_0$ 拼成一闭合曲面，由磁场高斯定理 $\\Phi_S + \\Phi_{S_0} = 0$。底面外法线 $\\vec{n}_0$ 指向闭合曲面外部，通过底面的磁通量 $\\Phi_{S_0} = \\vec{B}\\cdot(\\pi R^2 \\vec{n}_0) = \\pi R^2 B\\cos\\alpha$，因此通过圆锥侧面的磁通量 $\\Phi_S = -\\Phi_{S_0} = -\\pi R^2 B\\cos\\alpha$，与锥高 $h$ 无关。故选 B。"
+    },
+    {
+      "id": "M1-SC9",
+      "unit": "M1",
+      "section": "一、选择题（3分）",
+      "topic": "带电粒子在匀强磁场中的螺旋运动",
+      "difficulty": 1,
+      "tags": [
+        "期中模拟",
+        "稳恒磁场",
+        "洛伦兹力",
+        "选择题"
+      ],
+      "type": "single_choice",
+      "question": "质量为 $m$、电荷量为 $q$ 的带电粒子以速率 $v$ 射入磁感强度为 $B$ 的均匀磁场中，$\\vec{v}$ 与 $\\vec{B}$ 的夹角为 $\\theta$（$0 < \\theta < \\pi/2$），粒子作等距螺旋线运动。若保持 $v$ 与 $\\theta$ 不变，仅将磁感强度 $B$ 增大为原来的 $2$ 倍，则螺旋线的回转半径 $R$ 和螺距 $h$ 将分别变为原来的：",
+      "options": [
+        {
+          "label": "A",
+          "text": "$1/2$ 倍和 $1/2$ 倍"
+        },
+        {
+          "label": "B",
+          "text": "$1/2$ 倍和 $2$ 倍"
+        },
+        {
+          "label": "C",
+          "text": "$2$ 倍和 $1/2$ 倍"
+        },
+        {
+          "label": "D",
+          "text": "$1/2$ 倍和不变"
+        }
+      ],
+      "answer": "A",
+      "explanation": "粒子垂直磁场分速度 $v_\\perp = v\\sin\\theta$ 提供圆周运动，半径 $R = \\frac{mv\\sin\\theta}{qB}$；回转周期 $T = \\frac{2\\pi m}{qB}$；螺距 $h = v_\\parallel T = \\frac{2\\pi m v\\cos\\theta}{qB}$。两者均与 $B$ 成反比，故当 $B$ 增大为原来的 $2$ 倍时，$R$ 与 $h$ 均变为原来的 $1/2$。故选 A。"
+    },
+    {
+      "id": "M1-FB1",
+      "unit": "M1",
+      "section": "二、填空题（2分）",
+      "topic": "补偿法求带电缺口圆环场强",
+      "difficulty": 2,
+      "tags": [
+        "期中模拟",
+        "静电场",
+        "补偿法",
+        "填空题"
+      ],
+      "type": "short_answer",
+      "question": "一半径为 $R$ 的细绝缘圆环均匀带有电荷线密度为 $+\\lambda$ 的正电荷，现从环上截去一段极短的圆弧，缺口弧长为 $d$（$d \\ll R$）。求剩余圆环在圆心 $O$ 处产生的电场强度大小 $E$。",
+      "answer": [
+        "$E = \\frac{\\lambda d}{4\\pi\\varepsilon_0 R^2}$"
+      ],
+      "rubric": "正确写出 $E = \\frac{\\lambda d}{4\\pi\\varepsilon_0 R^2}$（或写作 $\\frac{q_{\\text{缺}}}{4\\pi\\varepsilon_0 R^2}$ 并代入 $q_{\\text{缺}}=\\lambda d$）得 2 分。",
+      "explanation": "利用补偿（叠加）法：完整均匀带电圆环在圆心 $O$ 处合场强为零。截去的极短圆弧可视为电荷量 $\\Delta q = \\lambda d$、距圆心 $R$ 的点电荷，它在 $O$ 处场强大小为 $\\frac{\\lambda d}{4\\pi\\varepsilon_0 R^2}$、方向背离缺口。因此剩余圆环在 $O$ 处场强大小与之相等，为 $E = \\frac{\\lambda d}{4\\pi\\varepsilon_0 R^2}$，方向指向缺口。"
+    },
+    {
+      "id": "M1-FB2",
+      "unit": "M1",
+      "section": "二、填空题（2分）",
+      "topic": "均匀电场的线积分与电势差",
+      "difficulty": 1,
+      "tags": [
+        "期中模拟",
+        "静电场",
+        "电势差",
+        "填空题"
+      ],
+      "type": "numeric",
+      "question": "在场强大小 $E = 200\\text{ V/m}$、方向沿 $+x$ 轴的均匀静电场中，点 $A$ 坐标为 $(0, 0)$，点 $B$ 坐标为 $(0.30\\text{ m}, 0.40\\text{ m})$。从 $A$ 点经任意曲线路径到 $B$ 点的电场强度线积分 $\\int_A^B \\vec{E}\\cdot\\mathrm{d}\\vec{l} =$ ____ $\\text{V}$。",
+      "answer": [
+        "60"
+      ],
+      "explanation": "静电场为保守场，线积分与路径无关。位移矢量 $\\Delta\\vec{r} = (0.30, 0.40)\\text{ m}$，电场矢量 $\\vec{E} = (200, 0)\\text{ V/m}$，因此 $\\int_A^B \\vec{E}\\cdot\\mathrm{d}\\vec{l} = \\vec{E}\\cdot\\Delta\\vec{r} = 200\\times 0.30 + 0\\times 0.40 = 60\\text{ V}$。"
+    },
+    {
+      "id": "M1-FB3",
+      "unit": "M1",
+      "section": "二、填空题（2分）",
+      "topic": "高斯定理与对称性求电通量",
+      "difficulty": 2,
+      "tags": [
+        "期中模拟",
+        "静电场",
+        "高斯定理",
+        "填空题"
+      ],
+      "type": "short_answer",
+      "question": "一正点电荷 $q$ 固定在棱长为 $a$ 的正方体的某一个顶点处，求通过该正方体中**不经过该顶点**的任意一个正方形面的电场强度通量 $\\Phi_e$。",
+      "answer": [
+        "$\\Phi_e = \\frac{q}{24\\varepsilon_0}$"
+      ],
+      "rubric": "正确写出 $\\frac{q}{24\\varepsilon_0}$ 得 2 分。",
+      "explanation": "以电荷 $q$ 所在顶点为中心，用 $8$ 个全等正方体拼成一个棱长为 $2a$ 的大立方体。由高斯定理，通过大立方体全部外表面的总电通量为 $q/\\varepsilon_0$。大立方体共有 $6$ 个大面、每个大面由 $4$ 个边长为 $a$ 的小正方形组成，共 $24$ 个对称等价的小正方形面，且原正方体不经过该顶点的 $3$ 个面恰好都是这些外表面之一，故单个面的电通量 $\\Phi_e = \\frac{q}{24\\varepsilon_0}$。"
+    },
+    {
+      "id": "M1-FB4",
+      "unit": "M1",
+      "section": "二、填空题（2空，共4分）",
+      "topic": "共面同心圆弧载流回路圆心磁场",
+      "difficulty": 2,
+      "tags": [
+        "期中模拟",
+        "稳恒磁场",
+        "毕奥-萨伐尔定律",
+        "填空题"
+      ],
+      "type": "short_answer",
+      "question": "在纸面（$xy$ 平面）内，一通有电流 $I$ 的闭合回路由两个共圆心 $O$、半径分别为 $a$ 和 $b$（$b > a$）的 $1/4$ 圆弧以及两条沿径向连接两圆弧端点的直导线组成。已知电流沿内侧小圆弧（半径 $a$）为逆时针方向，沿外侧大圆弧（半径 $b$）为顺时针方向。求圆心 $O$ 处磁感强度的大小 $B_0$ 及方向（垂直纸面向里或向外）。",
+      "answer": [
+        "大小 $B_0 = \\frac{\\mu_0 I}{8}\\left(\\frac{1}{a}-\\frac{1}{b}\\right)$，方向垂直纸面向外。"
+      ],
+      "rubric": "大小 $\\frac{\\mu_0 I}{8}\\left(\\frac{1}{a}-\\frac{1}{b}\\right)$ 正确得 2 分；方向“垂直纸面向外”正确得 2 分。",
+      "explanation": "两条径向直导线的延长线均过圆心 $O$，由毕奥-萨伐尔定律 $\\mathrm{d}\\vec{l}\\times\\vec{r}=\\vec{0}$，它们在 $O$ 处不产生磁场。半径为 $a$ 的 $1/4$ 圆弧（逆时针电流）在 $O$ 处产生 $B_a = \\frac{1}{4}\\cdot\\frac{\\mu_0 I}{2a} = \\frac{\\mu_0 I}{8a}$，由右手螺旋定则知方向垂直纸面向外；半径为 $b$ 的 $1/4$ 圆弧（顺时针电流）产生 $B_b = \\frac{\\mu_0 I}{8b}$，方向垂直纸面向里。因 $b > a$，故 $B_a > B_b$，合磁感强度 $B_0 = B_a - B_b = \\frac{\\mu_0 I}{8}\\left(\\frac{1}{a}-\\frac{1}{b}\\right)$，方向垂直纸面向外。"
+    },
+    {
+      "id": "M1-FB5",
+      "unit": "M1",
+      "section": "二、填空题（2分）",
+      "topic": "长直导线旁矩形线框的磁通量",
+      "difficulty": 2,
+      "tags": [
+        "期中模拟",
+        "稳恒磁场",
+        "磁通量",
+        "填空题"
+      ],
+      "type": "short_answer",
+      "question": "在一根通有稳恒电流 $I$ 的无限长直导线旁，与之共面放置一个长为 $a$（平行于直导线）、宽为 $2b$（垂直于直导线）的矩形线框，线框近边与直导线相距 $b$（远边与直导线相距 $3b$）。求通过该矩形线框的磁通量大小 $\\Phi_m$。",
+      "answer": [
+        "$\\Phi_m = \\frac{\\mu_0 I a}{2\\pi}\\ln 3$"
+      ],
+      "rubric": "正确写出 $\\frac{\\mu_0 I a}{2\\pi}\\ln 3$ 得 2 分。",
+      "explanation": "无限长直导线在距其 $r$ 处产生的磁感强度 $B(r)=\\frac{\\mu_0 I}{2\\pi r}$，垂直于线框平面。取距导线 $r$ 处、宽 $\\mathrm{d}r$、长 $a$ 的窄条面积元 $\\mathrm{d}S = a\\,\\mathrm{d}r$，则 $\\Phi_m = \\int_b^{3b} \\frac{\\mu_0 I}{2\\pi r}a\\,\\mathrm{d}r = \\frac{\\mu_0 I a}{2\\pi}\\ln\\frac{3b}{b} = \\frac{\\mu_0 I a}{2\\pi}\\ln 3$。"
+    },
+    {
+      "id": "M1-FB6",
+      "unit": "M1",
+      "section": "二、填空题（2空，共4分）",
+      "topic": "弯曲载流导线所受安培力",
+      "difficulty": 2,
+      "tags": [
+        "期中模拟",
+        "稳恒磁场",
+        "安培力",
+        "填空题"
+      ],
+      "type": "short_answer",
+      "question": "在 $xy$ 平面内，一根通有电流 $I$ 的半圆形导线，圆心在原点 $O$、半径为 $R$，导线位于上半平面，电流从点 $(-R, 0)$ 经 $(0, R)$ 流向点 $(R, 0)$。空间存在方向沿 $+z$ 轴（垂直 $xy$ 平面向外）的均匀磁场 $\\vec{B} = B\\vec{k}$。求该半圆形载流导线所受安培力的大小及方向。",
+      "answer": [
+        "大小为 $2IRB$，方向沿 $-y$ 轴方向。"
+      ],
+      "rubric": "安培力大小 $2IRB$ 正确得 2 分；方向“沿 $-y$ 轴（或向下）”正确得 2 分。",
+      "explanation": "均匀磁场中任意形状弯曲载流导线所受安培力等价于从起点指向终点的直导线受力 $\\vec{F} = I\\vec{L}\\times\\vec{B}$。本题等效矢量 $\\vec{L} = (R - (-R))\\vec{i} = 2R\\vec{i}$，因此 $\\vec{F} = I(2R\\vec{i})\\times(B\\vec{k}) = -2IRB\\vec{j}$，即大小为 $2IRB$，方向沿 $-y$ 轴。"
+    },
+    {
+      "id": "M1-FB7",
+      "unit": "M1",
+      "section": "二、填空题（2分）",
+      "topic": "旋转点电荷的等效电流与磁场",
+      "difficulty": 2,
+      "tags": [
+        "期中模拟",
+        "稳恒磁场",
+        "等效电流",
+        "填空题"
+      ],
+      "type": "short_answer",
+      "question": "三个电荷量均为 $+q$ 的点电荷等间距固定在半径为 $R$ 的绝缘细圆环上（构成圆内接正三角形）。当该圆环绕过圆心 $O$ 且垂直于环面的轴以匀角速度 $\\omega$ 旋转时，求圆心 $O$ 处产生的磁感强度大小 $B$。",
+      "answer": [
+        "$B = \\frac{3\\mu_0 q\\omega}{4\\pi R}$"
+      ],
+      "rubric": "正确写出 $\\frac{3\\mu_0 q\\omega}{4\\pi R}$ 得 2 分。",
+      "explanation": "旋转一周的周期 $T = 2\\pi/\\omega$，通过圆环任一截面的总电荷量为 $3q$，故等效圆形稳恒电流 $I = \\frac{3q}{T} = \\frac{3q\\omega}{2\\pi}$。由圆电流中心磁场公式得 $B = \\frac{\\mu_0 I}{2R} = \\frac{3\\mu_0 q\\omega}{4\\pi R}$。"
+    },
+    {
+      "id": "M1-FB8",
+      "unit": "M1",
+      "section": "二、填空题（3空，共6分）",
+      "topic": "旋转带电圆环板的磁矩与磁力矩",
+      "difficulty": 3,
+      "tags": [
+        "期中模拟",
+        "稳恒磁场",
+        "磁力矩",
+        "微元积分",
+        "填空题"
+      ],
+      "type": "short_answer",
+      "question": "一内半径为 $R_1$、外半径为 $R_2$ 的均匀带电绝缘薄圆环板（电荷面密度为 $\\sigma > 0$），以匀角速度 $\\omega$ 绕过圆心且垂直板面的固定轴 $AA'$ 旋转，并置于磁感强度为 $B$、方向平行于板面（即垂直于转轴 $AA'$）的均匀外磁场中。求：（1）在距圆心 $r$ 处宽为 $\\mathrm{d}r$ 的同心细圆环内的等效电流 $\\mathrm{d}I$；（2）该细圆环所受磁力矩的大小 $\\mathrm{d}M$；（3）整个圆环板所受合磁力矩的大小 $M$。",
+      "answer": [
+        "（1）$\\mathrm{d}I = \\sigma\\omega r\\,\\mathrm{d}r$；（2）$\\mathrm{d}M = \\pi\\sigma\\omega B r^3\\,\\mathrm{d}r$；（3）$M = \\frac{1}{4}\\pi\\sigma\\omega B(R_2^4 - R_1^4)$。"
+      ],
+      "rubric": "每空 2 分：（1）$\\sigma\\omega r\\,\\mathrm{d}r$（2分）；（2）$\\pi\\sigma\\omega B r^3\\,\\mathrm{d}r$（2分）；（3）$\\frac{1}{4}\\pi\\sigma\\omega B(R_2^4 - R_1^4)$（2分）。",
+      "explanation": "半径 $r$、宽 $\\mathrm{d}r$ 的同心细圆环带电 $\\mathrm{d}q = \\sigma\\cdot 2\\pi r\\,\\mathrm{d}r$，旋转周期 $T=2\\pi/\\omega$，故等效电流 $\\mathrm{d}I = \\frac{\\mathrm{d}q}{T} = \\sigma\\omega r\\,\\mathrm{d}r$。其磁矩大小 $\\mathrm{d}p_m = (\\pi r^2)\\,\\mathrm{d}I = \\pi\\sigma\\omega r^3\\,\\mathrm{d}r$，方向沿转轴 $AA'$；因 $\\vec{B}\\perp AA'$，磁力矩大小 $\\mathrm{d}M = \\mathrm{d}p_m \\cdot B\\sin 90^\\circ = \\pi\\sigma\\omega B r^3\\,\\mathrm{d}r$，且各细环力矩同向。从 $R_1$ 到 $R_2$ 积分得 $M = \\int_{R_1}^{R_2} \\pi\\sigma\\omega B r^3\\,\\mathrm{d}r = \\frac{1}{4}\\pi\\sigma\\omega B(R_2^4 - R_1^4)$。"
+    },
+    {
+      "id": "M1-C1",
+      "unit": "M1",
+      "section": "三、计算题（10分）",
+      "topic": "有限长均匀带电细直棒中垂线上的场强与电势",
+      "difficulty": 2,
+      "tags": [
+        "期中模拟",
+        "静电场",
+        "微元积分",
+        "计算题"
+      ],
+      "type": "essay",
+      "question": "电荷 $q$（$q > 0$）均匀分布在长为 $L$ 的细直棒上（直棒沿 $x$ 轴放置于 $[-L/2, L/2]$，中心位于原点 $O$）。取无穷远处为电势零点，求该带电细棒中垂线（$+y$ 轴）上距棒中心 $y$（$y > 0$）处的：（1）电场强度 $\\vec{E}$ 的大小与方向；（2）电势 $U$。",
+      "answer": [
+        "电荷线密度 $\\lambda = q/L$。在直棒坐标 $x'$ 处取线元 $\\mathrm{d}x'$，带电 $\\mathrm{d}q = \\lambda\\,\\mathrm{d}x'$，其到场点 $P(0, y)$ 的距离 $r = \\sqrt{x'^2 + y^2}$。\n\n（1）由对称性，$x'$ 与 $-x'$ 两对称线元在 $P$ 点产生的场强水平分量 $E_x$ 相互抵消，合场强沿 $+y$ 方向：\n$$\\mathrm{d}E_y = \\frac{\\mathrm{d}q}{4\\pi\\varepsilon_0 r^2}\\cdot\\frac{y}{r} = \\frac{\\lambda y\\,\\mathrm{d}x'}{4\\pi\\varepsilon_0 (x'^2 + y^2)^{3/2}}$$\n积分（令 $x' = y\\tan\\theta$）：\n$$E = E_y = \\frac{\\lambda y}{4\\pi\\varepsilon_0}\\int_{-L/2}^{L/2}\\frac{\\mathrm{d}x'}{(x'^2+y^2)^{3/2}} = \\frac{\\lambda}{4\\pi\\varepsilon_0 y}\\left[\\frac{x'}{\\sqrt{x'^2+y^2}}\\right]_{-L/2}^{L/2} = \\frac{q}{2\\pi\\varepsilon_0 y\\sqrt{L^2 + 4y^2}}$$\n方向沿 $+y$ 轴（垂直细棒向外）。\n\n（2）电势为标量叠加：\n$$U = \\int_{-L/2}^{L/2}\\frac{\\lambda\\,\\mathrm{d}x'}{4\\pi\\varepsilon_0\\sqrt{x'^2+y^2}} = \\frac{\\lambda}{4\\pi\\varepsilon_0}\\left[\\ln\\left(x' + \\sqrt{x'^2+y^2}\\right)\\right]_{-L/2}^{L/2} = \\frac{q}{4\\pi\\varepsilon_0 L}\\ln\\frac{\\sqrt{L^2+4y^2}+L}{\\sqrt{L^2+4y^2}-L} = \\frac{q}{2\\pi\\varepsilon_0 L}\\ln\\frac{L+\\sqrt{L^2+4y^2}}{2y}$$"
+      ],
+      "rubric": "1. 正确选取线元 $\\mathrm{d}q=\\frac{q}{L}\\mathrm{d}x'$ 并由对称性说明 $E_x=0$（2 分）；2. 正确列出 $E_y$ 积分并算得 $E = \\frac{q}{2\\pi\\varepsilon_0 y\\sqrt{L^2+4y^2}}$ 且指明方向沿 $+y$ 轴（4 分）；3. 正确列出电势积分并算得 $U = \\frac{q}{2\\pi\\varepsilon_0 L}\\ln\\frac{L+\\sqrt{L^2+4y^2}}{2y}$（或等价对数形式）（4 分）。",
+      "explanation": "极限校验：① 当 $y \\gg L$ 时，$E \\approx \\frac{q}{4\\pi\\varepsilon_0 y^2}$，退化为点电荷场强；② 检验梯度：$-\\frac{\\mathrm{d}U}{\\mathrm{d}y} = \\frac{q}{2\\pi\\varepsilon_0 y\\sqrt{L^2+4y^2}} = E_y$，电势与场强完全自洽。"
+    },
+    {
+      "id": "M1-C2",
+      "unit": "M1",
+      "section": "三、计算题（9分）",
+      "topic": "同心金属球壳的电荷分布、电势与接地",
+      "difficulty": 2,
+      "tags": [
+        "期中模拟",
+        "静电场",
+        "导体球壳",
+        "计算题"
+      ],
+      "type": "essay",
+      "question": "一半径为 $R_1$ 的实心金属球带有电荷 $+q$，其外部同心套着一内半径为 $R_2$、外半径为 $R_3$（$R_1 < R_2 < R_3$）的金属球壳，球壳初始带有总电荷 $Q$。取无穷远处为电势零点，求：\n（1）静电平衡后，金属球壳内、外表面分别带有的电荷量；\n（2）球心 $O$ 点处的总电势 $U_O$；\n（3）若保持内金属球电荷 $+q$ 绝缘不变，用细导线将外金属球壳接地，求接地平衡后球壳外表面的电荷量以及内金属球的电势 $U_1'$。",
+      "answer": [
+        "（1）在金属球壳壳壁内作半径 $r$（$R_2 < r < R_3$）的同心高斯球面，由静电平衡导体内部 $\\vec{E}=\\vec{0}$ 及高斯定理，得 $q + q_{\\text{内}} = 0 \\Rightarrow q_{\\text{内}} = -q$。由电荷守恒，外表面电荷 $q_{\\text{外}} = Q - q_{\\text{内}} = Q + q$。\n\n（2）由球对称性，三个带电球面（$R_1$ 上 $+q$、$R_2$ 上 $-q$、$R_3$ 上 $Q+q$）上的电荷均均匀分布。由电势叠加原理，球心 $O$（以及整个内球）的电势为：\n$$U_O = \\frac{1}{4\\pi\\varepsilon_0}\\left(\\frac{q}{R_1} - \\frac{q}{R_2} + \\frac{Q+q}{R_3}\\right)$$\n\n（3）外金属球壳接地后，其电势 $U_{\\text{壳}} = 0$。因内球电荷 $+q$ 不变，由高斯定理壳内表面仍带电荷 $q'_{\\text{内}} = -q$。设壳外表面电荷变为 $q'_{\\text{外}}$，则壳外表面电势\n$$U_{\\text{壳}} = \\frac{q - q + q'_{\\text{外}}}{4\\pi\\varepsilon_0 R_3} = \\frac{q'_{\\text{外}}}{4\\pi\\varepsilon_0 R_3} = 0 \\implies q'_{\\text{外}} = 0$$\n此时内金属球电势为：\n$$U_1' = \\frac{1}{4\\pi\\varepsilon_0}\\left(\\frac{q}{R_1} - \\frac{q}{R_2}\\right)$$"
+      ],
+      "rubric": "（1）正确应用高斯定理与电荷守恒求得 $q_{\\text{内}}=-q$、$q_{\\text{外}}=Q+q$（3 分）；（2）正确利用电势叠加写出 $U_O$ 表达式（3 分）；（3）正确由接地条件 $U_{\\text{壳}}=0$ 推得 $q'_{\\text{外}}=0$ 并求出 $U_1'$（3 分）。",
+      "explanation": "接地意味着外球壳电势为零而非电荷为零（此处外表面电荷为零，但内表面仍感应有 $-q$，故外球壳净电荷变为 $-q$）。内球与接地外球壳构成标准球形电容器，内球电势差 $U_1' - 0 = \\frac{q}{4\\pi\\varepsilon_0}\\left(\\frac{1}{R_1}-\\frac{1}{R_2}\\right)$。"
+    },
+    {
+      "id": "M1-C3",
+      "unit": "M1",
+      "section": "三、计算题（10分）",
+      "topic": "球形电容器的电场能量密度、总能量与电容",
+      "difficulty": 2,
+      "tags": [
+        "期中模拟",
+        "静电场",
+        "电介质",
+        "电场能量",
+        "计算题"
+      ],
+      "type": "essay",
+      "question": "两个同心导体球壳半径分别为 $R_1$ 和 $R_2$（$R_2 > R_1$），两球壳之间充满介电常量为 $\\varepsilon$ 的均匀各向同性电介质。当内球壳外表面和外球壳内表面分别带有等量异号自由电荷 $+Q$ 和 $-Q$ 时，求：\n（1）在半径 $r$（$R_1 < r < R_2$）处、厚度为 $\\mathrm{d}r$ 的同心球薄壳内任一点的电场能量密度 $w_e$ 及整个薄壳中的电场能量 $\\mathrm{d}W$；\n（2）电介质中储存的总电场能量 $W$；\n（3）由总电场能量推导出该球形电容器的电容 $C$。",
+      "answer": [
+        "（1）在 $R_1 < r < R_2$ 区域作半径为 $r$ 的同心高斯球面，由电介质中的高斯定理 $\\oint \\vec{D}\\cdot\\mathrm{d}\\vec{S} = Q$ 得：\n$$D = \\frac{Q}{4\\pi r^2}, \\qquad E = \\frac{D}{\\varepsilon} = \\frac{Q}{4\\pi\\varepsilon r^2}$$\n因此电场能量密度为：\n$$w_e = \\frac{1}{2}\\varepsilon E^2 = \\frac{Q^2}{32\\pi^2\\varepsilon r^4}$$\n半径 $r$、厚度 $\\mathrm{d}r$ 的球薄壳体积元 $\\mathrm{d}V = 4\\pi r^2\\,\\mathrm{d}r$，该薄壳内的电场能量为：\n$$\\mathrm{d}W = w_e\\,\\mathrm{d}V = \\frac{Q^2}{32\\pi^2\\varepsilon r^4}\\cdot 4\\pi r^2\\,\\mathrm{d}r = \\frac{Q^2}{8\\pi\\varepsilon r^2}\\,\\mathrm{d}r$$\n\n（2）对 $r$ 从 $R_1$ 到 $R_2$ 积分，得电介质中总电场能量：\n$$W = \\int_{R_1}^{R_2} \\frac{Q^2}{8\\pi\\varepsilon r^2}\\,\\mathrm{d}r = \\frac{Q^2}{8\\pi\\varepsilon}\\left(\\frac{1}{R_1} - \\frac{1}{R_2}\\right) = \\frac{Q^2(R_2 - R_1)}{8\\pi\\varepsilon R_1 R_2}$$\n\n（3）由电容器储能公式 $W = \\frac{Q^2}{2C}$，解得球形电容器的电容：\n$$C = \\frac{Q^2}{2W} = \\frac{4\\pi\\varepsilon R_1 R_2}{R_2 - R_1}$$"
+      ],
+      "rubric": "（1）正确由电介质高斯定理求得 $E$（2 分），写出 $w_e$ 与 $\\mathrm{d}W$（3 分）；（2）正确积分得总能量 $W$（3 分）；（3）正确利用 $W = Q^2/(2C)$ 推出电容 $C = \\frac{4\\pi\\varepsilon R_1 R_2}{R_2 - R_1}$（2 分）。",
+      "explanation": "本题直接展示从场量能量密度积分反求电容器电容的标准方法。也可由电势差 $U = \\int_{R_1}^{R_2} E\\,\\mathrm{d}r = \\frac{Q}{4\\pi\\varepsilon}\\left(\\frac{1}{R_1}-\\frac{1}{R_2}\\right)$ 交叉验算 $C = Q/U = \\frac{4\\pi\\varepsilon R_1 R_2}{R_2-R_1}$，完全一致。"
+    },
+    {
+      "id": "M1-C4",
+      "unit": "M1",
+      "section": "三、计算题（10分）",
+      "topic": "无限长载流平面薄带的磁场微元叠加",
+      "difficulty": 3,
+      "tags": [
+        "期中模拟",
+        "稳恒磁场",
+        "毕奥-萨伐尔定律",
+        "微元积分",
+        "计算题"
+      ],
+      "type": "essay",
+      "question": "一宽度为 $b$ 的无限长薄金属直带平放在 $x$ 轴区间 $[0, b]$ 上（沿垂直纸面方向无限延伸），带中沿垂直纸面向外方向（$+z$ 方向）均匀通有总稳恒电流 $I$。求在 $x$ 轴上位于金属带左侧边缘外距离 $a$（$a > 0$）处的点 $P(-a, 0)$ 的磁感强度 $\\vec{B}$ 的大小与方向，并验证当 $b \\to 0$ 时结果退化为无限长细直导线的磁场公式。",
+      "answer": [
+        "将宽度为 $b$ 的无限长薄金属带分割为无数根平行的无限长细直导线。在坐标 $x'$ 处（$0 \\le x' \\le b$）取宽为 $\\mathrm{d}x'$ 的窄条，其载流 $\\mathrm{d}I = \\frac{I}{b}\\,\\mathrm{d}x'$。\n\n该窄条与点 $P(-a, 0)$ 的距离为 $r = a + x'$。由于电流沿 $+z$ 方向（垂直纸面向外），由右手螺旋定则可知，每一条窄条在 $P$ 点产生的元磁感强度 $\\mathrm{d}\\vec{B}$ 方向完全相同，均沿 $-y$ 轴方向（向下），大小为：\n$$\\mathrm{d}B = \\frac{\\mu_0\\,\\mathrm{d}I}{2\\pi r} = \\frac{\\mu_0 I\\,\\mathrm{d}x'}{2\\pi b(a + x')}$$\n\n对 $x'$ 从 $0$ 到 $b$ 积分得 $P$ 点合磁感强度大小：\n$$B = \\int_0^b \\frac{\\mu_0 I\\,\\mathrm{d}x'}{2\\pi b(a + x')} = \\frac{\\mu_0 I}{2\\pi b}\\ln\\left(\\frac{a + b}{a}\\right)$$\n方向沿 $-y$ 轴方向。\n\n极限验证：当 $b \\to 0$ 时，利用 $\\ln\\left(1 + \\frac{b}{a}\\right) \\approx \\frac{b}{a}$，有\n$$\\lim_{b\\to 0} B = \\lim_{b\\to 0} \\frac{\\mu_0 I}{2\\pi b}\\cdot\\frac{b}{a} = \\frac{\\mu_0 I}{2\\pi a}$$\n恰好退化为距无限长细直导线 $a$ 处的磁感强度公式。"
+      ],
+      "rubric": "1. 正确将薄带分割为无限长细导线微元 $\\mathrm{d}I = \\frac{I}{b}\\mathrm{d}x'$（2 分）；2. 正确判定各微元磁场同向（沿 $-y$ 轴）并写出 $\\mathrm{d}B$ 表达式（3 分）；3. 正确积分得 $B = \\frac{\\mu_0 I}{2\\pi b}\\ln\\frac{a+b}{a}$ 并指明方向（3 分）；4. 正确完成 $b\\to 0$ 极限验证（2 分）。",
+      "explanation": "本题关键是确认共面点 $P$ 上所有微元磁场方向一致（均垂直于金属带平面沿 $-y$ 方向），因此可直接标量积分。若场点不在薄带所在平面内，则需先分解为平行和垂直分量再分别积分。"
+    },
+    {
+      "id": "M1-C5",
+      "unit": "M1",
+      "section": "三、计算题（10分）",
+      "topic": "含磁介质同轴电缆的空间磁场分布与磁通量",
+      "difficulty": 3,
+      "tags": [
+        "期中模拟",
+        "稳恒磁场",
+        "磁介质",
+        "安培环路定理",
+        "计算题"
+      ],
+      "type": "essay",
+      "question": "一无限长同轴电缆由半径为 $R_1$ 的实心圆柱直导体（非磁性，相对磁导率 $\\mu_r \\approx 1$）与同轴套在外部的半径为 $R_2$（$R_2 > R_1$）的薄壁导体圆筒构成，两者之间（$R_1 < r < R_2$）充满相对磁导率为 $\\mu_r$ 的均匀各向同性磁介质。稳恒电流 $I$ 沿内实心导体横截面均匀流去，再沿外薄壁圆筒均匀流回。求：\n（1）空间各区域（$r < R_1$、$R_1 < r < R_2$、$r > R_2$）的磁场强度 $H$ 和磁感强度 $B$ 的大小；\n（2）两导体间磁介质区域内单位长度上的磁通量 $\\Phi_m / l$。",
+      "answer": [
+        "（1）由轴对称性，磁感线与 $\\vec{H}$ 线均为以电缆轴线为圆心的同心圆。在距轴线 $r$ 处取同心圆环路 $L$，应用有磁介质的安培环路定理 $\\oint_L \\vec{H}\\cdot\\mathrm{d}\\vec{l} = 2\\pi r H = \\sum I_{\\text{传导}}$：\n\n① 当 $r < R_1$ 时，环路包围传导电流 $I_{\\text{内}} = I\\frac{\\pi r^2}{\\pi R_1^2} = I\\frac{r^2}{R_1^2}$，故\n$$H = \\frac{Ir}{2\\pi R_1^2}, \\qquad B = \\mu_0 H = \\frac{\\mu_0 I r}{2\\pi R_1^2}$$\n\n② 当 $R_1 < r < R_2$ 时，环路包围全部内导体电流 $I$，介质相对磁导率为 $\\mu_r$，故\n$$H = \\frac{I}{2\\pi r}, \\qquad B = \\mu_0\\mu_r H = \\frac{\\mu_0\\mu_r I}{2\\pi r}$$\n\n③ 当 $r > R_2$ 时，环路包围电流代数和 $\\sum I_{\\text{传导}} = I - I = 0$，故\n$$H = 0, \\qquad B = 0$$\n\n（2）在 $R_1 < r < R_2$ 区域内取长为 $l$、宽为 $\\mathrm{d}r$ 的径向矩形面元 $\\mathrm{d}S = l\\,\\mathrm{d}r$（与 $\\vec{B}$ 垂直），磁通量为：\n$$\\Phi_m = \\int_{R_1}^{R_2} B\\cdot l\\,\\mathrm{d}r = \\int_{R_1}^{R_2} \\frac{\\mu_0\\mu_r I l}{2\\pi r}\\,\\mathrm{d}r = \\frac{\\mu_0\\mu_r I l}{2\\pi}\\ln\\frac{R_2}{R_1}$$\n因此单位长度上的磁通量为：\n$$\\frac{\\Phi_m}{l} = \\frac{\\mu_0\\mu_r I}{2\\pi}\\ln\\frac{R_2}{R_1}$$"
+      ],
+      "rubric": "（1）三个区域分别正确写出 $H$ 与 $B$：区域①（2 分）、区域②（3 分，漏 $\\mu_r$ 扣 1 分）、区域③（2 分）；（2）正确列出径向截面磁通量积分并算得 $\\frac{\\mu_0\\mu_r I}{2\\pi}\\ln\\frac{R_2}{R_1}$（3 分）。",
+      "explanation": "同轴电缆外部 $B=0$，磁场完全束缚在电缆内部，具有优异的电磁屏蔽特性。注意在 $r=R_1$ 处，$H$ 连续而 $B$ 因磁导率突变发生 $\\mu_r$ 倍跳变。由此单位长度磁通量还可直接得到同轴电缆外自感 $L_0 = \\frac{\\mu_0\\mu_r}{2\\pi}\\ln\\frac{R_2}{R_1}$。"
+    },
+    {
+      "id": "CH11-Q1",
+      "unit": "CH11",
+      "section": "章节巩固 · 选择题",
+      "topic": "法拉第电磁感应定律与感生电动势本质",
+      "difficulty": 1,
+      "tags": [
+        "电磁感应",
+        "法拉第定律",
+        "选择题"
+      ],
+      "type": "single_choice",
+      "question": "将形状与尺寸完全相同的铜环和绝缘木环静止放置于同一随时间均匀变化的匀强磁场中（两环面均垂直于磁场方向，忽略自感影响），则两环中的感应电动势 $\\mathcal{E}$ 与感应电流 $I$ 满足：",
+      "options": [
+        {
+          "label": "A",
+          "text": "铜环中有感应电动势，木环中无感应电动势"
+        },
+        {
+          "label": "B",
+          "text": "铜环中感应电动势大于木环中感应电动势"
+        },
+        {
+          "label": "C",
+          "text": "两环中感应电动势相等，但仅铜环中有感应电流"
+        },
+        {
+          "label": "D",
+          "text": "两环中感应电动势和感应电流均相等"
+        }
+      ],
+      "answer": "C",
+      "explanation": "变化的磁场在空间激发涡旋感生电场 $\\vec{E}_i$，与环路材料无关。两环几何形状相同且磁通量变化率 $\\frac{\\mathrm{d}\\Phi_m}{\\mathrm{d}t}$ 相同，由法拉第定律 $\\mathcal{E} = -\\frac{\\mathrm{d}\\Phi_m}{\\mathrm{d}t}$ 知两环感应电动势完全相等；但木环为绝缘体（电阻极大），几乎无感应电流，铜环为导体故有感应电流。故选 C。"
+    },
+    {
+      "id": "CH11-Q2",
+      "unit": "CH11",
+      "section": "章节巩固 · 计算填空",
+      "topic": "翻转线圈中的感应电荷量",
+      "difficulty": 2,
+      "tags": [
+        "电磁感应",
+        "感应电荷",
+        "数值计算"
+      ],
+      "type": "numeric",
+      "question": "水平桌面上平放一个半径 $r = 0.10\\text{ m}$、总电阻 $R = 0.50\\,\\Omega$ 的单匝金属圆环，所在处匀强磁场的竖直分量为 $B = 5.0\\times 10^{-4}\\text{ T}$。现将圆环面翻转 $180^\\circ$，求该过程中流过圆环任一横截面的感应电荷量 $q =$ ____ $\\mu\\text{C}$（结果保留两位小数）。",
+      "answer": [
+        "62.83"
+      ],
+      "tolerance": {
+        "absolute": 0.02
+      },
+      "explanation": "感应电荷量只与初末磁通量之差有关，与翻转快慢无关：$q = \\int |I|\\,\\mathrm{d}t = \\frac{|\\Delta\\Phi_m|}{R}$。圆环翻转 $180^\\circ$ 时，磁通量由 $+B\\pi r^2$ 变为 $-B\\pi r^2$，$|\\Delta\\Phi_m| = 2B\\pi r^2$。代入数据：$q = \\frac{2\\times 5.0\\times 10^{-4}\\times \\pi \\times (0.10)^2}{0.50} = 2\\pi\\times 10^{-5}\\text{ C} \\approx 62.83\\,\\mu\\text{C}$。"
+    },
+    {
+      "id": "CH11-Q3",
+      "unit": "CH11",
+      "section": "章节巩固 · 推导与填空",
+      "topic": "直导线与矩形线圈的互感系数与楞次定律",
+      "difficulty": 2,
+      "tags": [
+        "电磁感应",
+        "互感系数",
+        "楞次定律"
+      ],
+      "type": "short_answer",
+      "question": "一无限长直导线通有随时间增大的电流 $I(t)$（$\\mathrm{d}I/\\mathrm{d}t > 0$，方向向上），其右侧共面放置一 $N$ 匝紧密绕制的矩形线圈，线圈长 $a$（平行于直导线）、宽 $b$（垂直于直导线），近边与直导线相距 $d$。（1）求长直导线与矩形线圈之间的互感系数 $M$；（2）根据楞次定律判断线圈中感应电流的方向（顺时针或逆时针）。",
+      "answer": [
+        "（1）$M = \\frac{\\mu_0 N a}{2\\pi}\\ln\\frac{d+b}{d}$；（2）感应电流为逆时针方向。"
+      ],
+      "rubric": "（1）正确写出单匝磁通量积分并乘以匝数 $N$ 得到 $M = \\frac{\\mu_0 N a}{2\\pi}\\ln\\frac{d+b}{d}$（3 分）；（2）正确判定原磁场垂直纸面向里增强、感应电流为逆时针方向（2 分）。",
+      "explanation": "（1）直导线在右侧距其 $r$ 处产生垂直纸面向里的磁场 $B=\\frac{\\mu_0 I}{2\\pi r}$。通过 $N$ 匝线圈的总磁链 $\\Psi = N\\int_d^{d+b}\\frac{\\mu_0 I}{2\\pi r}a\\,\\mathrm{d}r = \\frac{\\mu_0 N a I}{2\\pi}\\ln\\frac{d+b}{d}$，故互感系数 $M = \\Psi / I = \\frac{\\mu_0 N a}{2\\pi}\\ln\\frac{d+b}{d}$。（2）由于电流向上且增大，通过线圈向里的磁通量增加，由楞次定律，感应电流的磁场应垂直纸面向外以阻碍其增加，由右手螺旋定则判得感应电流为逆时针方向。"
+    },
+    {
+      "id": "CH11-Q4",
+      "unit": "CH11",
+      "section": "章节巩固 · 选择题",
+      "topic": "位移电流与全电流安培环路定理",
+      "difficulty": 2,
+      "tags": [
+        "麦克斯韦方程组",
+        "位移电流",
+        "选择题"
+      ],
+      "type": "single_choice",
+      "question": "一圆形平行板电容器（极板半径为 $R$，忽略边缘效应）正在以恒定传导电流 $I$ 充电。在两极板之间、距离中心轴线为 $r$（$r < R$）处的磁感强度大小 $B$ 为：",
+      "options": [
+        {
+          "label": "A",
+          "text": "$0$"
+        },
+        {
+          "label": "B",
+          "text": "$\\frac{\\mu_0 I}{2\\pi r}$"
+        },
+        {
+          "label": "C",
+          "text": "$\\frac{\\mu_0 I r}{2\\pi R^2}$"
+        },
+        {
+          "label": "D",
+          "text": "$\\frac{\\mu_0 I r^2}{2\\pi R^3}$"
+        }
+      ],
+      "answer": "C",
+      "explanation": "忽略边缘效应时，充电过程中极板间总位移电流 $I_d = I$，且位移电流密度 $j_d = \\frac{I}{\\pi R^2}$ 均匀分布。在两极板间取半径为 $r$（$r<R$）的同心圆环路，由麦克斯韦全电流安培环路定理 $B\\cdot 2\\pi r = \\mu_0 j_d (\\pi r^2) = \\mu_0 I \\frac{r^2}{R^2}$，解得 $B = \\frac{\\mu_0 I r}{2\\pi R^2}$。故选 C。"
+    },
+    {
+      "id": "CH12-Q1",
+      "unit": "CH12",
+      "section": "章节巩固 · 数值填空",
+      "topic": "杨氏双缝干涉与插入介质片条纹移动",
+      "difficulty": 2,
+      "tags": [
+        "波动光学",
+        "杨氏双缝",
+        "光的干涉"
+      ],
+      "type": "numeric",
+      "question": "杨氏双缝干涉实验中，入射单色光波长 $\\lambda = 600\\text{ nm}$，双缝间距 $d = 0.30\\text{ mm}$，缝到观察屏的距离 $D = 1.5\\text{ m}$。（1）屏上相邻明条纹的间距 $\\Delta x =$ ____ $\\text{mm}$；（2）若用厚度 $e = 1.2\\times 10^{-5}\\text{ m}$、折射率 $n = 1.50$ 的薄玻璃片覆盖其中一条缝，则中央零级明条纹将移动到原来第 ____ 级明条纹所在的位置。",
+      "answer": [
+        "3",
+        "10"
+      ],
+      "explanation": "（1）相邻明纹间距 $\\Delta x = \\frac{D\\lambda}{d} = \\frac{1.5\\times 600\\times 10^{-9}}{0.30\\times 10^{-3}} = 3.0\\times 10^{-3}\\text{ m} = 3\\text{ mm}$。（2）插入薄玻璃片后引入的附加光程差为 $\\Delta L = (n-1)e = (1.50-1)\\times 1.2\\times 10^{-5} = 6.0\\times 10^{-6}\\text{ m}$。移动的条纹级数 $k = \\frac{\\Delta L}{\\lambda} = \\frac{6.0\\times 10^{-6}}{600\\times 10^{-9}} = 10$，故零级明纹移至原来第 $10$ 级明纹处。"
+    },
+    {
+      "id": "CH12-Q2",
+      "unit": "CH12",
+      "section": "章节巩固 · 选择题",
+      "topic": "薄膜等倾干涉与增透膜",
+      "difficulty": 2,
+      "tags": [
+        "波动光学",
+        "薄膜干涉",
+        "半波损失",
+        "选择题"
+      ],
+      "type": "single_choice",
+      "question": "为减少镜头表面反射损失，在折射率 $n_3 = 1.52$ 的玻璃镜片表面镀一层折射率 $n_2 = 1.38$ 的氟化镁薄膜（外侧为空气 $n_1 = 1.00$）。当波长为 $\\lambda$ 的单色光垂直入射时，为使两反射光发生相消干涉，薄膜的最小几何厚度 $e_{\\min}$ 应为：",
+      "options": [
+        {
+          "label": "A",
+          "text": "$\\frac{\\lambda}{2n_2}$"
+        },
+        {
+          "label": "B",
+          "text": "$\\frac{\\lambda}{4n_2}$"
+        },
+        {
+          "label": "C",
+          "text": "$\\frac{\\lambda}{4n_3}$"
+        },
+        {
+          "label": "D",
+          "text": "$\\frac{\\lambda}{2n_3}$"
+        }
+      ],
+      "answer": "B",
+      "explanation": "因 $n_1 < n_2 < n_3$，光在空气-薄膜界面和薄膜-玻璃界面反射时均从光疏媒质射向光密媒质，两束反射光均发生半波损失，附加半波损失相互抵消。垂直入射时两反射光的光程差 $\\Delta = 2n_2 e$。相消干涉条件为 $2n_2 e = (2k+1)\\frac{\\lambda}{2}$（$k=0,1,2,\\dots$），取 $k=0$ 得最小厚度 $e_{\\min} = \\frac{\\lambda}{4n_2}$。故选 B。"
+    },
+    {
+      "id": "CH12-Q3",
+      "unit": "CH12",
+      "section": "章节巩固 · 数值填空",
+      "topic": "劈尖等厚干涉",
+      "difficulty": 2,
+      "tags": [
+        "波动光学",
+        "劈尖干涉",
+        "等厚干涉"
+      ],
+      "type": "numeric",
+      "question": "两块标准平面玻璃板之间形成一夹角很小的空气劈尖，用波长 $\\lambda = 500\\text{ nm}$ 的单色平行光垂直照射时，在反射光中测得相邻明条纹间距为 $l_1 = 1.0\\text{ mm}$。现向劈尖空隙中充满折射率 $n = 1.25$ 的透明液体，其余条件不变，则相邻明条纹间距变为 $l_2 =$ ____ $\\text{mm}$。",
+      "answer": [
+        "0.8"
+      ],
+      "explanation": "劈尖等厚干涉相邻明纹间距公式为 $l = \\frac{\\lambda}{2n\\theta}$。充满折射率 $n=1.25$ 的液体后（空气 $n_0=1$），条纹间距缩小为原来的 $1/n$，即 $l_2 = \\frac{l_1}{n} = \\frac{1.0}{1.25} = 0.8\\text{ mm}$。"
+    },
+    {
+      "id": "CH12-Q4",
+      "unit": "CH12",
+      "section": "章节巩固 · 数值填空",
+      "topic": "迈克耳孙干涉仪",
+      "difficulty": 1,
+      "tags": [
+        "波动光学",
+        "迈克耳孙干涉仪",
+        "光的干涉"
+      ],
+      "type": "numeric",
+      "question": "在迈克耳孙干涉仪实验中，入射单色光波长为 $\\lambda = 600\\text{ nm}$。当可动平面反射镜 $M_1$ 缓慢平移距离 $\\Delta d = 0.15\\text{ mm}$ 时，在观察视场中看到干涉条纹总共移动了 ____ 条。",
+      "answer": [
+        "500"
+      ],
+      "explanation": "反射镜平移 $\\Delta d$ 引起光程变化 $2\\Delta d$，每移动一条条纹对应光程差改变 $\\lambda$，即 $\\Delta d = N\\frac{\\lambda}{2}$。因此条纹移动条数 $N = \\frac{2\\Delta d}{\\lambda} = \\frac{2\\times 0.15\\times 10^{-3}}{600\\times 10^{-9}} = 500$。"
+    },
+    {
+      "id": "CH13-Q1",
+      "unit": "CH13",
+      "section": "章节巩固 · 数值填空",
+      "topic": "单缝夫琅禾费衍射中央明纹宽度",
+      "difficulty": 2,
+      "tags": [
+        "波动光学",
+        "单缝衍射",
+        "夫琅禾费衍射"
+      ],
+      "type": "numeric",
+      "question": "波长 $\\lambda = 600\\text{ nm}$ 的平行单色光垂直入射到宽度 $a = 0.20\\text{ mm}$ 的单缝上，缝后放置焦距 $f = 1.0\\text{ m}$ 的会聚透镜，屏置于透镜焦平面上。利用小角近似，测得中央明纹（两第一级暗纹之间）的线宽度 $\\Delta x_0 =$ ____ $\\text{mm}$。",
+      "answer": [
+        "6"
+      ],
+      "explanation": "单缝夫琅禾费衍射第一级暗纹条件为 $a\\sin\\theta_1 = \\pm\\lambda$。在小角近似下 $x_1 = f\\tan\\theta_1 \\approx f\\sin\\theta_1 = \\frac{f\\lambda}{a}$，故中央明纹总宽度 $\\Delta x_0 = 2x_1 = \\frac{2f\\lambda}{a} = \\frac{2\\times 1.0\\times 600\\times 10^{-9}}{0.20\\times 10^{-3}} = 6.0\\times 10^{-3}\\text{ m} = 6\\text{ mm}$。"
+    },
+    {
+      "id": "CH13-Q2",
+      "unit": "CH13",
+      "section": "章节巩固 · 选择题",
+      "topic": "衍射光栅的缺级条件",
+      "difficulty": 2,
+      "tags": [
+        "波动光学",
+        "光栅衍射",
+        "缺级",
+        "选择题"
+      ],
+      "type": "single_choice",
+      "question": "平行单色光垂直入射在一块平面透射光栅上，若观察到衍射光谱中所有 $3$ 的整数倍级次（$k = \\pm 3, \\pm 6, \\pm 9, \\dots$）的主极大全部缺失，则该光栅每个透光缝的宽度 $a$ 与相邻两缝间不透光部分宽度 $b$ 之比 $a : b$ 为：",
+      "options": [
+        {
+          "label": "A",
+          "text": "$1 : 1$"
+        },
+        {
+          "label": "B",
+          "text": "$1 : 2$"
+        },
+        {
+          "label": "C",
+          "text": "$1 : 3$"
+        },
+        {
+          "label": "D",
+          "text": "$2 : 1$"
+        }
+      ],
+      "answer": "B",
+      "explanation": "光栅常数 $d = a + b$。当多缝干涉主极大条件 $d\\sin\\theta = k\\lambda$ 与单缝衍射暗纹条件 $a\\sin\\theta = k'\\lambda$ 同时满足时发生缺级，即 $k = \\frac{d}{a}k'$。最小缺失正级次为 $k = 3$（对应 $k' = 1$），故 $\\frac{d}{a} = \\frac{a+b}{a} = 3 \\Rightarrow b = 2a$，因此 $a : b = 1 : 2$。故选 B。"
+    },
+    {
+      "id": "CH13-Q3",
+      "unit": "CH13",
+      "section": "章节巩固 · 数值填空",
+      "topic": "光栅衍射最高级次与总谱线数",
+      "difficulty": 2,
+      "tags": [
+        "波动光学",
+        "光栅方程",
+        "光的衍射"
+      ],
+      "type": "numeric",
+      "question": "某透射衍射光栅每毫米刻有 $500$ 条缝，用波长 $\\lambda = 500\\text{ nm}$ 的平行单色光垂直入射该光栅。不考虑缺级效应，在衍射角 $\\theta \\in (-90^\\circ, 90^\\circ)$ 内理论上最多可观察到的明条纹（主极大）总数为 ____ 条。",
+      "answer": [
+        "7"
+      ],
+      "explanation": "光栅常数 $d = \\frac{1\\text{ mm}}{500} = 2.0\\times 10^{-6}\\text{ m} = 2000\\text{ nm}$。由光栅方程 $d\\sin\\theta = k\\lambda$，屏上可观察的谱线要求 $|\\sin\\theta| < 1$（$\\theta = \\pm 90^\\circ$ 掠射方向无法在屏上成像），故 $|k| < \\frac{d}{\\lambda} = \\frac{2000}{500} = 4$，于是最大级次 $k_{\\max} = 3$，可观察的级次为 $k = 0, \\pm 1, \\pm 2, \\pm 3$，总计 $2\\times 3 + 1 = 7$ 条。"
+    },
+    {
+      "id": "CH14-Q1",
+      "unit": "CH14",
+      "section": "章节巩固 · 数值填空",
+      "topic": "马吕斯定律与自然光起偏",
+      "difficulty": 2,
+      "tags": [
+        "波动光学",
+        "光的偏振",
+        "马吕斯定律"
+      ],
+      "type": "numeric",
+      "question": "光强为 $I_0 = 80\\text{ W/m}^2$ 的单色自然光垂直入射到两块叠放的理想偏振片上，两偏振片偏振化方向之间的夹角为 $60^\\circ$。忽略反射与吸收损耗，透过第二块偏振片后的出射光强 $I =$ ____ $\\text{W/m}^2$。",
+      "answer": [
+        "10"
+      ],
+      "explanation": "自然光通过第一块偏振片后变为线偏振光，光强减半：$I_1 = \\frac{1}{2}I_0 = 40\\text{ W/m}^2$。再通过第二块偏振片时满足马吕斯定律：$I = I_1\\cos^2 60^\\circ = 40\\times\\left(\\frac{1}{2}\\right)^2 = 10\\text{ W/m}^2$。"
+    },
+    {
+      "id": "CH14-Q2",
+      "unit": "CH14",
+      "section": "章节巩固 · 填空题",
+      "topic": "布儒斯特定律与起偏角",
+      "difficulty": 1,
+      "tags": [
+        "波动光学",
+        "光的偏振",
+        "布儒斯特定律",
+        "填空题"
+      ],
+      "type": "fill_blank",
+      "question": "一束自然光从空气（$n_1 = 1$）斜射到折射率 $n_2 = \\sqrt{3}$ 的光滑平板玻璃表面上。若反射光恰好为完全线偏振光，则此时的入射角（布儒斯特角）为 ____ 度，对应的折射角为 ____ 度。",
+      "answer": [
+        "60",
+        "30"
+      ],
+      "accept": [
+        [
+          "60°"
+        ],
+        [
+          "30°"
+        ]
+      ],
+      "explanation": "由布儒斯特定律 $\\tan i_0 = \\frac{n_2}{n_1} = \\sqrt{3}$，得入射角 $i_0 = 60^\\circ$；此时反射光线与折射光线互相垂直，即 $i_0 + \\gamma = 90^\\circ$，故折射角 $\\gamma = 30^\\circ$。"
+    },
+    {
+      "id": "CH15-Q1",
+      "unit": "CH15",
+      "section": "章节巩固 · 数值填空",
+      "topic": "爱因斯坦光电效应方程与遏止电压",
+      "difficulty": 2,
+      "tags": [
+        "近代物理",
+        "光电效应",
+        "遏止电压"
+      ],
+      "type": "numeric",
+      "question": "某光电管阴极金属的逸出功为 $W_0 = 2.4\\text{ eV}$，现用单光子能量为 $h\\nu = 6.2\\text{ eV}$ 的紫外单色光照射该阴极，则测得的遏止电压大小 $|U_a| =$ ____ $\\text{V}$。",
+      "answer": [
+        "3.8"
+      ],
+      "explanation": "由爱因斯坦光电效应方程 $e|U_a| = E_{k,\\max} = h\\nu - W_0 = 6.2\\text{ eV} - 2.4\\text{ eV} = 3.8\\text{ eV}$，故遏止电压大小 $|U_a| = 3.8\\text{ V}$。"
+    },
+    {
+      "id": "CH15-Q2",
+      "unit": "CH15",
+      "section": "章节巩固 · 数值填空",
+      "topic": "玻尔氢原子理论与光谱跃迁",
+      "difficulty": 2,
+      "tags": [
+        "近代物理",
+        "玻尔理论",
+        "氢原子光谱"
+      ],
+      "type": "numeric",
+      "question": "大量处于基态（$n = 1$，$E_1 = -13.6\\text{ eV}$）的氢原子吸收外来能量后全部激发至 $n = 4$ 的能级。随后这群氢原子向低能级自发跃迁，最多可能辐射出 ____ 种不同频率的光谱线；在这些辐射谱线中，属于巴耳末系（终态为 $n = 2$）的最大光子能量为 ____ $\\text{eV}$。",
+      "answer": [
+        "6",
+        "2.55"
+      ],
+      "explanation": "从 $n=4$ 能级向低能级跃迁，不同频率光谱线总数为 $\\binom{4}{2} = \\frac{4\\times 3}{2} = 6$ 条。巴耳末系对应终态 $n=2$，其中能量最大的跃迁为 $n=4 \\to n=2$：$E_4 = -\\frac{13.6}{4^2} = -0.85\\text{ eV}$，$E_2 = -\\frac{13.6}{2^2} = -3.40\\text{ eV}$，故最大光子能量 $\\Delta E = E_4 - E_2 = -0.85 - (-3.40) = 2.55\\text{ eV}$。"
+    },
+    {
+      "id": "CH15-Q3",
+      "unit": "CH15",
+      "section": "章节巩固 · 选择题",
+      "topic": "康普顿散射、德布罗意波与不确定关系",
+      "difficulty": 2,
+      "tags": [
+        "近代物理",
+        "康普顿效应",
+        "德布罗意波",
+        "不确定关系",
+        "选择题"
+      ],
+      "type": "single_choice",
+      "question": "关于康普顿散射、德布罗意物质波和海森堡不确定关系，下列说法正确的是：",
+      "options": [
+        {
+          "label": "A",
+          "text": "康普顿散射中，散射光波长改变量 $\\Delta\\lambda$ 随散射角 $\\theta$ 的增大而减小"
+        },
+        {
+          "label": "B",
+          "text": "康普顿散射中，散射光波长改变量 $\\Delta\\lambda = \\frac{h}{m_e c}(1-\\cos\\theta)$ 与入射光波长及散射物质种类均无关"
+        },
+        {
+          "label": "C",
+          "text": "动能相同的非相对论电子与质子具有相同的德布罗意波长"
+        },
+        {
+          "label": "D",
+          "text": "海森堡不确定关系 $\\Delta x\\cdot\\Delta p_x \\ge \\hbar/2$ 源于实验测量仪器的制造精度有限"
+        }
+      ],
+      "answer": "B",
+      "explanation": "康普顿散射公式 $\\Delta\\lambda = \\lambda_C(1-\\cos\\theta)$，其中康普顿波长 $\\lambda_C = \\frac{h}{m_e c} \\approx 2.43\\times 10^{-12}\\text{ m}$ 仅取决于普朗克常量、电子质量与光速，与入射波长及散射体种类无关，且随 $\\theta\\in[0,\\pi]$ 增大而增大，故 B 正确、A 错；非相对论粒子德布罗意波长 $\\lambda = \\frac{h}{\\sqrt{2mE_k}}$，动能相同时质量小的电子波长更长，C 错；不确定关系是微观粒子波粒二象性的内禀量子规律，并非仪器精度限制，D 错。"
+    },
+    {
+      "id": "U7-Q1",
+      "unit": "U7",
+      "section": "章节巩固 · 综合计算题",
+      "topic": "三平行金属板（两侧接地、中间带电非对称放置）感应电荷与电势",
+      "difficulty": 3,
+      "tags": [
+        "静电场",
+        "平行金属板",
+        "静电平衡",
+        "接地导体"
+      ],
+      "type": "essay",
+      "question": "三块面积均为 $S = 400\\text{ cm}^2 = 4.0\\times 10^{-2}\\text{ m}^2$ 的无限大近似平行金属平板 $C$、$A$、$B$ 自左向右依次平行放置，其中 $A$ 板位于 $C$ 板与 $B$ 板之间，$A$ 板与 $C$ 板相距 $d_{AC} = 3.0\\text{ mm}$，$A$ 板与 $B$ 板相距 $d_{AB} = 6.0\\text{ mm}$。现将两侧的 $B$ 板与 $C$ 板均用导线接地（取大地电势为零），并使中间的 $A$ 板带有正电荷 $Q = 6.0\\times 10^{-7}\\text{ C}$，忽略边缘效应（取 $\\varepsilon_0 = 8.85\\times 10^{-12}\\text{ F/m}$）。求：\n（1）静电平衡后，三块金属板六个表面上的电荷分布，以及 $B$ 板与 $C$ 板上的总感应电荷量 $q_B$、$q_C$（先导出用 $Q, d_{AC}, d_{AB}$ 表示的解析式，再代入数值计算）；\n（2）$A$ 板的电势 $U_A$（先导出用 $Q, S, \\varepsilon_0, d_{AC}, d_{AB}$ 表示的解析式，再代入数值保留三位有效数字）。",
+      "answer": [
+        "解：将 $C$、$A$、$B$ 三板自左向右的六个表面电荷面密度依次记为 $\\sigma_1, \\sigma_2$（$C$ 板左、右面）、$\\sigma_3, \\sigma_4$（$A$ 板左、右面）、$\\sigma_5, \\sigma_6$（$B$ 板左、右面）。\n\n（1）**电荷分布与感应电荷量**：\n- 由于 $C$、$B$ 两板均接地（$U_C = U_B = 0$），它们对中间带电板 $A$ 构成完全静电屏蔽，故最外侧两个表面无电荷分布：$\\sigma_1 = \\sigma_6 = 0$（此时系统外部场强处处为零，与无穷远大地等势）。\n- 分别在 $C$–$A$ 间和 $A$–$B$ 间作底面位于两金属板内部的高斯柱面，由静电平衡导体内部 $\\vec{E} = \\vec{0}$ 得相向表面电荷面密度等量异号：\n  $$\\sigma_2 = -\\sigma_3, \\qquad \\sigma_5 = -\\sigma_4.$$\n- 由 $A$ 板电荷守恒：\n  $$S(\\sigma_3 + \\sigma_4) = Q \\implies \\sigma_3 + \\sigma_4 = \\dfrac{Q}{S}.$$\n- $A$–$C$ 间匀强电场大小 $E_{AC} = \\dfrac{\\sigma_3}{\\varepsilon_0}$（由 $A$ 指向 $C$），$A$–$B$ 间匀强电场大小 $E_{AB} = \\dfrac{\\sigma_4}{\\varepsilon_0}$（由 $A$ 指向 $B$）。因 $U_C = U_B = 0$，两间隙电势差必相等：\n  $$U_A = U_A - U_C = E_{AC} d_{AC} = U_A - U_B = E_{AB} d_{AB} \\implies \\sigma_3 d_{AC} = \\sigma_4 d_{AB}.$$\n- 联立解得 $A$ 板两侧面电荷面密度：\n  $$\\sigma_3 = \\dfrac{d_{AB}}{d_{AC} + d_{AB}}\\dfrac{Q}{S}, \\qquad \\sigma_4 = \\dfrac{d_{AC}}{d_{AC} + d_{AB}}\\dfrac{Q}{S}.$$\n从而 $C$ 板与 $B$ 板上的总感应电荷量分别为：\n$$q_C = S\\sigma_2 = -S\\sigma_3 = -\\dfrac{d_{AB}}{d_{AC} + d_{AB}} Q, \\qquad q_B = S\\sigma_5 = -S\\sigma_4 = -\\dfrac{d_{AC}}{d_{AC} + d_{AB}} Q.$$\n代入数据 $Q = 6.0\\times 10^{-7}\\text{ C}$，$d_{AC} = 3.0\\text{ mm}$，$d_{AB} = 6.0\\text{ mm}$：\n$$q_C = -\\dfrac{6.0}{3.0 + 6.0}\\times 6.0\\times 10^{-7} = -4.0\\times 10^{-7}\\text{ C}, \\qquad q_B = -\\dfrac{3.0}{3.0 + 6.0}\\times 6.0\\times 10^{-7} = -2.0\\times 10^{-7}\\text{ C}.$$\n（六个面电荷量依次为 $0,\\; -4.0\\times 10^{-7}\\text{ C},\\; +4.0\\times 10^{-7}\\text{ C},\\; +2.0\\times 10^{-7}\\text{ C},\\; -2.0\\times 10^{-7}\\text{ C},\\; 0$。）\n\n（2）**$A$ 板的电势 $U_A$**：\n$$U_A = E_{AC} d_{AC} = \\dfrac{\\sigma_3}{\\varepsilon_0} d_{AC} = \\dfrac{Q}{\\varepsilon_0 S}\\cdot\\dfrac{d_{AC} d_{AB}}{d_{AC} + d_{AB}}.$$\n（注意千万不要将 $E_{AC}$ 误乘 $d_{AB}$！也可用并联电容器等效法校验：$C_{\\text{eq}} = \\dfrac{\\varepsilon_0 S}{d_{AC}} + \\dfrac{\\varepsilon_0 S}{d_{AB}}$，$U_A = \\dfrac{Q}{C_{\\text{eq}}}$，完全一致。）\n代入数值（$\\sigma_3 = \\dfrac{4.0\\times 10^{-7}}{4.0\\times 10^{-2}} = 1.0\\times 10^{-5}\\text{ C/m}^2$）：\n$$U_A = \\dfrac{1.0\\times 10^{-5} \\times 3.0\\times 10^{-3}}{8.85\\times 10^{-12}} \\approx 3.39\\times 10^3\\text{ V}.$$"
+      ],
+      "rubric": "（1）正确说明接地外侧表面 $\\sigma_1 = \\sigma_6 = 0$ 及相向表面 $\\sigma_2 = -\\sigma_3, \\sigma_5 = -\\sigma_4$（2 分）；利用 $U_A - U_C = U_A - U_B$ 建立 $\\sigma_3 d_{AC} = \\sigma_4 d_{AB}$ 并联立电荷守恒解出 $q_C = -\\frac{d_{AB}}{d_{AC}+d_{AB}}Q = -4.0\\times 10^{-7}\\text{ C}$、$q_B = -\\frac{d_{AC}}{d_{AC}+d_{AB}}Q = -2.0\\times 10^{-7}\\text{ C}$（4 分）；（2）正确推导 $U_A = \\frac{Q}{\\varepsilon_0 S}\\frac{d_{AC}d_{AB}}{d_{AC}+d_{AB}}$（2 分），准确代入对应的间隙距离算得 $U_A \\approx 3.39\\times 10^3\\text{ V}$（2 分，混用 $d_{AC}$ 与 $d_{AB}$ 扣 2 分）。",
+      "explanation": "物理直觉与快速验算：中间带电板 $A$ 与两侧接地极板 $C, B$ 相当于两个并联的平行板电容器 $C_{AC} = \\varepsilon_0 S/d_{AC}$ 和 $C_{AB} = \\varepsilon_0 S/d_{AB}$。并联时电压相等，电荷量按电容正比（即按板间距**反比**）分配，因此距 $A$ 更近的 $C$ 板感应出的异号电荷量更大（$|q_C| : |q_B| = d_{AB} : d_{AC} = 2 : 1$）。"
+    },
+    {
+      "id": "U7-Q2",
+      "unit": "U7",
+      "section": "章节巩固 · 综合计算题",
+      "topic": "同心薄金属球壳依次接地（先外后内）后的电荷重分布与电势变化",
+      "difficulty": 3,
+      "tags": [
+        "静电场",
+        "同心球壳",
+        "依次接地",
+        "电势叠加"
+      ],
+      "type": "essay",
+      "question": "有两个半径分别为 $R_1$ 和 $R_2$（$R_1 < R_2$）的同心薄金属球壳，初始均不带电，取无穷远处和大地电势均为零。现按以下三个阶段依次操作，求每阶段的物理量：\n（1）**阶段一**：使内球壳带正电荷 $+q$（外球壳保持孤立绝缘），求静电平衡后外球壳内、外表面的电荷分布及外球壳的电势 $U_2^{(1)}$；\n（2）**阶段二**：用细导线将外球壳接地，待静电平衡后断开接地线使外球壳重新孤立绝缘，求此时外球壳内、外表面的电荷分布与电势 $U_2^{(2)}$；\n（3）**阶段三**：在保持外球壳孤立绝缘的前提下，通过外球壳上一极小绝缘孔将内球壳用细导线接地（忽略小孔对球对称性的影响）。求最终静电平衡时内球壳的电荷分布（总电荷量 $q_1'$）、外球壳内/外表面的电荷分布，以及阶段三中**外球壳电势的改变量** $\\Delta U_2 = U_2^{(3)} - U_2^{(2)}$。",
+      "answer": [
+        "解：（1）**阶段一（内球壳带 $+q$，外球壳孤立）**：\n由高斯定理与静电平衡条件，外球壳内表面感应出均匀分布的电荷 $-q$；由孤立外球壳电荷守恒，外球壳外表面出现均匀分布的电荷 $+q$。\n由电势叠加原理，外球壳（$r = R_2$）的电势为：\n$$U_2^{(1)} = \\dfrac{q}{4\\pi\\varepsilon_0 R_2} + \\dfrac{-q}{4\\pi\\varepsilon_0 R_2} + \\dfrac{q}{4\\pi\\varepsilon_0 R_2} = \\dfrac{q}{4\\pi\\varepsilon_0 R_2}.$$\n\n（2）**阶段二（外球壳接地后断开绝缘）**：\n外球壳接地时其电势降为零：$U_2^{(2)} = 0$。由于内球壳电荷 $+q$ 不变，外球壳内表面仍带电荷 $-q$；外表面正电荷 $+q$ 全部流入大地（外表面电荷变为 $0$）。断开接地线后，外球壳处于孤立绝缘状态，其**总净电荷 $-q$ 在后续阶段中严格守恒**，且此时 $U_2^{(2)} = 0$。\n\n（3）**阶段三（外球壳绝缘，内球壳接地）**：\n设最终平衡时内球壳（外表面）均匀分布的电荷量为 $q_1'$。由高斯定理，外球壳内表面必感应出均匀分布的电荷 $q_{2,\\text{内}}' = -q_1'$。\n由于外球壳已断开接地线、总电荷保持 $-q$ 不变，由电荷守恒得外球壳外表面电荷量为：\n$$q_{2,\\text{外}}' = -q - q_{2,\\text{内}}' = q_1' - q.$$\n因为内球壳接地，其电势必为零。由球壳电势叠加公式（薄球壳内部各点电势等于其表面电势）：\n$$U_1^{(3)} = \\dfrac{q_1'}{4\\pi\\varepsilon_0 R_1} + \\dfrac{-q_1'}{4\\pi\\varepsilon_0 R_2} + \\dfrac{q_1' - q}{4\\pi\\varepsilon_0 R_2} = \\dfrac{q_1'}{4\\pi\\varepsilon_0 R_1} - \\dfrac{q}{4\\pi\\varepsilon_0 R_2} = 0.$$\n解得内球壳最终电荷量（均匀分布于内球壳外表面）：\n$$q_1' = \\dfrac{R_1}{R_2} q.$$\n此时外球壳内表面带电 $-\\dfrac{R_1}{R_2} q$，外表面带电 $q_1' - q = -\\dfrac{R_2 - R_1}{R_2} q$。\n外球壳最终电势为：\n$$U_2^{(3)} = \\dfrac{q_1' + q_{2,\\text{内}}' + q_{2,\\text{外}}'}{4\\pi\\varepsilon_0 R_2} = \\dfrac{q_1' - q}{4\\pi\\varepsilon_0 R_2} = -\\dfrac{q(R_2 - R_1)}{4\\pi\\varepsilon_0 R_2^2}.$$\n因此，阶段三中外球壳电势的改变量为：\n$$\\Delta U_2 = U_2^{(3)} - U_2^{(2)} = -\\dfrac{q(R_2 - R_1)}{4\\pi\\varepsilon_0 R_2^2} - 0 = -\\dfrac{q(R_2 - R_1)}{4\\pi\\varepsilon_0 R_2^2} < 0.$$"
+      ],
+      "rubric": "（1）正确给出外球壳内表面 $-q$、外表面 $+q$ 及 $U_2^{(1)} = \\frac{q}{4\\pi\\varepsilon_0 R_2}$（2 分）；（2）正确说明外表面电荷归零、内表面保留 $-q$、$U_2^{(2)} = 0$ 并指出断开后外球壳总电荷 $-q$ 守恒（2 分）；（3）设未知量 $q_1'$ 并正确利用外球壳电荷守恒写出 $q_{2,\\text{外}}' = q_1' - q$（2 分），列内球壳电势为零方程解出 $q_1' = \\frac{R_1}{R_2}q$（2 分），求出 $U_2^{(3)}$ 与 $\\Delta U_2 = -\\frac{q(R_2 - R_1)}{4\\pi\\varepsilon_0 R_2^2}$（2 分）。",
+      "explanation": "阶段三的核心误区是以为“内球壳接地就会把电荷全部放光变为 $q_1'=0$”。实际上，外球壳带净负电荷 $-q$ 会在内部产生负电势 $-\\frac{q}{4\\pi\\varepsilon_0 R_2}$，因此接地内球壳必须保留一部分正电荷 $q_1' = \\frac{R_1}{R_2}q$ 才能使自身总电势恰好维持为零！"
+    },
+    {
+      "id": "U7-Q3",
+      "unit": "U7",
+      "section": "章节巩固 · 数值填空",
+      "topic": "接地金属球在外部点电荷作用下的总感应电荷量",
+      "difficulty": 2,
+      "tags": [
+        "静电场",
+        "接地导体球",
+        "感应电荷",
+        "电势叠加"
+      ],
+      "type": "numeric",
+      "question": "一半径为 $R$ 的孤立金属球远离地面（忽略大地及细连接导线对球附近电场分布的扰动），并用细导线与大地相连（取无穷远处及大地电势均为零）。现将一点电荷 $+q$ 固定在距金属球球心 $O$ 为 $d = 4R$ 处，待达到静电平衡后，金属球表面感应出的总电荷量 $q'$ 与外部点电荷量 $q$ 的比值 $\\dfrac{q'}{q} =$ ____（注意写出正负号，可填小数或最简分数）。",
+      "answer": [
+        "-1/4"
+      ],
+      "explanation": "静电平衡时接地金属球为等势体，球面上及球内各点（包括球心 $O$）的电势均为零：$U_O = 0$。\n外部点电荷 $+q$ 距球心 $O$ 为 $d$，它在球心 $O$ 处产生的电势为 $U_1(O) = \\dfrac{q}{4\\pi\\varepsilon_0 d}$。\n金属球表面的感应电荷分布虽非球对称，但**所有感应电荷面元 $\\mathrm{d}q'$ 到球心 $O$ 的距离均严格等于球半径 $R$**！因此全部感应电荷在球心 $O$ 处产生的总电势为：\n$$U_2(O) = \\oint_S \\dfrac{\\mathrm{d}q'}{4\\pi\\varepsilon_0 R} = \\dfrac{q'}{4\\pi\\varepsilon_0 R}.$$\n由电势叠加原理 $U_O = U_1(O) + U_2(O) = 0$，解得：\n$$q' = -\\dfrac{R}{d} q.$$\n代入 $d = 4R$，即得 $\\dfrac{q'}{q} = -\\dfrac{1}{4} = -0.25$。"
+    },
+    {
+      "id": "U7-Q4",
+      "unit": "U7",
+      "section": "章节巩固 · 综合证明与计算题",
+      "topic": "均匀带电球体偏心球形空腔内匀强电场的补偿法证明",
+      "difficulty": 3,
+      "tags": [
+        "静电场",
+        "高斯定理",
+        "补偿法",
+        "偏心空腔"
+      ],
+      "type": "essay",
+      "question": "一半径为 $R$、球心为 $O$ 的绝缘实心球体均匀带有体电荷密度为 $\\rho$（$\\rho > 0$）的正电荷。现从该球体内部挖去一个半径为 $r_0$、球心为 $O'$ 的球形空腔（空腔完全位于大球内部，记从大球球心指向空腔球心的位矢 $\\vec{d} = \\overrightarrow{OO'}$，满足 $d + r_0 < R$）。\n（1）用高斯定理推导半径为 $R$、体电荷密度为 $\\rho$ 的完整均匀带电实心球内部距球心位矢为 $\\vec{r}$（$r \\le R$）处的电场强度矢量表达式 $\\vec{E}(\\vec{r})$；\n（2）利用补偿（叠加）原理，严格证明：该偏心球形空腔内部各点的电场强度为**匀强电场**，并写出其矢量表达式 $\\vec{E}_{\\text{腔}}$；\n（3）若大球球心 $O$ 位于空腔外部（即 $r_0 < d < R - r_0$），分别求出空腔中心 $O'$ 与大球球心 $O$ 两处的电场强度矢量 $\\vec{E}_{O'}$ 与 $\\vec{E}_O$，并比较两者的大小与方向关系。",
+      "answer": [
+        "解：（1）**完整均匀带电实心球内部场强**：\n由球对称性，距球心 $O$ 为 $r$（$r \\le R$）处的场强沿径向且大小仅与 $r$ 有关。作半径为 $r$ 的同心高斯球面，由静电场高斯定理：\n$$E(r)\\cdot 4\\pi r^2 = \\dfrac{1}{\\varepsilon_0}\\left(\\dfrac{4}{3}\\pi r^3 \\rho\\right) \\implies E(r) = \\dfrac{\\rho r}{3\\varepsilon_0}.$$\n写成矢量形式（$\\vec{r}$ 由球心 $O$ 指向场点）：\n$$\\vec{E}(\\vec{r}) = \\dfrac{\\rho}{3\\varepsilon_0}\\vec{r} \\qquad (r \\le R).$$\n\n（2）**补偿法证明空腔内为匀强电场**：\n挖去偏心空腔后的带电球体，等效于以下两个完整均匀带电实心球的叠加：\n- 带电球 1：球心在 $O$、半径为 $R$、体电荷密度为 $+\\rho$ 的完整实心球；\n- 带电球 2：球心在 $O'$、半径为 $r_0$、体电荷密度为 $-\\rho$ 的完整实心小球（两者在空腔区域电荷密度叠加为 $+\\rho + (-\\rho) = 0$）。\n\n在空腔内任取一点 $P$，记 $\\vec{r}_1 = \\overrightarrow{OP}$，$\\vec{r}_2 = \\overrightarrow{O'P}$。因为 $P$ 同时位于两完整球内部（$r_1 < R$ 且 $r_2 < r_0$），由（1）的结论和电场叠加原理：\n$$\\vec{E}_1(P) = \\dfrac{\\rho}{3\\varepsilon_0}\\vec{r}_1, \\qquad \\vec{E}_2(P) = \\dfrac{-\\rho}{3\\varepsilon_0}\\vec{r}_2 = -\\dfrac{\\rho}{3\\varepsilon_0}\\vec{r}_2,$$\n$$\\vec{E}_{\\text{腔}}(P) = \\vec{E}_1(P) + \\vec{E}_2(P) = \\dfrac{\\rho}{3\\varepsilon_0}(\\vec{r}_1 - \\vec{r}_2).$$\n由矢量三角形关系 $\\overrightarrow{OO'} + \\overrightarrow{O'P} = \\overrightarrow{OP}$，即 $\\vec{r}_1 - \\vec{r}_2 = \\overrightarrow{OO'} = \\vec{d}$。因此：\n$$\\vec{E}_{\\text{腔}}(P) = \\dfrac{\\rho}{3\\varepsilon_0}\\vec{d}.$$\n上式与场点 $P$ 的位置以及空腔半径 $r_0$ 均无关，故空腔内电场是**匀强电场**，方向恒沿 $\\vec{d}$（由 $O$ 指向 $O'$），大小恒为 $\\dfrac{\\rho d}{3\\varepsilon_0}$。\n\n（3）**当 $r_0 < d < R - r_0$ 时 $O'$ 点与 $O$ 点的场强**：\n- 点 $O'$ 位于空腔中心（属于空腔内部），直接由（2）得：\n  $$\\vec{E}_{O'} = \\dfrac{\\rho}{3\\varepsilon_0}\\vec{d}.$$\n- 点 $O$ 位于完整大球球心，故 $\\vec{E}_1(O) = \\vec{0}$；又因 $d > r_0$，点 $O$ 位于带负电补偿小球（总电荷 $q_- = -\\dfrac{4}{3}\\pi r_0^3 \\rho$，球心在 $O'$）的**外部**，且矢量 $\\overrightarrow{O'O} = -\\vec{d}$。由球外点电荷等效公式：\n  $$\\vec{E}_O = \\vec{E}_1(O) + \\vec{E}_2(O) = \\dfrac{q_-}{4\\pi\\varepsilon_0 d^2}\\left(-\\dfrac{\\vec{d}}{d}\\right) = \\dfrac{-\\frac{4}{3}\\pi r_0^3\\rho}{4\\pi\\varepsilon_0 d^3}(-\\vec{d}) = \\dfrac{\\rho r_0^3}{3\\varepsilon_0 d^3}\\vec{d}.$$\n- **比较**：$\\vec{E}_O$ 与 $\\vec{E}_{O'}$ **方向相同**（均沿 $+\\vec{d}$，即由 $O$ 指向 $O'$），而大小满足 $|\\vec{E}_O| = \\left(\\dfrac{r_0}{d}\\right)^3 |\\vec{E}_{O'}| < |\\vec{E}_{O'}|$（注意：若 $d \\le r_0$ 使 $O$ 点落入空腔内部，则 $\\vec{E}_O = \\vec{E}_{O'} = \\dfrac{\\rho}{3\\varepsilon_0}\\vec{d}$）。"
+      ],
+      "rubric": "（1）正确应用高斯定理推导出球内场强矢量式 $\\vec{E}(\\vec{r}) = \\frac{\\rho}{3\\varepsilon_0}\\vec{r}$（2 分）；（2）正确构造 $+\\rho$ 大球与 $-\\rho$ 小球的叠加模型（2 分），利用 $\\vec{r}_1 - \\vec{r}_2 = \\vec{d}$ 严格证得 $\\vec{E}_{\\text{腔}} = \\frac{\\rho}{3\\varepsilon_0}\\vec{d}$ 为匀强电场（3 分）；（3）正确写出 $\\vec{E}_{O'} = \\frac{\\rho}{3\\varepsilon_0}\\vec{d}$（1 分），区分 $d > r_0$ 时 $O$ 点在负电荷小球外部算出 $\\vec{E}_O = \\frac{\\rho r_0^3}{3\\varepsilon_0 d^3}\\vec{d}$ 并指出两者同向且大小比为 $(r_0/d)^3$（2 分）。",
+      "explanation": "补偿法的核心是利用均匀带电球内部场强 $\\vec{E}(\\vec{r}) \\propto \\vec{r}$ 的线性性质，使场点坐标在矢量相减时精确消去；同时在求球外点（如 $d > r_0$ 时的球心 $O$）场强时，切忌直接套用空腔内公式，而应将负电荷补偿小球按球外点电荷处理。"
+    }
+  ]
+}

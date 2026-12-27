@@ -1,0 +1,818 @@
+{
+  "schema": "quiz-ledger/bank@1",
+  "id": "ouc-smi-final-2026spring",
+  "course": {
+    "institution": "中国海洋大学",
+    "code": "SMI · Final",
+    "title": "Statistical Modeling and Inference",
+    "term": "2026-spring",
+    "language": {
+      "question": "en",
+      "explanation": "en"
+    }
+  },
+  "meta": {
+    "version": "1.0.0",
+    "updated": "2026-12-14",
+    "authors": [
+      "Course Exam Authoring & Review Team"
+    ],
+    "source": "Aligned with OUC Haide College Statistical Modeling and Inference (STATS 2107) Final Exam specifications (2016 Final & 2017 Final Prep) cross-checked against 2025/2026 Spring lectures (Weeks 1-14/15), Assignments 1-3, and F-Distribution Table.",
+    "note": "Original pure-English Final Exam mock bank strictly scoped to verified Statistical Modeling and Inference topics: point estimation & MSE, pivotal CIs & chi-squared variance inference & power, SLR theory & residual diagnostics, MLR matrix theory/R outputs/polynomial regression/ANCOVA, one- and two-way ANOVA, and MLE/Fisher information/Cramér-Rao/Wald inference. Explicitly excludes un-taught topics (MoM, sufficiency/factorization, Neyman-Pearson/LRT, chi-squared goodness-of-fit/contingency tables, nonparametrics/bootstrap)."
+  },
+  "units": [
+    {
+      "id": "F1",
+      "title": "Point Estimation, Confidence Intervals & Power Analysis",
+      "group": "Final Exam Mock"
+    },
+    {
+      "id": "F2",
+      "title": "Simple Linear Regression Theory & Residual Diagnostics",
+      "group": "Final Exam Mock"
+    },
+    {
+      "id": "F3",
+      "title": "Multiple Linear Regression, Polynomial & ANCOVA Models",
+      "group": "Final Exam Mock"
+    },
+    {
+      "id": "F4",
+      "title": "One-Way & Two-Way ANOVA and F-Tests",
+      "group": "Final Exam Mock"
+    },
+    {
+      "id": "F5",
+      "title": "Maximum Likelihood Estimation, Fisher Information & Wald Inference",
+      "group": "Final Exam Mock"
+    }
+  ],
+  "questions": [
+    {
+      "id": "F1-Q1",
+      "unit": "F1",
+      "section": "Section 1: Estimation, CIs & Power",
+      "topic": "MSE Decomposition Proof & Uniform Distribution Application",
+      "difficulty": 2,
+      "tags": [
+        "final-exam",
+        "estimation",
+        "mse",
+        "proof",
+        "uniform"
+      ],
+      "type": "short_answer",
+      "question": "Let $Y_1, \\dots, Y_n$ be i.i.d. random variables with parameter $\\theta$, and let $T = T(Y_1, \\dots, Y_n)$ be an estimator for $\\theta$.\n(a) Define $\\mathrm{MSE}_T(\\theta)$ and $b_T(\\theta)$, and prove that $\\mathrm{MSE}_T(\\theta) = \\mathrm{Var}(T) + b_T(\\theta)^2$.\n(b) Suppose $Y_1, \\dots, Y_n \\stackrel{\\text{i.i.d.}}{\\sim} \\mathrm{Unif}(0, \\theta)$ (so $E[Y_i] = \\theta/2$ and $\\mathrm{Var}(Y_i) = \\theta^2/12$). Using $T = 2\\bar{Y}$ to estimate $\\theta$, show that $T$ is unbiased and find $\\mathrm{MSE}_T(\\theta)$.",
+      "answer": [
+        "(a) $\\mathrm{MSE}_T(\\theta) = E[(T - \\theta)^2]$ and $b_T(\\theta) = E[T] - \\theta$. Writing $T - \\theta = (T - E[T]) + b_T(\\theta)$ gives $\\mathrm{MSE}_T(\\theta) = E[(T - E[T])^2] + 2b_T(\\theta)E[T - E[T]] + b_T(\\theta)^2 = \\mathrm{Var}(T) + b_T(\\theta)^2$ since $E[T - E[T]] = 0$.\n(b) $E[T] = 2E[\\bar{Y}] = 2(\\theta/2) = \\theta$, so $b_T(\\theta) = 0$. Thus $\\mathrm{MSE}_T(\\theta) = \\mathrm{Var}(2\\bar{Y}) = 4\\cdot \\frac{\\theta^2 / 12}{n} = \\frac{\\theta^2}{3n}$."
+      ],
+      "rubric": "Award marks for: (a) accurate definitions of MSE and bias plus clean cross-term cancellation proof; (b) showing $E[2\\bar{Y}] = \\theta$ and computing $\\mathrm{Var}(2\\bar{Y}) = 4\\mathrm{Var}(Y_1)/n = \\theta^2/(3n)$.",
+      "explanation": "This follows the signature Question 1 structure of the 2016 and 2017 STATS 2107 final exams using the Uniform distribution from Appendix B."
+    },
+    {
+      "id": "F1-Q2",
+      "unit": "F1",
+      "section": "Section 1: Estimation, CIs & Power",
+      "topic": "One-Sided Chi-Squared Confidence Interval for Variance",
+      "difficulty": 2,
+      "tags": [
+        "final-exam",
+        "confidence-interval",
+        "chi-square",
+        "variance",
+        "r-output"
+      ],
+      "type": "numeric",
+      "question": "A random sample of $n = 25$ observations from a normal distribution $N(\\mu, \\sigma^2)$ has sample standard deviation $s = 3.2$. Using the R quantile output below, calculate the upper bound $U$ of a one-sided $95\\%$ confidence interval for $\\sigma^2$ of the form $(0, U)$ (round to 3 decimal places).\n```\nqchisq(0.05, 24)\n## [1] 13.84843\nqchisq(0.05, 24, lower.tail = FALSE)\n## [1] 36.41503\nqchisq(0.025, 24)\n## [1] 12.40115\nqchisq(0.025, 24, lower.tail = FALSE)\n## [1] 39.36408\n```",
+      "answer": [
+        "17.746"
+      ],
+      "tolerance": {
+        "absolute": 0.005
+      },
+      "explanation": "Since $W = \\frac{(n-1)S^2}{\\sigma^2} \\sim \\chi^2_{24}$, we choose $c_1$ such that $P(W > c_1) = 0.95$, i.e., $P(W \\le c_1) = 0.05$, which is `qchisq(0.05, 24) = 13.84843`. Inverting $\\frac{(n-1)S^2}{\\sigma^2} > c_1$ gives $\\sigma^2 < \\frac{(n-1)S^2}{c_1}$, so\n$$U = \\frac{24 \\times 3.2^2}{13.84843} = \\frac{245.76}{13.84843} \\approx 17.746.$$"
+    },
+    {
+      "id": "F1-Q3",
+      "unit": "F1",
+      "section": "Section 1: Estimation, CIs & Power",
+      "topic": "Biasedness of Sample Standard Deviation S",
+      "difficulty": 2,
+      "tags": [
+        "final-exam",
+        "estimation",
+        "bias",
+        "proof"
+      ],
+      "type": "short_answer",
+      "question": "Let $S^2$ be the usual unbiased sample variance of an i.i.d. random sample with finite variance $\\sigma^2 > 0$, and let $S = \\sqrt{S^2}$ be the sample standard deviation. Assuming $\\mathrm{Var}(S) > 0$, prove that $S$ is biased downward for $\\sigma$, i.e., $E[S] < \\sigma$.",
+      "answer": [
+        "Since $\\mathrm{Var}(S) = E[S^2] - (E[S])^2 > 0$ and $S^2$ is unbiased for $\\sigma^2$ ($E[S^2] = \\sigma^2$), we obtain $(E[S])^2 = E[S^2] - \\mathrm{Var}(S) = \\sigma^2 - \\mathrm{Var}(S) < \\sigma^2$. Because $S \\ge 0$ and $\\sigma > 0$, taking positive square roots yields $E[S] < \\sigma$, so $b_S(\\sigma) = E[S] - \\sigma < 0$."
+      ],
+      "rubric": "Award full marks for: (1) invoking $\\mathrm{Var}(S) = E[S^2] - (E[S])^2 > 0$; (2) substituting $E[S^2] = \\sigma^2$; (3) deducing $(E[S])^2 < \\sigma^2$ and hence $E[S] < \\sigma$ since $E[S] \\ge 0, \\sigma > 0$.",
+      "explanation": "This proof mirrors 2017 Final Prep Question 2(c). An unbiased estimator of $\\sigma^2$ does not generally remain unbiased after a nonlinear strictly concave transformation such as the square root."
+    },
+    {
+      "id": "F1-Q4",
+      "unit": "F1",
+      "section": "Section 1: Estimation, CIs & Power",
+      "topic": "Power of a Two-Sided z-Test",
+      "difficulty": 2,
+      "tags": [
+        "final-exam",
+        "hypothesis-testing",
+        "power",
+        "z-test"
+      ],
+      "type": "numeric",
+      "question": "Let $Y_1, \\dots, Y_{25} \\stackrel{\\text{i.i.d.}}{\\sim} N(\\mu, \\sigma^2 = 16)$ with known variance $\\sigma^2 = 16$. We conduct a two-sided $z$-test of $H_0: \\mu = 10$ versus $H_a: \\mu \\neq 10$ at $\\alpha = 0.05$ (rejecting if $|Z^*| \\ge 1.96$, where $Z^* = \\frac{\\bar{Y} - 10}{\\sigma / \\sqrt{25}}$). Using the R output below, compute the power of the test when the true mean is $\\mu = 12$ (round to 4 decimal places).\n```\npnorm(-4.46)\n## [1] 4.10e-06\npnorm(-0.54)\n## [1] 0.294599\n```",
+      "answer": [
+        "0.7054"
+      ],
+      "tolerance": {
+        "absolute": 0.0005
+      },
+      "explanation": "Under $\\mu = 12$, the non-centrality shift is $\\delta = \\frac{\\mu - \\mu_0}{\\sigma / \\sqrt{n}} = \\frac{12 - 10}{4/5} = 2.5$, so $Z^* \\sim N(2.5, 1)$. Using the two-sided power formula,\n$$P(|Z^*| \\ge 1.96) = P(Z \\le -1.96 - 2.5) + 1 - P(Z \\le 1.96 - 2.5) = \\Phi(-4.46) + 1 - \\Phi(-0.54)$$\n$$= 0.0000041 + (1 - 0.294599) \\approx 0.7054.$$"
+    },
+    {
+      "id": "F1-Q5",
+      "unit": "F1",
+      "section": "Section 1: Estimation, CIs & Power",
+      "topic": "Two-Sample Proportion z-Test",
+      "difficulty": 2,
+      "tags": [
+        "final-exam",
+        "proportions",
+        "hypothesis-testing",
+        "z-test"
+      ],
+      "type": "compound",
+      "question": "To compare defect rates between two electronics assembly lines, an inspector checks $n_1 = 150$ units from Line 1 and finds $x_1 = 36$ defective units, and independently checks $n_2 = 120$ units from Line 2 and finds $x_2 = 18$ defective units. We test $H_0: p_1 = p_2$ versus $H_a: p_1 \\neq p_2$ using the large-sample pooled two-proportion $z$-test.",
+      "prompts": [
+        "(a) Compute the exact pooled sample proportion $\\hat{p} = \\frac{x_1 + x_2}{n_1 + n_2}$.",
+        "(b) Compute the observed test statistic $z_{\\mathrm{obs}}$ (round to 3 decimal places)."
+      ],
+      "answer": [
+        "0.2",
+        "1.837"
+      ],
+      "tolerance": [
+        null,
+        {
+          "absolute": 0.005
+        }
+      ],
+      "explanation": "(a) $\\hat{p}_1 = 36/150 = 0.24$, $\\hat{p}_2 = 18/120 = 0.15$, and the pooled proportion under $H_0$ is $\\hat{p} = \\frac{36 + 18}{150 + 120} = \\frac{54}{270} = 0.2$.\n(b) The pooled standard error is $\\sqrt{0.2(0.8)\\left(\\frac{1}{150} + \\frac{1}{120}\\right)} = \\sqrt{0.16 \\times 0.015} = \\sqrt{0.0024} \\approx 0.048990$, so\n$$z_{\\mathrm{obs}} = \\frac{0.24 - 0.15}{0.048990} = \\frac{0.09}{0.048990} \\approx 1.837.$$"
+    },
+    {
+      "id": "F1-Q6",
+      "unit": "F1",
+      "section": "Section 1: Estimation, CIs & Power",
+      "topic": "Definition of a Pivotal Quantity",
+      "difficulty": 1,
+      "tags": [
+        "final-exam",
+        "pivotal-quantity",
+        "confidence-interval"
+      ],
+      "type": "single_choice",
+      "question": "Suppose $Y_1, \\dots, Y_n \\stackrel{\\text{i.i.d.}}{\\sim} N(\\mu, \\sigma^2)$ where BOTH $\\mu$ and $\\sigma^2$ are unknown. Which of the following is a valid pivotal quantity for constructing an exact confidence interval for $\\mu$?",
+      "options": [
+        {
+          "label": "A",
+          "text": "$\\dfrac{\\bar{Y} - \\mu}{S / \\sqrt{n}}$"
+        },
+        {
+          "label": "B",
+          "text": "$\\dfrac{\\bar{Y} - \\mu}{\\sigma / \\sqrt{n}}$"
+        },
+        {
+          "label": "C",
+          "text": "$\\dfrac{(n-1)S^2}{\\sigma^2}$"
+        },
+        {
+          "label": "D",
+          "text": "$\\bar{Y} - \\mu$"
+        }
+      ],
+      "answer": "A",
+      "explanation": "A pivotal quantity for $\\mu$ must (i) be a function of the data and the target parameter $\\mu$ (containing no unknown nuisance parameters like $\\sigma$), and (ii) have a sampling distribution completely independent of all unknown parameters. Only $\\frac{\\bar{Y}-\\mu}{S/\\sqrt{n}} \\sim t_{n-1}$ satisfies both conditions when $\\sigma^2$ is unknown (B contains unknown $\\sigma$; C does not depend on $\\mu$; D has distribution $N(0, \\sigma^2/n)$ depending on $\\sigma^2$)."
+    },
+    {
+      "id": "F2-Q1",
+      "unit": "F2",
+      "section": "Section 2: SLR Theory & Diagnostics",
+      "topic": "Variance of Fitted Values and Residuals in SLR",
+      "difficulty": 3,
+      "tags": [
+        "final-exam",
+        "slr",
+        "proof",
+        "residuals"
+      ],
+      "type": "short_answer",
+      "question": "Consider the simple linear regression model $Y_i = \\beta_0 + \\beta_1 x_i + \\varepsilon_i$ with independent $\\varepsilon_i \\sim N(0, \\sigma^2)$. Assume $\\mathrm{Var}(\\hat{\\beta}_0) = \\sigma^2\\!\\left(\\frac{1}{n} + \\frac{\\bar{x}^2}{S_{xx}}\\right)$, $\\mathrm{Var}(\\hat{\\beta}_1) = \\frac{\\sigma^2}{S_{xx}}$, $\\mathrm{Cov}(\\hat{\\beta}_0, \\hat{\\beta}_1) = -\\frac{\\sigma^2\\bar{x}}{S_{xx}}$, and $\\mathrm{Cov}(Y_i, \\hat{\\beta}_0 + \\hat{\\beta}_1 x_i) = \\sigma^2\\!\\left(\\frac{1}{n} + \\frac{(x_i - \\bar{x})^2}{S_{xx}}\\right)$.\n(a) Derive $\\mathrm{Var}(\\hat{\\beta}_0 + \\hat{\\beta}_1 x_i)$.\n(b) Prove that the $i$-th residual $\\hat{E}_i = Y_i - (\\hat{\\beta}_0 + \\hat{\\beta}_1 x_i)$ has variance $\\mathrm{Var}(\\hat{E}_i) = \\sigma^2\\!\\left(1 - \\frac{1}{n} - \\frac{(x_i - \\bar{x})^2}{S_{xx}}\\right)$.",
+      "answer": [
+        "(a) $\\mathrm{Var}(\\hat{\\beta}_0 + \\hat{\\beta}_1 x_i) = \\mathrm{Var}(\\hat{\\beta}_0) + x_i^2\\mathrm{Var}(\\hat{\\beta}_1) + 2x_i\\mathrm{Cov}(\\hat{\\beta}_0, \\hat{\\beta}_1) = \\sigma^2\\!\\left(\\frac{1}{n} + \\frac{\\bar{x}^2 + x_i^2 - 2x_i\\bar{x}}{S_{xx}}\\right) = \\sigma^2\\!\\left(\\frac{1}{n} + \\frac{(x_i - \\bar{x})^2}{S_{xx}}\\right)$.\n(b) Letting $\\hat{Y}_i = \\hat{\\beta}_0 + \\hat{\\beta}_1 x_i$, $\\mathrm{Var}(\\hat{E}_i) = \\mathrm{Var}(Y_i - \\hat{Y}_i) = \\mathrm{Var}(Y_i) + \\mathrm{Var}(\\hat{Y}_i) - 2\\mathrm{Cov}(Y_i, \\hat{Y}_i) = \\sigma^2 + \\sigma^2\\!\\left(\\frac{1}{n} + \\frac{(x_i-\\bar{x})^2}{S_{xx}}\\right) - 2\\sigma^2\\!\\left(\\frac{1}{n} + \\frac{(x_i-\\bar{x})^2}{S_{xx}}\\right) = \\sigma^2\\!\\left(1 - \\frac{1}{n} - \\frac{(x_i - \\bar{x})^2}{S_{xx}}\\right)$."
+      ],
+      "rubric": "Award marks for: (a) expanding $\\mathrm{Var}(\\hat{\\beta}_0 + x_i\\hat{\\beta}_1)$ with covariance term and factoring $\\bar{x}^2 - 2x_i\\bar{x} + x_i^2 = (x_i-\\bar{x})^2$; (b) expanding $\\mathrm{Var}(Y_i - \\hat{Y}_i) = \\mathrm{Var}(Y_i) + \\mathrm{Var}(\\hat{Y}_i) - 2\\mathrm{Cov}(Y_i, \\hat{Y}_i)$ and substituting part (a) and the given covariance.",
+      "explanation": "This mirrors Question 3 of the 2016 Final Exam and Week 9 lecture theorems."
+    },
+    {
+      "id": "F2-Q2",
+      "unit": "F2",
+      "section": "Section 2: SLR Theory & Diagnostics",
+      "topic": "Covariance Between OLS Intercept and Slope",
+      "difficulty": 2,
+      "tags": [
+        "final-exam",
+        "slr",
+        "covariance"
+      ],
+      "type": "numeric",
+      "question": "In a simple linear regression model with $n = 20$ observations, $\\bar{x} = 5$, $S_{xx} = 100$, and error variance $\\sigma^2 = 10$, compute the exact covariance $\\mathrm{Cov}(\\hat{\\beta}_0, \\hat{\\beta}_1)$ as a simplified fraction.",
+      "answer": [
+        "-1/2"
+      ],
+      "explanation": "From the SLR distributional results,\n$$\\mathrm{Cov}(\\hat{\\beta}_0, \\hat{\\beta}_1) = -\\frac{\\sigma^2 \\bar{x}}{S_{xx}} = -\\frac{10 \\times 5}{100} = -\\frac{1}{2}.$$\nNotice that when $\\bar{x} = 0$ (centered predictor), $\\hat{\\beta}_0$ and $\\hat{\\beta}_1$ are uncorrelated (and independent under normality)."
+    },
+    {
+      "id": "F2-Q3",
+      "unit": "F2",
+      "section": "Section 2: SLR Theory & Diagnostics",
+      "topic": "Interpreting R Linear Model Diagnostic Plots",
+      "difficulty": 2,
+      "tags": [
+        "final-exam",
+        "diagnostics",
+        "r-plots",
+        "matching"
+      ],
+      "type": "matching",
+      "question": "When inspecting the four standard diagnostic plots produced by `plot(lm_model)` in R, match each plot to the primary linear-model assumption or diagnostic feature it is designed to assess.",
+      "prompts": [
+        "Residuals vs Fitted",
+        "Normal Q-Q",
+        "Scale-Location ($\\sqrt{|\\text{Standardized residuals}|}$ vs Fitted)",
+        "Residuals vs Leverage (with Cook's distance contours)"
+      ],
+      "options": [
+        {
+          "label": "A",
+          "text": "Linearity of the mean function (zero-mean trend across fitted values)"
+        },
+        {
+          "label": "B",
+          "text": "Normality of the random error terms $\\varepsilon_i$"
+        },
+        {
+          "label": "C",
+          "text": "Constant error variance (homoscedasticity)"
+        },
+        {
+          "label": "D",
+          "text": "High-leverage and influential observations distorting the fitted regression"
+        }
+      ],
+      "answer": [
+        "A",
+        "B",
+        "C",
+        "D"
+      ],
+      "explanation": "In R's 2×2 `plot(lm_model)` layout: Residuals vs Fitted checks linearity (and can also reveal non-constant spread), Normal Q-Q checks whether standardized residuals follow theoretical normal quantiles, Scale-Location specifically assesses constant variance (homoscedasticity), and Residuals vs Leverage highlights high-leverage or Cook's-distance influential points."
+    },
+    {
+      "id": "F2-Q4",
+      "unit": "F2",
+      "section": "Section 2: SLR Theory & Diagnostics",
+      "topic": "Diagnosing Heteroscedasticity from Residual Plots",
+      "difficulty": 2,
+      "tags": [
+        "final-exam",
+        "diagnostics",
+        "heteroscedasticity"
+      ],
+      "type": "single_choice",
+      "question": "In the diagnostic plots of a fitted multiple linear regression model, the Residuals vs Fitted plot shows points scattered symmetrically around $0$ with no curved trend, the Normal Q-Q plot lies close to the $45^\\circ$ reference line, no points exceed Cook's distance $0.5$, but the vertical spread of residuals grows systematically from left to right (a clear funnel shape) and the red smoother in Scale-Location slopes steadily upward. Which linear regression assumption is primarily violated?",
+      "options": [
+        {
+          "label": "A",
+          "text": "Constant error variance (homoscedasticity)."
+        },
+        {
+          "label": "B",
+          "text": "Linearity of the conditional mean."
+        },
+        {
+          "label": "C",
+          "text": "Normality of the error distribution."
+        },
+        {
+          "label": "D",
+          "text": "Absence of influential observations."
+        }
+      ],
+      "answer": "A",
+      "explanation": "A funnel/megaphone pattern in Residuals vs Fitted coupled with a rising trend in the Scale-Location plot indicates that $\\mathrm{Var}(\\varepsilon_i)$ increases with the fitted value—a classic violation of homoscedasticity (constant variance)."
+    },
+    {
+      "id": "F2-Q5",
+      "unit": "F2",
+      "section": "Section 2: SLR Theory & Diagnostics",
+      "topic": "Properties of Raw OLS Residuals",
+      "difficulty": 1,
+      "tags": [
+        "final-exam",
+        "slr",
+        "residuals"
+      ],
+      "type": "true_false",
+      "question": "In ordinary least squares simple linear regression with an intercept, every raw residual $\\hat{e}_i = Y_i - \\hat{Y}_i$ has identical variance equal to $\\sigma^2$, regardless of the value of $x_i$.",
+      "answer": false,
+      "explanation": "False. Although the true errors $\\varepsilon_i$ have constant variance $\\sigma^2$, the OLS residuals satisfy $\\mathrm{Var}(\\hat{e}_i) = \\sigma^2\\!\\left(1 - \\frac{1}{n} - \\frac{(x_i - \\bar{x})^2}{S_{xx}}\\right)$, which is strictly smaller than $\\sigma^2$ and decreases as $x_i$ moves farther from $\\bar{x}$. This is why standardized residuals divide by $\\sqrt{1 - h_{ii}}$."
+    },
+    {
+      "id": "F3-Q1",
+      "unit": "F3",
+      "section": "Section 3: Multiple Linear Regression, Polynomial & ANCOVA",
+      "topic": "Exact Matrix OLS Estimation",
+      "difficulty": 2,
+      "tags": [
+        "final-exam",
+        "mlr",
+        "matrix-ols"
+      ],
+      "type": "compound",
+      "question": "Consider the multiple linear regression model $\\mathbf{Y} = \\mathbf{X}\\boldsymbol{\\beta} + \\boldsymbol{\\varepsilon}$ with $n = 4$ observations and $p = 3$ parameters ($\\boldsymbol{\\beta} = (\\beta_0, \\beta_1, \\beta_2)^\\top$), where\n$$\\mathbf{X} = \\begin{pmatrix} 1 & -1 & -1 \\\\ 1 & -1 & 1 \\\\ 1 & 1 & -1 \\\\ 1 & 1 & 1 \\end{pmatrix}, \\qquad \\mathbf{y} = \\begin{pmatrix} 3 \\\\ 9 \\\\ 11 \\\\ 13 \\end{pmatrix}.$$\nCompute the exact least squares estimates $\\hat{\\boldsymbol{\\beta}} = (\\mathbf{X}^\\top \\mathbf{X})^{-1} \\mathbf{X}^\\top \\mathbf{y}$ and the residual sum of squares $\\mathrm{SSE} = \\|\\mathbf{y} - \\mathbf{X}\\hat{\\boldsymbol{\\beta}}\\|^2$.",
+      "prompts": [
+        "(a) Exact value of $\\hat{\\beta}_0$.",
+        "(b) Exact value of $\\hat{\\beta}_1$.",
+        "(c) Exact value of $\\hat{\\beta}_2$.",
+        "(d) Exact value of $\\mathrm{SSE}$."
+      ],
+      "answer": [
+        "9",
+        "3",
+        "2",
+        "4"
+      ],
+      "explanation": "Because the columns of $\\mathbf{X}$ are mutually orthogonal, $\\mathbf{X}^\\top\\mathbf{X} = 4\\mathbf{I}_3$, so $(\\mathbf{X}^\\top\\mathbf{X})^{-1} = \\frac{1}{4}\\mathbf{I}_3$. Computing $\\mathbf{X}^\\top\\mathbf{y} = (3+9+11+13,\\; -3-9+11+13,\\; -3+9-11+13)^\\top = (36, 12, 8)^\\top$ yields\n$$\\hat{\\boldsymbol{\\beta}} = \\frac{1}{4}\\begin{pmatrix}36\\\\12\\\\8\\end{pmatrix} = \\begin{pmatrix}9\\\\3\\\\2\\end{pmatrix}.$$\nThe fitted values are $\\mathbf{X}\\hat{\\boldsymbol{\\beta}} = (4, 8, 10, 14)^\\top$, giving residuals $\\hat{\\mathbf{e}} = (-1, 1, 1, -1)^\\top$ and $\\mathrm{SSE} = (-1)^2 + 1^2 + 1^2 + (-1)^2 = 4$."
+    },
+    {
+      "id": "F3-Q2",
+      "unit": "F3",
+      "section": "Section 3: Multiple Linear Regression, Polynomial & ANCOVA",
+      "topic": "Matrix Theory Proof of OLS Optimality",
+      "difficulty": 3,
+      "tags": [
+        "final-exam",
+        "mlr",
+        "proof",
+        "matrix-ols"
+      ],
+      "type": "essay",
+      "question": "Consider the multiple linear regression model $\\mathbf{Y} = \\mathbf{X}\\boldsymbol{\\beta} + \\boldsymbol{\\varepsilon}$, where $\\mathbf{X}$ is an $n \\times p$ design matrix with linearly independent columns and $\\hat{\\boldsymbol{\\beta}} = (\\mathbf{X}^\\top\\mathbf{X})^{-1}\\mathbf{X}^\\top\\mathbf{y}$.\n(a) Prove that the symmetric $p \\times p$ matrix $\\mathbf{X}^\\top\\mathbf{X}$ is invertible.\n(b) Prove the orthogonality identity $(\\mathbf{y} - \\mathbf{X}\\hat{\\boldsymbol{\\beta}})^\\top (\\mathbf{X}\\hat{\\boldsymbol{\\beta}} - \\mathbf{X}\\boldsymbol{\\beta}) = 0$ for every $\\boldsymbol{\\beta} \\in \\mathbb{R}^p$.\n(c) Deduce that $\\|\\mathbf{y} - \\mathbf{X}\\boldsymbol{\\beta}\\|^2 = \\|\\mathbf{y} - \\mathbf{X}\\hat{\\boldsymbol{\\beta}}\\|^2 + \\|\\mathbf{X}\\hat{\\boldsymbol{\\beta}} - \\mathbf{X}\\boldsymbol{\\beta}\\|^2$, and explain why $\\hat{\\boldsymbol{\\beta}}$ is the unique least squares estimator.",
+      "answer": [
+        "(a) Suppose $(\\mathbf{X}^\\top\\mathbf{X})\\mathbf{v} = \\mathbf{0}$ for some $\\mathbf{v} \\in \\mathbb{R}^p$. Multiplying on the left by $\\mathbf{v}^\\top$ gives $\\mathbf{v}^\\top\\mathbf{X}^\\top\\mathbf{X}\\mathbf{v} = \\|\\mathbf{X}\\mathbf{v}\\|^2 = 0$, so $\\mathbf{X}\\mathbf{v} = \\mathbf{0}$. Because the columns of $\\mathbf{X}$ are linearly independent, $\\mathbf{v} = \\mathbf{0}$. Hence the null space of $\\mathbf{X}^\\top\\mathbf{X}$ is trivial and $\\mathbf{X}^\\top\\mathbf{X}$ is invertible.\n(b) Note that $\\mathbf{X}^\\top(\\mathbf{y} - \\mathbf{X}\\hat{\\boldsymbol{\\beta}}) = \\mathbf{X}^\\top\\mathbf{y} - (\\mathbf{X}^\\top\\mathbf{X})(\\mathbf{X}^\\top\\mathbf{X})^{-1}\\mathbf{X}^\\top\\mathbf{y} = \\mathbf{0}$. Therefore $(\\mathbf{y} - \\mathbf{X}\\hat{\\boldsymbol{\\beta}})^\\top(\\mathbf{X}\\hat{\\boldsymbol{\\beta}} - \\mathbf{X}\\boldsymbol{\\beta}) = (\\mathbf{y} - \\mathbf{X}\\hat{\\boldsymbol{\\beta}})^\\top\\mathbf{X}(\\hat{\\boldsymbol{\\beta}} - \\boldsymbol{\\beta}) = \\mathbf{0}^\\top(\\hat{\\boldsymbol{\\beta}} - \\boldsymbol{\\beta}) = 0$.\n(c) Writing $\\mathbf{y} - \\mathbf{X}\\boldsymbol{\\beta} = (\\mathbf{y} - \\mathbf{X}\\hat{\\boldsymbol{\\beta}}) + (\\mathbf{X}\\hat{\\boldsymbol{\\beta}} - \\mathbf{X}\\boldsymbol{\\beta})$ and expanding the squared norm gives $\\|\\mathbf{y} - \\mathbf{X}\\boldsymbol{\\beta}\\|^2 = \\|\\mathbf{y} - \\mathbf{X}\\hat{\\boldsymbol{\\beta}}\\|^2 + \\|\\mathbf{X}\\hat{\\boldsymbol{\\beta}} - \\mathbf{X}\\boldsymbol{\\beta}\\|^2 + 2(\\mathbf{y} - \\mathbf{X}\\hat{\\boldsymbol{\\beta}})^\\top(\\mathbf{X}\\hat{\\boldsymbol{\\beta}} - \\mathbf{X}\\boldsymbol{\\beta}) = \\|\\mathbf{y} - \\mathbf{X}\\hat{\\boldsymbol{\\beta}}\\|^2 + \\|\\mathbf{X}(\\hat{\\boldsymbol{\\beta}} - \\boldsymbol{\\beta})\\|^2$. Since $\\|\\mathbf{X}(\\hat{\\boldsymbol{\\beta}} - \\boldsymbol{\\beta})\\|^2 \\ge 0$ with equality if and only if $\\mathbf{X}(\\hat{\\boldsymbol{\\beta}} - \\boldsymbol{\\beta}) = \\mathbf{0} \\iff \\boldsymbol{\\beta} = \\hat{\\boldsymbol{\\beta}}$ (by full column rank), $\\hat{\\boldsymbol{\\beta}}$ uniquely minimizes $\\|\\mathbf{y} - \\mathbf{X}\\boldsymbol{\\beta}\\|^2$."
+      ],
+      "rubric": "Award marks for: (a) proving $\\mathbf{X}^\\top\\mathbf{X}\\mathbf{v}=\\mathbf{0} \\implies \\|\\mathbf{X}\\mathbf{v}\\|^2=0 \\implies \\mathbf{v}=\\mathbf{0}$; (b) verifying normal equations $\\mathbf{X}^\\top(\\mathbf{y}-\\mathbf{X}\\hat{\\boldsymbol{\\beta}})=\\mathbf{0}$ and zero inner product; (c) Pythagorean expansion and using non-negativity plus column independence for uniqueness.",
+      "explanation": "This mirrors Question 3 of the 2017 Final Exam Prep and Module 3 (2025 W10) matrix linear-model proofs."
+    },
+    {
+      "id": "F3-Q3",
+      "unit": "F3",
+      "section": "Section 3: Multiple Linear Regression, Polynomial & ANCOVA",
+      "topic": "MLR Prediction Error Distribution & Prediction Interval",
+      "difficulty": 3,
+      "tags": [
+        "final-exam",
+        "mlr",
+        "prediction-interval",
+        "proof"
+      ],
+      "type": "short_answer",
+      "question": "In the normal multiple linear regression model $\\mathbf{Y} = \\mathbf{X}\\boldsymbol{\\beta} + \\boldsymbol{\\varepsilon}$ ($\\boldsymbol{\\varepsilon} \\sim N(\\mathbf{0}, \\sigma^2\\mathbf{I}_n)$), let $Y_0 \\sim N(\\mathbf{x}_0^\\top\\boldsymbol{\\beta}, \\sigma^2)$ be an independent future observation at covariate vector $\\mathbf{x}_0$, with point predictor $\\hat{Y}_0 = \\mathbf{x}_0^\\top\\hat{\\boldsymbol{\\beta}}$. Assume $\\hat{\\boldsymbol{\\beta}} \\sim N(\\boldsymbol{\\beta}, \\sigma^2(\\mathbf{X}^\\top\\mathbf{X})^{-1})$.\n(a) Derive the exact distribution of the prediction error $Y_0 - \\hat{Y}_0$.\n(b) Derive the $100(1 - \\alpha)\\%$ prediction interval for $Y_0$ when $\\sigma^2$ is known, and state how the interval changes when $\\sigma^2$ is unknown and estimated by $S_e^2 = \\mathrm{SSE}/(n - p)$.",
+      "answer": [
+        "(a) Both $Y_0$ and $\\hat{Y}_0$ are normal and independent (since $Y_0$ is independent of the training data $\\mathbf{Y}$). We have $E[Y_0 - \\hat{Y}_0] = \\mathbf{x}_0^\\top\\boldsymbol{\\beta} - \\mathbf{x}_0^\\top\\boldsymbol{\\beta} = 0$ and $\\mathrm{Var}(Y_0 - \\hat{Y}_0) = \\mathrm{Var}(Y_0) + \\mathrm{Var}(\\mathbf{x}_0^\\top\\hat{\\boldsymbol{\\beta}}) = \\sigma^2 + \\sigma^2\\mathbf{x}_0^\\top(\\mathbf{X}^\\top\\mathbf{X})^{-1}\\mathbf{x}_0 = \\sigma^2\\!\\left(1 + \\mathbf{x}_0^\\top(\\mathbf{X}^\\top\\mathbf{X})^{-1}\\mathbf{x}_0\\right)$. Hence $Y_0 - \\hat{Y}_0 \\sim N\\!\\left(0,\\, \\sigma^2\\!\\left(1 + \\mathbf{x}_0^\\top(\\mathbf{X}^\\top\\mathbf{X})^{-1}\\mathbf{x}_0\\right)\\right)$.\n(b) Standardizing gives $Z = \\frac{Y_0 - \\hat{Y}_0}{\\sigma\\sqrt{1 + \\mathbf{x}_0^\\top(\\mathbf{X}^\\top\\mathbf{X})^{-1}\\mathbf{x}_0}} \\sim N(0,1)$. Pivoting $P(|Z| \\le z_{\\alpha/2}) = 1-\\alpha$ yields $\\hat{Y}_0 \\pm z_{\\alpha/2}\\sigma\\sqrt{1 + \\mathbf{x}_0^\\top(\\mathbf{X}^\\top\\mathbf{X})^{-1}\\mathbf{x}_0}$. When $\\sigma^2$ is unknown, replace $\\sigma$ by $S_e$ and $z_{\\alpha/2}$ by $t_{n-p,\\, \\alpha/2}$."
+      ],
+      "rubric": "Award marks for: (a) citing independence of $Y_0$ and $\\hat{Y}_0$, zero mean, and exact variance $\\sigma^2(1 + \\mathbf{x}_0^\\top(\\mathbf{X}^\\top\\mathbf{X})^{-1}\\mathbf{x}_0)$; (b) pivoting $Z \\sim N(0,1)$ to obtain the known-$\\sigma$ PI and correctly stating the unknown-$\\sigma$ replacement ($S_e$ and $t_{n-p,\\alpha/2}$).",
+      "explanation": "This mirrors Question 4 of the 2016 Final Exam and Module 3 MLR prediction inference."
+    },
+    {
+      "id": "F3-Q4",
+      "unit": "F3",
+      "section": "Section 3: Multiple Linear Regression, Polynomial & ANCOVA",
+      "topic": "Completing Missing Entries & Inference from R lm() Output",
+      "difficulty": 2,
+      "tags": [
+        "final-exam",
+        "mlr",
+        "r-output",
+        "confidence-interval"
+      ],
+      "type": "compound",
+      "question": "A chemical engineering study fits a multiple linear regression model predicting reaction `Yield` from `Temp`, `Pressure`, and `Catalyst`. Two entries in the R `summary()` output below have been masked (`?????`). Given $t_{36, 0.025} = 2.028$, answer parts (a)–(d).\n```\nCall:\nlm(formula = Yield ~ Temp + Pressure + Catalyst, data = reactor)\n\nResiduals:\n    Min      1Q  Median      3Q     Max \n-8.2951 -1.9816  0.1513  2.1799  5.8244\n\nCoefficients:\n            Estimate Std. Error t value Pr(>|t|)    \n(Intercept)    ?????     5.5974   3.877 0.000431 ***\nTemp          0.4139     0.0290  14.279  < 2e-16 ***\nPressure     -3.5809     0.6397   ????? 2.40e-06 ***\nCatalyst     -0.5383     1.0416  -0.517 0.608476    \n---\nSignif. codes:  0 '***' 0.001 '**' 0.01 '*' 0.05 '.' 0.1 ' ' 1\n\nResidual standard error: 3.1931 on 36 degrees of freedom\nMultiple R-squared:  0.8636,\tAdjusted R-squared:  0.8522 \nF-statistic: 75.95 on 3 and 36 DF,  p-value: 1.224e-15\n```",
+      "prompts": [
+        "(a) How many observations $n$ are in the dataset?",
+        "(b) Compute the missing $t$-statistic for `Pressure` (round to 3 decimal places).",
+        "(c) Compute the missing `Estimate` for `(Intercept)` (round to 2 decimal places).",
+        "(d) Using $t_{36, 0.025} = 2.028$, compute the upper endpoint of the two-sided $95\\%$ confidence interval for $\\beta_{\\mathrm{Pressure}}$ (round to 3 decimal places)."
+      ],
+      "answer": [
+        "40",
+        "-5.598",
+        "21.70",
+        "-2.284"
+      ],
+      "tolerance": [
+        null,
+        {
+          "absolute": 0.005
+        },
+        {
+          "absolute": 0.02
+        },
+        {
+          "absolute": 0.005
+        }
+      ],
+      "explanation": "(a) There are $p = 4$ regression parameters (intercept + 3 predictors) and residual $\\mathrm{df} = n - p = 36$, so $n = 36 + 4 = 40$.\n(b) $t_{\\mathrm{Pressure}} = \\frac{\\hat{\\beta}_{\\mathrm{Pressure}}}{\\mathrm{SE}(\\hat{\\beta}_{\\mathrm{Pressure}})} = \\frac{-3.5809}{0.6397} \\approx -5.598$.\n(c) $\\hat{\\beta}_0 = t_0 \\times \\mathrm{SE}(\\hat{\\beta}_0) = 3.877 \\times 5.5974 \\approx 21.70$.\n(d) The 95% CI for $\\beta_{\\mathrm{Pressure}}$ is $-3.5809 \\pm 2.028 \\times 0.6397 = (-4.878,\\, -2.284)$, so the upper endpoint is $-2.284$. Notice also that the overall $F = 75.95$ on $(3, 36)$ df ($P = 1.224 \\times 10^{-15}$) strongly rejects $H_0: \\beta_1 = \\beta_2 = \\beta_3 = 0$, whereas `Catalyst` ($P = 0.6085$) is not individually significant."
+    },
+    {
+      "id": "F3-Q5",
+      "unit": "F3",
+      "section": "Section 3: Multiple Linear Regression, Polynomial & ANCOVA",
+      "topic": "Partial F-Test for Nested Linear Models",
+      "difficulty": 2,
+      "tags": [
+        "final-exam",
+        "mlr",
+        "partial-f-test",
+        "nested-models"
+      ],
+      "type": "numeric",
+      "question": "A full multiple linear regression model with $p = 6$ parameters (an intercept and 5 predictors) fitted to $n = 36$ observations yields residual sum of squares $\\mathrm{SSE}_F = 180$. Dropping the last two predictors ($x_4, x_5$) yields a reduced model with $\\mathrm{SSE}_R = 234$. Compute the exact partial $F$-statistic for testing $H_0: \\beta_4 = \\beta_5 = 0$ against the alternative that at least one is nonzero.",
+      "answer": [
+        "4.5"
+      ],
+      "explanation": "Here $q = 2$ parameters are restricted under $H_0$, and the full model has $n - p = 36 - 6 = 30$ residual degrees of freedom. Thus\n$$F_{\\mathrm{obs}} = \\frac{(\\mathrm{SSE}_R - \\mathrm{SSE}_F) / q}{\\mathrm{SSE}_F / (n - p)} = \\frac{(234 - 180) / 2}{180 / 30} = \\frac{27}{6} = 4.5,$$\nwhich follows $F_{2, 30}$ under $H_0$."
+    },
+    {
+      "id": "F3-Q6",
+      "unit": "F3",
+      "section": "Section 3: Multiple Linear Regression, Polynomial & ANCOVA",
+      "topic": "Simple Slope in Polynomial Regression",
+      "difficulty": 2,
+      "tags": [
+        "final-exam",
+        "polynomial-regression",
+        "simple-slope"
+      ],
+      "type": "numeric",
+      "question": "A quadratic polynomial regression predicting electric-vehicle battery range $\\hat{Y}$ (km) from cruising speed $X$ (km/h) yields $\\hat{Y} = 180 + 4.6X - 0.04X^2$. Compute the exact instantaneous rate of change (simple slope) $\\frac{\\partial \\hat{Y}}{\\partial X}$ at $X = 70$ km/h.",
+      "answer": [
+        "-1"
+      ],
+      "explanation": "Differentiating with respect to $X$ gives the simple slope function\n$$\\frac{\\partial \\hat{Y}}{\\partial X} = 4.6 - 0.08X.$$\nEvaluating at $X = 70$ yields $4.6 - 0.08(70) = 4.6 - 5.6 = -1$ km per (km/h), indicating that at $70$ km/h increasing speed reduces predicted range."
+    },
+    {
+      "id": "F3-Q7",
+      "unit": "F3",
+      "section": "Section 3: Multiple Linear Regression, Polynomial & ANCOVA",
+      "topic": "ANCOVA: Separate vs Parallel Regression Lines in R",
+      "difficulty": 2,
+      "tags": [
+        "final-exam",
+        "ancova",
+        "interaction",
+        "r-output"
+      ],
+      "type": "compound",
+      "question": "An engineering experiment studies tensile `Strength` as a function of `Temp` (continuous) and `Alloy` (two levels: `Alpha` as the reference level and `Beta` as the indicator `AlloyBeta`). The R output for the separate-lines ANCOVA model `lm(Strength ~ Temp * Alloy)` is:\n```\nCall:\nlm(formula = Strength ~ Temp * Alloy, data = metals)\n\nCoefficients:\n               Estimate Std. Error t value Pr(>|t|)    \n(Intercept)     44.6810     1.2816  34.865  < 2e-16 ***\nTemp            -0.4064     0.0256 -15.901  < 2e-16 ***\nAlloyBeta        2.3594     1.8333   1.287  0.20453    \nTemp:AlloyBeta   0.1062     0.0365   2.912  0.00552 ** \n\nResidual standard error: 2.3626 on 46 degrees of freedom\nMultiple R-squared:  0.9160,\tAdjusted R-squared:  0.9105 \nF-statistic: 167.2 on 3 and 46 DF,  p-value: < 2.2e-16\n```\nAnswer parts (a)–(c) using the displayed 4-decimal-place coefficients:",
+      "prompts": [
+        "(a) Compute the fitted intercept for `Alloy = Beta` (exact from displayed 4 d.p. coefficients).",
+        "(b) Compute the fitted slope with respect to `Temp` for `Alloy = Beta` (exact from displayed 4 d.p. coefficients).",
+        "(c) At $\\alpha = 0.05$, based on the interaction term `Temp:AlloyBeta`, should we retain the `separate` model or simplify to the `parallel` model? (Enter `separate` or `parallel`.)"
+      ],
+      "answer": [
+        "47.0404",
+        "-0.3002",
+        "separate"
+      ],
+      "accept": [
+        [],
+        [],
+        [
+          "separate model",
+          "Separate"
+        ]
+      ],
+      "explanation": "For the separate-lines model $\\hat{Y} = \\hat{\\beta}_0 + \\hat{\\beta}_1\\,\\text{Temp} + \\hat{\\beta}_2\\,\\text{AlloyBeta} + \\hat{\\beta}_3\\,(\\text{Temp}\\times\\text{AlloyBeta})$:\n- For `Alpha` (`AlloyBeta = 0`): $\\hat{Y} = 44.6810 + (-0.4064)\\,\\text{Temp}$.\n- For `Beta` (`AlloyBeta = 1`): intercept is $44.6810 + 2.3594 = 47.0404$, and slope is $-0.4064 + 0.1062 = -0.3002$.\n- Testing $H_0: \\beta_3 = 0$ vs $H_a: \\beta_3 \\neq 0$ gives $t = 2.912$ with $P = 0.00552 < 0.05$, so the interaction is statistically significant and we retain the `separate` regression model."
+    },
+    {
+      "id": "F3-Q8",
+      "unit": "F3",
+      "section": "Section 3: Multiple Linear Regression, Polynomial & ANCOVA",
+      "topic": "Model Selection Criteria & Principle of Marginality",
+      "difficulty": 2,
+      "tags": [
+        "final-exam",
+        "model-selection",
+        "aic-bic",
+        "polynomial-regression"
+      ],
+      "type": "multiple_choice",
+      "question": "Which of the following statements about multiple regression model selection are TRUE? (Select all that apply.)",
+      "options": [
+        {
+          "label": "A",
+          "text": "Adding any new predictor to a linear regression model can never decrease ordinary $R^2$, whereas adjusted $R^2$ can decrease if the added predictor does not sufficiently reduce $\\mathrm{SSE}$."
+        },
+        {
+          "label": "B",
+          "text": "Under the principle of marginality (hierarchy principle), if a statistically significant interaction term $X_1 X_2$ or quadratic term $X^2$ is kept in a model, the corresponding lower-order main effects should also be retained."
+        },
+        {
+          "label": "C",
+          "text": "Between two candidate models fitted to the same response data, a LARGER value of AIC or BIC indicates a better-fitting, more parsimonious model."
+        },
+        {
+          "label": "D",
+          "text": "For $n \\ge 8$, BIC penalizes additional parameters more heavily than AIC because $\\ln(n) > 2$."
+        }
+      ],
+      "answer": [
+        "A",
+        "B",
+        "D"
+      ],
+      "explanation": "A is true because $\\mathrm{SSE}$ is non-increasing when predictors are added, while $R^2_{\\mathrm{adj}} = 1 - \\frac{\\mathrm{SSE}/(n-p)}{\\mathrm{SST}/(n-1)}$ penalizes loss of residual df. B is true by the principle of marginality/hierarchy taught in Model Selection & Polynomial Regression. C is false because **smaller** AIC and BIC values are preferred. D is true because AIC uses penalty $2p$ whereas BIC uses $p\\ln(n)$, and $\\ln(n) > 2$ whenever $n > e^2 \\approx 7.39$."
+    },
+    {
+      "id": "F4-Q1",
+      "unit": "F4",
+      "section": "Section 4: One-Way & Two-Way ANOVA",
+      "topic": "Completing a One-Way ANOVA Table",
+      "difficulty": 2,
+      "tags": [
+        "final-exam",
+        "anova",
+        "one-way-anova",
+        "f-test"
+      ],
+      "type": "compound",
+      "question": "A balanced agricultural trial compares $k = 4$ fertilizer formulations, with $n_i = 7$ independent plots assigned to each formulation ($N = 28$ plots total). The analysis yields between-groups sum of squares $\\mathrm{SSB} = 108$ and total sum of squares $\\mathrm{SST} = 300$. Compute the exact missing ANOVA table entries:",
+      "prompts": [
+        "(a) Between-groups (treatment) degrees of freedom.",
+        "(b) Within-groups (error) degrees of freedom.",
+        "(c) Within-groups mean square $\\mathrm{MSW}$ (or $\\mathrm{MSE}$).",
+        "(d) One-way ANOVA $F$-statistic."
+      ],
+      "answer": [
+        "3",
+        "24",
+        "8",
+        "4.5"
+      ],
+      "explanation": "With $k = 4$ groups and $N = 28$ total observations:\n- $\\mathrm{df}_B = k - 1 = 3$, $\\mathrm{df}_W = N - k = 28 - 4 = 24$.\n- $\\mathrm{SSW} = \\mathrm{SST} - \\mathrm{SSB} = 300 - 108 = 192$.\n- $\\mathrm{MSB} = 108 / 3 = 36$ and $\\mathrm{MSW} = 192 / 24 = 8$.\n- $F = \\mathrm{MSB} / \\mathrm{MSW} = 36 / 8 = 4.5$. (For reference, $F_{3, 24, 0.05} = 3.01 < 4.5$, so we would reject $H_0: \\mu_1 = \\mu_2 = \\mu_3 = \\mu_4$ at $\\alpha = 0.05$.)"
+    },
+    {
+      "id": "F4-Q2",
+      "unit": "F4",
+      "section": "Section 4: One-Way & Two-Way ANOVA",
+      "topic": "One-Way ANOVA F-Statistic from Group Summary Statistics",
+      "difficulty": 2,
+      "tags": [
+        "final-exam",
+        "anova",
+        "one-way-anova"
+      ],
+      "type": "numeric",
+      "question": "Three analytical laboratories ($k = 3$) each measure the concentration of a trace metal on $n_i = 5$ independent specimens ($N = 15$ total). The sample means are $\\bar{y}_1 = 10$, $\\bar{y}_2 = 14$, $\\bar{y}_3 = 18$, and the sample variances are $s_1^2 = 6$, $s_2^2 = 9$, $s_3^2 = 15$. Compute the exact one-way ANOVA $F$-statistic for testing $H_0: \\mu_1 = \\mu_2 = \\mu_3$.",
+      "answer": [
+        "8"
+      ],
+      "explanation": "Since group sizes are equal ($n_i = 5$), the grand mean is $\\bar{y}_{\\cdot\\cdot} = (10 + 14 + 18)/3 = 14$. Therefore:\n$$\\mathrm{SSB} = 5\\left[(10 - 14)^2 + (14 - 14)^2 + (18 - 14)^2\\right] = 5(16 + 0 + 16) = 160, \\quad \\mathrm{MSB} = \\frac{160}{3 - 1} = 80.$$\n$$\\mathrm{SSW} = \\sum_{i=1}^3 (n_i - 1)s_i^2 = 4(6 + 9 + 15) = 120, \\quad \\mathrm{MSW} = \\frac{120}{15 - 3} = 10.$$\nHence $F = \\mathrm{MSB} / \\mathrm{MSW} = 80 / 10 = 8$."
+    },
+    {
+      "id": "F4-Q3",
+      "unit": "F4",
+      "section": "Section 4: One-Way & Two-Way ANOVA",
+      "topic": "Two-Way ANOVA (Randomized Block Design)",
+      "difficulty": 2,
+      "tags": [
+        "final-exam",
+        "anova",
+        "two-way-anova",
+        "blocking"
+      ],
+      "type": "compound",
+      "question": "A randomized block (two-way additive) ANOVA compares $k = 3$ instructional methods across $b = 5$ student-ability blocks, with one observation per cell ($N = bk = 15$ observations total). The sums of squares are $\\mathrm{SST} = 210$, treatment sum of squares $\\mathrm{SSB}_1 = 72$, and block sum of squares $\\mathrm{SSB}_2 = 90$. Compute the exact values below:",
+      "prompts": [
+        "(a) Error degrees of freedom $N - k - b + 1$.",
+        "(b) Mean square error $\\mathrm{MSE}$.",
+        "(c) Treatment $F$-statistic $F_{\\mathrm{treatment}} = \\mathrm{MSB}_1 / \\mathrm{MSE}$.",
+        "(d) Block $F$-statistic $F_{\\mathrm{block}} = \\mathrm{MSB}_2 / \\mathrm{MSE}$."
+      ],
+      "answer": [
+        "8",
+        "6",
+        "6",
+        "3.75"
+      ],
+      "explanation": "Using the two-way additive partitioning $\\mathrm{SST} = \\mathrm{SSB}_1 + \\mathrm{SSB}_2 + \\mathrm{SSE}$:\n- $\\mathrm{SSE} = 210 - 72 - 90 = 48$.\n- $\\mathrm{df}_{\\mathrm{trt}} = k - 1 = 2$, $\\mathrm{df}_{\\mathrm{block}} = b - 1 = 4$, and $\\mathrm{df}_{\\mathrm{err}} = N - k - b + 1 = (k - 1)(b - 1) = 8$.\n- $\\mathrm{MSB}_1 = 72/2 = 36$, $\\mathrm{MSB}_2 = 90/4 = 22.5$, and $\\mathrm{MSE} = 48/8 = 6$.\n- $F_{\\mathrm{treatment}} = 36/6 = 6$ (on $2, 8$ df; $F_{2,8,0.05} = 4.46$) and $F_{\\mathrm{block}} = 22.5/6 = 3.75$ (on $4, 8$ df; $F_{4,8,0.05} = 3.84$)."
+    },
+    {
+      "id": "F4-Q4",
+      "unit": "F4",
+      "section": "Section 4: One-Way & Two-Way ANOVA",
+      "topic": "Equivalence of Two-Group ANOVA and Pooled Two-Sample t-Test",
+      "difficulty": 2,
+      "tags": [
+        "final-exam",
+        "anova",
+        "two-sample-t"
+      ],
+      "type": "single_choice",
+      "question": "When comparing $k = 2$ independent normal populations with equal variances ($n_1 = 9$ and $n_2 = 9$), a two-sided pooled two-sample $t$-test yields $t_{\\mathrm{obs}} = -2.40$. If the exact same data are analyzed by one-way ANOVA, what are the ANOVA $F$-statistic and its degrees of freedom?",
+      "options": [
+        {
+          "label": "A",
+          "text": "$F = 5.76$ on $(1, 16)$ degrees of freedom."
+        },
+        {
+          "label": "B",
+          "text": "$F = 2.40$ on $(1, 16)$ degrees of freedom."
+        },
+        {
+          "label": "C",
+          "text": "$F = 5.76$ on $(2, 16)$ degrees of freedom."
+        },
+        {
+          "label": "D",
+          "text": "$F = -5.76$ on $(1, 17)$ degrees of freedom."
+        }
+      ],
+      "answer": "A",
+      "explanation": "For $k = 2$ groups, one-way ANOVA is mathematically equivalent to the two-sided pooled $t$-test: $F = t_{\\mathrm{obs}}^2 = (-2.40)^2 = 5.76$, with numerator $\\mathrm{df} = k - 1 = 1$ and denominator $\\mathrm{df} = n_1 + n_2 - 2 = 16$."
+    },
+    {
+      "id": "F4-Q5",
+      "unit": "F4",
+      "section": "Section 4: One-Way & Two-Way ANOVA",
+      "topic": "Interpreting Rejection of One-Way ANOVA Null Hypothesis",
+      "difficulty": 1,
+      "tags": [
+        "final-exam",
+        "anova",
+        "hypothesis-testing"
+      ],
+      "type": "true_false",
+      "question": "In one-way ANOVA with $k = 4$ groups testing $H_0: \\mu_1 = \\mu_2 = \\mu_3 = \\mu_4$, rejecting $H_0$ at $\\alpha = 0.05$ implies that all four population means are pairwise distinct ($\\mu_i \\neq \\mu_j$ for all $i \\neq j$).",
+      "answer": false,
+      "explanation": "False. The alternative hypothesis in one-way ANOVA is that **at least one** population mean differs from the others (i.e., not all $\\mu_i$ are equal). Some pairs of group means may still be equal even when the overall $F$-test rejects $H_0$."
+    },
+    {
+      "id": "F5-Q1",
+      "unit": "F5",
+      "section": "Section 5: Likelihood Theory & Fisher Information",
+      "topic": "Maximum Likelihood Estimate for the Exponential Distribution",
+      "difficulty": 1,
+      "tags": [
+        "final-exam",
+        "mle",
+        "exponential"
+      ],
+      "type": "numeric",
+      "question": "Suppose the following $n = 6$ independent waiting times (in minutes) are drawn from an $\\mathrm{Exp}(\\lambda)$ distribution with density $f(y; \\lambda) = \\lambda e^{-\\lambda y}$ ($y > 0, \\lambda > 0$): $0.5,\\; 1.4,\\; 0.9,\\; 2.1,\\; 1.1,\\; 1.5$. Compute the exact maximum likelihood estimate $\\hat{\\lambda}$ as a simplified fraction or exact decimal.",
+      "answer": [
+        "4/5"
+      ],
+      "explanation": "The log-likelihood is $\\ell(\\lambda) = n\\ln\\lambda - \\lambda\\sum_{i=1}^n y_i$. Setting $\\ell'(\\lambda) = \\frac{n}{\\lambda} - \\sum y_i = 0$ gives $\\hat{\\lambda} = \\frac{n}{\\sum y_i} = \\frac{1}{\\bar{y}}$ (with $\\ell''(\\lambda) = -n/\\lambda^2 < 0$). Since $\\sum_{i=1}^6 y_i = 7.5$, we get $\\hat{\\lambda} = \\frac{6}{7.5} = \\frac{4}{5} = 0.8$."
+    },
+    {
+      "id": "F5-Q2",
+      "unit": "F5",
+      "section": "Section 5: Likelihood Theory & Fisher Information",
+      "topic": "Geometric Distribution: MLE, Fisher Information & Invariance",
+      "difficulty": 2,
+      "tags": [
+        "final-exam",
+        "mle",
+        "fisher-information",
+        "invariance",
+        "geometric"
+      ],
+      "type": "compound",
+      "question": "Suppose $y_1, \\dots, y_6$ are independent $\\mathrm{Geom}(\\pi)$ observations with PMF $f(y; \\pi) = \\pi(1 - \\pi)^{y - 1}$ for $y = 1, 2, 3, \\dots$ ($0 < \\pi < 1$, with $E[Y] = 1/\\pi$). The observed sample of size $n = 6$ is $1, 2, 3, 2, 4, 3$. Compute the following exact values (simplified fractions or exact decimals):",
+      "prompts": [
+        "(a) Exact maximum likelihood estimate $\\hat{\\pi}$.",
+        "(b) Exact Fisher information $i_6(\\pi)$ evaluated at $\\pi = \\hat{\\pi}$.",
+        "(c) By the invariance property of MLEs, exact MLE $\\hat{\\psi}$ of the odds parameter $\\psi = \\frac{\\pi}{1 - \\pi}$."
+      ],
+      "answer": [
+        "2/5",
+        "125/2",
+        "2/3"
+      ],
+      "explanation": "Here $n = 6$ and $\\sum_{i=1}^6 y_i = 15$, so $\\bar{y} = 15/6 = 5/2$.\n(a) $\\ell(\\pi) = n\\ln\\pi + (\\sum y_i - n)\\ln(1 - \\pi)$, so $\\ell'(\\pi) = \\frac{n}{\\pi} - \\frac{\\sum y_i - n}{1 - \\pi} = 0 \\implies \\hat{\\pi} = \\frac{n}{\\sum y_i} = \\frac{6}{15} = \\frac{2}{5}$.\n(b) Differentiating again gives $\\ell''(\\pi) = -\\frac{n}{\\pi^2} - \\frac{\\sum Y_i - n}{(1 - \\pi)^2}$. Taking $-E[\\ell''(\\pi)]$ with $E[\\sum Y_i] = n/\\pi$ gives\n$$i_n(\\pi) = \\frac{n}{\\pi^2} + \\frac{n(1/\\pi - 1)}{(1 - \\pi)^2} = \\frac{n}{\\pi^2} + \\frac{n}{\\pi(1 - \\pi)} = \\frac{n}{\\pi^2(1 - \\pi)}.$$\nEvaluating at $n = 6, \\pi = 2/5$: $i_6(2/5) = \\frac{6}{(4/25)(3/5)} = \\frac{6}{12/125} = \\frac{125}{2} = 62.5$.\n(c) By invariance of the MLE, $\\hat{\\psi} = \\frac{\\hat{\\pi}}{1 - \\hat{\\pi}} = \\frac{2/5}{3/5} = \\frac{2}{3}$."
+    },
+    {
+      "id": "F5-Q3",
+      "unit": "F5",
+      "section": "Section 5: Likelihood Theory & Fisher Information",
+      "topic": "Approximate 95% Wald Confidence Interval for Poisson Rate",
+      "difficulty": 2,
+      "tags": [
+        "final-exam",
+        "mle",
+        "wald-ci",
+        "fisher-information",
+        "poisson"
+      ],
+      "type": "numeric",
+      "question": "Let $Y_1, \\dots, Y_{16} \\stackrel{\\text{i.i.d.}}{\\sim} \\mathrm{Poisson}(\\lambda)$, for which the MLE is $\\hat{\\lambda} = \\bar{Y}$ and the Fisher information is $i_n(\\lambda) = n/\\lambda$. An observed sample of size $n = 16$ has sample mean $\\bar{y} = 4.00$. Using the asymptotic distribution $\\hat{\\lambda} \\stackrel{\\cdot}{\\sim} N(\\lambda, i_n(\\hat{\\lambda})^{-1})$ and $z_{0.025} = 1.96$, compute the exact upper endpoint of the approximate $95\\%$ Wald confidence interval for $\\lambda$.",
+      "answer": [
+        "4.98"
+      ],
+      "explanation": "Evaluating the Fisher information at $\\hat{\\lambda} = 4$ gives $i_{16}(4) = 16/4 = 4$, so the estimated asymptotic standard error is $i_{16}(\\hat{\\lambda})^{-1/2} = \\sqrt{4/16} = 0.5$. The approximate 95% Wald CI is\n$$\\hat{\\lambda} \\pm 1.96\\, i_{16}(\\hat{\\lambda})^{-1/2} = 4.00 \\pm 1.96(0.5) = (3.02,\\, 4.98).$$\nHence the upper endpoint is $4.98$."
+    },
+    {
+      "id": "F5-Q4",
+      "unit": "F5",
+      "section": "Section 5: Likelihood Theory & Fisher Information",
+      "topic": "Normal Two-Parameter MLE & Fisher Information Matrix",
+      "difficulty": 2,
+      "tags": [
+        "final-exam",
+        "mle",
+        "fisher-information",
+        "normal"
+      ],
+      "type": "single_choice",
+      "question": "Let $Y_1, \\dots, Y_n \\stackrel{\\text{i.i.d.}}{\\sim} N(\\mu, \\sigma^2)$ with both $\\mu$ and $v = \\sigma^2$ unknown. Which statement correctly gives the MLEs $(\\hat{\\mu}, \\hat{\\sigma}^2_{\\mathrm{MLE}})$ and the $2 \\times 2$ Fisher information matrix $I(\\mu, \\sigma^2)$?",
+      "options": [
+        {
+          "label": "A",
+          "text": "$\\hat{\\mu} = \\bar{Y}$, $\\hat{\\sigma}^2_{\\mathrm{MLE}} = \\frac{1}{n}\\sum_{i=1}^n (Y_i - \\bar{Y})^2$, and $I(\\mu, \\sigma^2) = \\begin{pmatrix} n/\\sigma^2 & 0 \\\\ 0 & n/(2\\sigma^4) \\end{pmatrix}$."
+        },
+        {
+          "label": "B",
+          "text": "$\\hat{\\mu} = \\bar{Y}$, $\\hat{\\sigma}^2_{\\mathrm{MLE}} = \\frac{1}{n-1}\\sum_{i=1}^n (Y_i - \\bar{Y})^2$, and $I(\\mu, \\sigma^2) = \\begin{pmatrix} n/\\sigma^2 & 0 \\\\ 0 & n/(2\\sigma^4) \\end{pmatrix}$."
+        },
+        {
+          "label": "C",
+          "text": "$\\hat{\\mu} = \\bar{Y}$, $\\hat{\\sigma}^2_{\\mathrm{MLE}} = \\frac{1}{n}\\sum_{i=1}^n (Y_i - \\bar{Y})^2$, and $I(\\mu, \\sigma^2) = \\begin{pmatrix} n/\\sigma^2 & n/\\sigma^3 \\\\ n/\\sigma^3 & n/\\sigma^4 \\end{pmatrix}$."
+        },
+        {
+          "label": "D",
+          "text": "$\\hat{\\mu} = \\bar{Y}$, $\\hat{\\sigma}^2_{\\mathrm{MLE}} = \\frac{1}{n}\\sum_{i=1}^n (Y_i - \\bar{Y})^2$, and $I(\\mu, \\sigma^2) = \\begin{pmatrix} n/\\sigma^2 & 0 \\\\ 0 & n/\\sigma^4 \\end{pmatrix}$."
+        }
+      ],
+      "answer": "A",
+      "explanation": "Maximizing $\\ell(\\mu, v) = -\\frac{n}{2}\\ln(2\\pi) - \\frac{n}{2}\\ln v - \\frac{1}{2v}\\sum(y_i - \\mu)^2$ gives $\\hat{\\mu} = \\bar{y}$ and $\\hat{v} = \\frac{1}{n}\\sum(y_i - \\bar{y})^2$ (which has divisor $n$, not $n-1$). Taking negative expectations of the second partial derivatives yields $I_{\\mu\\mu} = n/v$, $I_{\\mu v} = \\frac{1}{v^2}E[\\sum(Y_i - \\mu)] = 0$, and $I_{vv} = -E\\!\\left[\\frac{n}{2v^2} - \\frac{\\sum(Y_i-\\mu)^2}{v^3}\\right] = \\frac{n}{2v^2} = \\frac{n}{2\\sigma^4}$."
+    },
+    {
+      "id": "F5-Q5",
+      "unit": "F5",
+      "section": "Section 5: Likelihood Theory & Fisher Information",
+      "topic": "Cramér-Rao Lower Bound",
+      "difficulty": 2,
+      "tags": [
+        "final-exam",
+        "cramer-rao",
+        "fisher-information",
+        "exponential"
+      ],
+      "type": "numeric",
+      "question": "Let $Y_1, \\dots, Y_{20} \\stackrel{\\text{i.i.d.}}{\\sim} \\mathrm{Exp}(\\lambda)$ with density $f(y; \\lambda) = \\lambda e^{-\\lambda y}$ ($y > 0$). Compute the exact Cramér–Rao lower bound on the variance of any unbiased estimator of $\\lambda$ when the true rate is $\\lambda = 2$ (enter a simplified fraction or exact decimal).",
+      "answer": [
+        "1/5"
+      ],
+      "explanation": "For $\\mathrm{Exp}(\\lambda)$, $\\ell(\\lambda) = n\\ln\\lambda - \\lambda\\sum y_i$, so $\\ell''(\\lambda) = -n/\\lambda^2$ and the Fisher information is $i_n(\\lambda) = -E[\\ell''(\\lambda)] = n/\\lambda^2$. By the Cramér–Rao inequality, every unbiased estimator $\\tilde{\\lambda}$ satisfies\n$$\\mathrm{Var}(\\tilde{\\lambda}) \\ge i_n(\\lambda)^{-1} = \\frac{\\lambda^2}{n}.$$\nFor $n = 20$ and $\\lambda = 2$, the lower bound is $2^2 / 20 = 4/20 = 1/5 = 0.2$."
+    },
+    {
+      "id": "F5-Q6",
+      "unit": "F5",
+      "section": "Section 5: Likelihood Theory & Fisher Information",
+      "topic": "Full Likelihood Theory Derivation: Gamma(2, lambda)",
+      "difficulty": 3,
+      "tags": [
+        "final-exam",
+        "mle",
+        "score",
+        "fisher-information",
+        "wald-ci",
+        "gamma"
+      ],
+      "type": "essay",
+      "question": "Let $Y_1, \\dots, Y_n$ be i.i.d. observations from a $\\mathrm{Gamma}(2, \\lambda)$ distribution with known shape $\\alpha = 2$ and unknown rate $\\lambda > 0$, having PDF $f(y; \\lambda) = \\lambda^2 y e^{-\\lambda y}$ for $y > 0$ (mean $2/\\lambda$, variance $2/\\lambda^2$).\n(a) Write down the log-likelihood $\\ell(\\lambda; \\mathbf{y})$ and the score function $S(\\lambda; \\mathbf{y})$.\n(b) Derive the maximum likelihood estimator $\\hat{\\lambda}$ and verify that it maximizes $\\ell(\\lambda; \\mathbf{y})$.\n(c) Derive the Fisher information $i_n(\\lambda)$, state the Cramér–Rao lower bound for unbiased estimators of $\\lambda$, and state the asymptotic distribution of $\\hat{\\lambda}$ when the true value is $\\lambda^*$.\n(d) Using invariance, state the MLE of the population mean $\\mu = 2/\\lambda$, and write the formula for an approximate $100(1 - \\alpha)\\%$ Wald confidence interval for $\\lambda$.",
+      "answer": [
+        "(a) $L(\\lambda; \\mathbf{y}) = \\lambda^{2n}\\left(\\prod_{i=1}^n y_i\\right)e^{-\\lambda\\sum_{i=1}^n y_i}$, so $\\ell(\\lambda; \\mathbf{y}) = 2n\\ln\\lambda + \\sum_{i=1}^n \\ln y_i - \\lambda\\sum_{i=1}^n y_i$, and the score function is $S(\\lambda; \\mathbf{y}) = \\frac{\\partial \\ell}{\\partial \\lambda} = \\frac{2n}{\\lambda} - \\sum_{i=1}^n y_i$.\n(b) Setting $S(\\hat{\\lambda}; \\mathbf{y}) = 0$ yields $\\hat{\\lambda} = \\frac{2n}{\\sum_{i=1}^n y_i} = \\frac{2}{\\bar{y}}$. Because $\\ell''(\\lambda) = -\\frac{2n}{\\lambda^2} < 0$ for all $\\lambda > 0$, $\\hat{\\lambda}$ is the unique global maximizer.\n(c) Under regularity conditions, $i_n(\\lambda) = -E[\\ell''(\\lambda)] = \\frac{2n}{\\lambda^2}$. The Cramér–Rao lower bound is $i_n(\\lambda)^{-1} = \\frac{\\lambda^2}{2n}$, and asymptotically $\\hat{\\lambda} \\stackrel{\\cdot}{\\sim} N\\!\\left(\\lambda^*,\\, \\frac{(\\lambda^*)^2}{2n}\\right)$.\n(d) By invariance of the MLE, $\\hat{\\mu} = 2/\\hat{\\lambda} = \\bar{y}$. Substituting $\\hat{\\lambda}$ into $i_n(\\lambda)$ gives the approximate $100(1-\\alpha)\\%$ Wald CI: $\\hat{\\lambda} \\pm z_{\\alpha/2}\\,i_n(\\hat{\\lambda})^{-1/2} = \\hat{\\lambda} \\pm z_{\\alpha/2}\\frac{\\hat{\\lambda}}{\\sqrt{2n}}$."
+      ],
+      "rubric": "Award marks for: (a) accurate log-likelihood and score function; (b) solving $S=0$ for $\\hat{\\lambda}=2/\\bar{y}$ plus second-derivative negativity check; (c) exact Fisher info $2n/\\lambda^2$, CRLB $\\lambda^2/(2n)$, and asymptotic normal distribution; (d) MLE invariance giving $\\hat{\\mu}=\\bar{y}$ and correct Wald CI formula.",
+      "explanation": "This comprehensive likelihood-theory question mirrors 2016 Q6 and 2017 Q4 while applying the Appendix B Gamma density with known shape $\\alpha = 2$."
+    }
+  ]
+}

@@ -1,0 +1,675 @@
+{
+  "schema": "quiz-ledger/bank@1",
+  "id": "ouc-als2-english-2026spring",
+  "course": {
+    "institution": "中国海洋大学",
+    "code": "AEC IV",
+    "title": "Academic English & Communication IV",
+    "term": "2026-spring",
+    "language": {
+      "question": "en",
+      "explanation": "en"
+    }
+  },
+  "meta": {
+    "version": "1.0.0",
+    "updated": "2026-12-14",
+    "authors": [
+      "Course Question Authoring & Verification Team"
+    ],
+    "source": "OUC Haide College Academic English & Communication IV (ALS 2 / EAP 202) End-of-Semester Practice Exam Paper (Reading Sections A-B and Writing Part 3), IELTS Academic Reading True/False/Not Given Handout, and Source Evaluation & Academic Integrity Workshop Materials.",
+    "note": "Module-based practice bank (B-class) strictly scoped to self-contained Academic Reading comprehension and Academic Writing tasks matching the Academic English & Communication IV (ALS 2) practice paper and reading handouts. Part 1 (Listening) is explicitly omitted because no audio recordings are available in the course materials. This bank does not claim full compliance with the complete End-of-Semester examination (which also includes Listening) or coursework assessments (Research Summary and Academic Poster)."
+  },
+  "units": [
+    {
+      "id": "U1",
+      "title": "Academic Information & Source Matching",
+      "group": "Reading Section A & Information Literacy"
+    },
+    {
+      "id": "U2",
+      "title": "Academic Reading Comprehension & Concise Extraction",
+      "group": "Reading Section B"
+    },
+    {
+      "id": "U3",
+      "title": "Critical Reading: True, False & Not Given",
+      "group": "Evidence Verification"
+    },
+    {
+      "id": "U4",
+      "title": "Academic Writing, Paraphrasing & Data Analysis",
+      "group": "Writing Part 3"
+    }
+  ],
+  "questions": [
+    {
+      "id": "ALS2-01",
+      "unit": "U1",
+      "section": "Reading Section A: Library Database Matching",
+      "topic": "Matching specialist marine and environmental databases to user needs",
+      "difficulty": 2,
+      "tags": [
+        "reading",
+        "matching",
+        "library-databases"
+      ],
+      "type": "matching",
+      "question": "Read the university library guide below and match each description (1–7) with the correct database (A–E). Some databases may be used more than once.\n\n**Library Guide: Specialist Marine & Environmental Science Databases**\n\n**OceanData Hub** provides raw and quality-controlled oceanographic measurements collected from autonomous buoys, research vessels, and satellite sensors worldwide. Users can filter records by depth, latitude, salinity, and temperature, and export time-series files directly in CSV or NetCDF format for statistical modelling. It also links to a specialised Coral Bleaching Atlas containing over 4,200 georeferenced reef photographs.\n\n**BioSeq Archive** is an open-access repository for molecular and genetic information from marine organisms. Researchers can search by DNA sequence, protein structure, or taxonomic classification. BioSeq Archive integrates records from three international consortia: the Deep-Sea Genome Project, the Plankton Barcode Initiative, and the Estuarine Microbiome Bank.\n\n**GeoPolicy Index**, maintained by the International Institute for Coastal Governance, indexes maritime treaties, national fisheries regulations, and environmental impact legislation. To download full legal commentaries and policy briefs, university students must first activate an individual institutional account through the library portal.\n\n**HydroLit Core**, published by the Global Society of Earth and Ocean Sciences, provides full-text access to more than 1.8 million peer-reviewed journal articles across oceanography, hydrology, atmospheric physics, and coastal engineering. The platform aggregates journals from over 40 scholarly societies alongside conference proceedings, technical standards, and doctoral dissertations.\n\n**EcoMaterials Reference** compiles curated engineering data on marine-grade composites, anti-fouling coatings, and corrosion-resistant alloys. Entries are organised systematically by material class, seawater durability benchmarks, and offshore structural applications.",
+      "prompts": [
+        "1. Allows users to download multi-year physical ocean measurements in formats ready for statistical software.",
+        "2. Organises curated engineering information by material category, seawater durability, and offshore use.",
+        "3. Combines molecular records contributed by three distinct international biodiversity initiatives.",
+        "4. Offers access to a vast collection of peer-reviewed journal articles, conference papers, and dissertations.",
+        "5. Requires university users to set up a personal institutional account before downloading full commentary documents.",
+        "6. Enables searches based on genetic sequences, protein structures, or biological taxonomy.",
+        "7. Links measurement archives to a large visual collection of georeferenced coral reef imagery."
+      ],
+      "options": [
+        {
+          "label": "A",
+          "text": "OceanData Hub"
+        },
+        {
+          "label": "B",
+          "text": "BioSeq Archive"
+        },
+        {
+          "label": "C",
+          "text": "GeoPolicy Index"
+        },
+        {
+          "label": "D",
+          "text": "HydroLit Core"
+        },
+        {
+          "label": "E",
+          "text": "EcoMaterials Reference"
+        }
+      ],
+      "answer": [
+        "A",
+        "E",
+        "B",
+        "D",
+        "C",
+        "B",
+        "A"
+      ],
+      "explanation": "1 -> A: OceanData Hub exports time-series measurements in CSV/NetCDF for statistical modelling. 2 -> E: EcoMaterials Reference organises data by material class, durability, and offshore applications. 3 -> B: BioSeq Archive integrates records from three international consortia. 4 -> D: HydroLit Core provides >1.8 million peer-reviewed articles, conference proceedings, and dissertations. 5 -> C: GeoPolicy Index requires activating an individual institutional account before downloading full commentaries. 6 -> B: BioSeq Archive supports searches by DNA sequence, protein structure, or taxonomy. 7 -> A: OceanData Hub links to the Coral Bleaching Atlas of over 4,200 georeferenced reef photographs."
+    },
+    {
+      "id": "ALS2-02",
+      "unit": "U1",
+      "section": "Reading Section A: Repository Matching",
+      "topic": "Matching open-science repositories and registries to research tasks",
+      "difficulty": 2,
+      "tags": [
+        "reading",
+        "matching",
+        "open-science"
+      ],
+      "type": "matching",
+      "question": "Read the research support directory below and match each research task (1–6) with the most suitable platform (A–E). Some platforms may be used more than once.\n\n**Directory of Open-Science Platforms for Undergraduate Researchers**\n\n**PrePrint Commons** hosts unrefereed manuscript drafts in mathematics, physics, and quantitative biology prior to formal journal submission. Authors receive a permanent timestamped identifier upon upload, enabling early feedback from peers while establishing priority for new theoretical results.\n\n**ChemSpec Vault** is a curated spectral library containing infrared, nuclear magnetic resonance, and mass-spectrometry profiles for more than 120,000 organic and inorganic compounds. Users can upload an unknown spectrum to identify matching chemical structures automatically.\n\n**EarthGrid Archive** stores gridded climate-reanalysis outputs and high-resolution satellite elevation maps. Access to historical grids is unrestricted, whereas near-real-time meteorological feeds require an annual research licence issued to the host department.\n\n**TrialTrack Public** records pre-registered clinical and behavioural intervention protocols before data collection begins. Its primary goal is to reduce publication bias by ensuring that planned hypotheses, sample sizes, and statistical endpoints are publicly documented regardless of whether final findings are statistically significant.\n\n**ReproCode Exchange** preserves executable computational notebooks, software containers, and versioned datasets linked to published papers, allowing independent reviewers to re-run analyses and verify reported tables and figures.",
+      "prompts": [
+        "1. Verify whether a published statistical table can be reproduced by re-running the authors' original code environment.",
+        "2. Identify an unknown chemical substance by comparing its laboratory spectral trace against a reference library.",
+        "3. Document planned experimental hypotheses and sample sizes publicly before recruiting participants.",
+        "4. Share a completed mathematical manuscript immediately to solicit community feedback ahead of peer review.",
+        "5. Obtain historical gridded climate maps without needing special institutional licensing.",
+        "6. Counter publication bias by making study designs visible even when outcomes are non-significant."
+      ],
+      "options": [
+        {
+          "label": "A",
+          "text": "PrePrint Commons"
+        },
+        {
+          "label": "B",
+          "text": "ChemSpec Vault"
+        },
+        {
+          "label": "C",
+          "text": "EarthGrid Archive"
+        },
+        {
+          "label": "D",
+          "text": "TrialTrack Public"
+        },
+        {
+          "label": "E",
+          "text": "ReproCode Exchange"
+        }
+      ],
+      "answer": [
+        "E",
+        "B",
+        "D",
+        "A",
+        "C",
+        "D"
+      ],
+      "explanation": "1 -> E: ReproCode Exchange preserves executable notebooks and containers so reviewers can re-run analyses. 2 -> B: ChemSpec Vault matches uploaded laboratory spectra against >120,000 compound profiles. 3 -> D: TrialTrack Public records pre-registered protocols, hypotheses, and sample sizes before data collection. 4 -> A: PrePrint Commons hosts unrefereed drafts for early peer feedback prior to journal submission. 5 -> C: EarthGrid Archive provides unrestricted access to historical gridded climate-reanalysis outputs. 6 -> D: TrialTrack Public aims to reduce publication bias regardless of statistical significance."
+    },
+    {
+      "id": "ALS2-03",
+      "unit": "U1",
+      "section": "Reading Section A: Academic Integrity & Source Evaluation",
+      "topic": "Matching academic integrity concepts and CRAAP criteria to scenarios",
+      "difficulty": 2,
+      "tags": [
+        "academic-integrity",
+        "craap",
+        "matching"
+      ],
+      "type": "matching",
+      "question": "Match each academic scenario (1–5) with the most accurate academic-integrity or source-evaluation concept (A–E).\n\n**Reference Notes:**\n- **Collusion**: Unauthorised collaboration on an assessment intended to be completed individually.\n- **Self-plagiarism**: Reusing substantial portions of one's own previously submitted graded work without permission or acknowledgement.\n- **Patchwriting**: Retaining a source's sentence structure while swapping only isolated synonyms, even if a citation is included.\n- **Currency (CRAAP)**: Assessing whether a source's publication date and data are sufficiently up to date for the research question.\n- **Authority (CRAAP)**: Evaluating the author's credentials, institutional affiliation, and publisher credibility.",
+      "prompts": [
+        "1. Two students jointly draft identical analytical paragraphs for an individual Research Summary and submit them separately.",
+        "2. A student copies a paragraph from a journal article, replaces five verbs with dictionary synonyms, keeps the exact clause structure, and appends a parenthetical citation.",
+        "3. A student pastes a 400-word literature review section from last semester's graded report into a new course paper without informing the instructor.",
+        "4. A researcher rejects a 2004 textbook chapter on machine-learning regulation in favour of a 2025 peer-reviewed policy review.",
+        "5. A student checks whether the author of an ocean-acidification commentary holds relevant scientific qualifications and publishes in a refereed venue."
+      ],
+      "options": [
+        {
+          "label": "A",
+          "text": "Collusion"
+        },
+        {
+          "label": "B",
+          "text": "Self-plagiarism"
+        },
+        {
+          "label": "C",
+          "text": "Patchwriting"
+        },
+        {
+          "label": "D",
+          "text": "Currency (CRAAP)"
+        },
+        {
+          "label": "E",
+          "text": "Authority (CRAAP)"
+        }
+      ],
+      "answer": [
+        "A",
+        "C",
+        "B",
+        "D",
+        "E"
+      ],
+      "explanation": "1 -> A (Collusion): unauthorised joint drafting of an individual assignment. 2 -> C (Patchwriting): mechanical synonym substitution preserving original syntax is still poor paraphrasing/plagiarism even with a citation. 3 -> B (Self-plagiarism): unacknowledged reuse of one's own previously graded text. 4 -> D (Currency): choosing recent evidence for a fast-evolving topic. 5 -> E (Authority): verifying author expertise and publisher credibility."
+    },
+    {
+      "id": "ALS2-04",
+      "unit": "U1",
+      "section": "Reading Section A: Evaluating Sources",
+      "topic": "Applying CRAAP/TRAAP criteria to select credible academic sources",
+      "difficulty": 1,
+      "tags": [
+        "source-evaluation",
+        "craap",
+        "research-skills"
+      ],
+      "type": "single_choice",
+      "question": "You are writing a university Research Summary on the effectiveness of biodegradable fishing nets in reducing marine plastic pollution (aligned with UN SDG 14). Applying the CRAAP/TRAAP source-evaluation framework (Currency, Relevance, Authority, Accuracy, Purpose), which of the following sources is the **most appropriate** primary academic reference?",
+      "options": [
+        {
+          "label": "A",
+          "text": "A 2024 peer-reviewed field trial published in *Marine Pollution Bulletin* by marine biologists at a public research university, reporting full methodology and catch-efficiency statistics."
+        },
+        {
+          "label": "B",
+          "text": "A 2025 promotional white paper published on the corporate blog of a biodegradable-polymer manufacturer claiming a 99% reduction in ocean waste without disclosing test conditions."
+        },
+        {
+          "label": "C",
+          "text": "A 1998 newspaper opinion column arguing that commercial fisheries should switch from nylon to hemp rope."
+        },
+        {
+          "label": "D",
+          "text": "An anonymous social-media thread summarising recent viral videos of entangled sea turtles."
+        }
+      ],
+      "answer": "A",
+      "explanation": "Option A satisfies all five CRAAP/TRAAP dimensions: it is current (2024), directly relevant to biodegradable nets, authored by qualified researchers in a peer-reviewed journal (Authority), transparent in methodology and data (Accuracy), and aimed at scholarly inquiry rather than commercial promotion (Purpose). B fails Purpose/Accuracy due to commercial conflict of interest and missing methods; C lacks Currency and scholarly peer review; D fails Authority and Accuracy."
+    },
+    {
+      "id": "ALS2-05",
+      "unit": "U2",
+      "section": "Reading Section B: Academic Comprehension",
+      "topic": "Main significance and comparison in scientific text",
+      "difficulty": 2,
+      "tags": [
+        "reading-comprehension",
+        "main-idea",
+        "marine-technology"
+      ],
+      "type": "single_choice",
+      "question": "Read the passage and answer the question that follows.\n\n**Autonomous Underwater Gliders in Ocean Observation**\nFor decades, gathering vertical profiles of ocean temperature and salinity across wide basins required large crewed research vessels, whose daily operating expenses limited continuous winter sampling in stormy seas. The introduction of buoyancy-driven autonomous underwater gliders transformed this model. Instead of spinning energy-hungry propellers, a glider alters its internal volume by pumping a small amount of oil into an external bladder, causing it to sink or rise gently while hydrodynamic wings convert vertical motion into forward progress. Because propulsion draws minimal battery power, a single vehicle can patrol thousands of kilometres over several months, surfacing periodically to transmit observations by satellite. Although gliders travel far more slowly than ships and cannot carry heavy dredging gear, their endurance allows oceanographers to capture abrupt weather-driven mixing events that intermittent shipboard cruises routinely missed.\n\nAccording to the passage, what is the primary scientific advantage of autonomous underwater gliders over crewed research vessels?",
+      "options": [
+        {
+          "label": "A",
+          "text": "They travel faster across stormy ocean basins and carry heavier sampling equipment."
+        },
+        {
+          "label": "B",
+          "text": "Their low-power buoyancy propulsion enables long-duration monitoring that detects transient ocean events."
+        },
+        {
+          "label": "C",
+          "text": "They eliminate the need for satellite communication systems during deep-sea surveys."
+        },
+        {
+          "label": "D",
+          "text": "They completely replace crewed vessels for all marine geological and dredging operations."
+        }
+      ],
+      "answer": "B",
+      "explanation": "The passage explains that buoyancy-driven motion consumes minimal battery power, allowing multi-month patrols that capture 'abrupt weather-driven mixing events that intermittent shipboard cruises routinely missed' (B). Option A directly contradicts the text (gliders are slower and cannot carry heavy gear); C contradicts the text (they surface to transmit via satellite); D overstates their scope."
+    },
+    {
+      "id": "ALS2-06",
+      "unit": "U2",
+      "section": "Reading Section B: Academic Comprehension",
+      "topic": "Cause-and-effect and scientific qualification",
+      "difficulty": 2,
+      "tags": [
+        "reading-comprehension",
+        "cause-effect",
+        "ecology"
+      ],
+      "type": "single_choice",
+      "question": "Read the passage and answer the question that follows.\n\n**Macroalgae and Coastal Carbon Accounting**\nCoastal kelp forests grow remarkably quickly, absorbing substantial quantities of dissolved carbon dioxide through photosynthesis. Yet quantifying their contribution to long-term climate mitigation has proven more complex than measuring carbon stored in mangroves or salt marshes. Unlike rooted coastal wetlands, which trap organic sediment directly beneath their canopies, kelp attaches to bare rocky reefs where sediment cannot accumulate. Consequently, long-term sequestration occurs only when detached kelp fronds are transported by currents into deep offshore troughs or buried in anoxic seafloor mud where microbial decomposition proceeds slowly. If eroded fronds instead wash onto beaches or decay in sunlit surface waters, most of the fixed carbon returns rapidly to the atmosphere, leading several ecologists to caution against issuing carbon credits based solely on standing kelp biomass.\n\nWhy do some ecologists warn against awarding carbon credits purely on the basis of standing kelp biomass?",
+      "options": [
+        {
+          "label": "A",
+          "text": "Kelp absorbs far less carbon dioxide during growth than mangroves or salt marshes."
+        },
+        {
+          "label": "B",
+          "text": "Rocky reefs dissolve organic carbon chemically before fronds can detach."
+        },
+        {
+          "label": "C",
+          "text": "Carbon fixed in kelp is sequestered long-term only if detached biomass reaches deep or low-oxygen sediments rather than decaying near the surface."
+        },
+        {
+          "label": "D",
+          "text": "Ocean currents rarely move detached kelp away from coastal ecosystems."
+        }
+      ],
+      "answer": "C",
+      "explanation": "The passage contrasts standing growth with permanent burial: because kelp grows on bare rock, sequestration depends on whether detached fronds reach deep troughs or anoxic mud; otherwise, surface or beach decay releases the carbon quickly back to the atmosphere (C). A, B, and D are either unsupported or contradict the text."
+    },
+    {
+      "id": "ALS2-07",
+      "unit": "U2",
+      "section": "Reading Section B: Academic Comprehension",
+      "topic": "Technical reasoning and risk mitigation",
+      "difficulty": 2,
+      "tags": [
+        "reading-comprehension",
+        "engineering",
+        "detail"
+      ],
+      "type": "single_choice",
+      "question": "Read the passage and answer the question that follows.\n\n**Aerobraking and Ceramic Thermal Shields**\nWhen an interplanetary probe enters a dense planetary atmosphere to slow down without expending large reserves of propellant, aerodynamic compression heats the surrounding gas to several thousand degrees. Reusable orbital craft often rely on interlocking ceramic-matrix tiles that radiate heat outward rather than burning away. However, during an uncrewed qualification flight in 2023, post-recovery scans revealed micro-fractures along adhesive joints where thermal expansion mismatched between the ceramic tiles and the underlying titanium frame. Although the hull itself remained undamaged, independent aerospace engineers questioned whether repeated thermal cycles could loosen tiles on future high-velocity returns. Following six months of arc-jet wind-tunnel testing, mission designers widened the flexible silicone gap fillers and revised the entry corridor to reduce peak deceleration loads.\n\nHow did mission designers respond to concerns raised after the 2023 qualification flight?",
+      "options": [
+        {
+          "label": "A",
+          "text": "They abandoned ceramic tiles altogether and switched to single-piece ablative shields."
+        },
+        {
+          "label": "B",
+          "text": "They cancelled future high-velocity missions until a new titanium alloy could be invented."
+        },
+        {
+          "label": "C",
+          "text": "They conducted arc-jet testing, widened the flexible gap fillers, and modified the atmospheric entry trajectory."
+        },
+        {
+          "label": "D",
+          "text": "They concluded that the micro-fractures were caused by propellant leaks during orbital cruising."
+        }
+      ],
+      "answer": "C",
+      "explanation": "The final sentence directly states that after six months of arc-jet wind-tunnel testing, designers 'widened the flexible silicone gap fillers and revised the entry corridor to reduce peak deceleration loads' (C). Options A, B, and D are not supported by the passage."
+    },
+    {
+      "id": "ALS2-08",
+      "unit": "U2",
+      "section": "Reading Section B: Academic Comprehension",
+      "topic": "Inference and policy implications",
+      "difficulty": 2,
+      "tags": [
+        "reading-comprehension",
+        "inference",
+        "urban-sustainability"
+      ],
+      "type": "single_choice",
+      "question": "Read the passage and answer the question that follows.\n\n**Evaluating Sponge-City Stormwater Retrofits**\nOver the past decade, more than thirty coastal municipalities have invested heavily in 'sponge-city' retrofits—combining permeable pavements, sunken rain gardens, and restored urban wetlands to absorb cloudburst rainfall locally. Hydrological monitoring across sixteen pilot districts indicates that these distributed green assets reduce peak street runoff by 45 to 65 percent during moderate storms with return periods under ten years. Nevertheless, during extreme typhoon downpours exceeding 150 millimetres in three hours, soil pores saturate rapidly and surface overflow still depends on deep underground drainage tunnels. Urban planners therefore increasingly frame green infrastructure not as a replacement for conventional grey engineering, but as a complementary first line of defence that lowers routine flooding costs and extends the operational lifespan of subterranean pipes.\n\nWhat overarching conclusion about urban flood management is supported by the passage?",
+      "options": [
+        {
+          "label": "A",
+          "text": "Sponge-city wetlands alone are sufficient to prevent flooding during extreme typhoons."
+        },
+        {
+          "label": "B",
+          "text": "Conventional underground drainage tunnels should be decommissioned once permeable pavements are installed."
+        },
+        {
+          "label": "C",
+          "text": "Green stormwater assets work best when integrated alongside traditional underground drainage systems."
+        },
+        {
+          "label": "D",
+          "text": "Pilot monitoring showed that permeable pavements fail to reduce runoff even during moderate rainstorms."
+        }
+      ],
+      "answer": "C",
+      "explanation": "The passage emphasises that green assets handle moderate storms well (45–65% peak reduction) while deep tunnels remain necessary during extreme typhoons, concluding that planners view green infrastructure as a 'complementary first line of defence' rather than a replacement for grey engineering (C)."
+    },
+    {
+      "id": "ALS2-09",
+      "unit": "U2",
+      "section": "Reading Section B: Academic Comprehension",
+      "topic": "Authorial nuance and methodological limitation",
+      "difficulty": 3,
+      "tags": [
+        "reading-comprehension",
+        "inference",
+        "methodology"
+      ],
+      "type": "single_choice",
+      "question": "Read the passage and answer the question that follows.\n\n**Machine Learning in Underwater Acoustic Monitoring**\nHydrophones anchored near shipping lanes generate terabytes of underwater audio each season, far exceeding the volume that marine bioacousticians can inspect manually. Deep convolutional neural networks trained on labelled spectrograms now detect humpback whale calls with over 92 percent accuracy in calm offshore waters, cutting post-processing times from weeks to hours. Yet model accuracy drops markedly when algorithms trained on quiet Pacific recordings are transferred without retraining to shallow, noisy estuarine ports dominated by ferry engines and snapping shrimp. Experienced analysts remain indispensable not only for auditing ambiguous detections, but also for curating regionally representative training libraries that prevent automated classifiers from mistaking vessel machinery for rare vocalisations.\n\nWhat does the passage imply about the role of human bioacousticians in automated acoustic monitoring?",
+      "options": [
+        {
+          "label": "A",
+          "text": "Human analysts are now required only when hydrophones malfunction physically."
+        },
+        {
+          "label": "B",
+          "text": "Automated networks perform equally well across all marine habitats without human intervention."
+        },
+        {
+          "label": "C",
+          "text": "Human expertise remains vital for verifying uncertain signals and building locally adapted training datasets."
+        },
+        {
+          "label": "D",
+          "text": "Manual inspection is faster than convolutional neural networks in shallow estuarine ports."
+        }
+      ],
+      "answer": "C",
+      "explanation": "The text states that accuracy drops when models are transferred across acoustic environments and concludes that experienced analysts remain indispensable 'for auditing ambiguous detections' and 'curating regionally representative training libraries' (C)."
+    },
+    {
+      "id": "ALS2-10",
+      "unit": "U2",
+      "section": "Reading Section B: Short-Answer / Note Completion",
+      "topic": "Extracting exact factual phrases (no more than 3 words and/or a number)",
+      "difficulty": 2,
+      "tags": [
+        "fill-blank",
+        "reading-extraction",
+        "marine-biology"
+      ],
+      "type": "fill_blank",
+      "question": "Read the passage below and complete each blank using **NO MORE THAN THREE WORDS and/or A NUMBER** taken directly from the text.\n\n**Bioprospecting at Deep-Sea Hydrothermal Vents**\nMore than 2,500 metres beneath the ocean surface, hydrothermal vents discharge mineral-rich fluids heated to temperatures above 350 degrees Celsius. Despite total darkness and crushing hydrostatic pressure, dense communities of thermophilic microbes thrive around these chimneys by harvesting energy through chemosynthesis rather than sunlight. Pharmaceutical researchers have taken a keen interest in heat-stable enzymes isolated from vent bacteria, because such catalysts remain active under harsh industrial conditions where conventional proteins rapidly denature. In 2024, an international biotechnology consortium patented a cold-to-hot DNA polymerase derived from a Pacific vent species that reduced laboratory amplification errors by 40 percent. However, because many vent fields lie in international waters beyond national jurisdiction, legal scholars stress the urgent need for equitable benefit-sharing treaties before commercial seabed mining disturbs these fragile habitats.\n\n1. Microbes near hydrothermal vents obtain energy via ____ rather than sunlight.\n2. In 2024, a newly patented enzyme cut laboratory amplification errors by ____.\n3. Legal scholars call for equitable ____ to protect habitats in international waters.",
+      "answer": [
+        "chemosynthesis",
+        "40 percent",
+        "benefit-sharing treaties"
+      ],
+      "accept": [
+        [
+          "Chemosynthesis"
+        ],
+        [
+          "40%",
+          "40"
+        ],
+        [
+          "benefit sharing treaties",
+          "Benefit-sharing treaties"
+        ]
+      ],
+      "explanation": "All three answers come directly from the passage within the three-word limit: (1) 'harvesting energy through chemosynthesis rather than sunlight' -> `chemosynthesis` (1 word); (2) 'reduced laboratory amplification errors by 40 percent' -> `40 percent` (1 number + 1 word); (3) 'urgent need for equitable benefit-sharing treaties' -> `benefit-sharing treaties` (2 words)."
+    },
+    {
+      "id": "ALS2-11",
+      "unit": "U2",
+      "section": "Reading Section B: Short-Answer / Note Completion",
+      "topic": "Extracting exact technical details (no more than 3 words and/or a number)",
+      "difficulty": 2,
+      "tags": [
+        "fill-blank",
+        "reading-extraction",
+        "renewable-energy"
+      ],
+      "type": "fill_blank",
+      "question": "Read the passage below and complete each blank using **NO MORE THAN THREE WORDS and/or A NUMBER** taken directly from the text.\n\n**Floating Offshore Wind Platforms**\nConventional offshore wind turbines rely on steel monopiles hammered into the seabed, a design that becomes economically impractical once water depths exceed 60 metres. Because nearly 80 percent of the world's high-speed offshore wind potential lies in deeper continental-shelf waters, marine engineers have developed floating wind platforms anchored to the ocean floor by flexible mooring chains. Among competing hull geometries, the semi-submersible platform has gained early commercial traction because technicians can assemble the full turbine at a sheltered coastal port and tow it to sea using standard tugboats, avoiding expensive heavy-lift crane vessels. Still, dynamic wave loading introduces constant pitch and roll motion that accelerates blade-root fatigue, prompting engineers to integrate active ballast pumps that shift water between hull columns in real time.\n\n1. Fixed steel monopiles become economically impractical in water deeper than ____.\n2. The ____ hull design allows full turbine assembly inside a sheltered port.\n3. Engineers counter pitch and roll motion by installing ____ to move water between hull columns.",
+      "answer": [
+        "60 metres",
+        "semi-submersible platform",
+        "active ballast pumps"
+      ],
+      "accept": [
+        [
+          "60 meters",
+          "60 m",
+          "60"
+        ],
+        [
+          "semi-submersible",
+          "Semi-submersible platform",
+          "Semi-submersible"
+        ],
+        [
+          "Active ballast pumps",
+          "ballast pumps"
+        ]
+      ],
+      "explanation": "Direct extraction within three words and/or a number: (1) 'once water depths exceed 60 metres' -> `60 metres`; (2) 'the semi-submersible platform has gained early commercial traction because technicians can assemble the full turbine at a sheltered coastal port' -> `semi-submersible platform` (or `semi-submersible`); (3) 'integrate active ballast pumps that shift water between hull columns' -> `active ballast pumps`."
+    },
+    {
+      "id": "ALS2-12",
+      "unit": "U2",
+      "section": "Reading Section B: Short-Answer / Note Completion",
+      "topic": "Extracting precise process terms (no more than 3 words and/or a number)",
+      "difficulty": 2,
+      "tags": [
+        "fill-blank",
+        "reading-extraction",
+        "desalination"
+      ],
+      "type": "fill_blank",
+      "question": "Read the passage below and complete each blank using **NO MORE THAN THREE WORDS and/or A NUMBER** taken directly from the text.\n\n**Next-Generation Solar Desalination Membranes**\nReverse-osmosis desalination supplies freshwater to millions of residents in arid coastal cities, yet pushing seawater through dense polymer membranes requires substantial high-pressure electrical pumping. A promising alternative for off-grid island communities is solar-driven interfacial evaporation, which concentrates sunlight exclusively at the air–water boundary rather than heating the entire bulk volume of water. Early prototypes suffered from rapid salt crystallisation that clogged microscopic vapour channels within hours of continuous operation. In 2025, materials scientists overcame this bottleneck by fabricating a porous carbon aerogel coated with hydrophilic cellulose fibres; natural convective circulation draws accumulated salt ions back downward into the reservoir overnight, sustaining a stable evaporation rate for more than 14 days.\n\n1. Early interfacial evaporation prototypes failed rapidly because of ____ inside microscopic channels.\n2. The 2025 design sustained steady evaporation for over ____.",
+      "answer": [
+        "salt crystallisation",
+        "14 days"
+      ],
+      "accept": [
+        [
+          "Salt crystallisation",
+          "salt crystallization",
+          "rapid salt crystallisation",
+          "rapid salt crystallization"
+        ],
+        [
+          "14"
+        ]
+      ],
+      "explanation": "(1) The text states that early prototypes 'suffered from rapid salt crystallisation that clogged microscopic vapour channels' -> `salt crystallisation` (2 words). (2) The final clause states 'sustaining a stable evaporation rate for more than 14 days' -> `14 days` (1 number + 1 word)."
+    },
+    {
+      "id": "ALS2-13",
+      "unit": "U3",
+      "section": "Critical Reading: True / False Verification",
+      "topic": "Verifying paraphrased factual agreement in a biographical passage",
+      "difficulty": 1,
+      "tags": [
+        "true-false",
+        "critical-reading",
+        "paraphrase"
+      ],
+      "type": "true_false",
+      "question": "Read the passage and decide whether the statement below is **TRUE** or **FALSE**.\n\n**Dr. Clara Lindholm and Early Polar Glaciology**\nBorn in Gothenburg in 1894, Clara Lindholm originally trained as a structural chemist at the insistence of her father, who owned a regional paper mill. Although she completed her chemistry diploma with distinction in 1917, she felt little enthusiasm for industrial manufacturing and spent her summer vacations sketching valley glaciers in northern Norway. In 1921, she accepted an unpaid assistantship on a Swedish meteorological expedition to Svalbard, where she pioneered thin-section ice microscopy to document annual snowfall strata. Her resulting monograph, published in 1926, established ice-crystal stratigraphy as a standard method for reconstructing historical Arctic temperatures.\n\n**Statement:** Lindholm initially studied chemistry largely to satisfy her father's wishes rather than out of personal enthusiasm for industry.",
+      "answer": true,
+      "explanation": "TRUE. The passage states that she 'originally trained as a structural chemist at the insistence of her father' and 'felt little enthusiasm for industrial manufacturing', which directly supports the paraphrased statement."
+    },
+    {
+      "id": "ALS2-14",
+      "unit": "U3",
+      "section": "Critical Reading: True / False Verification",
+      "topic": "Identifying direct contradiction in scientific history",
+      "difficulty": 1,
+      "tags": [
+        "true-false",
+        "critical-reading",
+        "contradiction"
+      ],
+      "type": "true_false",
+      "question": "Read the passage and decide whether the statement below is **TRUE** or **FALSE**.\n\n**The Evolution of Multibeam Bathymetric Sonar**\nBefore the 1920s, hydrographers mapped seafloor depth by lowering weighted hemp or wire lines over the side of a vessel, a laborious technique that produced only sparse spot measurements. Single-beam acoustic echo sounders dramatically accelerated surveys in the mid-twentieth century by timing sound pulses reflected from directly beneath the hull, yet wide unmapped corridors still remained between adjacent ship tracks. Multibeam sonar, declassified for civilian oceanographic research in the late 1970s, resolved this gap by emitting a fan-shaped swath of dozens of acoustic beams simultaneously, enabling continuous high-resolution three-dimensional seafloor maps.\n\n**Statement:** Single-beam echo sounders eliminated the unmapped gaps between neighbouring survey ship tracks.",
+      "answer": false,
+      "explanation": "FALSE. The passage explicitly contradicts this claim: even with single-beam echo sounders, 'wide unmapped corridors still remained between adjacent ship tracks', and it was multibeam sonar—not single-beam sonar—that resolved this gap."
+    },
+    {
+      "id": "ALS2-15",
+      "unit": "U3",
+      "section": "Critical Reading: True / False Verification",
+      "topic": "Detecting false generalisation in an academic publishing text",
+      "difficulty": 2,
+      "tags": [
+        "true-false",
+        "critical-reading",
+        "academic-publishing"
+      ],
+      "type": "true_false",
+      "question": "Read the passage and decide whether the statement below is **TRUE** or **FALSE**.\n\n**Open-Access Publishing Models in STEM**\nUnder the traditional subscription model, academic libraries pay annual fees so students and faculty can read journal articles, while authors normally publish without direct charges. Gold open-access journals reverse this arrangement by making published articles immediately free to any reader online, typically funding editorial operations through article processing charges (APCs) paid by authors' grants or institutions. Critics observe that high APCs can disadvantage researchers in low-income regions unless fee waivers are provided. By contrast, diamond open-access journals—often supported by universities or public scientific societies—charge fees to neither readers nor authors.\n\n**Statement:** All open-access scientific journals require authors or their institutions to pay article processing charges.",
+      "answer": false,
+      "explanation": "FALSE. The final sentence explicitly contradicts the universal claim 'All open-access scientific journals': diamond open-access journals 'charge fees to neither readers nor authors'."
+    },
+    {
+      "id": "ALS2-16",
+      "unit": "U3",
+      "section": "Critical Reading: True / False / Not Given",
+      "topic": "Distinguishing NOT GIVEN from FALSE (IELTS Reading Task 1 format)",
+      "difficulty": 3,
+      "tags": [
+        "tfng",
+        "critical-reading",
+        "inference"
+      ],
+      "type": "single_choice",
+      "question": "Read the passage and decide whether the statement below is **TRUE**, **FALSE**, or **NOT GIVEN** according to the text.\n\n**Heinrich Bauer and Botanical Cartography**\nDuring the 1870s, German botanist Heinrich Bauer collaborated with Swiss cartographer Emil Keller on a series of alpine vegetation atlases. In 1874, the two men conducted a six-week altitude survey across the Engadin Valley, recording how tree-line species shifted with slope aspect and snow-melt timing. Both belonged to the Alpine Naturalists' Society and jointly presented colour-lithograph maps at the 1876 Zurich Geographic Congress, where their exhibition received a silver medal for cartographic clarity. After Keller retired in 1881, Bauer continued surveying coastal marsh flora along the North Sea until 1892.\n\n**Statement:** Bauer and Keller were disappointed that their 1876 Zurich exhibition won a silver medal rather than a gold medal.",
+      "options": [
+        {
+          "label": "A",
+          "text": "TRUE — the statement agrees with the information in the passage."
+        },
+        {
+          "label": "B",
+          "text": "FALSE — the statement directly contradicts the information in the passage."
+        },
+        {
+          "label": "C",
+          "text": "NOT GIVEN — there is no information in the passage about this."
+        }
+      ],
+      "answer": "C",
+      "explanation": "NOT GIVEN. The passage states factually that their exhibition received a silver medal at the 1876 Zurich Geographic Congress, but it provides no information whatsoever about Bauer and Keller's emotional reaction or whether they expected a gold medal."
+    },
+    {
+      "id": "ALS2-17",
+      "unit": "U3",
+      "section": "Critical Reading: True / False / Not Given",
+      "topic": "Identifying FALSE vs NOT GIVEN under subtle quantifier shifts",
+      "difficulty": 3,
+      "tags": [
+        "tfng",
+        "critical-reading",
+        "precision"
+      ],
+      "type": "single_choice",
+      "question": "Read the passage and decide whether the statement below is **TRUE**, **FALSE**, or **NOT GIVEN** according to the text.\n\n**Satellite Altimetry and Global Sea-Level Monitoring**\nSince the launch of TOPEX/Poseidon in 1992, radar altimetry satellites have measured sea-surface height across most of the global ocean every ten days with millimetre-level precision. Unlike coastal tide gauges—which measure sea level relative to local land that may itself be rising or sinking due to tectonic motion or groundwater extraction—satellite altimeters track absolute ocean surface elevation relative to Earth's centre of mass. Nevertheless, tide gauges have not become obsolete: oceanographers still rely on global tide-gauge networks to detect gradual drift in satellite radar electronics and to extend sea-level records back into the nineteenth century.\n\n**Statement:** Satellite radar altimetry has made coastal tide gauges unnecessary for modern sea-level science.",
+      "options": [
+        {
+          "label": "A",
+          "text": "TRUE — the statement agrees with the information in the passage."
+        },
+        {
+          "label": "B",
+          "text": "FALSE — the statement directly contradicts the information in the passage."
+        },
+        {
+          "label": "C",
+          "text": "NOT GIVEN — there is no information in the passage about this."
+        }
+      ],
+      "answer": "B",
+      "explanation": "FALSE. The passage directly contradicts the statement by saying 'tide gauges have not become obsolete' and explaining two ongoing scientific roles: calibrating satellite electronic drift and extending historical records back into the nineteenth century."
+    },
+    {
+      "id": "ALS2-18",
+      "unit": "U4",
+      "section": "Writing Preparation: Academic Paraphrasing & Hedging",
+      "topic": "Paraphrasing without patchwriting while applying academic hedging and citation",
+      "difficulty": 2,
+      "tags": [
+        "academic-writing",
+        "paraphrasing",
+        "hedging",
+        "citation"
+      ],
+      "type": "short_answer",
+      "question": "Read the original excerpt from a 2024 journal article by Lin and Patel:\n\n> *\"Because coastal aquaculture farms release uneaten feed and organic waste directly into semi-enclosed bays, nutrient concentrations spike rapidly, triggering harmful algal blooms that reduce dissolved oxygen for wild fish.\"*\n\nWrite a **1–2 sentence academic paraphrase** suitable for a university Research Summary. Your paraphrase must:\n1. Change both vocabulary **and** grammatical structure (avoid patchwriting);\n2. Include an appropriate **in-text citation** (`Lin & Patel, 2024` or `Lin and Patel (2024)`);\n3. Use appropriate **academic hedging** (e.g., *can contribute to*, *may lead to*, *suggest that*) rather than overstating universal certainty.",
+      "answer": [
+        "Lin and Patel (2024) note that organic discharges and surplus feed from coastal aquaculture in semi-enclosed bays can elevate nutrient levels, potentially stimulating algal blooms that deplete dissolved oxygen available to wild fish populations."
+      ],
+      "rubric": "Award full marks (10/10) across four criteria: (1) Semantic Accuracy (3 pts): preserves the causal chain (aquaculture waste/feed -> elevated nutrients in semi-enclosed bays -> algal blooms -> lower dissolved oxygen for wild fish) without distorting meaning; (2) Genuine Paraphrasing (3 pts): alters syntax and phrasing substantially (no copied strings of 4+ content words or mere synonym substitution); (3) Academic Hedging & Register (2 pts): uses cautious academic verbs/modals (e.g., can, may, potentially, indicate) and formal impersonal tone; (4) Citation & Mechanics (2 pts): integrates Lin & Patel (2024) accurately in 1-2 grammatically sound sentences.",
+      "explanation": "Effective academic paraphrasing restructures the clause order (for example, opening with an integral citation and nominalising 'release uneaten feed and organic waste' into 'organic discharges and surplus feed') while retaining accurate technical terms ('dissolved oxygen', 'algal blooms') and introducing hedging ('can elevate', 'potentially stimulating') to reflect scholarly caution."
+    },
+    {
+      "id": "ALS2-19",
+      "unit": "U4",
+      "section": "Writing Part 3: Argumentative Academic Essay",
+      "topic": "Discuss both views and give your own opinion (~300 words)",
+      "difficulty": 3,
+      "tags": [
+        "essay",
+        "argumentative-writing",
+        "higher-education"
+      ],
+      "type": "essay",
+      "question": "Write an academic essay of **approximately 300 words** on the following prompt:\n\n*Private technology corporations increasingly fund university scientific research in exchange for commercial licensing rights. Some people believe this partnership accelerates innovation and benefits higher education, while others argue that it compromises academic independence.*\n\n**Discuss both views and give your own opinion.** Support your ideas with clear reasons and relevant examples from your own knowledge or academic experience.",
+      "answer": [
+        "Corporate sponsorship of university research has become a defining feature of contemporary higher education, particularly in fields such as artificial intelligence, biotechnology, and marine engineering. While critics understandably warn that commercial ties can threaten scholarly autonomy, I believe that industry–university partnerships generate substantial net benefits when governed by transparent institutional safeguards.\n\nAdvocates of corporate funding rightly emphasise its capacity to bridge the gap between theoretical discovery and real-world impact. Public research budgets are frequently stretched across competing social priorities, leaving laboratories unable to purchase advanced instrumentation or fund large doctoral teams. Private investment supplies vital capital and exposes students to practical engineering constraints, speeding up the translation of laboratory prototypes into viable medical diagnostics, clean-energy materials, and climate-monitoring tools. In this way, commercial collaboration enriches both academic capacity and broader public welfare.\n\nOn the other hand, sceptics raise legitimate concerns regarding research integrity and the narrowing of inquiry. When licensing agreements grant sponsors influence over publication timelines or intellectual property, universities risk delaying the release of unfavourable safety findings or prioritising short-term commercialisable projects over foundational, curiosity-driven science. History offers cautionary examples in pharmaceuticals and nutrition where industry-funded studies exhibited subtle reporting bias, eroding public trust in academic expertise.\n\nNevertheless, these risks argue for rigorous governance rather than the rejection of private partnerships. Universities can protect independence by enforcing mandatory conflict-of-interest disclosures, guaranteeing researchers' unconditional right to publish peer-reviewed results regardless of commercial outcome, establishing independent ethics review boards for sponsored contracts, and ring-fencing public grants for basic theoretical research.\n\nIn conclusion, although unregulated corporate funding can skew scientific priorities and undermine public confidence, well-structured university–industry collaboration accelerates technological progress and strengthens postgraduate research training. With clear contractual protections for open publication and integrity, higher education can harness private resources without sacrificing its core scholarly mission."
+      ],
+      "rubric": "40-mark ALS 2 Academic Essay Marking Rubric (10 marks per criterion): (1) Task Response (10 pts): addresses BOTH views thoroughly with balanced, well-developed arguments and states a clear, consistent personal opinion supported by concrete academic/real-world examples; meets target length (~280-350 words). (2) Coherence & Cohesion (10 pts): logical 4-to-5 paragraph structure (introduction with thesis, body paragraph for View 1, body paragraph for View 2, reasoned synthesis/position, concise conclusion), clear topic sentences, and natural academic linking devices without mechanical overuse. (3) Lexical Resource (10 pts): precise, formal academic vocabulary (e.g., scholarly autonomy, reporting bias, conflict-of-interest disclosure, commercialisation), accurate collocations, and appropriate hedging; avoids informal contractions or colloquialisms. (4) Grammatical Range & Accuracy (10 pts): varied complex sentences (subordination, concession clauses, nominalisation, passive/active balance) with high accuracy in subject-verb agreement, articles, and punctuation.",
+      "explanation": "A high-scoring ALS 2 'discuss both views and give your own opinion' essay establishes a nuanced thesis in the introduction, devotes distinct, well-supported paragraphs to each perspective (avoiding caricaturing the opposing view), resolves the tension through concrete institutional mechanisms (transparency, publication freedom, balanced public funding), and maintains formal academic register throughout (~310 words)."
+    },
+    {
+      "id": "ALS2-20",
+      "unit": "U4",
+      "section": "Writing Part 3: Academic Data Description",
+      "topic": "Describing and comparing trends across two structured datasets (~300 words)",
+      "difficulty": 3,
+      "tags": [
+        "essay",
+        "data-description",
+        "academic-writing"
+      ],
+      "type": "essay",
+      "question": "Write a formal academic data-description report of **at least 300 words** summarising and comparing the key trends shown in the two datasets below. Highlight the main overall patterns, make relevant comparisons across categories and time periods, and avoid speculating beyond the evidence provided.\n\n**Dataset 1: Share of Global Renewable Electricity Generation by Source (%, 2010–2025)**\n\n| Source | 2010 | 2015 | 2020 | 2025 |\n|---|---:|---:|---:|---:|\n| Hydropower | 78% | 68% | 57% | 44% |\n| Wind | 12% | 17% | 22% | 26% |\n| Solar PV | 2% | 6% | 12% | 22% |\n| Bioenergy & Other | 8% | 9% | 9% | 8% |\n| **Total** | **100%** | **100%** | **100%** | **100%** |\n\n**Dataset 2: Annual Clean-Energy R&D Expenditure by Region (USD billions, 2010–2025)**\n\n| Region | 2010 | 2015 | 2020 | 2025 |\n|---|---:|---:|---:|---:|\n| East Asia | 14 | 28 | 48 | 84 |\n| Europe | 18 | 24 | 36 | 54 |\n| North America | 16 | 22 | 32 | 48 |\n| Rest of World | 6 | 9 | 14 | 24 |\n| **Global Total** | **54** | **83** | **130** | **210** |",
+      "answer": [
+        "The two datasets illustrate major structural shifts in the global clean-energy landscape between 2010 and 2025, comparing the changing composition of renewable electricity generation alongside regional growth in clean-energy research and development (R&D) expenditure. Overall, renewable generation became substantially more diversified as wind and solar photovoltaics (PV) eroded hydropower's historical dominance, while total global R&D spending nearly quadrupled, led by rapid expansion in East Asia.\n\nIn Dataset 1, hydropower remained the single largest renewable electricity source throughout the fifteen-year period, yet its share declined steadily by 34 percentage points, falling from 78% in 2010 to 44% in 2025. Conversely, both wind and solar PV experienced marked expansion. Wind power more than doubled its proportion from 12% in 2010 to 26% in 2025, gaining roughly four to five percentage points each five-year interval. Solar PV recorded the most dramatic relative surge, increasing elevenfold from just 2% in 2010 to 22% in 2025, with its sharpest jump of ten percentage points occurring between 2020 and 2025. Together, wind and solar PV rose from a combined 14% in 2010 to 48% in 2025, surpassing hydropower's share by four percentage points. By contrast, bioenergy and other sources remained stable at 8% to 9% across all four benchmark years.\n\nDataset 2 reveals uninterrupted upward growth in clean-energy R&D across every region, lifting total global expenditure from 54 billion USD in 2010 to 210 billion USD in 2025. Although Europe led initially at 18 billion USD (ahead of North America at 16 billion and East Asia at 14 billion), East Asia overtook both regions by 2015 and recorded a sixfold increase overall, reaching 84 billion USD—exactly 40% of global spending—in 2025. Over the same period, R&D expenditure tripled in both Europe (to 54 billion USD) and North America (to 48 billion USD), while the Rest of World quadrupled from 6 billion to 24 billion USD, despite remaining the smallest regional contributor.\n\nTaken together, the figures show that rapid global growth in clean-energy R&D coincided with a decisive transition away from single-source hydropower dependence toward a more balanced mix led by wind and solar technologies."
+      ],
+      "rubric": "40-mark ALS 2 Data-Description Writing Rubric (10 marks per criterion): (1) Task Achievement & Data Accuracy (10 pts): opens with a clear overview synthesising both datasets; accurately reports key figures, proportions, and multi-period changes (e.g., hydropower -34 percentage points, solar 11-fold share rise, global R&D 54 to 210 billion USD, East Asia overtaking Europe to reach 40% of global spending) without inventing causes or unsupported speculation; meets length requirement (>= 300 words). (2) Coherence & Cohesion (10 pts): logically organises overview, Dataset 1 analysis, Dataset 2 analysis, and brief comparative synthesis; uses varied comparative and trend-signalling transitions (conversely, by contrast, over the same period, taken together). (3) Lexical Resource (10 pts): accurate academic language of change, proportion, and comparison (eroded dominance, percentage points vs percent, elevenfold surge, uninterrupted expansion, benchmark years). (4) Grammatical Range & Accuracy (10 pts): appropriate past-tense reporting for completed historical periods (2010-2025), precise prepositions (from X to Y, by Z percentage points), and complex participial/comparative clauses.",
+      "explanation": "An effective ALS 2 data-description response distinguishes clearly between 'percentage points' and 'percent' changes (e.g., hydropower fell by 34 percentage points from 78% to 44%, whereas solar PV's share grew elevenfold from 2% to 22%), groups data analytically rather than listing every cell mechanically, highlights ranking crossovers (East Asia overtaking Europe and North America after 2010; combined wind + solar overtaking hydropower by 2025), and avoids ungrounded causal speculation (~360 words)."
+    }
+  ]
+}

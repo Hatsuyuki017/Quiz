@@ -37,7 +37,7 @@
   function inline(s) {
     return s
       .replace(/\[([^\]\n]+)\]\(([^)\s]+)\)/g, function (all, label, url) {
-        return /^(https?:\/\/|mailto:)/i.test(url) ? '<a href="' + url + '" target="_blank" rel="noopener noreferrer">' + label + '</a>' : all;
+        return !/[\uE000\uE001]/.test(url) && /^(https?:\/\/|mailto:)/i.test(url) ? '<a href="' + url + '" target="_blank" rel="noopener noreferrer">' + label + '</a>' : all;
       })
       .replace(/\*\*(?!\s)([^\n]+?)\*\*/g, '<strong>$1</strong>')
       .replace(/__(?!\s)([^\n]+?)__/g, '<strong>$1</strong>')
@@ -52,22 +52,27 @@
     return line.trim().replace(/^\|/, '').replace(/\|$/, '').split('|').map(function (c) { return c.trim(); });
   }
 
-  function md(src) {
+  function md(src, prepare) {
     src = String(src == null ? '' : src).replace(/\r\n?/g, '\n').replace(/[]/g, '');
     if (!src.trim()) return '';
     var keep = [], isBlock = [];
     function stash(html, block) { keep.push(html); isBlock.push(!!block); return OPEN + (keep.length - 1) + CLOSE; }
 
-    // Code and math are lifted out first, so their contents are never read as Markdown.
-    src = src.replace(/(^|\n)```[^\n]*\n([\s\S]*?)(?:\n```[ \t]*(?=\n|$)|$)/g, function (all, lead, body) {
-      return lead + stash('<pre><code>' + esc(body) + '</code></pre>', true);
-    });
-    src = src.replace(/`([^`\n]+)`/g, function (all, body) { return stash('<code>' + esc(body) + '</code>'); });
-    src = src.replace(/\$\$([\s\S]+?)\$\$/g, function (all, body) { return stash(tex(body, true)); });
-    src = src.replace(/\\\[([\s\S]+?)\\\]/g, function (all, body) { return stash(tex(body, true)); });
-    src = src.replace(/\\\(([\s\S]+?)\\\)/g, function (all, body) { return stash(tex(body, false)); });
-    src = src.replace(/(^|[^\\$])\$(?!\s)((?:\\.|[^$\\\n])+?)\$(?!\d)/g, function (all, lead, body) { return lead + stash(tex(body, false)); });
-    src = esc(src.replace(/\\\$/g, '$'));
+    if (prepare) {
+      // Bank text also has numbered blanks, including inside formulas and code.
+      src = prepare(src, stash);
+    } else {
+      // Code and math are lifted out first, so their contents are never read as Markdown.
+      src = src.replace(/(^|\n)```[^\n]*\n([\s\S]*?)(?:\n```[ \t]*(?=\n|$)|$)/g, function (all, lead, body) {
+        return lead + stash('<pre><code>' + esc(body) + '</code></pre>', true);
+      });
+      src = src.replace(/`([^`\n]+)`/g, function (all, body) { return stash('<code>' + esc(body) + '</code>'); });
+      src = src.replace(/\$\$([\s\S]+?)\$\$/g, function (all, body) { return stash(tex(body, true)); });
+      src = src.replace(/\\\[([\s\S]+?)\\\]/g, function (all, body) { return stash(tex(body, true)); });
+      src = src.replace(/\\\(([\s\S]+?)\\\)/g, function (all, body) { return stash(tex(body, false)); });
+      src = src.replace(/(^|[^\\$])\$(?!\s)((?:\\.|[^$\\\n])+?)\$(?!\d)/g, function (all, lead, body) { return lead + stash(tex(body, false)); });
+      src = esc(src.replace(/\\\$/g, '$'));
+    }
 
     var lines = src.split('\n'), out = [], para = [], quote = [], lists = [], i = 0, m;
     function flushPara() { if (para.length) { out.push('<p>' + inline(para.join('<br>')) + '</p>'); para = []; } }
@@ -76,7 +81,7 @@
       while (lists.length && lists[lists.length - 1].indent > indent) out.push('</li></' + lists.pop().type + '>');
     }
     function flushAll() { flushPara(); flushQuote(); closeLists(-1); }
-    function item(indent, type, text) {
+    function item(indent, type, text, start) {
       flushPara(); flushQuote();
       text = text.replace(/^\[ \]\s+/, '<span class="md-box">☐</span> ').replace(/^\[[xX]\]\s+/, '<span class="md-box">☑</span> ');
       closeLists(indent);
@@ -84,7 +89,8 @@
       if (top && top.indent === indent && top.type === type) out.push('</li><li>' + inline(text));
       else {
         if (top && top.indent === indent) out.push('</li></' + lists.pop().type + '>');
-        out.push('<' + type + '><li>' + inline(text));
+        var attr = type === 'ol' && start !== 1 ? ' start="' + start + '"' : '';
+        out.push('<' + type + attr + '><li>' + inline(text));
         lists.push({ indent: indent, type: type });
       }
     }
@@ -102,7 +108,7 @@
       if (/^ {0,3}([-*_])( *\1){2,} *$/.test(line)) { flushAll(); out.push('<hr>'); continue; }
       if ((m = /^ {0,3}&gt; ?(.*)$/.exec(line))) { flushPara(); closeLists(-1); quote.push(m[1]); continue; }
       if ((m = /^(\s*)([-*+]|\d{1,3}[.)])\s+(.*)$/.exec(line))) {
-        item(m[1].replace(/\t/g, '  ').length, /\d/.test(m[2]) ? 'ol' : 'ul', m[3]);
+        item(m[1].replace(/\t/g, '  ').length, /\d/.test(m[2]) ? 'ol' : 'ul', m[3], parseInt(m[2], 10));
         continue;
       }
       if (line.indexOf('|') >= 0 && i + 1 < lines.length && /^\s*\|?\s*:?-{2,}:?\s*(\|\s*:?-{2,}:?\s*)*\|?\s*$/.test(lines[i + 1]) && lines[i + 1].indexOf('|') >= 0) {
@@ -121,8 +127,11 @@
       para.push(line.trim());
     }
     flushAll();
+    // A one-line option or answer is inline content, not a separate paragraph.
+    if (prepare && out.length === 1 && out[0].startsWith('<p>')) out[0] = out[0].slice(3,-4);
     return out.join('').replace(SLOT, function (all, n) { return keep[+n]; });
   }
 
-  QL.md = md;
+  QL.md = function (src) { return md(src); };
+  QL.bankMarkdown = md;
 })(typeof window !== 'undefined' ? window : globalThis);

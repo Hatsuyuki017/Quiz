@@ -1,0 +1,914 @@
+{
+  "schema": "quiz-ledger/bank@1",
+  "id": "ouc-numerical-methods-2026spring",
+  "course": {
+    "institution": "中国海洋大学",
+    "code": "NM",
+    "title": "Numerical Methods",
+    "term": "2026-spring",
+    "language": {
+      "question": "en",
+      "explanation": "en"
+    }
+  },
+  "meta": {
+    "version": "1.0.0",
+    "updated": "2026-12-14",
+    "authors": [
+      "Course Assessment & Review Team"
+    ],
+    "source": "Original English final-exam mock, practical-test exercises, and full-syllabus practice aligned with OUC Haide College Numerical Methods sample final exam, 2022/2025/2026 practical tests, lecture notes (Chapters 0–7), tutorials, assignments, and weekly quizzes.",
+    "note": "Contains a full 5-question, 100-mark closed-book Final Exam Mock (Q1: 20, Q2: 24, Q3: 14, Q4: 18, Q5: 24) decomposed into 16 Quiz items, plus 18 additional items covering MATLAB Practical Test patterns (periodic finite differences, quadrature functions, least-squares fitting, error scaling), Gauss–Laguerre quadrature, LU/QR/orthogonal/condition-number/Jacobi/Gauss–Seidel linear algebra, fixed-point & multivariable Newton iteration, RK4, and ODE step-size stability—strictly within the verified course syllabus."
+  },
+  "units": [
+    {
+      "id": "EXAM-Q1",
+      "title": "Final Mock — Q1: Polynomial Interpolation & Error Bounds [20 marks]",
+      "group": "100-Mark Final Exam Mock"
+    },
+    {
+      "id": "EXAM-Q2",
+      "title": "Final Mock — Q2: Numerical Integration & Error Scaling [24 marks]",
+      "group": "100-Mark Final Exam Mock"
+    },
+    {
+      "id": "EXAM-Q3",
+      "title": "Final Mock — Q3: Global Cubic Splines [14 marks]",
+      "group": "100-Mark Final Exam Mock"
+    },
+    {
+      "id": "EXAM-Q4",
+      "title": "Final Mock — Q4: Newton's Method & Finite-Difference Error [18 marks]",
+      "group": "100-Mark Final Exam Mock"
+    },
+    {
+      "id": "EXAM-Q5",
+      "title": "Final Mock — Q5: ODE Solvers — Improved Euler Method [24 marks]",
+      "group": "100-Mark Final Exam Mock"
+    },
+    {
+      "id": "PRAC-TEST",
+      "title": "Practical Test & MATLAB Patterns",
+      "group": "Test & Full-Syllabus Practice"
+    },
+    {
+      "id": "PRAC-DIFF-INT",
+      "title": "Practice — Finite Differences & Quadrature",
+      "group": "Test & Full-Syllabus Practice"
+    },
+    {
+      "id": "PRAC-NLA",
+      "title": "Practice — Numerical Linear Algebra",
+      "group": "Test & Full-Syllabus Practice"
+    },
+    {
+      "id": "PRAC-NL-ODE",
+      "title": "Practice — Nonlinear Systems, RK4 & ODE Stability",
+      "group": "Test & Full-Syllabus Practice"
+    }
+  ],
+  "questions": [
+    {
+      "id": "NM-Q1a",
+      "unit": "EXAM-Q1",
+      "section": "Question 1(a) [4 marks]",
+      "topic": "Quadratic Lagrange Interpolation Polynomial",
+      "difficulty": 1,
+      "tags": [
+        "final-mock",
+        "4-marks",
+        "interpolation",
+        "lagrange",
+        "ch-1"
+      ],
+      "type": "short_answer",
+      "question": "Recall that the Lagrange form of the degree-$n$ interpolation polynomial through $(x_0, f_0), \\dots, (x_n, f_n)$ is\n$$p_n(x) = \\sum_{j=0}^{n} f_j L_j(x), \\qquad L_j(x) = \\prod_{i=0,\\, i\\neq j}^{n} \\frac{x - x_i}{x_j - x_i}.$$\nConsider quadratic interpolation through the three equispaced points $(0, f_0)$, $(h, f_1)$, and $(2h, f_2)$ for $x \\in [0, 2h]$ ($h > 0$). Write down the quadratic Lagrange interpolation polynomial $p_2(x)$ explicitly in terms of $x, h, f_0, f_1, f_2$.",
+      "answer": [
+        "$p_2(x) = f_0 \\frac{(x - h)(x - 2h)}{2h^2} - f_1 \\frac{x(x - 2h)}{h^2} + f_2 \\frac{x(x - h)}{2h^2}$."
+      ],
+      "rubric": "1 mark for $L_0(x) = \\frac{(x-h)(x-2h)}{2h^2}$; 1 mark for $L_1(x) = -\\frac{x(x-2h)}{h^2}$; 1 mark for $L_2(x) = \\frac{x(x-h)}{2h^2}$; 1 mark for assembling $p_2(x) = f_0 L_0(x) + f_1 L_1(x) + f_2 L_2(x)$ correctly.",
+      "explanation": "With $x_0 = 0$, $x_1 = h$, $x_2 = 2h$:\n- $L_0(x) = \\frac{(x-h)(x-2h)}{(0-h)(0-2h)} = \\frac{(x-h)(x-2h)}{2h^2}$;\n- $L_1(x) = \\frac{(x-0)(x-2h)}{(h-0)(h-2h)} = \\frac{x(x-2h)}{-h^2} = -\\frac{x(x-2h)}{h^2}$;\n- $L_2(x) = \\frac{(x-0)(x-h)}{(2h-0)(2h-h)} = \\frac{x(x-h)}{2h^2}$.\nHence $p_2(x) = f_0 \\frac{(x-h)(x-2h)}{2h^2} - f_1 \\frac{x(x-2h)}{h^2} + f_2 \\frac{x(x-h)}{2h^2}$."
+    },
+    {
+      "id": "NM-Q1b",
+      "unit": "EXAM-Q1",
+      "section": "Question 1(b) [4 marks]",
+      "topic": "Lagrange Interpolant Evaluation Weights",
+      "difficulty": 1,
+      "tags": [
+        "final-mock",
+        "4-marks",
+        "interpolation",
+        "lagrange",
+        "ch-1"
+      ],
+      "type": "compound",
+      "question": "Using the quadratic Lagrange interpolation polynomial $p_2(x)$ through $(0, f_0)$, $(h, f_1)$, and $(2h, f_2)$ from Question 1(a), the estimate for $f(h/2)$ has the linear form\n$$f(h/2) \\approx p_2(h/2) = c_0 f_0 + c_1 f_1 + c_2 f_2.$$\nCompute the exact rational coefficients $c_0$, $c_1$, and $c_2$.",
+      "prompts": [
+        "$c_0$ (coefficient of $f_0$)",
+        "$c_1$ (coefficient of $f_1$)",
+        "$c_2$ (coefficient of $f_2$)"
+      ],
+      "answer": [
+        "3/8",
+        "3/4",
+        "-1/8"
+      ],
+      "explanation": "Substitute $x = h/2$ into each Lagrange basis function:\n- $c_0 = L_0(h/2) = \\frac{(-h/2)(-3h/2)}{2h^2} = \\frac{3h^2/4}{2h^2} = \\frac{3}{8}$;\n- $c_1 = L_1(h/2) = -\\frac{(h/2)(-3h/2)}{h^2} = \\frac{3}{4}$;\n- $c_2 = L_2(h/2) = \\frac{(h/2)(-h/2)}{2h^2} = -\\frac{1}{8}$.\nCheck partition of unity: $\\frac{3}{8} + \\frac{3}{4} - \\frac{1}{8} = 1$."
+    },
+    {
+      "id": "NM-Q1c",
+      "unit": "EXAM-Q1",
+      "section": "Question 1(c) [6 marks]",
+      "topic": "Polynomial Interpolation Error Theorem Bound",
+      "difficulty": 3,
+      "tags": [
+        "final-mock",
+        "6-marks",
+        "interpolation",
+        "error-bound",
+        "proof",
+        "ch-1"
+      ],
+      "type": "essay",
+      "question": "Recall the **Polynomial Interpolation Error Theorem**: if $f$ has $n+1$ continuous derivatives on the smallest interval $I$ containing $\\{x, x_0, \\dots, x_n\\}$, then\n$$\\epsilon_n(x) = f(x) - p_n(x) = \\frac{f^{(n+1)}(t)}{(n+1)!} \\prod_{j=0}^{n} (x - x_j)$$\nfor some $t \\in I$.\n\nFor the quadratic interpolant $p_2(x)$ through $(0, f_0), (h, f_1), (2h, f_2)$ on $x \\in [0, 2h]$, write down the error expression $\\epsilon_2(x)$ and prove that if $|f'''(x)| \\le M$ on $[0, 2h]$, then\n$$|\\epsilon_2(x)| \\le \\frac{1}{9\\sqrt{3}} M h^3 \\qquad \\text{for all } x \\in [0, 2h].$$",
+      "answer": [
+        "By the Polynomial Interpolation Error Theorem with $n = 2$ and nodes $0, h, 2h$,\n$$\\epsilon_2(x) = \\frac{f'''(t)}{3!} x(x - h)(x - 2h) = \\frac{f'''(t)}{6} g(x), \\qquad t \\in [0, 2h],$$\nwhere $g(x) = x(x - h)(x - 2h) = x^3 - 3hx^2 + 2h^2 x$. Since $g(0) = g(h) = g(2h) = 0$, the extrema of $|g(x)|$ on $[0, 2h]$ occur at stationary points where $g'(x) = 3x^2 - 6hx + 2h^2 = 0$, giving $x = h \\pm \\frac{h}{\\sqrt{3}}$ (both inside $(0, 2h)$). Writing $u = x - h = \\pm h/\\sqrt{3}$, we have $g(x) = u(u^2 - h^2)$, so\n$$\\max_{x \\in [0, 2h]} |g(x)| = \\frac{h}{\\sqrt{3}} \\left|\\frac{h^2}{3} - h^2\\right| = \\frac{2h^3}{3\\sqrt{3}}.$$\nTherefore,\n$$|\\epsilon_2(x)| \\le \\frac{M}{6} \\cdot \\frac{2h^3}{3\\sqrt{3}} = \\frac{1}{9\\sqrt{3}} M h^3.$$"
+      ],
+      "rubric": "1.5 marks for writing $\\epsilon_2(x) = \\frac{f'''(t)}{6} x(x-h)(x-2h)$ with $t \\in [0, 2h]$; 2 marks for differentiating $g(x) = x(x-h)(x-2h)$ and solving $g'(x) = 0$ to find $x = h \\pm h/\\sqrt{3}$; 1.5 marks for evaluating $\\max |g(x)| = \\frac{2h^3}{3\\sqrt{3}}$; 1 mark for combining with $|f'''(t)| \\le M$ and $1/6$ to reach $\\frac{1}{9\\sqrt{3}} M h^3$.",
+      "explanation": "Translating $u = x - h \\in [-h, h]$ turns $x(x-h)(x-2h)$ into $u(u^2 - h^2) = u^3 - h^2 u$, whose derivative $3u^2 - h^2$ vanishes at $u = \\pm h/\\sqrt{3}$ (i.e., $x = h \\pm h/\\sqrt{3}$). At these stationary points, $|g(x)| = (h/\\sqrt{3})(2h^2/3) = \\frac{2}{3\\sqrt{3}} h^3$. Dividing by $3! = 6$ and bounding $|f'''(t)| \\le M$ gives $|\\epsilon_2(x)| \\le \\frac{1}{9\\sqrt{3}} M h^3$."
+    },
+    {
+      "id": "NM-Q1d",
+      "unit": "EXAM-Q1",
+      "section": "Question 1(d) [6 marks]",
+      "topic": "Choosing Step Size h from Interpolation Error Bound",
+      "difficulty": 2,
+      "tags": [
+        "final-mock",
+        "6-marks",
+        "interpolation",
+        "error-bound",
+        "ch-1"
+      ],
+      "type": "numeric",
+      "question": "Continuing Question 1(c), let $f(x) = x^4$ on $[0, 2h]$ (where $h > 0$). Using the bound $|\\epsilon_2(x)| \\le \\frac{1}{9\\sqrt{3}} M h^3$ with $M = \\max_{x \\in [0, 2h]} |f'''(x)|$, determine the upper bound on $h$ that guarantees the quadratic interpolation error on $[0, 2h]$ is no more than $0.03$. Give your answer correct to **three decimal places**.",
+      "answer": [
+        "0.314"
+      ],
+      "tolerance": {
+        "absolute": 0.0005
+      },
+      "explanation": "Differentiating $f(x) = x^4$ three times gives $f'(x) = 4x^3$, $f''(x) = 12x^2$, and $f'''(x) = 24x$. On $[0, 2h]$, the maximum is $M = 24(2h) = 48h$. Substituting into the error bound requires:\n$$\\frac{1}{9\\sqrt{3}} (48h) h^3 = \\frac{16}{3\\sqrt{3}} h^4 \\le 0.03 \\implies h^4 \\le \\frac{0.03 \\times 9\\sqrt{3}}{48} = \\frac{9\\sqrt{3}}{1600} \\approx 0.00974279.$$\nTaking the fourth root gives $h \\le 0.314174\\dots$, so to three decimal places $h \\le 0.314$."
+    },
+    {
+      "id": "NM-Q2a",
+      "unit": "EXAM-Q2",
+      "section": "Question 2(a) [6 marks]",
+      "topic": "Deriving the Composite Simpson's Rule",
+      "difficulty": 2,
+      "tags": [
+        "final-mock",
+        "6-marks",
+        "integration",
+        "simpson",
+        "ch-2"
+      ],
+      "type": "short_answer",
+      "question": "On a double subinterval $[x_{2k-1}, x_{2k+1}]$ of spacing $h$, Simpson's rule is\n$$\\int_{x_{2k-1}}^{x_{2k+1}} f(x)\\,dx \\approx \\frac{h}{3}\\bigl(f_{2k-1} + 4f_{2k} + f_{2k+1}\\bigr).$$\nConsider $I = \\int_a^b f(x)\\,dx$ on equispaced grid points $x_j = a + (j-1)h$ ($j = 1, \\dots, n$) where $n$ is **odd** and $h = (b-a)/(n-1)$. Using the local rule above, derive the composite Simpson's rule formula:\n$$I \\approx \\frac{h}{3}\\left(f_1 + 4\\sum_{k=1}^{(n-1)/2} f_{2k} + 2\\sum_{k=1}^{(n-3)/2} f_{2k+1} + f_n\\right).$$",
+      "answer": [
+        "Partition $[a,b]$ into $m = (n-1)/2$ non-overlapping double subintervals $[x_1, x_3], [x_3, x_5], \\dots, [x_{n-2}, x_n]$:\n$$I = \\sum_{k=1}^{(n-1)/2} \\int_{x_{2k-1}}^{x_{2k+1}} f(x)\\,dx \\approx \\frac{h}{3}\\sum_{k=1}^{(n-1)/2}\\bigl(f_{2k-1} + 4f_{2k} + f_{2k+1}\\bigr).$$\nIn this sum, the endpoints $f_1$ and $f_n$ each appear once, each even-indexed midpoint $f_{2k}$ ($k=1,\\dots,(n-1)/2$) appears once with weight $4$, and each interior odd-indexed shared boundary $f_{2k+1}$ ($k=1,\\dots,(n-3)/2$) appears twice (once as the right endpoint of panel $k$ and once as the left endpoint of panel $k+1$), giving weight $2$. Combining yields the required composite formula."
+      ],
+      "rubric": "2 marks for splitting $\\int_a^b f(x)\\,dx$ into $m = (n-1)/2$ adjacent double subintervals $[x_{2k-1}, x_{2k+1}]$; 2 marks for applying the local Simpson formula to each pair; 2 marks for grouping shared interior odd nodes (coefficient 2), even nodes (coefficient 4), and endpoints (coefficient 1).",
+      "explanation": "Since $n$ is odd, $n - 1 = 2m$ is even, so there are $m = (n-1)/2$ pairs of subintervals: $[x_1, x_3], [x_3, x_5], \\dots, [x_{n-2}, x_n]$. Summing the local Simpson approximations gives $\\frac{h}{3}[(f_1+4f_2+f_3) + (f_3+4f_4+f_5) + \\dots + (f_{n-2}+4f_{n-1}+f_n)]$, in which $f_3, f_5, \\dots, f_{n-2}$ appear twice, producing the $1, 4, 2, 4, \\dots, 2, 4, 1$ weights."
+    },
+    {
+      "id": "NM-Q2b",
+      "unit": "EXAM-Q2",
+      "section": "Question 2(b) [4 marks]",
+      "topic": "Applying Composite Simpson's Rule to Discrete Data",
+      "difficulty": 1,
+      "tags": [
+        "final-mock",
+        "4-marks",
+        "integration",
+        "simpson",
+        "ch-2"
+      ],
+      "type": "numeric",
+      "question": "Approximate $\\int_0^{0.8} f(x)\\,dx$ using the composite Simpson's rule from Question 2(a) and the following discrete data:\n\n| $j$ | 1 | 2 | 3 | 4 | 5 |\n|---|---|---|---|---|---|\n| $x_j$ | $0$ | $0.2$ | $0.4$ | $0.6$ | $0.8$ |\n| $f_j$ | $1.0$ | $1.4$ | $2.2$ | $3.1$ | $4.5$ |\n\nEnter the exact decimal (or fraction) value of the approximation.",
+      "answer": [
+        "1.86"
+      ],
+      "explanation": "Here $n = 5$ (odd) and $h = 0.2$. Applying composite Simpson's rule:\n$$\\int_0^{0.8} f(x)\\,dx \\approx \\frac{0.2}{3}\\bigl[1.0 + 4(1.4) + 2(2.2) + 4(3.1) + 4.5\\bigr] = \\frac{0.2}{3}(1.0 + 5.6 + 4.4 + 12.4 + 4.5) = \\frac{0.2}{3}(27.9) = 0.2 \\times 9.3 = 1.86.$$"
+    },
+    {
+      "id": "NM-Q2c",
+      "unit": "EXAM-Q2",
+      "section": "Question 2(c) [8 marks]",
+      "topic": "Global Error Bound Proof for Composite Simpson's Rule",
+      "difficulty": 3,
+      "tags": [
+        "final-mock",
+        "8-marks",
+        "integration",
+        "error-bound",
+        "proof",
+        "ch-2"
+      ],
+      "type": "essay",
+      "question": "Suppose the local error of Simpson's rule on each double subinterval $[x_{2k-1}, x_{2k+1}]$ ($k = 1, \\dots, m$, where $m = (n-1)/2$ and $h = (b-a)/(n-1)$) satisfies\n$$|\\epsilon_k| = \\left|\\int_{x_{2k-1}}^{x_{2k+1}} f(x)\\,dx - \\frac{h}{3}(f_{2k-1} + 4f_{2k} + f_{2k+1})\\right| = \\frac{h^5}{90} |f^{(4)}(t_k)|$$\nfor some $t_k \\in [x_{2k-1}, x_{2k+1}]$.\n\nProve that the total absolute error of composite Simpson's rule on $[a, b]$ satisfies\n$$|\\text{error}| \\le \\frac{1}{180}(b - a) M h^4,$$\nand state explicitly what $M$ is.",
+      "answer": [
+        "Let $M = \\max_{x \\in [a, b]} |f^{(4)}(x)|$ (an upper bound on $|f^{(4)}(x)|$ over $[a,b]$). The total error is the sum of the $m = (n-1)/2$ double-panel errors $\\epsilon_k$. By the triangle inequality:\n$$|\\text{error}| = \\left|\\sum_{k=1}^{m} \\epsilon_k\\right| \\le \\sum_{k=1}^{m} |\\epsilon_k| = \\sum_{k=1}^{m} \\frac{h^5}{90} |f^{(4)}(t_k)| \\le \\sum_{k=1}^{m} \\frac{h^5}{90} M = m \\frac{M h^5}{90}.$$\nSince $m = \\frac{n-1}{2}$ and $h = \\frac{b-a}{n-1}$, we have $m h = \\frac{n-1}{2} \\cdot \\frac{b-a}{n-1} = \\frac{b-a}{2}$. Substituting gives:\n$$|\\text{error}| \\le \\frac{b-a}{2} \\cdot \\frac{M h^4}{90} = \\frac{1}{180}(b - a) M h^4.$$"
+      ],
+      "rubric": "2 marks for writing the global error as $\\sum_{k=1}^{m} \\epsilon_k$ and applying the triangle inequality; 2 marks for defining $M$ clearly as $\\max_{x\\in[a,b]} |f^{(4)}(x)|$ (or $|f^{(4)}(x)| \\le M$ on $[a,b]$); 2 marks for summing $m$ identical bounds to obtain $m M h^5 / 90$; 2 marks for substituting $m = (n-1)/2 = (b-a)/(2h)$ to obtain $\\frac{1}{180}(b-a) M h^4$.",
+      "explanation": "Each double panel has width $2h$, so there are $m = (b-a)/(2h)$ double panels across $[a,b]$. Bounding every $|f^{(4)}(t_k)| \\le M = \\max_{[a,b]} |f^{(4)}(x)|$ and summing via the triangle inequality replaces one factor of $h$ by $(b-a)/2$, reducing the local $O(h^5)$ error to the global $O(h^4)$ bound $\\frac{1}{180}(b-a)Mh^4$."
+    },
+    {
+      "id": "NM-Q2d",
+      "unit": "EXAM-Q2",
+      "section": "Question 2(d) [6 marks]",
+      "topic": "Interpreting Log-Log Error Plots and Convergence Order",
+      "difficulty": 2,
+      "tags": [
+        "final-mock",
+        "6-marks",
+        "error-scaling",
+        "log-log",
+        "ch-2"
+      ],
+      "type": "short_answer",
+      "question": "A smooth function is integrated numerically over a range of grid spacings $h$ using two different composite quadrature rules, producing the following absolute errors on a log-log plot:\n- **Approximation 1**: at $h = 10^{-1}$, $|\\text{error}| = 2.0 \\times 10^{-3}$; at $h = 10^{-2}$, $|\\text{error}| = 2.0 \\times 10^{-5}$.\n- **Approximation 2**: at $h = 10^{-1}$, $|\\text{error}| = 3.0 \\times 10^{-5}$; at $h = 10^{-2}$, $|\\text{error}| = 3.0 \\times 10^{-9}$.\n\nCompute the log-log slope (convergence order $p$) of each approximation, and explain which approximation corresponds to the composite Simpson's rule ($O(h^4)$) and which could correspond to the composite trapezoidal rule ($O(h^2)$).",
+      "answer": [
+        "If $|\\text{error}| \\approx C h^p$, then $\\log_{10}|\\text{error}| \\approx \\log_{10} C + p \\log_{10} h$, so the slope on a log-log plot is $p = \\frac{\\Delta \\log_{10}|\\text{error}|}{\\Delta \\log_{10} h}$.\n- **Approximation 1**: reducing $h$ by a factor of $10$ reduces $|\\text{error}|$ by a factor of $10^2$, so slope $p_1 = \\frac{-5 - (-3)}{-2 - (-1)} = 2$, i.e., $O(h^2)$ (characteristic of the composite trapezoidal or midpoint rule).\n- **Approximation 2**: reducing $h$ by a factor of $10$ reduces $|\\text{error}|$ by a factor of $10^4$, so slope $p_2 = \\frac{-9 - (-5)}{-2 - (-1)} = 4$, i.e., $O(h^4)$ (characteristic of composite Simpson's rule).\nNote that formally $O(h^4)$ is also $O(h^2)$ as $h \\to 0$ (e.g., for special periodic/symmetric integrands), so Approximation 2 matches composite Simpson's rule ($p=4$) while Approximation 1 matches composite trapezoidal ($p=2$, and cannot be Simpson's rule for a smooth integrand)."
+      ],
+      "rubric": "2 marks for deriving the log-log slope relation $p = \\Delta\\log_{10}|\\text{error}| / \\Delta\\log_{10} h$; 2 marks for accurately computing $p_1 = 2$ and $p_2 = 4$; 2 marks for matching Approximation 2 ($O(h^4)$) to composite Simpson's rule and Approximation 1 ($O(h^2)$) to composite trapezoidal rule.",
+      "explanation": "On a log-log plot of $|\\text{error}| = C h^p$ against $h$, the curve is a straight line with slope $p$. Approximation 1 drops by 2 decades when $h$ drops by 1 decade ($p = 2$, $O(h^2)$), consistent with composite trapezoidal/midpoint. Approximation 2 drops by 4 decades when $h$ drops by 1 decade ($p = 4$, $O(h^4)$), consistent with composite Simpson's rule."
+    },
+    {
+      "id": "NM-Q3a",
+      "unit": "EXAM-Q3",
+      "section": "Question 3(a) [4 marks]",
+      "topic": "Differentiating the 1D Global Cubic Spline",
+      "difficulty": 2,
+      "tags": [
+        "final-mock",
+        "4-marks",
+        "splines",
+        "ch-4"
+      ],
+      "type": "short_answer",
+      "question": "A one-dimensional global cubic spline\n$$y(x) = a + bx + \\sum_{j=2}^{N-1} c_j |x - x_j|^3$$\nis fitted to interior data points $(x_j, y_j)$ for $j = 2, \\dots, N-1$ together with two clamped boundary slope conditions $y'(x_1) = 0$ and $y'(x_N) = 0$, where the nodes are strictly ordered $x_1 < x_2 < \\dots < x_N$.\n\nDifferentiate $y(x)$ with respect to $x$, and evaluate $y'(x_1)$ and $y'(x_N)$ simplifying all $\\operatorname{sign}$ factors using the node ordering.",
+      "answer": [
+        "$y'(x) = b + 3\\sum_{j=2}^{N-1} c_j \\operatorname{sign}(x - x_j)(x - x_j)^2$.\nSince $x_1 < x_j$ for all $j = 2, \\dots, N-1$, $\\operatorname{sign}(x_1 - x_j) = -1$, giving $y'(x_1) = b - 3\\sum_{j=2}^{N-1} c_j (x_1 - x_j)^2 = 0$.\nSince $x_N > x_j$ for all $j = 2, \\dots, N-1$, $\\operatorname{sign}(x_N - x_j) = +1$, giving $y'(x_N) = b + 3\\sum_{j=2}^{N-1} c_j (x_N - x_j)^2 = 0$."
+      ],
+      "rubric": "2 marks for correctly differentiating $|x - x_j|^3$ to get $y'(x) = b + 3\\sum_{j=2}^{N-1} c_j \\operatorname{sign}(x-x_j)(x-x_j)^2$; 1 mark for $y'(x_1) = b - 3\\sum_{j=2}^{N-1} c_j(x_1 - x_j)^2 = 0$; 1 mark for $y'(x_N) = b + 3\\sum_{j=2}^{N-1} c_j(x_N - x_j)^2 = 0$.",
+      "explanation": "From Chapter 4 of the course notes, $\\frac{d}{dx}|x - x_j|^3 = 3|x - x_j|^2 \\operatorname{sign}(x - x_j) = 3\\operatorname{sign}(x - x_j)(x - x_j)^2$ (continuous everywhere, including at $x = x_j$). At the left boundary $x_1$, every $x_1 - x_j < 0$ so $\\operatorname{sign}(x_1 - x_j) = -1$; at the right boundary $x_N$, every $x_N - x_j > 0$ so $\\operatorname{sign}(x_N - x_j) = +1$."
+    },
+    {
+      "id": "NM-Q3b",
+      "unit": "EXAM-Q3",
+      "section": "Question 3(b) [6 marks]",
+      "topic": "Constructing the Cubic Spline Coefficient Matrix System",
+      "difficulty": 2,
+      "tags": [
+        "final-mock",
+        "6-marks",
+        "splines",
+        "ch-4"
+      ],
+      "type": "short_answer",
+      "question": "Continuing Question 3(a), take $N = 4$ with nodes $x_1 = 0$, $x_2 = 1$, $x_3 = 3$, $x_4 = 4$, interior data values $y(1) = 2$ and $y(3) = 5$, and boundary conditions $y'(0) = 0$ and $y'(4) = 0$. Write down the explicit $4 \\times 4$ matrix-vector linear system to determine the unknown coefficients $[a, b, c_2, c_3]^T$. (Do not solve the system.)",
+      "answer": [
+        "$$\\begin{bmatrix} 0 & 1 & -3 & -27 \\\\ 0 & 1 & 27 & 3 \\\\ 1 & 1 & 0 & 8 \\\\ 1 & 3 & 8 & 0 \\end{bmatrix} \\begin{bmatrix} a \\\\ b \\\\ c_2 \\\\ c_3 \\end{bmatrix} = \\begin{bmatrix} 0 \\\\ 0 \\\\ 2 \\\\ 5 \\end{bmatrix}$$"
+      ],
+      "rubric": "1.5 marks for row 1 ($y'(0) = b - 3(0-1)^2 c_2 - 3(0-3)^2 c_3 = b - 3c_2 - 27c_3 = 0$); 1.5 marks for row 2 ($y'(4) = b + 3(4-1)^2 c_2 + 3(4-3)^2 c_3 = b + 27c_2 + 3c_3 = 0$); 1.5 marks for row 3 ($y(1) = a + b + |1-3|^3 c_3 = a + b + 8c_3 = 2$); 1.5 marks for row 4 ($y(3) = a + 3b + |3-1|^3 c_2 = a + 3b + 8c_2 = 5$). (Any row permutation with matching RHS receives full credit.)",
+      "explanation": "Evaluating the two derivative equations from part (a) and the two interpolation equations for $y(x) = a + bx + c_2|x-1|^3 + c_3|x-3|^3$:\n- $y'(0) = 0 \\implies 0a + 1b - 3(-1)^2 c_2 - 3(-3)^2 c_3 = b - 3c_2 - 27c_3 = 0$;\n- $y'(4) = 0 \\implies 0a + 1b + 3(3)^2 c_2 + 3(1)^2 c_3 = b + 27c_2 + 3c_3 = 0$;\n- $y(1) = 2 \\implies a + 1b + 0c_2 + |1-3|^3 c_3 = a + b + 8c_3 = 2$;\n- $y(3) = 5 \\implies a + 3b + |3-1|^3 c_2 + 0c_3 = a + 3b + 8c_2 = 5$."
+    },
+    {
+      "id": "NM-Q3c",
+      "unit": "EXAM-Q3",
+      "section": "Question 3(c) [4 marks]",
+      "topic": "Cubic Spline Evaluation Matrix",
+      "difficulty": 1,
+      "tags": [
+        "final-mock",
+        "4-marks",
+        "splines",
+        "ch-4"
+      ],
+      "type": "compound",
+      "question": "Suppose the coefficients $[a, b, c_2, c_3]^T$ for the $N = 4$ cubic spline $y(x) = a + bx + c_2|x-1|^3 + c_3|x-3|^3$ from Question 3(b) have been computed, and we evaluate the spline at $x_1' = 0.5$, $x_2' = 2$, and $x_3' = 3.5$ via\n$$\\begin{bmatrix} y(x_1') \\\\ y(x_2') \\\\ y(x_3') \\end{bmatrix} = A \\begin{bmatrix} a \\\\ b \\\\ c_2 \\\\ c_3 \\end{bmatrix}.$$\nEnter the exact rational entries of the matrix $A$ requested below.",
+      "prompts": [
+        "$A_{1,3}$ (row 1, col 3)",
+        "$A_{1,4}$ (row 1, col 4)",
+        "$A_{2,2}$ (row 2, col 2)",
+        "$A_{2,3}$ (row 2, col 3)",
+        "$A_{2,4}$ (row 2, col 4)",
+        "$A_{3,3}$ (row 3, col 3)",
+        "$A_{3,4}$ (row 3, col 4)"
+      ],
+      "answer": [
+        "1/8",
+        "125/8",
+        "2",
+        "1",
+        "1",
+        "125/8",
+        "1/8"
+      ],
+      "explanation": "Row $i$ of the evaluation matrix $A$ is $[1,\\; x_i',\\; |x_i' - 1|^3,\\; |x_i' - 3|^3]$:\n- At $x_1' = 1/2$: $[1,\\; 1/2,\\; |1/2 - 1|^3,\\; |1/2 - 3|^3] = [1,\\; 1/2,\\; 1/8,\\; 125/8]$;\n- At $x_2' = 2$: $[1,\\; 2,\\; |2 - 1|^3,\\; |2 - 3|^3] = [1,\\; 2,\\; 1,\\; 1]$;\n- At $x_3' = 7/2$: $[1,\\; 7/2,\\; |7/2 - 1|^3,\\; |7/2 - 3|^3] = [1,\\; 7/2,\\; 125/8,\\; 1/8]$."
+    },
+    {
+      "id": "NM-Q4a",
+      "unit": "EXAM-Q4",
+      "section": "Question 4(a) [6 marks]",
+      "topic": "Formulating Newton Iteration for a Scalar Nonlinear Equation",
+      "difficulty": 1,
+      "tags": [
+        "final-mock",
+        "6-marks",
+        "newton-method",
+        "nonlinear-equations",
+        "ch-6"
+      ],
+      "type": "short_answer",
+      "question": "Recall that Newton iteration for solving $f(x) = 0$ is $x_{k+1} = x_k - \\frac{f(x_k)}{f'(x_k)}$. Write down the Newton iteration formula for solving the nonlinear equation\n$$e^{-x} = 2x$$\nin the form $x_{k+1} = x_k - \\cdots$.",
+      "answer": [
+        "$x_{k+1} = x_k - \\frac{2x_k - e^{-x_k}}{2 + e^{-x_k}}$ (equivalently $x_{k+1} = x_k - \\frac{e^{-x_k} - 2x_k}{-e^{-x_k} - 2}$)."
+      ],
+      "rubric": "2 marks for rewriting $e^{-x} = 2x$ as $f(x) = 2x - e^{-x} = 0$ (or $e^{-x} - 2x = 0$); 2 marks for computing $f'(x) = 2 + e^{-x}$ (or $-e^{-x} - 2$); 2 marks for substituting accurately into $x_{k+1} = x_k - f(x_k)/f'(x_k)$.",
+      "explanation": "Define $f(x) = 2x - e^{-x} = 0$. Its derivative is $f'(x) = 2 - (-e^{-x}) = 2 + e^{-x}$ (which is strictly positive everywhere). Substituting into $x_{k+1} = x_k - f(x_k)/f'(x_k)$ yields $x_{k+1} = x_k - \\frac{2x_k - e^{-x_k}}{2 + e^{-x_k}}$."
+    },
+    {
+      "id": "NM-Q4b",
+      "unit": "EXAM-Q4",
+      "section": "Question 4(b) [6 marks]",
+      "topic": "Executing Newton Iterations to Specified Precision",
+      "difficulty": 2,
+      "tags": [
+        "final-mock",
+        "6-marks",
+        "newton-method",
+        "nonlinear-equations",
+        "ch-6"
+      ],
+      "type": "numeric",
+      "question": "Using the Newton iteration formula from Question 4(a) with initial guess $x_0 = 0.5$, find the real root of $e^{-x} = 2x$ correct to **four decimal places** (performing enough iterations to verify convergence to 4 d.p.).",
+      "answer": [
+        "0.3517"
+      ],
+      "tolerance": {
+        "absolute": 0.0005
+      },
+      "explanation": "Starting from $x_0 = 0.5$:\n- $x_1 = 0.5 - \\frac{2(0.5) - e^{-0.5}}{2 + e^{-0.5}} = 0.5 - \\frac{1 - 0.6065307}{2 + 0.6065307} \\approx 0.349045$ (or $0.3490$ to 4 d.p.);\n- $x_2 = x_1 - \\frac{2x_1 - e^{-x_1}}{2 + e^{-x_1}} \\approx 0.351733$ (or $0.3517$ to 4 d.p.);\n- $x_3 \\approx 0.351734$ (still $0.3517$ to 4 d.p.).\nSince $x_2$ and $x_3$ agree to four decimal places, the root correct to four decimal places is $0.3517$."
+    },
+    {
+      "id": "NM-Q4c",
+      "unit": "EXAM-Q4",
+      "section": "Question 4(c) [6 marks]",
+      "topic": "Taylor Error Proof for Central Finite Difference",
+      "difficulty": 2,
+      "tags": [
+        "final-mock",
+        "6-marks",
+        "finite-difference",
+        "taylor-theorem",
+        "proof",
+        "ch-3"
+      ],
+      "type": "essay",
+      "question": "When $f'(x)$ is not available analytically, it can be approximated by the central finite difference formula\n$$f'(x) \\approx \\frac{f(x+h) - f(x-h)}{2h}$$\nfor small $h > 0$. Assuming $f$ is at least three times continuously differentiable near $x$, use **Taylor's theorem with Lagrange remainder** about $x$ to prove that this derivative approximation has error $O(h^2)$ as $h \\to 0$.",
+      "answer": [
+        "By Taylor's theorem with Lagrange remainder about $x$:\n$$f(x+h) = f(x) + hf'(x) + \\frac{h^2}{2} f''(x) + \\frac{h^3}{6} f'''(t_+), \\qquad t_+ \\in (x, x+h),$$\n$$f(x-h) = f(x) - hf'(x) + \\frac{h^2}{2} f''(x) - \\frac{h^3}{6} f'''(t_-), \\qquad t_- \\in (x-h, x).$$\nSubtracting the second equation from the first cancels $f(x)$ and $\\frac{h^2}{2} f''(x)$:\n$$f(x+h) - f(x-h) = 2hf'(x) + \\frac{h^3}{6}\\bigl(f'''(t_+) + f'''(t_-)\\bigr).$$\nDividing by $2h$ and rearranging gives:\n$$f'(x) = \\frac{f(x+h) - f(x-h)}{2h} - \\frac{h^2}{12}\\bigl(f'''(t_+) + f'''(t_-)\\bigr) = \\frac{f(x+h) - f(x-h)}{2h} + O(h^2) \\quad\\text{as } h \\to 0.$$"
+      ],
+      "rubric": "2 marks for expanding BOTH $f(x+h)$ and $f(x-h)$ up to the $h^3$ Lagrange remainder term with distinct intermediate points $t_+ \\in (x, x+h)$ and $t_- \\in (x-h, x)$; 2 marks for subtracting to cancel $f(x)$ and $f''(x)$ terms; 2 marks for dividing by $2h$ and concluding the error is $-\\frac{h^2}{12}(f'''(t_+)+f'''(t_-)) = O(h^2)$ as $h \\to 0$.",
+      "explanation": "Expanding $f(x+h)$ and $f(x-h)$ to third order with Lagrange remainders makes the even powers ($h^0, h^2$) cancel upon subtraction while the odd powers double. Dividing by $2h$ leaves $f'(x)$ plus an error proportional to $h^2$ (specifically $-\\frac{h^2}{6} f'''(\\xi)$ by the Intermediate Value Theorem for continuous $f'''$), proving $O(h^2)$ accuracy."
+    },
+    {
+      "id": "NM-Q5a",
+      "unit": "EXAM-Q5",
+      "section": "Question 5(a) [10 marks]",
+      "topic": "Improved Euler Method for a Scalar First-Order IVP",
+      "difficulty": 2,
+      "tags": [
+        "final-mock",
+        "10-marks",
+        "ode",
+        "improved-euler",
+        "ch-7"
+      ],
+      "type": "numeric",
+      "question": "Recall that the **improved Euler method** for solving $\\frac{dy}{dt} = f(t, y)$, $y(t_0) = y_0$ with step size $h$ is\n$$y_{k+1} = y_k + \\frac{1}{2}(F_1 + F_2), \\qquad F_1 = h f(t_k, y_k), \\qquad F_2 = h f(t_k + h, y_k + F_1).$$\nFor the initial value problem\n$$\\frac{dy}{dt} = t - y^2, \\qquad y(0) = 1,$$\nfind the approximate value of $y(0.2)$ using a **single step** ($h = 0.2$) of the improved Euler method. Enter the exact decimal (or fraction) value.",
+      "answer": [
+        "0.856"
+      ],
+      "explanation": "Here $t_0 = 0$, $y_0 = 1$, $h = 0.2$, and $f(t, y) = t - y^2$:\n- $F_1 = h f(0, 1) = 0.2(0 - 1^2) = -0.2$;\n- $y_0 + F_1 = 1 - 0.2 = 0.8$ and $t_0 + h = 0.2$;\n- $F_2 = h f(0.2, 0.8) = 0.2(0.2 - 0.8^2) = 0.2(0.2 - 0.64) = 0.2(-0.44) = -0.088$;\n- $y_1 = y_0 + \\frac{1}{2}(F_1 + F_2) = 1 + \\frac{1}{2}(-0.2 - 0.088) = 1 - 0.144 = 0.856$ ($= 107/125$)."
+    },
+    {
+      "id": "NM-Q5b",
+      "unit": "EXAM-Q5",
+      "section": "Question 5(b) [14 marks]",
+      "topic": "Improved Euler Method for a Second-Order Nonlinear IVP",
+      "difficulty": 3,
+      "tags": [
+        "final-mock",
+        "14-marks",
+        "ode",
+        "second-order-system",
+        "improved-euler",
+        "ch-7"
+      ],
+      "type": "compound",
+      "question": "Consider the damped nonlinear pendulum initial value problem:\n$$\\frac{d^2\\theta}{dt^2} + 0.5\\frac{d\\theta}{dt} + \\sin\\theta = 0, \\qquad \\theta(0) = \\frac{\\pi}{2}, \\quad \\theta'(0) = 0.$$\nRewrite this second-order ODE as a first-order vector system $\\mathbf{y}' = \\mathbf{f}(t, \\mathbf{y})$ with $\\mathbf{y} = [\\theta, \\theta']^T$, and perform **one step** of the improved Euler method with $h = 0.1$ to approximate $\\theta(0.1)$ and $\\theta'(0.1)$.",
+      "prompts": [
+        "Approximate $\\theta(0.1)$ (correct to 4 decimal places)",
+        "Approximate $\\theta'(0.1)$ (exact value)"
+      ],
+      "answer": [
+        "1.5658",
+        "-0.0975"
+      ],
+      "tolerance": [
+        {
+          "absolute": 0.0005
+        },
+        null
+      ],
+      "explanation": "Let $y_1 = \\theta$ and $y_2 = \\theta'$. Then the first-order system is\n$$\\begin{bmatrix} y_1' \\\\ y_2' \\end{bmatrix} = \\begin{bmatrix} y_2 \\\\ -0.5 y_2 - \\sin y_1 \\end{bmatrix}, \\qquad \\mathbf{y}_0 = \\begin{bmatrix} \\pi/2 \\\\ 0 \\end{bmatrix}.$$\nWith $h = 0.1$:\n- $\\mathbf{F}_1 = 0.1 \\begin{bmatrix} 0 \\\\ -0.5(0) - \\sin(\\pi/2) \\end{bmatrix} = \\begin{bmatrix} 0 \\\\ -0.1 \\end{bmatrix}$;\n- $\\mathbf{y}_0 + \\mathbf{F}_1 = \\begin{bmatrix} \\pi/2 \\\\ -0.1 \\end{bmatrix}$;\n- $\\mathbf{F}_2 = 0.1 \\begin{bmatrix} -0.1 \\\\ -0.5(-0.1) - \\sin(\\pi/2) \\end{bmatrix} = 0.1 \\begin{bmatrix} -0.1 \\\\ 0.05 - 1 \\end{bmatrix} = \\begin{bmatrix} -0.01 \\\\ -0.095 \\end{bmatrix}$;\n- $\\mathbf{y}_1 = \\mathbf{y}_0 + \\frac{1}{2}(\\mathbf{F}_1 + \\mathbf{F}_2) = \\begin{bmatrix} \\pi/2 - 0.005 \\\\ -0.0975 \\end{bmatrix} \\approx \\begin{bmatrix} 1.5658 \\\\ -0.0975 \\end{bmatrix}$."
+    },
+    {
+      "id": "NM-T1",
+      "unit": "PRAC-TEST",
+      "section": "Practical Test Pattern — Periodic Finite Differences",
+      "topic": "Periodic Second-Derivative Finite Difference Scheme",
+      "difficulty": 1,
+      "tags": [
+        "test-style",
+        "finite-difference",
+        "periodic",
+        "ch-3"
+      ],
+      "type": "numeric",
+      "question": "As in the Numerical Methods practical test, a periodic function $f(x)$ of period $L = 8$ is sampled at $N = 5$ equispaced grid points $x_j = h(j-1)$ ($j = 1, \\dots, 5$, spacing $h = L/(N-1) = 2$), giving function values $f = [3,\\; 1,\\; -3,\\; -1,\\; 3]$. Using the periodic second-derivative finite difference rule\n$$f''(x_1) \\approx \\frac{f_{N-1} - 2f_1 + f_2}{h^2},$$\ncompute the exact rational value of the approximation to $f''(x_1)$.",
+      "answer": [
+        "-3/2"
+      ],
+      "explanation": "With $N = 5$, $h = 2$, $f_1 = 3$, $f_2 = 1$, and $f_{N-1} = f_4 = -1$ (wrapping around the period since $f_5 = f_1$):\n$$f''(x_1) \\approx \\frac{f_4 - 2f_1 + f_2}{h^2} = \\frac{-1 - 2(3) + 1}{2^2} = \\frac{-6}{4} = -\\frac{3}{2}.$$"
+    },
+    {
+      "id": "NM-T2",
+      "unit": "PRAC-TEST",
+      "section": "Practical Test Pattern — MATLAB Coding & Error Plot",
+      "topic": "MATLAB Function & Script for Composite Trapezoidal Integration",
+      "difficulty": 2,
+      "tags": [
+        "test-style",
+        "matlab",
+        "integration",
+        "trapezoidal",
+        "ch-0",
+        "ch-2"
+      ],
+      "type": "essay",
+      "question": "Consider the parameter-dependent integral $G(x) = \\int_0^{\\pi} e^{-xt} \\sin t\\,dt$.\n(a) Write a MATLAB function with interface `function G = intTrapG(x, n)` that approximates $G(x)$ using the composite trapezoidal rule with $n$ equal subintervals (without using built-in integration functions such as `trapz` or `integral`). Your function must return `G` with the exact same size/orientation as `x` (working for both row and column vectors) and throw an error if `n < 1` or `n` is not a positive integer.\n(b) Write a MATLAB script that evaluates `G` on `201` equispaced points in $0 \\le x \\le 5$ for $n = 20$ and $n = 40$, and plots both curves on the same axes with axis labels and a legend.",
+      "answer": [
+        "```matlab\n% Part (b) Script\nx = linspace(0, 5, 201);\nG20 = intTrapG(x, 20);\nG40 = intTrapG(x, 40);\n\nfigure;\nplot(x, G20, 'b-', x, G40, 'r--', 'LineWidth', 1.5);\nxlabel('x');\nylabel('G(x)');\ntitle('Composite Trapezoidal Approximation of G(x)');\nlegend('n = 20', 'n = 40', 'Location', 'northeast');\ngrid on;\n\n% Part (a) Function (placed at end of file)\nfunction G = intTrapG(x, n)\n    if ~isscalar(n) || n < 1 || floor(n) ~= n\n        error('n must be a positive integer.');\n    end\n    h = pi / n;\n    t = linspace(0, pi, n + 1);\n    G = zeros(size(x));\n    for k = 1:numel(x)\n        f = exp(-x(k) * t) .* sin(t);\n        G(k) = (h / 2) * (f(1) + 2 * sum(f(2:end-1)) + f(end));\n    end\nend\n```"
+      ],
+      "rubric": "3 marks for correct MATLAB function header, input validation on `n`, `G = zeros(size(x))` orientation preservation, and `end` terminator; 3 marks for correct composite trapezoidal implementation `(h/2)*(f(1) + 2*sum(f(2:end-1)) + f(end))` with `t = linspace(0, pi, n+1)` and elementwise `.*`; 4 marks for script creating `linspace(0, 5, 201)`, calling `intTrapG` for `n=20` and `n=40`, and plotting both with distinct line styles, axis labels, and legend.",
+      "explanation": "Following the exact conventions of the 2025/2026 MATLAB practical tests: preallocating `G = zeros(size(x))` and indexing `x(k)` / `G(k)` automatically preserves row vs column vector orientation; using `t = linspace(0, pi, n+1)` produces $n$ equal subintervals of width $h = \\pi/n$ ($n+1$ grid points); no built-in integration functions are called; and the local function is placed at the bottom of the script and terminated with `end`."
+    },
+    {
+      "id": "NM-T3",
+      "unit": "PRAC-TEST",
+      "section": "Practical Test Pattern — MATLAB Vectorisation",
+      "topic": "Vectorised MATLAB Expressions and Elementwise Operators",
+      "difficulty": 1,
+      "tags": [
+        "test-style",
+        "matlab",
+        "vectorisation",
+        "ch-0"
+      ],
+      "type": "single_choice",
+      "question": "A student wants to evaluate and plot $y(x) = x^3 - 2x$ at **25** equispaced points on $[-3, 3]$ in MATLAB, and writes:\n```matlab\nx = -3:0.2:3;\ny = x^3 - 2*x;\nplot(y, x)\n```\nWhich correction fixes ALL three errors in this code?",
+      "options": [
+        {
+          "label": "A",
+          "text": "`x = linspace(-3, 3, 25); y = x.^3 - 2*x; plot(x, y)`"
+        },
+        {
+          "label": "B",
+          "text": "`x = -3:0.3:3; y = x.^3 - 2*x; plot(x, y)`"
+        },
+        {
+          "label": "C",
+          "text": "`x = linspace(-3, 3, 25); y = x^3 - 2*x; plot(x, y)`"
+        },
+        {
+          "label": "D",
+          "text": "`x = linspace(-3, 3, 25); y = x.^3 - 2*x; plot(y, x)`"
+        }
+      ],
+      "answer": "A",
+      "explanation": "There are three errors in the original code: (1) `-3:0.2:3` produces $6/0.2 + 1 = 31$ points (and `-3:0.3:3` produces $21$ points), whereas `linspace(-3, 3, 25)` produces exactly 25 equispaced points on $[-3, 3]$; (2) `x^3` attempts matrix power on a row vector and throws an error — elementwise power `x.^3` is required; (3) `plot(y, x)` swaps the axes instead of `plot(x, y)`."
+    },
+    {
+      "id": "NM-T4",
+      "unit": "PRAC-TEST",
+      "section": "Practical Test Pattern — Linear Least Squares",
+      "topic": "Linear Least-Squares Design Matrix and QR Solution",
+      "difficulty": 2,
+      "tags": [
+        "test-style",
+        "least-squares",
+        "qr",
+        "ch-5"
+      ],
+      "type": "short_answer",
+      "question": "To fit the model $y(t) = a + bt + c\\cos t + d\\sin t$ to $n$ data points $(t_1, y_1), \\dots, (t_n, y_n)$ ($n > 4$) by minimising the residual Euclidean norm $\\|r\\|_2$ where $r_j = a + bt_j + c\\cos t_j + d\\sin t_j - y_j$, write down the matrix-vector residual $r = A\\mathbf{c} - \\mathbf{y}$ (explicitly specifying $A$, $\\mathbf{c}$, and $\\mathbf{y}$) and explain how to compute $\\mathbf{c}$ using an economy QR factorisation $A = QR$ (and why this is preferred over solving the normal equations $A^T A \\mathbf{c} = A^T \\mathbf{y}$).",
+      "answer": [
+        "Let $\\mathbf{c} = [a, b, c, d]^T$, $\\mathbf{y} = [y_1, \\dots, y_n]^T$, and\n$$A = \\begin{bmatrix} 1 & t_1 & \\cos t_1 & \\sin t_1 \\\\ 1 & t_2 & \\cos t_2 & \\sin t_2 \\\\ \\vdots & \\vdots & \\vdots & \\vdots \\\\ 1 & t_n & \\cos t_n & \\sin t_n \\end{bmatrix} \\in \\mathbb{R}^{n \\times 4}.$$\nWith $A = QR$ ($Q^T Q = I$, $R$ upper triangular), orthogonality preserves Euclidean norms: $\\|A\\mathbf{c} - \\mathbf{y}\\|_2 = \\|Q^T(QR\\mathbf{c} - \\mathbf{y})\\|_2 = \\|R\\mathbf{c} - Q^T \\mathbf{y}\\|_2$, which is minimised by solving the upper-triangular system $R_1 \\mathbf{c} = Q_1^T \\mathbf{y}$ via back substitution (in MATLAB: `[Q, R] = qr(A, 0); coeffs = R \\ (Q' * y);`). QR is preferred over normal equations because $\\operatorname{cond}(A^T A) = (\\operatorname{cond}(A))^2$, which squares any ill-conditioning."
+      ],
+      "rubric": "2 marks for writing the $n \\times 4$ matrix $A$ with columns $[1, t_j, \\cos t_j, \\sin t_j]$, $\\mathbf{c}$, and $\\mathbf{y}$; 2 marks for showing $\\|QR\\mathbf{c} - \\mathbf{y}\\|_2 = \\|R\\mathbf{c} - Q^T\\mathbf{y}\\|_2$ and solving $R_1\\mathbf{c} = Q_1^T\\mathbf{y}$; 1 mark for noting that forming $A^T A$ squares the condition number.",
+      "explanation": "Because the model is linear in the four unknown coefficients $(a, b, c, d)$, minimising $\\|r\\|_2$ is a linear least-squares problem $\\min_{\\mathbf{c}} \\|A\\mathbf{c} - \\mathbf{y}\\|_2$. Using QR factorisation exploits the norm-preserving property of orthogonal $Q$ and avoids squaring the condition number as occurs in $A^T A$."
+    },
+    {
+      "id": "NM-T5",
+      "unit": "PRAC-TEST",
+      "section": "Weekly Quiz Pattern — Order of Accuracy",
+      "topic": "Error Reduction under Step-Size Halving",
+      "difficulty": 1,
+      "tags": [
+        "quiz-style",
+        "error-scaling",
+        "ch-2",
+        "ch-3"
+      ],
+      "type": "single_choice",
+      "question": "A numerical differentiation scheme has truncation error $O(h^4)$ as $h \\to 0$, where $h$ is the grid spacing. If $h$ is halved (replaced by $h/2$), approximately what happens to the truncation error (assuming $h$ is small enough that round-off error is negligible)?",
+      "options": [
+        {
+          "label": "A",
+          "text": "It decreases by a factor of $4$."
+        },
+        {
+          "label": "B",
+          "text": "It decreases by a factor of $8$."
+        },
+        {
+          "label": "C",
+          "text": "It decreases by a factor of $16$."
+        },
+        {
+          "label": "D",
+          "text": "It decreases by a factor of $2$."
+        }
+      ],
+      "answer": "C",
+      "explanation": "If $|\\text{error}(h)| \\approx C h^4$, then $|\\text{error}(h/2)| \\approx C (h/2)^4 = \\frac{1}{16} C h^4$, so the error decreases by a factor of $2^4 = 16$."
+    },
+    {
+      "id": "NM-DI1",
+      "unit": "PRAC-DIFF-INT",
+      "section": "Topic 2–3 Practice",
+      "topic": "One-Sided Second-Order Finite Difference Error Proof",
+      "difficulty": 2,
+      "tags": [
+        "practice",
+        "finite-difference",
+        "taylor-theorem",
+        "proof",
+        "ch-3"
+      ],
+      "type": "essay",
+      "question": "Let $f_j = f(x_j)$ at equispaced nodes with spacing $h$. Use Taylor's theorem about $x_j$ to derive the leading truncation error term and prove that the three-point forward finite-difference formula\n$$f'(x_j) \\approx \\frac{-3f_j + 4f_{j+1} - f_{j+2}}{2h}$$\nhas error $O(h^2)$ as $h \\to 0$.",
+      "answer": [
+        "Expand $f_{j+1} = f(x_j + h)$ and $f_{j+2} = f(x_j + 2h)$ about $x_j$:\n$$f_{j+1} = f_j + hf'_j + \\frac{h^2}{2} f''_j + \\frac{h^3}{6} f'''_j + O(h^4),$$\n$$f_{j+2} = f_j + 2hf'_j + 2h^2 f''_j + \\frac{4h^3}{3} f'''_j + O(h^4).$$\nForming the linear combination $-3f_j + 4f_{j+1} - f_{j+2}$:\n- $f_j$ term: $(-3 + 4 - 1)f_j = 0$;\n- $f'_j$ term: $(4 - 2)hf'_j = 2hf'_j$;\n- $f''_j$ term: $(4 \\cdot \\frac{1}{2} - 2)h^2 f''_j = 0$;\n- $f'''_j$ term: $(4 \\cdot \\frac{1}{6} - \\frac{4}{3})h^3 f'''_j = -\\frac{2}{3} h^3 f'''_j$.\nDividing by $2h$ gives:\n$$\\frac{-3f_j + 4f_{j+1} - f_{j+2}}{2h} = f'_j - \\frac{h^2}{3} f'''_j + O(h^3),$$\nso the error is $+\\frac{h^2}{3} f'''_j + O(h^3) = O(h^2)$ as $h \\to 0$."
+      ],
+      "rubric": "2 marks for accurate Taylor expansions of $f_{j+1}$ and $f_{j+2}$ through $O(h^3)$; 2 marks for showing exact cancellation of $f_j$ and $f''_j$ terms and coefficient $2h$ on $f'_j$; 2 marks for computing the leading $h^2$ error term ($\\pm\\frac{h^2}{3}f'''_j$) and concluding $O(h^2)$.",
+      "explanation": "Choosing weights $(-3, 4, -1)$ eliminates both the zeroth-order and second-derivative terms in the Taylor series about $x_j$, leaving $\\frac{-3f_j + 4f_{j+1} - f_{j+2}}{2h} = f'_j - \\frac{1}{3}h^2 f'''_j + O(h^3)$. This provides $O(h^2)$ accuracy at a left boundary where $x_{j-1}$ is unavailable."
+    },
+    {
+      "id": "NM-DI2",
+      "unit": "PRAC-DIFF-INT",
+      "section": "Topic 2–3 Practice",
+      "topic": "Fourth-Order Central Finite Difference Coefficients",
+      "difficulty": 2,
+      "tags": [
+        "practice",
+        "finite-difference",
+        "ch-3"
+      ],
+      "type": "compound",
+      "question": "Consider the five-point symmetric finite-difference scheme for the first derivative at equispaced grid points with spacing $h$:\n$$f'_j \\approx \\frac{\\alpha}{h}(f_{j+1} - f_{j-1}) + \\frac{\\beta}{2h}(f_{j+2} - f_{j-2}).$$\nUsing Taylor expansions about $x_j$, find the exact rational values of $\\alpha$ and $\\beta$ such that the truncation error is $O(h^4)$ as $h \\to 0$.",
+      "prompts": [
+        "Exact value of $\\alpha$",
+        "Exact value of $\\beta$"
+      ],
+      "answer": [
+        "2/3",
+        "-1/6"
+      ],
+      "explanation": "By symmetry, all even powers of $h$ cancel:\n$$\\frac{f_{j+1} - f_{j-1}}{h} = 2f'_j + \\frac{h^2}{3} f'''_j + O(h^4), \\qquad \\frac{f_{j+2} - f_{j-2}}{2h} = 2f'_j + \\frac{4h^2}{3} f'''_j + O(h^4).$$\nMatching the $f'_j$ coefficient to $1$ requires $2\\alpha + 2\\beta = 1$, and eliminating the $O(h^2)$ term requires $\\frac{1}{3}(\\alpha + 4\\beta) = 0 \\implies \\alpha + 4\\beta = 0$. Substituting $\\alpha = -4\\beta$ into $2\\alpha + 2\\beta = 1$ gives $-6\\beta = 1 \\implies \\beta = -1/6$ and $\\alpha = 2/3$."
+    },
+    {
+      "id": "NM-DI3",
+      "unit": "PRAC-DIFF-INT",
+      "section": "Topic 2–3 Practice",
+      "topic": "Composite Midpoint Rule Calculation",
+      "difficulty": 1,
+      "tags": [
+        "practice",
+        "integration",
+        "midpoint-rule",
+        "ch-2"
+      ],
+      "type": "numeric",
+      "question": "Approximate the definite integral\n$$I = \\int_0^1 \\frac{1}{1 + x^2}\\,dx$$\nusing the **composite midpoint rule** with $n = 2$ equal subintervals. Enter your answer as an exact reduced fraction.",
+      "answer": [
+        "336/425"
+      ],
+      "explanation": "With $a = 0$, $b = 1$, and $n = 2$, the subinterval width is $h = 1/2$ and the two midpoints are $x_1 = 1/4$ and $x_2 = 3/4$. Thus:\n$$I_{\\text{mid}} = \\frac{1}{2}\\left(\\frac{1}{1 + (1/4)^2} + \\frac{1}{1 + (3/4)^2}\\right) = \\frac{1}{2}\\left(\\frac{16}{17} + \\frac{16}{25}\\right) = \\frac{8}{17} + \\frac{8}{25} = \\frac{200 + 136}{425} = \\frac{336}{425} \\approx 0.7906$$\n(compared with the exact value $\\pi/4 \\approx 0.7854$)."
+    },
+    {
+      "id": "NM-DI4",
+      "unit": "PRAC-DIFF-INT",
+      "section": "Topic 2–3 Practice",
+      "topic": "Gauss–Laguerre Quadrature Nodes, Weights, and Integral Approximation",
+      "difficulty": 3,
+      "tags": [
+        "practice",
+        "integration",
+        "gauss-laguerre",
+        "ch-2"
+      ],
+      "type": "compound",
+      "question": "Recall **Gauss–Laguerre quadrature** (covered in Assignment 2) for improper integrals:\n$$I = \\int_0^{\\infty} e^{-x} g(x)\\,dx \\approx \\sum_{j=1}^{n} w_j g(x_j), \\qquad w_j = \\frac{x_j}{(n+1)^2 \\bigl[L_{n+1}(x_j)\\bigr]^2},$$\nwhere $x_j$ are the roots of the $n$-th Laguerre polynomial $L_n(x)$. Given $L_2(x) = \\frac{1}{2}(x^2 - 4x + 2)$ and $L_3(x) = \\frac{1}{6}(-x^3 + 9x^2 - 18x + 6)$, take $n = 2$ with $x_1 < x_2$ and compute the nodes, weights, and the resulting 2-point Gauss–Laguerre approximation to $I = \\int_0^{\\infty} e^{-x} \\frac{1}{1 + x}\\,dx$. Give every value correct to **four decimal places**.",
+      "prompts": [
+        "Smaller node $x_1$ (to 4 d.p.)",
+        "Larger node $x_2$ (to 4 d.p.)",
+        "Weight $w_1$ (to 4 d.p.)",
+        "Weight $w_2$ (to 4 d.p.)",
+        "Approximation to $\\int_0^\\infty e^{-x} (1+x)^{-1}\\,dx$ (to 4 d.p.)"
+      ],
+      "answer": [
+        "0.5858",
+        "3.4142",
+        "0.8536",
+        "0.1464",
+        "0.5714"
+      ],
+      "tolerance": {
+        "absolute": 0.0005
+      },
+      "explanation": "Solving $L_2(x) = 0 \\iff x^2 - 4x + 2 = 0$ gives $x_1 = 2 - \\sqrt{2} \\approx 0.5858$ and $x_2 = 2 + \\sqrt{2} \\approx 3.4142$. Using $x_j^2 = 4x_j - 2$ and $x_j^3 = 14x_j - 8$, we obtain $L_3(x_j) = \\frac{1}{6}(-x_j^3 + 9x_j^2 - 18x_j + 6) = \\frac{2}{3}(x_j - 1)$, so $L_3(x_1) = \\frac{2}{3}(1 - \\sqrt{2})$ and $L_3(x_2) = \\frac{2}{3}(1 + \\sqrt{2})$. Substituting into $w_j = \\frac{x_j}{9 [L_3(x_j)]^2}$ yields $w_1 = \\frac{2 - \\sqrt{2}}{4(3 - 2\\sqrt{2})} = \\frac{1}{2} + \\frac{\\sqrt{2}}{4} \\approx 0.8536$ and $w_2 = \\frac{2 + \\sqrt{2}}{4(3 + 2\\sqrt{2})} = \\frac{1}{2} - \\frac{\\sqrt{2}}{4} \\approx 0.1464$ (notice $w_1 + w_2 = 1$). Therefore $I \\approx \\frac{w_1}{1 + x_1} + \\frac{w_2}{1 + x_2} = \\frac{2 + \\sqrt{2}}{4(3 - \\sqrt{2})} + \\frac{2 - \\sqrt{2}}{4(3 + \\sqrt{2})} = \\frac{4}{7} \\approx 0.5714$."
+    },
+    {
+      "id": "NM-NLA1",
+      "unit": "PRAC-NLA",
+      "section": "Topic 5 Practice",
+      "topic": "Solving a Linear System Using LU Factorisation",
+      "difficulty": 1,
+      "tags": [
+        "practice",
+        "lu-factorisation",
+        "linear-algebra",
+        "ch-5"
+      ],
+      "type": "compound",
+      "question": "Solve the linear system $Ax = b$ where $b = [13,\\; 18,\\; -27]^T$, given the $LU$ factorisation:\n$$A = \\begin{bmatrix} 2 & -1 & 3 \\\\ 4 & 2 & 4 \\\\ -2 & 13 & -4 \\end{bmatrix} = \\begin{bmatrix} 1 & 0 & 0 \\\\ 2 & 1 & 0 \\\\ -1 & 3 & 1 \\end{bmatrix} \\begin{bmatrix} 2 & -1 & 3 \\\\ 0 & 4 & -2 \\\\ 0 & 0 & 5 \\end{bmatrix} = LU.$$\nUse forward substitution ($Ly = b$) followed by backward substitution ($Ux = y$) to find $x_1, x_2, x_3$.",
+      "prompts": [
+        "$x_1$",
+        "$x_2$",
+        "$x_3$"
+      ],
+      "answer": [
+        "3",
+        "-1",
+        "2"
+      ],
+      "explanation": "Forward substitution $Ly = b$:\n- $y_1 = 13$;\n- $2y_1 + y_2 = 18 \\implies y_2 = 18 - 26 = -8$;\n- $-y_1 + 3y_2 + y_3 = -27 \\implies y_3 = -27 + 13 + 24 = 10$.\nBackward substitution $Ux = y$:\n- $5x_3 = 10 \\implies x_3 = 2$;\n- $4x_2 - 2x_3 = -8 \\implies 4x_2 = -4 \\implies x_2 = -1$;\n- $2x_1 - x_2 + 3x_3 = 13 \\implies 2x_1 + 1 + 6 = 13 \\implies x_1 = 3$."
+    },
+    {
+      "id": "NM-NLA2",
+      "unit": "PRAC-NLA",
+      "section": "Topic 5 Practice",
+      "topic": "Linear Least Squares and Residual Distance via QR Factorisation",
+      "difficulty": 2,
+      "tags": [
+        "practice",
+        "qr-factorisation",
+        "least-squares",
+        "linear-algebra",
+        "ch-5"
+      ],
+      "type": "compound",
+      "question": "Find the vector $x = [x_1, x_2]^T$ that minimises $\\|Ax - b\\|_2$ and determine the minimum distance $\\|Ax^* - b\\|_2$ from $b$ to the range of $A$, where\n$$A = \\begin{bmatrix} 2 & 0 \\\\ 2 & 3 \\\\ 1 & 3 \\end{bmatrix}, \\qquad b = \\begin{bmatrix} 10 \\\\ 1 \\\\ 5 \\end{bmatrix},$$\ngiven the QR factorisation\n$$A = QR = \\frac{1}{3}\\begin{bmatrix} 2 & -2 & 1 \\\\ 2 & 1 & -2 \\\\ 1 & 2 & 2 \\end{bmatrix} \\begin{bmatrix} 3 & 3 \\\\ 0 & 3 \\\\ 0 & 0 \\end{bmatrix}.$$",
+      "prompts": [
+        "$x_1^*$",
+        "$x_2^*$",
+        "Minimum distance $\\|Ax^* - b\\|_2$"
+      ],
+      "answer": [
+        "4",
+        "-1",
+        "6"
+      ],
+      "explanation": "Because $Q$ is orthogonal ($Q^T Q = I$), $\\|Ax - b\\|_2 = \\|Rx - Q^T b\\|_2$. Compute $Q^T b$:\n$$Q^T b = \\frac{1}{3}\\begin{bmatrix} 2 & 2 & 1 \\\\ -2 & 1 & 2 \\\\ 1 & -2 & 2 \\end{bmatrix}\\begin{bmatrix} 10 \\\\ 1 \\\\ 5 \\end{bmatrix} = \\frac{1}{3}\\begin{bmatrix} 27 \\\\ -9 \\\\ 18 \\end{bmatrix} = \\begin{bmatrix} 9 \\\\ -3 \\\\ 6 \\end{bmatrix}.$$\nSetting the top two rows of $Rx - Q^T b$ to zero gives $3x_2^* = -3 \\implies x_2^* = -1$ and $3x_1^* + 3x_2^* = 9 \\implies 3x_1^* = 12 \\implies x_1^* = 4$. The third component of $Rx^* - Q^T b$ is $0 - 6 = -6$, so the minimum Euclidean distance is $\\|Ax^* - b\\|_2 = |-6| = 6$."
+    },
+    {
+      "id": "NM-NLA3",
+      "unit": "PRAC-NLA",
+      "section": "Topic 5 Practice",
+      "topic": "Matrix 2-Norm, Condition Number, and Perturbation Error Bound",
+      "difficulty": 2,
+      "tags": [
+        "practice",
+        "condition-number",
+        "matrix-norm",
+        "linear-algebra",
+        "ch-5"
+      ],
+      "type": "compound",
+      "question": "Consider the symmetric matrix\n$$A = \\begin{bmatrix} 5 & 3 \\\\ 3 & 5 \\end{bmatrix}.$$\nCompute the matrix 2-norm $\\|A\\|_2 = \\max_{\\|x\\|_2=1} \\|Ax\\|_2$, the condition number $\\operatorname{cond}(A) = \\|A\\|_2 \\|A^{-1}\\|_2$, and the upper bound on the relative solution error $\\frac{\\|\\delta x\\|_2}{\\|x\\|_2}$ when solving $Ax = b$ with a right-hand-side relative perturbation $\\frac{\\|\\delta b\\|_2}{\\|b\\|_2} = 0.01$.",
+      "prompts": [
+        "Matrix 2-norm $\\|A\\|_2$",
+        "Condition number $\\operatorname{cond}(A)$",
+        "Upper bound on relative error $\\|\\delta x\\|_2 / \\|x\\|_2$"
+      ],
+      "answer": [
+        "8",
+        "4",
+        "0.04"
+      ],
+      "explanation": "Since $A$ is real symmetric, its 2-norm equals its largest absolute eigenvalue and $\\|A^{-1}\\|_2$ equals the reciprocal of its smallest absolute eigenvalue. Solving $\\det(A - \\lambda I) = (5 - \\lambda)^2 - 9 = 0$ gives eigenvalues $\\lambda_1 = 8$ and $\\lambda_2 = 2$. Thus $\\|A\\|_2 = 8$, $\\|A^{-1}\\|_2 = 1/2$, and $\\operatorname{cond}(A) = 8 \\times (1/2) = 4$. By the perturbation bound $\\frac{\\|\\delta x\\|_2}{\\|x\\|_2} \\le \\operatorname{cond}(A)\\frac{\\|\\delta b\\|_2}{\\|b\\|_2}$, the relative solution error is bounded above by $4 \\times 0.01 = 0.04$."
+    },
+    {
+      "id": "NM-NLA4",
+      "unit": "PRAC-NLA",
+      "section": "Topic 5 Practice",
+      "topic": "Orthogonal Matrices and Conditioning",
+      "difficulty": 1,
+      "tags": [
+        "practice",
+        "orthogonal-matrix",
+        "condition-number",
+        "ch-5"
+      ],
+      "type": "single_choice",
+      "question": "Let $Q \\in \\mathbb{R}^{n \\times n}$ be an orthogonal matrix ($Q^T Q = I$). Which of the following statements is **FALSE**?",
+      "options": [
+        {
+          "label": "A",
+          "text": "$\\|Qx\\|_2 = \\|x\\|_2$ for every vector $x \\in \\mathbb{R}^n$."
+        },
+        {
+          "label": "B",
+          "text": "The solution of $Qx = b$ can be computed directly as $x = Q^T b$."
+        },
+        {
+          "label": "C",
+          "text": "The condition number of $Q$ in the 2-norm is $\\operatorname{cond}(Q) = 1$, the smallest possible value."
+        },
+        {
+          "label": "D",
+          "text": "Multiplying two vectors $x$ and $y$ by $Q$ preserves their lengths, but can change the angle between them."
+        }
+      ],
+      "answer": "D",
+      "explanation": "Statement D is false: orthogonal matrices preserve inner products, $(Qx)^T (Qy) = x^T Q^T Q y = x^T y$, as well as lengths $\\|Qx\\|_2 = \\|x\\|_2$, so they preserve the angle $\\cos\\theta = \\frac{x^T y}{\\|x\\|_2 \\|y\\|_2}$ between any two non-zero vectors. Statements A, B, and C are fundamental properties of orthogonal matrices."
+    },
+    {
+      "id": "NM-NLA5",
+      "unit": "PRAC-NLA",
+      "section": "Topic 5 Practice",
+      "topic": "Jacobi vs Gauss–Seidel Iteration",
+      "difficulty": 2,
+      "tags": [
+        "practice",
+        "jacobi",
+        "gauss-seidel",
+        "iterative-methods",
+        "ch-5"
+      ],
+      "type": "compound",
+      "question": "Consider the strictly diagonally dominant linear system:\n$$\\begin{aligned} 5x_1 - x_2 + x_3 &= 10, \\\\ 2x_1 + 8x_2 - x_3 &= 11, \\\\ -x_1 + x_2 + 4x_3 &= 3. \\end{aligned}$$\nStarting from $x^{(0)} = (0, 0, 0)^T$, compute the exact rational first iterate $x^{(1)}$ for **Jacobi iteration** and for **Gauss–Seidel iteration** (updating $x_1$, then $x_2$, then $x_3$ in order).",
+      "prompts": [
+        "Jacobi $x_2^{(1)}$",
+        "Jacobi $x_3^{(1)}$",
+        "Gauss–Seidel $x_2^{(1)}$",
+        "Gauss–Seidel $x_3^{(1)}$"
+      ],
+      "answer": [
+        "11/8",
+        "3/4",
+        "7/8",
+        "33/32"
+      ],
+      "explanation": "Note the matrix is strictly diagonally dominant ($|5|>|-1|+|1|=2$, $|8|>|2|+|-1|=3$, $|4|>|-1|+|1|=2$), guaranteeing convergence of both methods.\n- **Jacobi** uses only $x^{(0)} = (0,0,0)$ on the right-hand side: $x_1^{(1)} = 10/5 = 2$, $x_2^{(1)} = 11/8$, $x_3^{(1)} = 3/4$.\n- **Gauss–Seidel** uses newly updated values immediately: $x_1^{(1)} = 10/5 = 2$; then $x_2^{(1)} = \\frac{1}{8}(11 - 2(2) + 0) = 7/8$; then $x_3^{(1)} = \\frac{1}{4}(3 + 2 - 7/8) = \\frac{1}{4}(33/8) = 33/32$."
+    },
+    {
+      "id": "NM-NO1",
+      "unit": "PRAC-NL-ODE",
+      "section": "Topic 6–7 Practice",
+      "topic": "Fixed-Point Iteration Convergence Analysis",
+      "difficulty": 2,
+      "tags": [
+        "practice",
+        "fixed-point",
+        "nonlinear-equations",
+        "ch-6"
+      ],
+      "type": "short_answer",
+      "question": "To find the root $s = \\frac{3 - \\sqrt{5}}{2} \\approx 0.3820$ of $x^2 - 3x + 1 = 0$, consider two fixed-point rearrangements $x = g(x)$:\n$$g_1(x) = \\frac{x^2 + 1}{3}, \\qquad g_2(x) = 3 - \\frac{1}{x}.$$\nUsing the fixed-point convergence theorem ($|g'(s)| < 1$ from Chapter 6 of the course notes), evaluate $g_1'(s)$ and $g_2'(s)$ and determine which iteration converges locally to $s$ and which diverges.",
+      "answer": [
+        "$g_1'(x) = \\frac{2x}{3}$, so $|g_1'(s)| = \\frac{3 - \\sqrt{5}}{3} \\approx 0.2546 < 1$; therefore $x_{k+1} = g_1(x_k)$ converges locally to $s$ (linearly, reducing error by roughly a factor of $0.255$ per step). Meanwhile $g_2'(x) = \\frac{1}{x^2}$, so $|g_2'(s)| = \\frac{1}{s^2} = \\frac{7 + 3\\sqrt{5}}{2} \\approx 6.8541 > 1$; therefore $x_{k+1} = g_2(x_k)$ diverges away from $s$."
+      ],
+      "rubric": "1 mark for stating the convergence condition $|g'(s)| < 1$; 1.5 marks for computing $g_1'(x) = 2x/3$ and confirming $|g_1'(s)| < 1$ (converges); 1.5 marks for computing $g_2'(x) = 1/x^2$ and confirming $|g_2'(s)| > 1$ (diverges).",
+      "explanation": "By Theorem 6.2 (derived from Taylor's theorem / Mean Value Theorem), $e_{k+1} = x_{k+1} - s = g'(t_k)(x_k - s)$, so local convergence requires $|g'(s)| < 1$. At $s \\approx 0.3820$, $|g_1'(s)| = 2s/3 \\approx 0.2546 < 1$ ensures contraction, whereas $|g_2'(s)| = 1/s^2 \\approx 6.8541 > 1$ amplifies errors at every step."
+    },
+    {
+      "id": "NM-NO2",
+      "unit": "PRAC-NL-ODE",
+      "section": "Topic 6–7 Practice",
+      "topic": "Multivariable Newton Iteration for a Nonlinear System",
+      "difficulty": 2,
+      "tags": [
+        "practice",
+        "newton-method",
+        "nonlinear-systems",
+        "jacobian",
+        "ch-6"
+      ],
+      "type": "compound",
+      "question": "Consider the nonlinear system $\\mathbf{f}(x_1, x_2) = \\mathbf{0}$:\n$$f_1(x_1, x_2) = x_1^2 + x_2^2 - 5 = 0, \\qquad f_2(x_1, x_2) = x_1^2 - x_2 - 1 = 0.$$\nStarting from $\\mathbf{x}^{(0)} = (1, 1)^T$, apply one iteration of **Newton's method for systems** ($J(\\mathbf{x}^{(0)})\\,\\Delta\\mathbf{x} = -\\mathbf{f}(\\mathbf{x}^{(0)})$, $\\mathbf{x}^{(1)} = \\mathbf{x}^{(0)} + \\Delta\\mathbf{x}$) to compute the exact rational iterate $\\mathbf{x}^{(1)} = (x_1^{(1)}, x_2^{(1)})^T$.",
+      "prompts": [
+        "Exact value of $x_1^{(1)}$",
+        "Exact value of $x_2^{(1)}$"
+      ],
+      "answer": [
+        "11/6",
+        "5/3"
+      ],
+      "explanation": "The Jacobian matrix is $J(x_1, x_2) = \\begin{bmatrix} 2x_1 & 2x_2 \\\\ 2x_1 & -1 \\end{bmatrix}$. At $\\mathbf{x}^{(0)} = (1, 1)^T$:\n$$\\mathbf{f}(1, 1) = \\begin{bmatrix} 1 + 1 - 5 \\\\ 1 - 1 - 1 \\end{bmatrix} = \\begin{bmatrix} -3 \\\\ -1 \\end{bmatrix}, \\qquad J(1, 1) = \\begin{bmatrix} 2 & 2 \\\\ 2 & -1 \\end{bmatrix}.$$\nSolving $J(1,1)\\,\\Delta\\mathbf{x} = -\\mathbf{f}(1,1) = [3, 1]^T$: subtracting the second equation $2\\Delta x_1 - \\Delta x_2 = 1$ from the first $2\\Delta x_1 + 2\\Delta x_2 = 3$ gives $3\\Delta x_2 = 2 \\implies \\Delta x_2 = 2/3$, and $2\\Delta x_1 = 1 + 2/3 = 5/3 \\implies \\Delta x_1 = 5/6$. Therefore $x_1^{(1)} = 1 + 5/6 = 11/6$ and $x_2^{(1)} = 1 + 2/3 = 5/3$."
+    },
+    {
+      "id": "NM-NO3",
+      "unit": "PRAC-NL-ODE",
+      "section": "Topic 6–7 Practice",
+      "topic": "Fourth-Order Runge–Kutta (RK4) Single Step",
+      "difficulty": 2,
+      "tags": [
+        "practice",
+        "ode",
+        "rk4",
+        "ch-7"
+      ],
+      "type": "compound",
+      "question": "Recall the fourth-order Runge–Kutta (RK4) scheme from Chapter 7:\n$$y_{k+1} = y_k + \\frac{1}{6}(F_1 + 2F_2 + 2F_3 + F_4),$$\nwith $F_1 = h f(t_k, y_k)$, $F_2 = h f(t_k + \\frac{h}{2}, y_k + \\frac{F_1}{2})$, $F_3 = h f(t_k + \\frac{h}{2}, y_k + \\frac{F_2}{2})$, and $F_4 = h f(t_k + h, y_k + F_3)$.\n\nApply one step of RK4 with $h = 0.5$ to the IVP $\\frac{dy}{dt} = -2y + t$, $y(0) = 1$, and enter the exact rational values of $F_1, F_2, F_3, F_4$ and $y_1 \\approx y(0.5)$.",
+      "prompts": [
+        "$F_1$",
+        "$F_2$",
+        "$F_3$",
+        "$F_4$",
+        "$y_1 \\approx y(0.5)$"
+      ],
+      "answer": [
+        "-1",
+        "-3/8",
+        "-11/16",
+        "-1/16",
+        "15/32"
+      ],
+      "explanation": "With $f(t, y) = -2y + t$, $t_0 = 0$, $y_0 = 1$, $h = 1/2$:\n- $F_1 = \\frac{1}{2}(-2(1) + 0) = -1$;\n- $F_2 = \\frac{1}{2}\\bigl(-2(1 - \\frac{1}{2}) + \\frac{1}{4}\\bigr) = \\frac{1}{2}(-1 + \\frac{1}{4}) = -\\frac{3}{8}$;\n- $F_3 = \\frac{1}{2}\\bigl(-2(1 - \\frac{3}{16}) + \\frac{1}{4}\\bigr) = \\frac{1}{2}(-\\frac{13}{8} + \\frac{2}{8}) = -\\frac{11}{16}$;\n- $F_4 = \\frac{1}{2}\\bigl(-2(1 - \\frac{11}{16}) + \\frac{1}{2}\\bigr) = \\frac{1}{2}(-\\frac{5}{8} + \\frac{4}{8}) = -\\frac{1}{16}$;\n- $y_1 = 1 + \\frac{1}{6}\\bigl(-1 - \\frac{6}{8} - \\frac{22}{16} - \\frac{1}{16}\\bigr) = 1 + \\frac{1}{6}\\bigl(-\\frac{51}{16}\\bigr) = 1 - \\frac{17}{32} = \\frac{15}{32} = 0.46875$."
+    },
+    {
+      "id": "NM-NO4",
+      "unit": "PRAC-NL-ODE",
+      "section": "Topic 6–7 Practice",
+      "topic": "Step-Size Decay / Stability Analysis for Stiff Model ODE",
+      "difficulty": 3,
+      "tags": [
+        "practice",
+        "ode",
+        "stability",
+        "stiff-systems",
+        "ch-7"
+      ],
+      "type": "compound",
+      "question": "Consider the decaying model IVP $\\frac{dy}{dt} = -5y$, $y(0) = y_0 \\neq 0$, whose exact solution $y(t) = y_0 e^{-5t} \\to 0$ as $t \\to \\infty$.\n- Under **Forward Euler**, $y_k = (1 - 5h)^k y_0$.\n- Under **Improved Euler**, $y_k = (1 - 5h + \\frac{25}{2}h^2)^k y_0$.\n- Under **Implicit Euler**, $y_k = \\frac{y_0}{(1 + 5h)^k}$.\n\nAnswer the following exact questions about step-size stability ($|y_k| \\to 0$ as $k \\to \\infty$, for $h > 0$).",
+      "prompts": [
+        "Maximum step-size bound $h_{\\max}$ such that Forward Euler decays for all $0 < h < h_{\\max}$ (exact fraction or decimal)",
+        "Maximum step-size bound $h_{\\max}$ such that Improved Euler decays for all $0 < h < h_{\\max}$ (exact fraction or decimal)",
+        "Value of $y_1 / y_0$ under Implicit Euler when $h = 1$ (exact fraction)"
+      ],
+      "answer": [
+        "2/5",
+        "2/5",
+        "1/6"
+      ],
+      "explanation": "Decay $|y_k| \\to 0$ requires the amplification factor $R(h)$ to satisfy $|R(h)| < 1$:\n1. **Forward Euler**: $|1 - 5h| < 1 \\iff -1 < 1 - 5h < 1 \\iff 0 < 5h < 2 \\iff 0 < h < 2/5 = 0.4$.\n2. **Improved Euler**: note $R(h) = 1 - 5h + \\frac{25}{2}h^2 = (1 - \\frac{5}{2}h)^2 + \\frac{25}{4}h^2 > 0$ for all $h > 0$, so $|R(h)| < 1 \\iff 1 - 5h + \\frac{25}{2}h^2 < 1 \\iff 5h(\\frac{5}{2}h - 1) < 0 \\iff 0 < h < 2/5 = 0.4$.\n3. **Implicit Euler**: $R(h) = \\frac{1}{1 + 5h} \\in (0, 1)$ for every $h > 0$ (unconditionally stable for stiff decay); at $h = 1$, $y_1/y_0 = 1/(1 + 5) = 1/6$."
+    }
+  ]
+}
