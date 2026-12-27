@@ -132,7 +132,7 @@
       } catch (e) { problem = e.message; }
     }
     // A slow public feed must not hold up an ordinary built-in practice round.
-    const selected = QL.store.pref('selected',[]) || [];
+    const stored = QL.store.pref('selected',[]), selected = Array.isArray(stored) ? stored : [];
     const round = QL.store.round();
     const needsFeed = selected.concat(round?.courses || []).some(id=>String(id).startsWith('public-'));
     const feed = publicList();
@@ -1057,6 +1057,9 @@
     on('logout',async ()=>{
       if (QL.omni && !await QL.omni.flush()) throw Error(tr('Omni 还有未同步的修改，请先重试或导出。','Some Omni changes are unsaved. Retry or export them first.'));
       if (sync.unsaved() && !await sync.flush() && !await ask(tr('还有更改未同步，确定退出并丢弃这些更改？','Discard unsynced changes and sign out?'))) return;
+      // Unconfirmed ranking answers travel with the account's practice copy; drop this tab's
+      // local copy so the next person on a shared device never holds them.
+      if (QL.rankings && QL.rankings.forgetLocal) QL.rankings.forgetLocal();
       await request('logout',{}); changedSession();
     });
     on('clear-search',()=>{
@@ -1265,5 +1268,12 @@
   QL.views.activate = account;
   // The rankings module reuses this request layer: same-origin, credentials only on the account site.
   const rankingApi=()=>({request,user:()=>user,hosted,enabled,origin,ask:(...a)=>api.ask(...a),toast:(...a)=>api.toast(...a)});
-  QL.community = {rankingApi,username:()=>user ? user.username : '',syncStatus:()=>sync ? sync.status() : '',searchBar,matchesSearch,offeringLine,courseLabel,reportLink,unavailable, signedIn:()=>!!user, init, wire, mounted, tabs, homeNotice, loadHint, load, selectSemester, uploadPanel, templateLink, backupNote};
+  QL.community = {
+    // Import support: wait for the practice upload; when the service refuses it, restore the cloud copy.
+    flushPractice:()=>sync ? sync.flush() : Promise.resolve(true),
+    practiceRefused:()=>!!(sync && sync.blocked()),
+    discardPractice:()=>sync ? sync.discard() : Promise.resolve(false),
+    syncReady:()=>!sync || sync.ready(),
+    ensureLoaded:()=>sync && sync.ensureLoaded ? sync.ensureLoaded() : Promise.resolve(true),
+    rankingApi,username:()=>user ? user.username : '',syncStatus:()=>sync ? sync.status() : '',rankPending:()=>sync && sync.rankPending ? sync.rankPending() : [],searchBar,matchesSearch,offeringLine,courseLabel,reportLink,unavailable, signedIn:()=>!!user, init, wire, mounted, tabs, homeNotice, loadHint, load, selectSemester, uploadPanel, templateLink, backupNote};
 })(window);

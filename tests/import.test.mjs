@@ -60,3 +60,48 @@ test('a guest browser that cannot store progress is flagged once so the page can
   assert.equal(warned, 1);
   assert.equal(store.note('mao:q1'), '只在本页', 'the page still keeps it in memory');
 });
+
+// Acceptance rework (blocker 13): the preflight ran only shape checks, so a backup with
+// 2 correct out of 1 attempt was accepted, replaced the page, and the cloud then refused it.
+function withValidation(storage) {
+  const env = createContext({TextEncoder, location: {protocol: 'file:'}, localStorage: storage});
+  env.window = env;
+  for (const path of ['js/types.js', 'js/validation.js', 'js/store.js']) runInContext(readFileSync(path, 'utf8'), env, {filename: path});
+  return env.QL.store;
+}
+test('preflight applies the account service rules: impossible counts, bad dates and rounds are refused', () => {
+  const store = withValidation(memory());
+  store.setNote('mao:q1', '我的正常笔记');
+  const bad = [
+    backup({stats: {'mao:q1': {a: 1, c: 2, oc: {}}}}),
+    backup({stats: {'mao:q1': {a: -1, c: 0, oc: {}}}}),
+    backup({daily: {'2026-13': {}}}),
+    backup({round: {v: 1, items: ['mao:q1'], answers: {}, courses: ['mao'], index: 3, ranges: {}, pos: {}, tab: 'single_choice'}})
+  ];
+  for (const obj of bad) {
+    const pf = store.preflight(obj);
+    assert.deepEqual([...pf.errors], ['invalid'], JSON.stringify(obj.data).slice(0, 80));
+    assert.ok(pf.problem);
+  }
+  assert.equal(store.note('mao:q1'), '我的正常笔记');
+  assert.deepEqual([...store.preflight(backup({stats: {'mao:q1': {a: 2, c: 1, oc: {A: 2}}}})).errors], []);
+});
+
+test('a guest import the browser cannot store leaves the stored records as they were', () => {
+  const m = memory();
+  const store = withValidation(m);
+  store.setNote('mao:q1', '原笔记');
+  const stored = m.getItem('quiz-ledger.notes.v1');
+  // Storage becomes full: the first write succeeds, every later one fails.
+  let left = 1;
+  const set = m.setItem;
+  m.setItem = (k, v) => { if (left-- > 0) return set(k, v); throw Error('quota'); };
+  assert.equal(store.importAll(backup({notes: {'mao:q1': '导入的笔记'}, stats: {'mao:q2': {a: 1, c: 1, oc: {}}}})), true);
+  assert.equal(store.importStored, false);
+  m.setItem = set;
+  assert.equal(m.getItem('quiz-ledger.notes.v1'), stored, 'a reload shows the original note, never half an import');
+  assert.equal(m.getItem('quiz-ledger.stats.v1'), null);
+  // Third acceptance round (13): the page no longer keeps a half-stored import in memory (more
+  // answers were then saved on top of it); it shows the original records again, like a reload.
+  assert.equal(store.note('mao:q1'), '原笔记', 'the page shows the original records again');
+});

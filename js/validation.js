@@ -198,7 +198,75 @@
     }
     return true;
   }
-  const validation = {limit, publishable, complexity, BUDGET, offering, sameOffering, templateLimit, questionTemplate, questionTemplates, validTerm, withCatalogTerm,
+
+  // Practice data as stored and synced (full writes, backups and imports share one rule).
+  // Returns '' when valid, otherwise the first problem as "field · key".
+  function practiceProblem(data) {
+    const ids = types.ids, record = object;
+    const strings = v => Array.isArray(v) && v.every(x => typeof x === 'string');
+    const key = k => typeof k === 'string' && /^[a-z0-9-]+:[\w.-]+$/.test(k);
+    const count = n => Number.isSafeInteger(n) && n >= 0;
+    if (!record(data)) return 'data';
+    for (const field of ['stats', 'notes', 'daily']) if (!record(data[field])) return field;
+    if (!Array.isArray(data.history)) return 'history';
+    if (data.history.length > 5000) return 'history · length';
+    for (const [k, s] of Object.entries(data.stats)) {
+      if (!key(k) || !record(s) || !count(s.a) || !count(s.c) || s.c > s.a || !record(s.oc) || !Object.values(s.oc).every(count)) return 'stats · ' + k;
+    }
+    for (const [k, n] of Object.entries(data.notes)) if (!key(k) || typeof n !== 'string') return 'notes · ' + k;
+    for (const [i, e] of data.history.entries()) {
+      if (!record(e) || !key(e.k) || e.k !== e.c + ':' + e.id || !ids.includes(e.ty) || !count(e.t) ||
+          (e.score !== undefined && !(Number.isFinite(e.score) && e.score > 0 && e.score < 1 && e.ok === false)) ||
+          typeof e.ok !== 'boolean' || typeof e.ua !== 'string' || typeof e.ca !== 'string') return 'history · ' + (i + 1);
+    }
+    for (const [date, banks] of Object.entries(data.daily)) {
+      if (!/^\d{4}-\d\d-\d\d$/.test(date) || !record(banks)) return 'daily · ' + date;
+      for (const [id, byType] of Object.entries(banks)) {
+        if (!/^[a-z0-9-]+$/.test(id) || !record(byType)) return 'daily · ' + date;
+        for (const [type, pair] of Object.entries(byType)) {
+          if (!ids.includes(type) || !Array.isArray(pair) || pair.length !== 2 || !pair.every(count)) return 'daily · ' + date;
+        }
+      }
+    }
+    if (data.rankPending !== undefined) {
+      // Unconfirmed ranking answers (js/rankings.js). Small and bounded; the server grades them.
+      const rp = data.rankPending;
+      if (!Array.isArray(rp) || rp.length > 100 || JSON.stringify(rp).length > 160 * 1024 || !rp.every(x => record(x) &&
+          typeof x.n === 'string' && /^[A-Za-z0-9_-]{8,64}$/.test(x.n) && (x.id === null || x.id === undefined || /^rr-[a-f0-9-]{36}$/.test(x.id)) &&
+          (x.pv === undefined || x.pv === null || count(x.pv)) && (x.s === undefined || x.s === null || count(x.s)) &&
+          (x.r === undefined || x.r === null || (typeof x.r === 'string' && /^[A-Za-z0-9_-]{8,64}$/.test(x.r))) && record(x.q) && Object.keys(x.q).every(key) &&
+          (x.it === undefined || (Array.isArray(x.it) && x.it.length > 0 && x.it.length <= 5000 && x.it.every(key) && new Set(x.it).size === x.it.length)) &&
+          (x.fp === undefined || (record(x.fp) && Object.values(x.fp).every(v => typeof v === 'string'))) &&
+          (x.res === undefined || record(x.res)))) return 'rankPending';
+    }
+    if (data.unscored !== undefined && !(Array.isArray(data.unscored) && data.unscored.length <= 200 && data.unscored.every(e => record(e) &&
+        count(e.t) && key(e.k) && typeof e.ua === 'string' && e.ua.length <= 4000))) return 'unscored';
+    if (data.rankAck !== undefined && !(Array.isArray(data.rankAck) && data.rankAck.length <= 500 &&
+        data.rankAck.every(a => typeof a === 'string' && /^[A-Za-z0-9_-]{8,64} \S{3,200}$/.test(a)))) return 'rankAck';
+    if (data.rankAcked !== undefined && !(Array.isArray(data.rankAcked) && data.rankAcked.length <= 500 &&
+        data.rankAcked.every(a => typeof a === 'string' && /^[A-Za-z0-9_-]{8,64} \S{3,200}$/.test(a)))) return 'rankAcked';
+    if (data.rankDone !== undefined && !(Array.isArray(data.rankDone) && data.rankDone.length <= 50 &&
+        data.rankDone.every(n => typeof n === 'string' && /^[A-Za-z0-9_-]{8,64}$/.test(n)))) return 'rankDone';
+    const r = data.round;
+    if (r === null) return '';
+    if (!record(r) || !strings(r.items) || !record(r.answers)) return 'round';
+    if (r.reviewing !== undefined && typeof r.reviewing !== 'boolean') return 'round';
+    if (r.rid !== undefined && !(typeof r.rid === 'string' && /^[A-Za-z0-9_-]{8,64}$/.test(r.rid))) return 'round';
+    if (r.drafts !== undefined) {
+      const items = new Set(r.items);
+      if (!record(r.drafts) || !Object.entries(r.drafts).every(([k, values]) =>
+        items.has(k) && !Object.hasOwn(r.answers, k) && strings(values) && values.some(v => v.trim()))) return 'round · drafts';
+    }
+    const ok = r.v === 1 && r.items.every(key) && strings(r.courses) &&
+      r.courses.every(id => /^[a-z0-9-]+$/.test(id)) && count(r.index) && r.index < r.items.length &&
+      Object.entries(r.answers).every(([k, a]) => key(k) && record(a) && strings(a.picks) &&
+        (a.score === undefined || a.score === null || (Number.isFinite(a.score) && a.score >= 0 && a.score <= 1)) &&
+        (a.inputs === undefined || strings(a.inputs)) && [true, false, null].includes(a.ok)) &&
+      record(r.ranges) && record(r.pos) && ids.includes(r.tab) && Object.hasOwn(r.ranges, r.tab) &&
+      Object.entries(r.ranges).every(([ty, p]) => ids.includes(ty) && Array.isArray(p) && p.length === 2 && p.every(count) && p[0] < p[1] && p[1] <= r.items.length);
+    return ok ? '' : 'round';
+  }
+  const validation = {limit, practiceProblem, publishable, complexity, BUDGET, offering, sameOffering, templateLimit, questionTemplate, questionTemplates, validTerm, withCatalogTerm,
     defaultAvatar, validAvatar, avatarFavoriteLimit, validAvatarFavorites, passwordPattern, validNewPassword};
   if (typeof module !== 'undefined' && module.exports) module.exports = validation;
   else (root.QL = root.QL || {}).validation = validation;

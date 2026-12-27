@@ -191,7 +191,12 @@
     });
     actions['search-practice'] = function (key) {
       var bank = key.slice(0, key.indexOf(':'));
-      if (QL.quiz.start({ courses: [bank], keys: [key], order: 'seq', limit: 0 })) root.location.hash = 'quiz';
+      var opts = { courses: [bank], keys: [key], order: 'seq', limit: 0 };
+      // Same guard as every other way of starting a round: answered questions and drafts
+      // in the current round are only replaced after the learner confirms.
+      if (QL.app && QL.app.startRound) { QL.app.startRound(opts); return; }
+      if (QL.quiz.round && QL.quiz.counts().answered) return;
+      if (QL.quiz.start(opts)) root.location.hash = 'quiz';
     };
   }
   function reset() { index = null; signature = ''; state.q = ''; state.results = null; }

@@ -154,8 +154,19 @@ test('R01 default participation, migrated accounts and explicit opt-out survive 
   assert.equal(settings.enabled, true);
   assert.equal(settings.noticed, false);
   assert.match(settings.notice.zh, /默认参与排行榜，其他登录用户可以看到你的账号用户名和榜单成绩，可随时在个人设置关闭/);
-  // No scoring before the notice has been shown and acknowledged.
-  assert.deepEqual(Object.keys(await fresh('rankings/rounds', {nonce: nonce(), items: ['mao:' + 'x']})), ['notice']);
+  // Changed after independent acceptance (blocker 26): the task book says taking part needs no
+  // acknowledgement ("无需用户先主动勾选才能上榜"). The old assertion here required one and so
+  // lost the first answers of every new account. Now a round registers at once and the reply
+  // carries the notice until it is acknowledged, so the page keeps showing it with the opt-out.
+  const mao = JSON.parse(readFileSync('banks/sizheng/mao.json', 'utf8')).questions.find(q => q.type === 'single_choice');
+  const first = await fresh('rankings/rounds', {nonce: nonce(), items: ['mao:' + mao.id]});
+  assert.ok(first.round, 'scoring starts without an acknowledgement');
+  assert.match(first.notice.zh, /默认参与排行榜/);
+  const scored = await fresh('rankings/answers', {round: first.round, key: 'mao:' + mao.id, response: mao.answer});
+  assert.equal(scored.status, 'counted');
+  assert.equal((await fresh('rankings/accuracy?bankId=mao')).me.attempts, 1);
+  await fresh('rankings/settings', {ack: true});
+  assert.equal((await fresh('rankings/rounds', {nonce: nonce(), items: ['mao:' + mao.id]})).notice, undefined);
   const quitter = await s.member('退出者');
   const before = await quitter('rankings/settings');
   await quitter('rankings/settings', {enabled: false, version: before.version});
@@ -426,6 +437,33 @@ test('R12 only built-in and approved public banks count; versions and takedowns 
   assert.equal((await user('rankings/volume')).me.attempts, 8, 'restoring neither loses nor duplicates results');
 });
 
+// Acceptance rework (blocker 16/27/28): v1 answer A, round registered, v2 changes it to B. A page
+// that shows v2 sends v2's fingerprint; the server graded v1 before, so "B" was recorded as wrong
+// while the page said correct. Now a page showing another version is told the answer does not count.
+test('a page showing a newer version than the registered one never records a result', async t => {
+  const s = setup(t);
+  const owner = await s.owner(), author = await s.member('换版作者', false);
+  const v1 = sampleBank('V', '换版题库');
+  v1.questions[1].answer = 'A';
+  const {publicId: V, privateId} = await s.publish(owner, author, v1);
+  const user = await s.member('换版用户');
+  const round = await user('rankings/rounds', {nonce: nonce(), items: [V + ':q2']});
+  const v2 = sampleBank('V', '换版题库');
+  v2.questions[1].answer = 'B';
+  await author('banks/' + privateId + '/versions', {bank: v2, note: '改答案', base: 1}, 201);
+  await author('banks/' + privateId + '/submit', {school: '北京大学', signed: false, version: 2});
+  const item = (await owner('owner/queue')).find(q => q.id === privateId);
+  await owner('owner/review/' + privateId, {decision: 'approved', submitted: item.submitted, version: item.version});
+  const shown = {...v2.questions[1], options: v2.questions[1].options};
+  const reply = await user('rankings/answers', {round: round.round, key: V + ':q2', response: 'B', fingerprint: grading.fingerprint(shown)});
+  assert.deepEqual([reply.counted, reply.reason], [false, 'version_changed']);
+  assert.equal((await user('rankings/accuracy?bankId=' + V)).me.attempts, 0, 'nothing recorded against v1');
+  // The page that still shows v1 (matching fingerprint) is graded as before.
+  const again = await user('rankings/rounds', {nonce: nonce(), items: [V + ':q2']});
+  const shownV2 = await user('rankings/answers', {round: again.round, key: V + ':q2', response: 'B', fingerprint: grading.fingerprint(shown)});
+  assert.equal(shownV2.correct, true, 'a round registered after v2 grades v2');
+});
+
 test('R13 restart, switching accounts, expired sessions and account deletion', async t => {
   const {s, A, users} = await fixedSample(t);
   s.restart();
@@ -502,4 +540,64 @@ test('R15 rebuilding totals from facts is exact; legacy history never grants res
   const history = [{t: 1, k: A + ':q1', c: A, id: 'q1', ty: 'true_false', ua: 'F', ca: 'F', ok: true}];
   await newcomer('practice', {uid, revision: 0, data: {stats: {[A + ':q1']: {a: 1, c: 1, oc: {}}}, history, notes: {}, daily: {}, round: null}});
   assert.equal((await newcomer('rankings/volume')).me.status, 'no_records');
+});
+
+// Acceptance 30: with one row per page, A was shown on page one, B then scored twice and
+// page two (same cursor) showed A again while B was never seen; the cursor stayed 0.
+test('paging restarts when a new result changes the order, and keeps going when it does not', async t => {
+  const s = setup(t);
+  const q = JSON.parse(readFileSync('banks/sizheng/mao.json')).questions.find(x => x.type === 'single_choice');
+  const key = 'mao:' + q.id;
+  const score = async who => {
+    const {round} = await who('rankings/rounds', {nonce: nonce(), items: [key]});
+    assert.equal((await who('rankings/answers', {round, key, response: q.answer})).status, 'counted');
+  };
+  const a = await s.member('翻页甲'), b = await s.member('翻页乙'), c = await s.member('翻页丙');
+  await score(a); await score(a); await score(a); await score(b); await score(c);
+  const first = await a('rankings/volume?size=1&page=0');
+  assert.deepEqual(board(first.rows), [[1, '翻页甲', 3, 3]]);
+  // B overtakes A between the two page requests.
+  await score(b); await score(b); await score(b);
+  const stale = await a('rankings/volume?size=1&page=1&generation=' + first.generation);
+  assert.equal(stale.reset, true, 'a cursor from the old order is not reused');
+  assert.equal(stale.page, 0);
+  assert.deepEqual(board(stale.rows), [[1, '翻页乙', 4, 4]]);
+  // Paging through the new order shows everyone exactly once.
+  const seen = [...stale.rows];
+  for (let page = 1; page < stale.total; page++) {
+    const next = await a('rankings/volume?size=1&page=' + page + '&generation=' + stale.generation);
+    assert.equal(next.reset, false);
+    seen.push(...next.rows);
+  }
+  assert.deepEqual(board(seen), [[1, '翻页乙', 4, 4], [2, '翻页甲', 3, 3], [3, '翻页丙', 1, 1]]);
+  // A result that moves nobody keeps the cursor valid: B extends the lead.
+  await score(b);
+  const steady = await a('rankings/volume?size=1&page=1&generation=' + stale.generation);
+  assert.equal(steady.reset, false);
+  assert.deepEqual(board(steady.rows), [[2, '翻页甲', 3, 3]]);
+  // A tie changes the shared rank, which is an order change too.
+  await score(c); await score(c);
+  const tied = await a('rankings/volume?size=1&page=2&generation=' + steady.generation);
+  assert.equal(tied.reset, true);
+  const all = await a('rankings/volume?size=10');
+  assert.deepEqual(board(all.rows), [[1, '翻页乙', 5, 5], [2, '翻页甲', 3, 3], [2, '翻页丙', 3, 3]]);
+  // The cursor belongs to one board: the accuracy board never accepts the volume cursor.
+  const acc = await a('rankings/accuracy?bankId=mao&size=1&page=1&generation=' + all.generation);
+  assert.equal(acc.reset, true);
+});
+
+// Acceptance 28: a malformed ordering or matching response used to be graded as wrong.
+test('ordering and matching: malformed or unfinished responses are not scored, valid ones are graded', () => {
+  const opts = [{label: 'A', text: '2'}, {label: 'B', text: '1'}, {label: 'C', text: '3'}];
+  const ordering = {type: 'ordering', question: '从小到大排序', options: opts, answer: ['B', 'A', 'C']};
+  const matching = {type: 'matching', question: '配对', prompts: ['1+2', '1+1'], options: opts, answer: ['C', 'A']};
+  const g = grading.strictGrade;
+  assert.deepEqual(g(ordering, ['B', 'A', 'C']), {ok: true, reason: ''});
+  assert.deepEqual(g(ordering, ['A', 'B', 'C']), {ok: false, reason: ''});
+  for (const bad of [['A', 'A', 'C'], ['B', 'A', 'Z'], ['B', 'A'], 'BAC', [1, 2, 3], null]) assert.equal(g(ordering, bad).ok, null, JSON.stringify(bad));
+  assert.deepEqual(g(ordering, ['B', '', 'C']), {ok: null, reason: 'empty'});
+  assert.deepEqual(g(matching, ['C', 'A']), {ok: true, reason: ''});
+  assert.deepEqual(g(matching, ['A', 'A']), {ok: false, reason: ''}, 'matching may reuse an option');
+  for (const bad of [['C'], ['C', 'Q'], ['C', 7], {0: 'C', 1: 'A'}]) assert.equal(g(matching, bad).ok, null, JSON.stringify(bad));
+  assert.equal(g(matching, ['C', '']).reason, 'empty');
 });

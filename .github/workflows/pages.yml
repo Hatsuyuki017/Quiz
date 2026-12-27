@@ -24,6 +24,8 @@ jobs:
       - uses: actions/checkout@v6
         with:
           persist-credentials: false
+          # The migration rollback test opens a database with the baseline commit's code.
+          fetch-depth: 0
       - name: Resolve Omni and skip idle schedules
         id: plan
         env:
@@ -61,6 +63,10 @@ jobs:
         run: |
           npm install --prefix "$RUNNER_TEMP/dom" --ignore-scripts --no-audit --no-fund linkedom@0.18.15
           export QL_TEST_DOM="$RUNNER_TEMP/dom/node_modules/linkedom/worker.js"
+          # The browser flow is mandatory in CI (tools/ci.py sets QL_REQUIRE_BROWSER=1).
+          npm install --prefix "$RUNNER_TEMP/pw" --no-audit --no-fund playwright@1.66.0
+          "$RUNNER_TEMP/pw/node_modules/.bin/playwright" install --with-deps chromium
+          export NODE_PATH="$RUNNER_TEMP/pw/node_modules"
           args=()
           if [[ -d upstream-omni ]]; then args+=(--omni upstream-omni); fi
           python3 tools/ci.py --site _site "${args[@]}"

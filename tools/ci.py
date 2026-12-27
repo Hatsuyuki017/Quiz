@@ -60,7 +60,13 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--omni', type=Path, help='Rebuild from this clean checkout before testing')
     parser.add_argument('--site', type=Path, help='Stage Pages in an empty directory')
+    parser.add_argument('--allow-skips', action='store_true',
+                        help='Local quick run: let the browser and baseline-rollback checks skip when Playwright or Git history is missing')
     args = parser.parse_args()
+    # By default a missing browser or a shallow clone fails the build instead of passing silently (acceptance 24, 32).
+    if not args.allow_skips:
+        os.environ['QL_REQUIRE_BROWSER'] = '1'
+        os.environ['QL_REQUIRE_BASELINE'] = '1'
     if any(os.environ.get(k) for k in ('RENDER_DATA_SECRET','RENDER_DEPLOY_HOOK','DATA_KEY','DATA_DIR',
              'OWNER_ACTIVATION_CODE','RENDER','RESEND_API_KEY','SENDGRID_API_KEY')):
         raise SystemExit('Do not use deployment credentials or a persistent database for tests')
@@ -74,6 +80,12 @@ def main():
     run('node', '--test', *sorted(str(p) for p in (ROOT/'tests').glob('*.test.mjs')))
     run('node', 'tests/ui.mjs')
     run('node', 'tests/rankings-ui.mjs')
+    run('node', 'tests/recheck-ui.mjs')
+    run('node', 'tests/acceptance3-ui.mjs')
+    run('node', 'tests/acceptance4-ui.mjs')
+    run('node', 'tests/acceptance5-ui.mjs')
+    run('node', 'tests/acceptance6-ui.mjs')
+    run('node', 'tests/browser/rankings.e2e.mjs')
     run('node', 'tools/preview.mjs')
     run('node', 'tests/preview.mjs')
     if args.site:
