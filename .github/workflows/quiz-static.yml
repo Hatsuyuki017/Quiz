@@ -1,0 +1,48 @@
+name: Publish Quiz static site
+on:
+  push:
+    branches: [gh-pages]
+    paths-ignore:
+      - '.github/**'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: quiz-static-pages
+  cancel-in-progress: false
+
+jobs:
+  package:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - name: Verify the static entry points
+        run: |
+          test "$(cat CNAME)" = "study.hatsuyuki.app"
+          grep -q 'landing/home.js' index.html
+          grep -q 'href="practice.html"' index.html
+          grep -q 'js/offline.js' practice.html
+          for file in landing/*.js js/app.js; do node --check "$file"; done
+          mkdir _site
+          git archive HEAD -- .nojekyll CNAME LICENSE index.html practice.html banks css js landing templates vendor | tar -x -C _site
+          test -z "$(find _site -type l -print -quit)"
+      - uses: actions/upload-pages-artifact@7b1f4a764d45c48632c6b24a0339c27f5614fb0b # v4
+        with:
+          path: _site
+  deploy:
+    needs: package
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.publish.outputs.page_url }}
+    steps:
+      - id: publish
+        uses: actions/deploy-pages@d6db90164ac5ed86f2b6aed7e0febac5b3c0c03e # v4
