@@ -3,12 +3,14 @@
 </p>
 
 <h1 align="center">
-  <img src="./docs/assets/quiz-ledger.svg" width="100%" alt="Quiz Ledger">
+  <a href="https://study.hatsuyuki.app/"><img src="./docs/assets/quiz-ledger.svg" width="100%" alt="Quiz Ledger"></a>
 </h1>
 
 <p align="center">
   <strong>Find your university course and term. Practise, take notes and revisit mistakes in your browser.</strong>
 </p>
+
+<h3 align="center"><a href="https://study.hatsuyuki.app/">Visit Quiz Ledger · study.hatsuyuki.app ↗</a></h3>
 
 <p align="center">
   <a href="https://github.com/Hatsuyuki017/Quiz/actions/workflows/pages.yml"><img src="https://github.com/Hatsuyuki017/Quiz/actions/workflows/pages.yml/badge.svg?branch=hatsuyuki-backend&amp;event=push" alt="Quiz CI and release"></a>
@@ -17,7 +19,7 @@
 </p>
 
 <p align="center">
-  <a href="https://study.hatsuyuki.app/"><strong>Start practising ↗</strong></a>  ·
+  <a href="https://study.hatsuyuki.app/#home"><strong>Start practising ↗</strong></a>  ·
   <a href="https://account.hatsuyuki.app/#account">Sign in &amp; sync</a>  ·
   <a href="#course-catalogue">Courses</a>  ·
   <a href="#share-a-bank">Contribute</a>  ·
@@ -52,7 +54,7 @@ The paths are mutually exclusive, so their probabilities add up to **0.35**. If 
 
 If the site opens in Chinese, go to **备份与设置 → 界面语言 → English**. Changing the interface language leaves questions and explanations in their original languages.
 
-1. Open the [public banks](https://study.hatsuyuki.app/) and select **Adelaide University**. When **Term offered** appears, choose **26S2**. Select **Stochastic Processes** under **Course name**, then make sure its course card is selected.
+1. Open the [public banks](https://study.hatsuyuki.app/#home) and select **Adelaide University**. When **Term offered** appears, choose **26S2**. Select **Stochastic Processes** under **Course name**, then make sure its course card is selected.
 2. Under **This round**, choose **Unseen**, set the length to **10** and select **Start**. Filter by unit, question type or difficulty where available.
 3. Answers are saved as editable drafts while you move between questions. Submit one answer to see feedback immediately or submit the round together. Unanswered questions are skipped. Complete any self-assessments to see your results.
 4. Check the explanation after submitting an answer and use Markdown and LaTeX to record your reasoning. Next time, resume the round or practise just the questions in **Mistakes**. A question stays there while your error rate for it exceeds 30%.

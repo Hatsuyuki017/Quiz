@@ -3,12 +3,14 @@
 </p>
 
 <h1 align="center">
-  <img src="./docs/assets/quiz-ledger.svg" width="100%" alt="Quiz Ledger">
+  <a href="https://study.hatsuyuki.app/"><img src="./docs/assets/quiz-ledger.svg" width="100%" alt="Quiz Ledger"></a>
 </h1>
 
 <p align="center">
   <strong>按学校、课程和学期查找大学题库，在线练习、记笔记、重做错题。</strong>
 </p>
+
+<h3 align="center"><a href="https://study.hatsuyuki.app/">访问 Quiz Ledger 官网 · study.hatsuyuki.app ↗</a></h3>
 
 <p align="center">
   <a href="https://github.com/Hatsuyuki017/Quiz/actions/workflows/pages.yml"><img src="https://github.com/Hatsuyuki017/Quiz/actions/workflows/pages.yml/badge.svg?branch=hatsuyuki-backend&amp;event=push" alt="Quiz CI and release"></a>
@@ -17,7 +19,7 @@
 </p>
 
 <p align="center">
-  <a href="https://study.hatsuyuki.app/"><strong>直接练习 ↗</strong></a>  ·
+  <a href="https://study.hatsuyuki.app/#home"><strong>直接练习 ↗</strong></a>  ·
   <a href="https://account.hatsuyuki.app/#account">登录与同步</a>  ·
   <a href="#内置课程">课程目录</a>  ·
   <a href="#分享题库">题库投稿</a>  ·
@@ -50,7 +52,7 @@
 
 ## 开始练习
 
-1. 打开[公共题库](https://study.hatsuyuki.app/)，选择「阿德莱德大学」。出现「开设学期」后选 **26S2**，在「课程名称」中选择 **Stochastic Processes**，再勾选对应的课程卡片。
+1. 打开[公共题库](https://study.hatsuyuki.app/#home)，选择「阿德莱德大学」。出现「开设学期」后选 **26S2**，在「课程名称」中选择 **Stochastic Processes**，再勾选对应的课程卡片。
 2. 在「本轮设置」中选择「未做过」，把题量设为 **10**，点击「开始作答」。也可以按章节、题型和已有的难度标注筛选。
 3. 选择或输入后会自动保存草稿，可以直接翻题、回看和修改。点击「提交」立即查看本题解析，或在结束本轮时统一交卷。没有作答的题会跳过，待自评题逐题确认后结算。
 4. 提交后查看解析，用 Markdown 和 LaTeX 记下解法。下次可以继续未完成的练习，或只练「错题集」中错误率高于 30% 的题。
