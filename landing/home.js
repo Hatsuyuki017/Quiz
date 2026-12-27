@@ -76,14 +76,13 @@
     const text = $('pickText');
     const halo = document.querySelector('.cursor-glow');
     const word = document.querySelector('.hero-who');
-    word.addEventListener('keydown', e => { if (e.key === 'Escape') word.blur(); });
 
     // Match Omni's reveal, natural keystroke cadence and four-corner snap.
     // A single timer also makes replay interruptible without shifting the line.
     let timer;
     function schedule() {
       timer = setTimeout(() => {
-        if (pick.matches(':hover') || word.matches(':hover, :focus-within')) schedule();
+        if (pick.matches(':hover') || word.classList.contains('is-highlighted')) schedule();
         else type();
       }, 6800);
     }
@@ -175,10 +174,7 @@
       }
     });
     menu.ontoggle = () => {
-      if (menu.open) {
-        expand(false);
-        if (matchMedia('(pointer: fine)').matches) $('themeSearch').focus({preventScroll:true});
-      }
+      if (menu.open) expand(false);
     };
   }
 
@@ -230,8 +226,6 @@
         mark(p);
         if (menu.open) menu.querySelector('summary').focus({preventScroll:true});
         menu.open = false;
-        filter.value = '';
-        filter.oninput();
       };
       return button;
     }
@@ -240,7 +234,19 @@
     const all = make('button');
     all.id = 'allThemes';
     all.innerHTML = symbol('layers') + '<strong>' + (en ? 'All ' + options.length + ' palettes' : '全部 ' + options.length + ' 套配色') + '</strong>';
-    all.onclick = () => { menu.open = true; };
+    // The browser queues toggle. Reset and focus now so the first key isn't lost.
+    function openThemes() {
+      filter.value = '';
+      filter.oninput();
+      menu.open = true;
+      if (matchMedia('(pointer: fine)').matches) filter.focus({preventScroll:true});
+    }
+    menu.querySelector('summary').addEventListener('click', event => {
+      if (menu.open) return;
+      event.preventDefault();
+      openThemes();
+    });
+    all.onclick = openThemes;
     wall.append(all);
     mark(selected);
     const none = make('p', tr('没有找到这套配色'));
@@ -248,6 +254,7 @@
     filter.oninput = () => {
       const query = filter.value.trim().toLowerCase();
       options.forEach((p,i) => { list.children[i].hidden = !(p.z + p.n + p.id).toLowerCase().includes(query); });
+      list.scrollTop = 0;
       none.hidden = !!list.querySelector('button:not([hidden])');
     };
     filter.onkeydown = event => {

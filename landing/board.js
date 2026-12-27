@@ -137,7 +137,12 @@
     $('motion').innerHTML = symbols(paused ? 'play' : 'pause');
     $('motion').setAttribute('aria-label', paused ? tr('播放动画') : tr('暂停动画'));
   }
-  motion.onchange = () => { paused = motion.matches; syncMotion(); };
+  motion.onchange = () => {
+    paused = motion.matches;
+    // A delayed notification that motion is allowed must not undo a new keyboard preview.
+    if (paused) restoreCourse();
+    syncMotion();
+  };
   $('motion').onclick = () => { paused = !paused; syncMotion(); };
 
   function update() {
@@ -203,6 +208,45 @@
     });
     update();
   }
+  // The headline temporarily previews the next course. Keep each example's
+  // choice, hint and feedback in states, and leave a focused exercise alone.
+  const courseLink = document.querySelector('.hero-who');
+  const caption = courseLink.querySelector('.who-caption');
+  let previous = null;
+  function previewCourse() {
+    courseLink.classList.add('is-highlighted');
+    if (previous || motion.matches || $('try').querySelector(':focus-visible')) return;
+    previous = {index, caption:caption.textContent};
+    show(index + 1);
+    caption.textContent = tr('示例题') + ' · ' + samples[index].topic;
+  }
+  function restoreCourse() {
+    courseLink.classList.remove('is-highlighted');
+    if (!previous) return;
+    caption.textContent = previous.caption;
+    show(previous.index);
+    previous = null;
+  }
+  courseLink.addEventListener('pointerenter', e => {
+    if (e.pointerType !== 'touch') previewCourse();
+  });
+  courseLink.addEventListener('focus', () => {
+    if (courseLink.matches(':focus-visible')) previewCourse();
+  });
+  function leaveCourse() {
+    if (!courseLink.matches(':focus-visible')) restoreCourse();
+  }
+  courseLink.addEventListener('pointerleave', leaveCourse);
+  // WebKit can skip pointerleave when show() replaces the last hovered answer.
+  document.addEventListener('pointerover', e => {
+    if (courseLink.classList.contains('is-highlighted') && !courseLink.contains(e.target)) leaveCourse();
+  });
+  courseLink.addEventListener('blur', restoreCourse);
+  courseLink.addEventListener('click', restoreCourse);
+  $('try').addEventListener('pointerenter', restoreCourse);
+  window.addEventListener('blur', restoreCourse);
+  document.addEventListener('keydown', e => { if (e.key === 'Escape') restoreCourse(); });
+
   $('hintButton').onclick = () => { states[index].hint = !states[index].hint; update(); };
   $('submit').onclick = () => {
     if (states[index].submitted) {

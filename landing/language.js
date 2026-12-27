@@ -25,7 +25,7 @@
     '免费开始练习':'Practise for free', '试做一道题':'Try a question', '11 种题型':'11 question types',
     '即时判分':'Instant feedback', '本地保存进度':'Progress saved locally',
     '随堂练习':'Practice', '滚动或点选示例题':'Scroll or click to change example',
-    '切换示例题':'Change example', '上一题':'Previous question', '下一题':'Next question',
+    '示例题':'Example', '切换示例题':'Change example', '上一题':'Previous question', '下一题':'Next question',
     '暂停动画':'Pause animation', '播放动画':'Play animation', '单选题':'Choose one', '提示':'Hint',
     '试做不计入正式练习记录':'This demo does not affect your record', '再做一次':'Try again',
     '回答正确':'Correct', '正确答案是':'Answer', '提交答案':'Check answer', '回到第一题':'First question',

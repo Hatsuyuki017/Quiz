@@ -231,7 +231,6 @@
   display: inline-flex;
   align-items: baseline;
   cursor: pointer;
-  outline: none;
   isolation: isolate;
   padding: 0 .03em;
   transition: opacity .28s ease;
@@ -253,8 +252,7 @@
   background: color-mix(in srgb, var(--ink) 28%, transparent);
   transition: background .25s ease, opacity .25s ease, transform .25s ease;
 }
-.hero-who:hover .who-text,
-.hero-who:focus-within .who-text {
+.hero-who.is-highlighted .who-text {
   background: linear-gradient(
     105deg,
     color-mix(in srgb, var(--ink) 56%, var(--bg)) 0%,
@@ -269,8 +267,7 @@
   color: transparent;
   animation: heroShimmer 2.8s linear infinite;
 }
-.hero-who:hover .who-text::after,
-.hero-who:focus-within .who-text::after {
+.hero-who.is-highlighted .who-text::after {
   background: linear-gradient(90deg, var(--mint), var(--gold), var(--orange), var(--mint));
   background-size: 220% 100%;
   animation: heroShimmer 2.8s linear infinite;
@@ -291,8 +288,7 @@
   z-index: 20;
   transition: opacity .24s cubic-bezier(.16, 1, .3, 1), transform .32s cubic-bezier(.16, 1, .3, 1);
 }
-.hero-who:hover .who-pop,
-.hero-who:focus-within .who-pop {
+.hero-who.is-highlighted .who-pop {
   opacity: 1;
   transform: translateX(-50%) translateY(0) scale(1);
 }
@@ -322,8 +318,7 @@
 .who-badge + .who-badge { margin-left: -7px }
 .who-badge svg { width: 15px; height: 15px }
 .who-badge sub { font-size: .72em }
-.hero-who:hover .who-badge,
-.hero-who:focus-within .who-badge {
+.hero-who.is-highlighted .who-badge {
   opacity: 1;
   transform: translateY(0) scale(1);
 }
@@ -349,14 +344,14 @@
 }
 
 /* Theatrical Spotlight Dimming — Dim everything else on focus */
-.hero-inner:has(.hero-who:hover, .hero-who:focus-within) .hero-pill,
-.hero-inner:has(.hero-who:hover, .hero-who:focus-within) .hero-lead,
-.hero-inner:has(.hero-who:hover, .hero-who:focus-within) .hero-cta {
+.hero-inner:has(.hero-who.is-highlighted) .hero-pill,
+.hero-inner:has(.hero-who.is-highlighted) .hero-lead,
+.hero-inner:has(.hero-who.is-highlighted) .hero-cta {
   opacity: .24;
 }
-.hero-title:has(.hero-who:hover, .hero-who:focus-within) .title-solid,
-.hero-title:has(.hero-who:hover, .hero-who:focus-within) .title-dim,
-.hero-title:has(.hero-who:hover, .hero-who:focus-within) .hero-pick {
+.hero-title:has(.hero-who.is-highlighted) .title-solid,
+.hero-title:has(.hero-who.is-highlighted) .title-dim,
+.hero-title:has(.hero-who.is-highlighted) .hero-pick {
   opacity: .22;
 }
 /* Spline-style Secondary CTA with Overlapping Mini Icons */
@@ -856,7 +851,7 @@
   transform: translateY(-1px);
 }
 .logo-chip svg { width: 15px; height: 15px; fill: currentColor; stroke: none }
-.hero-inner:has(.hero-who:hover, .hero-who:focus-within) .hero-facts {opacity:.22}
+.hero-inner:has(.hero-who.is-highlighted) .hero-facts {opacity:.22}
 .hero-facts {transition:opacity .3s ease}
 .ecosystem {margin-top:clamp(40px,4vw,64px)}
 .logo-chip[aria-current=true] {color:var(--gold);border-color:var(--border-accent)}
