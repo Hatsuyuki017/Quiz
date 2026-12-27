@@ -16,19 +16,73 @@
   const panel = (title, body, note = '') =>
     `<section class="panel"><div class="panel__head"><h3 class="panel__title">${title}</h3>${note}</div>${body}</section>`;
   const privateTerm = {id:'private', label:{zh:'私有题库', en:'Private banks'}, courses:[]};
-  let api, user, mine = [], queue = [], directory, authPage = 'login', problem = '', offline = false;
+  let api, user, mine = [], queue = [], directory, identity, problem = '', offline = false;
   let sync;
   let inbox={own:[],open:[]};
   let authChannel, avatarChannel, registrationDraft, deadline, fullUID = false;
 
+  let checking=false, unavailableSession=false, retryTimer, refreshing=false, leaving=false;
+  const returnKey=()=> 'ql-return:'+(QL.omni?'/omni/':'/');
+  function rememberRoute() {
+    const hash=location.hash;
+    if (!hash || /^#\/?(account|activate)(\/|$)/.test(hash) || hash.length>2048) return;
+    try { root.sessionStorage.setItem(returnKey(),hash); } catch {}
+  }
+  function afterLogin() {
+    try {
+      const previous=root.sessionStorage.getItem(returnKey());
+      root.sessionStorage.removeItem(returnKey());
+      if (previous?.startsWith('#') && !root.sessionStorage.getItem('ql-issue')) return previous;
+    } catch {}
+    return '#account';
+  }
   function reset() {
-    sync?.stop();
-    document.body.replaceChildren();
-    if (root.history) root.history.replaceState(null,'','#account');
-    else location.replace('#account');
+    leave('#account');
+  }
+  function leave(hash) {
+    if (leaving) return;
+    leaving=true;
+    clearTimeout(retryTimer);
+    if (user) {
+      rememberRoute();
+      // A dirty editor may cancel beforeunload. Keep its contents in memory
+      // behind a modal until this same UID has been authenticated again.
+      if (root.HTMLDialogElement) {
+        const previous=location.hash;
+        const lock=document.createElement('dialog');
+        lock.className='identity-lock';
+        lock.setAttribute('aria-labelledby','sessionLockTitle');
+        lock.innerHTML='<h3 id="sessionLockTitle">'+tr('登录状态已变更','Session changed')+'</h3><p role="status">'+
+          tr('如有未保存的编辑，请在另一标签页登录原账户，然后返回这里继续。重新加载会丢弃未保存的编辑。','To keep unsaved edits, sign in to the original account in another tab, then resume here. Reloading discards unsaved edits.')+
+          '</p><button type="button" class="btn btn--solid">'+tr('继续编辑','Resume')+'</button> <button type="button" class="btn">'+tr('重新加载','Reload')+'</button>';
+        lock.oncancel=e=>e.preventDefault();
+        const [resume,reload]=lock.querySelectorAll('button');
+        resume.onclick=async()=>{
+          resume.disabled=true;
+          try {
+            const session=await request('me');
+            if (session.user?.uid!==user.uid) throw Error();
+            root.history.replaceState(null,'',previous || location.pathname+location.search);
+            leaving=false;
+            lock.close();
+            lock.remove();
+            scheduleCheck(session);
+            root.dispatchEvent(new Event('online'));
+          } catch {
+            lock.querySelector('p').textContent=tr('未能确认原账户，请在另一标签页登录后重试。','Could not verify the original account. Sign in in another tab and retry.');
+          } finally { resume.disabled=false; }
+        };
+        reload.onclick=()=>location.reload();
+        document.body.append(lock);
+        lock.showModal();
+      }
+    }
+    if (root.history) root.history.replaceState(null,'',hash);
+    else location.replace(hash);
     location.reload();
   }
   async function request(path, data, raw = false) {
+    if (leaving && path!=='me') throw Error(tr('登录状态已变更','Session changed'));
     const open = path.startsWith('public');
     if (!enabled || (!open && !hosted)) throw Error(tr('账号服务尚未连接','Account service not connected'));
     // Public reads revalidate with the server's ETag; private data is never cached.
@@ -37,13 +91,18 @@
       method:'POST',headers:{'Content-Type':'application/json'},body:raw ? data : JSON.stringify(data)
     });
     if (!open && user) options.headers={...options.headers,'X-Quiz-Uid':user.uid};
+    if (!user && ['register','activate','login','login/confirm'].includes(path))
+      options.headers['X-Quiz-Uid']='signed-out';
     const controller = new AbortController();
     const timeout = setTimeout(()=>controller.abort(),open ? 5500 : 20000);
     try {
       const endpoint = open && !hosted && cfg.publicOrigin ? cfg.publicOrigin : origin;
       const response = await fetch(endpoint + '/api/' + path, {...options,signal:controller.signal});
       const value = await response.json().catch(()=>({}));
+      if (path==='me' && response.ok && !Object.hasOwn(value,'user'))
+        throw Error(tr('暂时无法检查登录状态','Unable to check sign-in status'));
       if (response.status === 401 && user) reset();
+      if (!user && response.status===409 && value.sessionChanged) refreshIdentity(true);
       if (!response.ok) {
         // Keep what the sync layer and forms need to choose a recovery path.
         const wait = Number(value.retryAfter || response.headers.get('retry-after')) || 0;
@@ -52,7 +111,7 @@
         error.retryAfter = wait;
         error.requestId = response.headers.get('x-request-id') || '';
         error.details = value;
-        if (path==='login' && response.status===403 && value.mfaRequired===true) error.mfaRequired=true;
+        if ((path==='login'||path==='login/confirm') && response.status===403 && value.mfaRequired===true) error.mfaRequired=true;
         throw error;
       }
       return value;
@@ -101,37 +160,41 @@
     usage=null;
     [mine,queue,inbox] = await Promise.all([request('banks'),user.owner ? request('owner/queue') : [],request('tickets')]);
     addEntries(privateTerm,mine,'private');
-    problem = '';
   }
   async function init() {
     if (!enabled) return;
     if (hosted) {
       if ('BroadcastChannel' in root) {
         authChannel = new BroadcastChannel('ql-auth');
-        authChannel.onmessage = reset;
+        authChannel.onmessage = ()=>refreshIdentity(true);
         avatarChannel = new BroadcastChannel('ql-avatar');
         avatarChannel.onmessage = refreshIdentity;
       }
       try {
+        checking=true;
         const session = await request('me');
         user = session.user;
         if (user) {
           sync=QL.cloudPractice(request,user.uid,api.toast,tr);
-          // A rolling Mac session is checked on the server. A year-long
-          // setTimeout would overflow and reload the workspace immediately.
-          deadline = session.persistent ? Infinity : Date.now() + session.remaining;
-          if (Number.isFinite(deadline)) setTimeout(reset,Math.max(0,deadline-Date.now()));
+          scheduleCheck(session);
           catalog.semesters.push(privateTerm);
           const checks=await Promise.allSettled([personal(),sync.start()]);
           const failed=checks.find(r=>r.status==='rejected');
-          if (failed) problem=failed.reason.message;
+          if (failed) {
+            problem=failed.reason.message;
+            scheduleCheck(null);
+          }
           const round=QL.store.round();
           if (round?.courses?.length && round.courses.every(id=>privateTerm.courses.some(c=>c.id===id))) {
             QL.store.setPref('semester','private');
             QL.store.setPref('selected',round.courses);
           }
         }
-      } catch (e) { problem = e.message; }
+      } catch (e) {
+        unavailableSession=!user;
+        problem=unavailableSession?tr('暂时无法验证会话，联网后将自动重试。','Cannot check your session. Retrying when online.'):e.message;
+        scheduleCheck(null);
+      } finally { checking=false; }
     }
     // A slow public feed must not hold up an ordinary built-in practice round.
     const stored = QL.store.pref('selected',[]), selected = Array.isArray(stored) ? stored : [];
@@ -348,7 +411,7 @@
   let passwordId=0;
   function preparePasswords(container) {
     // Keep the original input and its validation. The toggle is outside its label.
-    for (const input of container.querySelectorAll('label.account-field > input[name="password"][type="password"]')) {
+    for (const input of container.querySelectorAll('label.account-field > input:is([name="password"],[name="next"])[type="password"]')) {
       const label=input.parentElement, field=document.createElement('div'), control=document.createElement('div');
       field.className='account-field';
       control.className='password-control';
@@ -382,16 +445,15 @@
   }
   const otpField = () => field('otp',tr('站长动态码或备用码','Owner authenticator or recovery code'),'text','required autocomplete="one-time-code" autocapitalize="none" spellcheck="false" maxlength="24"');
   const passwordHint = () => tr('8–128 个字符，至少包含一个英文字母和一个数字，可使用空格和常见标点符号。','Use 8–128 characters with at least one letter (A–Z or a–z) and one digit (0–9). Spaces and punctuation are allowed.');
-  function newPasswordField(label) {
+  function newPasswordField(label,name='password') {
     const hint=passwordHint();
     // Let the pattern check the whole pasted value rather than silently clipping it.
-    return '<div class="password-entry">'+field('password',label,'password',
+    return '<div class="password-entry">'+field(name,label,'password',
       'required minlength="8" autocomplete="new-password" pattern="'+QL.validation.passwordPattern+
       '" aria-describedby="passwordHint" title="'+h(hint)+'"')+
       '<p class="account-note" id="passwordHint">'+hint+'</p></div>';
   }
   const passwordField = () => field('password',tr('当前密码','Current password'),'password','required autocomplete="current-password"');
-  const codeField = () => field('code',tr('邮件验证码','Email code'),'text','required autocomplete="one-time-code"');
   function form(name,body,submit,style='btn--solid') {
     return `<form class="stack feature-form" data-task="${name}" method="post">${body}
       <div class="row"><button class="btn ${style}" type="submit">${submit}</button><span class="account-error" role="alert"></span></div></form>`;
@@ -402,15 +464,6 @@
     preparePasswords($('sheetBody'));
     markRequired($('sheetBody'));
     if (!$('sheet').open) $('sheet').showModal();
-  }
-  function emailTools() {
-    return form('email-request',field('email',tr('绑定邮箱','Email'),'email','required value="'+h(user.email)+'"')+passwordField()+(user.mfa?otpField():''),tr('发送验证码','Send code'))+
-      form('email-confirm',codeField(),tr('验证并绑定','Verify email'));
-  }
-  function recovery() {
-    return form('reset-request',field('username',tr('用户名','Username'),'text','required autocomplete="username"')+
-        field('email',tr('已验证邮箱','Verified email'),'email','required'),tr('获取重置码','Send reset code'))+
-      form('reset-confirm',codeField()+newPasswordField(tr('新密码','New password')),tr('重置密码','Reset password'));
   }
   function reportLink(q) {
     if (q.bank.startsWith('private-') || !enabled) return '';
@@ -448,25 +501,8 @@
   }
   function accountTools() {
     return panel(tr('账户与安全','Account & security'),
-      '<div class="row">'+requestLink()+btn('email',user.emailVerified?tr('邮箱已验证 · 更换','Change verified email'):tr('验证邮箱','Verify email'))+
+      identity.tools(user)+'<div class="row">'+
         (user.owner?btn('mfa',user.mfa?tr('管理双重验证','Manage 2FA'):tr('开启双重验证','Enable 2FA'),'','btn--solid'):btn('delete-account',tr('注销账号','Delete account'),'','btn--danger'))+'</div>');
-  }
-  function showLoginMfa(form) {
-    const group = document.createElement('div');
-    group.id = 'loginMfa';
-    group.className = 'stack';
-    group.innerHTML = '<strong>'+tr('站长双重验证','Owner two-factor authentication')+'</strong>'+otpField();
-    form.querySelector('.account-fields').after(group);
-    markRequired(group);
-    $('accountSubmit').textContent=tr('验证并登录','Verify and sign in');
-    group.querySelector('input').focus();
-  }
-  function clearLoginMfa(form) {
-    const group=form.querySelector('#loginMfa');
-    if (!group) return;
-    group.remove();
-    $('accountSubmit').textContent=tr('登录','Sign in');
-    $('authError').textContent='';
   }
   function registrationLook() {
     return registrationDraft || {avatar:QL.validation.defaultAvatar,avatarFavorites:[]};
@@ -479,27 +515,10 @@
       '<small>'+h(series[catalogue[avatar.id].group])+(count?' · '+tr('收藏 '+count,count+' saved'):'')+'</small></span>'+
       btn('choose-avatar',tr('挑选头像','Choose avatar'),'','btn--sm');
   }
-  function authForm(activate) {
-    const register = activate || authPage === 'register';
-    const label = activate ? tr('激活项目拥有者账户','Activate owner') : register ? tr('注册','Register') : tr('登录','Sign in');
-    const option = (page, title) => `<button type="button" data-act="auth-page" data-arg="${page}" aria-pressed="${authPage===page}">${title}</button>`;
-    const tabs = activate ? '' : `<div class="segmented">${option('login',tr('登录','Sign in'))}${option('register',tr('注册','Register'))}</div>`;
-    return panel(activate ? 'UID · 001' : tr('我的账户','My account'),`
-      <form id="accountForm" class="stack" method="post" data-endpoint="${activate?'activate':authPage}">
-      <p class="account-note"><span class="required-key" aria-hidden="true">*</span> ${tr('为必填项','Required fields')}</p>
-      ${register ? '<div class="registration-look" aria-live="polite">'+registrationPreview()+'</div>' : ''}
-      <div class="account-fields">
-      ${field('username',tr('用户名','Username'),'text','required minlength="2" maxlength="32" autocomplete="username"')}
-      ${register ? newPasswordField(tr('密码','Password')) :
-        field('password',tr('密码','Password'),'password','required autocomplete="current-password"')}
-      ${register ? picker('school',tr('学校','University'))+picker('department',tr('学院 / 院系','Department'))+picker('major',tr('专业','Major'))+picker('grade',tr('年级（入学年份）','Entry year'))+
-          field('email',tr('邮箱（选填）','Email (optional)'),'email','maxlength="254" autocomplete="email"') : ''}
-      ${activate ? field('activation',tr('一次性激活码','One-time activation code'),'password','required autocomplete="off"') : ''}</div>
-      ${register ? `<p class="account-note">${tr('用户名为 2–32 个字符。可用中文、英文或常用缩写搜索学校。请在下拉框中选择，通用院系和专业不代表学校实际开设情况。','Use 2–32 characters for your username. Search by name or abbreviation, then choose from the lists. General options are not verified school offerings.')}</p>
-      <p class="account-note">${tr('资料用于账户管理，仅本人和项目拥有者可查看。绑定并验证邮箱后才能找回密码。','Only you and the owner can access your profile. Verify your email to enable password recovery.')}</p>` : ''}
-      ${root.__omniMac ? `<label class="row"><input type="checkbox" name="remember" value="mac" checked>${tr('在这台 Mac 上保持登录','Keep me signed in on this Mac')}</label>` : ''}
-      ${register?requestLink():''}<div class="row"><button class="btn btn--solid" id="accountSubmit" type="submit" ${register?'disabled':''}>${label}</button>
-      ${!register?btn('forgot',tr('忘记密码','Forgot password'),'','btn--ghost'):''}<span class="account-error" id="authError" role="alert"></span></div></form>`, tabs);
+  function studyFields() {
+    return '<div class="account-fields">'+picker('school',tr('学校','University'))+
+      picker('department',tr('学院 / 院系','Department'))+picker('major',tr('专业','Major'))+
+      picker('grade',tr('年级（入学年份）','Entry year'))+'</div>';
   }
 
   const foldStudy = text => text.normalize('NFKD').toLowerCase().replace(/\p{M}/gu,'')
@@ -607,15 +626,20 @@
     filter('department',form,false);
     filter('major',form);
   }
-  async function populate(form) {
+  async function populate(form,values={}) {
     try {
       if (!directory) directory = await request('directory');
       if (!form.isConnected) return;
       prepareRegions(form);
-      for (const name of ['school','department','major','grade']) filter(name,form);
-      $('accountSubmit').disabled = false;
+      for (const name of ['school','department','major','grade']) {
+        const value=values[name];
+        const select=form.elements.namedItem(name);
+        if (value) select.innerHTML='<option selected value="'+h(value)+'">'+h(value)+'</option>';
+        filter(name,form);
+      }
+      form.querySelector('[type="submit"]').disabled=false;
     } catch (e) {
-      if (form.isConnected) $('authError').textContent = tr('目录读取失败，请刷新重试。','Directory unavailable. Reload to retry.');
+      if (form.isConnected) form.querySelector('[role="alert"]').textContent = tr('目录读取失败，请刷新重试。','Directory unavailable. Reload to retry.');
     }
   }
 
@@ -652,10 +676,12 @@
     const avatar='<span class="portrait" id="accountAvatar">'+QL.avatars.badge(user.avatar)+'</span>';
     const edit=btn('choose-avatar',tr('更换头像','Change avatar'),'','btn--sm avatar-edit');
     return panel(avatar+h(user.username)+(user.owner?' · '+tr('项目拥有者','Owner'):'')+edit,
-      '<dl class="account-profile">'+entries.map(([k,v])=>`<div><dt>${k}</dt><dd>${h(v)}</dd></div>`).join('')+'</dl>',uid) +
+      '<dl class="account-profile">'+entries.map(([k,v])=>`<div><dt>${k}</dt><dd>${h(v||'—')}</dd></div>`).join('')+'</dl>'+
+      (identity.profile?.(user)||'')+'<div class="row study-actions">'+btn('study',tr('编辑学业资料','Edit study details'),'','btn--sm')+requestLink()+'</div>',uid) +
+      accountTools() +
       (user.owner ? panel(tr('投稿审核','Review queue')+' · '+queue.length,bankRows(queue,true)) : '') +
       panel(tr('我的私有题库','My private banks')+' · '+mine.length,bankRows(mine,false),btn('refresh-banks',tr('刷新','Refresh'),'','btn--sm')) +
-      uploadPanel() + (QL.rankings ? QL.rankings.accountPanel() : '') + panel(tr('练习同步','Practice sync'),'<div class="row"><span id="practiceStatus" role="status">'+h(sync.status())+'</span>'+btn('sync-now',tr('同步 / 获取更新','Sync / fetch latest'))+'</div>'+storageLine()) + ticketsPanel() + accountTools() + '<p class="account-note">'+backupNote()+'</p>';
+      uploadPanel() + (QL.rankings ? QL.rankings.accountPanel() : '') + panel(tr('练习同步','Practice sync'),'<div class="row"><span id="practiceStatus" role="status">'+h(sync.status())+'</span>'+btn('sync-now',tr('同步 / 获取更新','Sync / fetch latest'))+'</div>'+storageLine()) + ticketsPanel() + '<p class="account-note">'+backupNote()+'</p>';
   }
   function account() {
     const activate = location.hash === '#activate' && !user;
@@ -667,12 +693,14 @@
       body += panel(tr('私有题库','Private banks'),`<p class="account-note">${note}</p><div class="row upload-row">
         ${enabled?loginLink():''}<a class="btn" href="#contribute">${tr('校验 JSON','Check JSON')}</a></div>`);
     } else if (user) body += dashboard();
-    else body += authForm(activate);
+    else if (!unavailableSession) body += identity.card(activate);
     const right = (hosted ? (QL.omni ? `<a class="btn btn--ghost" href="#overview">${tr('返回总览','Overview')}</a><a class="btn" href="#practice">${tr('练习','Practice')}</a>` :
       `<a class="btn" href="/omni/">Omni</a><a class="btn btn--ghost" href="${h(cfg.pages)}">${tr('返回 GitHub Pages','GitHub Pages')}</a>`) :'')+
       (user ? btn('logout',tr('退出登录','Sign out')):'');
-    return {title:QL.t('nav.account'),sub:tr('私有题库与投稿','Private banks and submissions'),right,
-      body:'<div class="pad stack account">'+body+'</div>'};
+    const entry=hosted&&!user;
+    return {title:entry?tr('云端账户','Cloud account'):QL.t('nav.account'),
+      sub:entry?tr('Omni 与 Quiz Ledger 共用账户和练习进度','One account for Omni and Quiz Ledger'):tr('私有题库与投稿','Private banks and submissions'),right,
+      body:'<div class="pad stack account'+(entry?' identity-entry':'')+'">'+body+'</div>'};
   }
   function backupNote() {
     return user ? tr('作答、笔记、进度和题目模板随账号同步。备份含私人数据，请妥善保存。','Practice and notes sync with your account. Keep exported backups private.') : QL.t('set.backupNote');
@@ -704,13 +732,79 @@
     showIdentity(api.route());
     if ($('accountAvatar')) $('accountAvatar').innerHTML=QL.avatars.badge(avatar);
   }
-  async function refreshIdentity() {
-    if (!user) return;
+  // Only definitive server responses end a session. Timers must not clear
+  // the active working copy while offline.
+  function scheduleCheck(session) {
+    clearTimeout(retryTimer);
+    if (leaving || !root.setTimeout) return;
+    deadline=session && !session.persistent ? Date.now()+session.remaining : Infinity;
+    const delay=session ? (session.persistent ? 15*60000 : Math.max(1000,deadline-Date.now())) : 30000;
+    retryTimer=root.setTimeout(()=>{
+      if (!document.hidden || Date.now()>=deadline) refreshIdentity(true);
+    },delay);
+    retryTimer?.unref?.();
+  }
+  async function refreshIdentity(force=false) {
+    if (checking || refreshing || leaving || (!user && !unavailableSession && !force)) return;
+    refreshing=true;
     try {
       const session=await request('me');
-      if (session.user?.uid!==user.uid) reset();
-      else applyLook(session.user);
-    } catch { /* Keep unsaved progress during transient network failures. */ }
+      if (!user) {
+        if (session.user) { leave(location.hash||'#account'); return; }
+        if (unavailableSession) {
+          unavailableSession=false;
+          problem='';
+          if (api.route()==='account') QL.render(true);
+        }
+        return;
+      }
+      if (session.user?.uid!==user.uid) { reset(); return; }
+      scheduleCheck(session);
+      applyLook(session.user);
+      const changed=['email','emailVerified','emailConflict','school','department','major','grade','mfa']
+        .some(field=>session.user[field]!==user[field]) || session.user.campus?.email!==user.campus?.email;
+      Object.assign(user,session.user);
+      if (changed && api.route()==='account' && !$('sheet')?.open) QL.render(true);
+      if (problem) {
+        await personal();
+        if (!sync.ready() && (sync.unsaved() || !await sync.ensureLoaded())) {
+          scheduleCheck(null);
+          return;
+        }
+        problem='';
+        if (api.route()==='account' && !$('sheet')?.open) QL.render(true);
+      }
+    } catch { scheduleCheck(null); }
+    finally { refreshing=false; }
+  }
+  function exchangeOptions() {
+    const host=$('identityExchange');
+    if (!host || !cfg.issuers?.length) return;
+    const menu=document.createElement('details');
+    const title=document.createElement('summary');
+    title.textContent=tr('在其他站点已登录？','Already signed in on another site?');
+    menu.append(title);
+    for (const issuer of cfg.issuers) {
+      if (root.__omniMac && !cfg.macIssuers?.includes(issuer)) continue;
+      const link=document.createElement('button');
+      link.type='button';
+      link.className='btn btn--sm';
+      link.textContent=new URL(issuer).host;
+      link.onclick=async()=>{
+        link.disabled=true;
+        try {
+          const remember=!!$('accountForm')?.elements.namedItem('remember')?.checked;
+          const result=await request('sso/start',{issuer,omni:!!QL.omni,remember});
+          if (new URL(result.url).origin!==issuer) throw Error();
+          location.assign(result.url);
+        } catch {
+          link.disabled=false;
+          $('authError').textContent=tr('暂时无法连接，请重试。','Could not connect. Please try again.');
+        }
+      };
+      menu.append(link);
+    }
+    host.replaceChildren(menu);
   }
   function mounted(view) {
     showIdentity(view);
@@ -730,7 +824,10 @@
         }
       } catch {}
     }
-    if ($('accountForm') && $('schoolChoice')) populate($('accountForm'));
+    if (hosted) {
+      identity.mounted();
+      if (!user) { rememberRoute(); exchangeOptions(); }
+    }
     if ($('badge-account')) $('badge-account').textContent = user ? user.uid.slice(-3) : '';
   }
 
@@ -886,8 +983,7 @@
       if (e.target.open && e.target.matches('details')) preparePasswords(e.target);
     },true);
     document.addEventListener('submit',e=>{
-      const input=e.target.querySelector('.password-control input[type="text"]');
-      if (input) setPasswordVisible(input,false);
+      for (const input of e.target.querySelectorAll('.password-control input[type="text"]')) setPasswordVisible(input,false);
     },true);
     function on(name,handler) {
       actions[name] = async (arg,el)=>{
@@ -898,6 +994,8 @@
       };
     }
     const tasks = {};
+    identity=QL.identityUI({request,getUser:()=>user,field,form,sheet,btn,newPasswordField,passwordField,
+      otpField,passwordHint,markRequired,actions,on,tasks,toast,changedSession});
     document.addEventListener('submit',async event=>{
       const target=event.target, task=target.dataset.task;
       if (!task) return;
@@ -905,6 +1003,7 @@
       const button=target.querySelector('button[type="submit"]'), output=target.querySelector('[role="alert"]');
       if (button.disabled) return;
       button.disabled=true;
+      target.setAttribute('aria-busy','true');
       output.textContent='';
       try {
         const result=await tasks[task](Object.fromEntries(new FormData(target)),target);
@@ -915,7 +1014,7 @@
       } catch (e) {
         output.textContent=e.message;
         output.classList.add('account-error');
-      } finally {button.disabled=false;}
+      } finally {button.disabled=false; target.removeAttribute('aria-busy');}
     });
     function beginReport(key) {
       if (user) sheet(tr('纠错与举报','Report an issue'),reportForm(key));
@@ -935,7 +1034,7 @@
     on('missing-school',async ()=>{
       if (!directory) directory=await request('directory');
       sheet(tr('申请补充目录','Directory request'),
-      form('missing-school','<p class="account-note">'+tr('仅用于申请补充。请提交学校官网依据，不要填写个人信息。通过后请刷新注册页重新选择。','Provide an official source without personal details. Once approved, reload the registration page to select it.')+'</p>'+
+      form('missing-school','<p class="account-note">'+tr('仅用于申请补充。请提交学校官网依据，不要填写个人信息。通过后请刷新账户页重新选择。','Provide an official source without personal details. Once approved, reload your account page to select it.')+'</p>'+
         field('school',tr('学校全称','School name'),'text','required maxlength="100"')+
         field('department',tr('学院全称（仅新增学校时可留空）','Department (optional for a new school)'),'text','maxlength="100"')+
         field('message',tr('学校官网资料链接','Official source URL'),'url','required maxlength="1000"'),tr('提交申请','Submit request')));
@@ -1026,37 +1125,35 @@
       }
       if (target.isConnected && $('sheet').open) $('sheet').close();
     };
-    on('email',()=>sheet(tr('验证邮箱','Verify email'),emailTools()));
-    on('forgot',()=>sheet(tr('找回密码','Recover account'),recovery()));
-    tasks['email-request']=async data=>{
-      await request('email/request',data);
-      return tr('请在 15 分钟内输入邮件验证码。','Enter the code within 15 minutes.');
-    };
-    tasks['email-confirm']=async data=>{
-      Object.assign(user,await request('email/confirm',data));
-      $('sheet').close(); QL.render(true); toast(tr('邮箱已验证','Email verified'));
-    };
-    tasks['reset-request']=async data=>{
-      await request('reset/request',data);
-      return tr('若信息匹配，重置码将发送至已验证邮箱，15 分钟内有效。','If the details match, check your verified inbox within 15 minutes.');
-    };
-    tasks['reset-confirm']=async data=>{
-      if (!QL.validation.validNewPassword(data.password)) throw Error(passwordHint());
-      await request('reset/confirm',data); $('sheet').close(); toast(tr('密码已重置，请重新登录','Password reset. Sign in again.'));
+    on('study',async()=>{
+      const note=tr('可用校名或缩写搜索。请从目录中选择四项资料，通用院系和专业不代表学校实际开设情况。','Search for an institution by name or abbreviation. Choose all four details. General suggestions may differ from actual offerings.');
+      sheet(tr('学业资料','Study details'),form('study','<p class="account-note">'+note+'</p>'+studyFields(),tr('保存','Save')));
+      const target=$('sheetBody').querySelector('form');
+      target.querySelector('button[type="submit"]').disabled=true;
+      await populate(target,user);
+    });
+    tasks.study=async data=>{
+      Object.assign(user,await request('account/study',data));
+      $('sheet').close();
+      QL.render(true);
+      toast(tr('学业资料已保存','Study details saved'));
     };
     function changedSession() {
       if (authChannel) authChannel.postMessage('changed');
-      reset();
+      if (!user) leave(afterLogin());
+      else {
+        try { root.sessionStorage.removeItem(returnKey()); } catch {}
+        reset();
+      }
     }
     async function refresh() {
       await Promise.all([personal(),publicList()]);
       QL.render(true);
     }
     on('refresh-banks',async ()=>{
-      if (problem) { location.reload(); return; }
+      if (problem) return refreshIdentity(true);
       await refresh();
     });
-    on('auth-page',page=>{registrationDraft=undefined; authPage=page; QL.render(true);});
     on('uid',()=>{fullUID=!fullUID; QL.render(true);});
     on('sync-now',()=>sync.retry(ask));
     on('logout',async ()=>{
@@ -1065,7 +1162,9 @@
       // Unconfirmed ranking answers travel with the account's practice copy; drop this tab's
       // local copy so the next person on a shared device never holds them.
       if (QL.rankings && QL.rankings.forgetLocal) QL.rankings.forgetLocal();
-      await request('logout',{}); changedSession();
+      await request('logout',{});
+      sync.stop();
+      changedSession();
     });
     on('clear-search',()=>{
       resetSearch();
@@ -1196,38 +1295,11 @@
       const form = event.target;
       if (form.id !== 'accountForm') return;
       event.preventDefault();
-      const submit = $('accountSubmit'), error = $('authError');
-      if (submit.disabled) return;
-      submit.disabled = true;
-      error.textContent = '';
-      const data = Object.fromEntries(new FormData(form));
-      try {
-        if (form.dataset.endpoint!=='login' && !QL.validation.validNewPassword(data.password)) throw Error(passwordHint());
-        if (['register','activate'].includes(form.dataset.endpoint)) Object.assign(data,registrationLook());
-        await request(form.dataset.endpoint,data);
-        changedSession();
-      } catch (e) {
-        if (!form.isConnected) return;
-        submit.disabled = false;
-        if (form.dataset.endpoint==='login') {
-          // Discard a late challenge after the user has switched accounts.
-          if (form.elements.namedItem('username').value!==data.username ||
-              form.elements.namedItem('password').value!==data.password) return;
-          const otp=form.elements.namedItem('otp');
-          if (e.mfaRequired && !otp) { showLoginMfa(form); return; }
-          if (otp) { otp.value=''; otp.focus(); }
-        }
-        error.textContent = e.message;
-      }
+      await identity.submit(form);
     });
     document.addEventListener('input',e=>{
       if (e.target.matches('input[autocomplete="new-password"]')) {
         e.target.setCustomValidity?.(e.target.value && !QL.validation.validNewPassword(e.target.value) ? passwordHint() : '');
-      }
-      if ((e.target.name==='username' || e.target.name==='password') &&
-          e.target.closest('#accountForm[data-endpoint="login"]')) {
-        clearLoginMfa($('accountForm'));
-        return;
       }
       if (e.target.dataset.schoolPicker) { suggestSchools(e.target.dataset.schoolPicker); return; }
       if (e.target.name==='school' && e.target.closest('[data-task="missing-school"]')) {
@@ -1241,8 +1313,8 @@
         applySearch(); return;
       }
       const name = e.target.dataset.filter;
-      if (!name || !directory) return;
-      const form = $('accountForm');
+      if (!['school','department','major','grade'].includes(name) || !directory) return;
+      const form = e.target.closest('form');
       const resetSchool = name==='school' && form.elements.namedItem('school').value;
       filter(name,form,false);
       if (resetSchool) changeSchool(form);
@@ -1252,20 +1324,19 @@
       if (e.target.id==='termSearch') { search.term=search.schoolId ? e.target.value : ''; applySearch(); return; }
       if (e.target.id === 'bankFile') inspectFile(e.target);
       if (e.target.id === 'schoolRegion') {
-        const form=$('accountForm');
+        const form=e.target.closest('form');
         form.querySelector('[data-filter="school"]').value='';
         filter('school',form,false);
         changeSchool(form);
       }
-      if (e.target.id === 'schoolChoice') changeSchool($('accountForm'));
+      if (e.target.id === 'schoolChoice') changeSchool(e.target.closest('form'));
     });
     $('sheet').addEventListener('close',()=>{ if (!$('sheet').open) $('sheetBody').replaceChildren(); });
     if (hosted) {
-      root.addEventListener('pageshow',e=>{ if (e.persisted) reset(); });
-      document.addEventListener('visibilitychange',async ()=>{
-        if (!user || document.hidden) return;
-        if (Date.now() >= deadline) { reset(); return; }
-        await refreshIdentity();
+      root.addEventListener('pageshow',e=>{ if (e.persisted) refreshIdentity(true); });
+      root.addEventListener('online',()=>refreshIdentity(true));
+      document.addEventListener('visibilitychange',()=>{
+        if (!document.hidden) refreshIdentity(true);
       });
     }
   }
@@ -1280,5 +1351,5 @@
     discardPractice:()=>sync ? sync.discard() : Promise.resolve(false),
     syncReady:()=>!sync || sync.ready(),
     ensureLoaded:()=>sync && sync.ensureLoaded ? sync.ensureLoaded() : Promise.resolve(true),
-    rankingApi,username:()=>user ? user.username : '',syncStatus:()=>sync ? sync.status() : '',rankPending:()=>sync && sync.rankPending ? sync.rankPending() : [],searchBar,matchesSearch,offeringLine,termLabel,courseLabel,reportLink,unavailable, signedIn:()=>!!user, init, wire, mounted, tabs, homeNotice, loadHint, load, selectSemester, uploadPanel, templateLink, backupNote};
+    rankingApi,uid:()=>user?.uid || '',username:()=>user ? user.username : '',syncStatus:()=>sync ? sync.status() : '',rankPending:()=>sync && sync.rankPending ? sync.rankPending() : [],searchBar,matchesSearch,offeringLine,termLabel,courseLabel,reportLink,unavailable, signedIn:()=>!!user, init, wire, mounted, tabs, homeNotice, loadHint, load, selectSemester, uploadPanel, templateLink, backupNote};
 })(window);

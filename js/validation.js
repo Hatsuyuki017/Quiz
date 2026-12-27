@@ -192,7 +192,8 @@
     const question = k => typeof k === 'string' && k.length <= 220 && /^[a-z0-9-]+:[\w.-]+$/.test(k);
     return Object.entries(desk).every(([k,v]) => {
       if (/^(fav|know):/.test(k)) return question(k.slice(k.indexOf(':')+1)) && v === true;
-      if (!object(v) || !['real','ode'].includes(v.course) ||
+      if (!object(v) || typeof v.course!=='string' ||
+          !/^(?:real|ode|pde|adsa|oor|smi|mao|xi|bank-[a-z0-9][a-z0-9-]{0,99})$/.test(v.course) ||
           !(k === 'cart:'+v.course || /^set:[a-z0-9-]{1,64}$/.test(k))) return false;
       if (!Object.keys(v).every(x=>['course','title','items','year','source'].includes(x)) ||
           !text(v.title,100) || !Array.isArray(v.items) || v.items.length > 200) return false;

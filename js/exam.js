@@ -4,17 +4,31 @@
   'use strict';
   const m=Q.examModel, h=Q.esc, media=Q.examPrint;
   const tr=(zh,en)=>Q.lang==='en'?en:zh;
-  const courseName=id=>Q.lang==='en'?m.courses[id].en:m.courses[id].title;
-  const courseFor=q=>Object.keys(m.courses).find(id=>m.courses[id].banks.includes(q?.bank));
+  const directory=()=>m.directory(Q.catalog.courses);
+  function courseName(id,table=directory()){
+    const info=table[id];
+    return Q.lang==='en'?info.en:info.title;
+  }
+  function courseOptions(value,all=false){
+    const table=directory(), entries=Object.entries(table);
+    const titles=entries.map(([k])=>courseName(k,table));
+    const pairs=entries.map(([k,c],i)=>{
+      const t=titles[i],bank=Q.catalog.courses[c.banks[0]];
+      return [k,titles.indexOf(t)!==titles.lastIndexOf(t)?t+' · '+bank.code+' · '+bank.id:t];
+    });
+    if(all) pairs.unshift(['',tr('全部课程','All courses')+' · '+entries.length]);
+    return options(pairs,value);
+  }
+  const courseFor=q=>q && Object.entries(directory()).find(([,c])=>c.banks.includes(q.bank))?.[0];
   const desk=()=>Q.store.pref('examDesk',{});
   const write=(key,value)=>Q.store.setExamEntry(key,value);
   const score=n=>n+tr(' 分',' pt');
   const count=n=>n+tr(' 题',' questions');
-  const type=t=>Q.t('type.'+t);
+  const type=t=>t.startsWith('pde-')?t.slice(4):Q.t('type.'+t);
   const unique=list=>Array.from(new Set(list));
   const wrong=q=>Q.store.isWrong(Q.store.stat(q.key));
   const flag=(kind,key)=>!!desk()[kind+':'+key];
-  const title=id=>courseName(id)+' · '+tr('练习卷','Practice');
+  const title=id=>(courseName(id)+' · '+tr('练习卷','Practice')).slice(0,100);
   const cart=id=>desk()['cart:'+id]||{course:id,title:title(id),items:[]};
   const batch=6;
   let dialog,s;
@@ -39,16 +53,20 @@
     const id=courseFor(q);
     if(id) return `<div class="exam-entry row" data-bank="${id}">${marks(id,q.key)}${btn('open',tr('试卷与题单','Papers & lists'),id)}</div>`;
     if(!['home','search','wrong'].includes(name) && !(name==='quiz'&&!q)) return '';
-    const available=Object.keys(m.courses).filter(c=>m.courses[c].banks.every(b=>Q.catalog.courses[b]));
-    if(!available.length) return '';
-    return `<div class="exam-entry row"><strong>${tr('试卷与题单','Papers & lists')}</strong>${available.map(c=>btn('open',courseName(c),c)).join('')}</div>`;
+    const table=directory();
+    if(!Object.keys(table).length) return '';
+    const pinned=unique([...(Q.ui.selected||[]).map(bank=>courseFor({bank})).filter(Boolean).slice(0,1),'real','ode','pde']).filter(k=>table[k]);
+    return '<div class="exam-entry row"><strong>'+tr('试卷与题单','Papers & lists')+'</strong>'+
+      pinned.map(c=>btn('open',courseName(c,table),c)).join('')+
+      '<select data-exam-course aria-label="'+tr('全部课程','All courses')+'">'+courseOptions('',true)+'</select></div>';
+
   }
 
   const names=()=>({papers:tr('试卷库','Papers'),topics:tr('知识点','Topics'),browse:tr('自由浏览','Browse'),
     lists:tr('我的题单','My lists'),cart:tr('组卷篮','Basket')+' '+cart(s.course).items.length});
   const saved=()=>Object.entries(desk()).filter(([key,v])=>key.startsWith('set:')&&v.course===s.course);
   const sources=()=>Object.values(Q.catalog.courses).filter(c=>c.local||c.offlineImport||c.remote==='private');
-  const paperName=id=>m.papers[id]?.title || tr('专项练习','Extra practice');
+  const paperName=id=>s.papers[id]?.title || tr('专项练习','Extra practice');
 
   async function open(course){
     if(!dialog){
@@ -75,12 +93,15 @@
     dialog.innerHTML=hint(tr('正在载入课程…','Loading…'))+btn('close',tr('关闭','Close'));
     if(!dialog.open) dialog.showModal();
     try{
-      await Q.catalog.loadMany(m.courses[course].banks);
+      const info=directory()[course];
+      await Q.catalog.loadMany(info.banks);
       if(s!==session) return;
-      s.base=m.index(course,Q.catalog.banks);
+      if(Q.catalog.loadFigures) await Promise.all(info.banks.filter(id=>Q.catalog.banks[id]?.figuresState==='idle' || Q.catalog.banks[id]?.figuresState==='failed').map(id=>Q.catalog.loadFigures(id)));
+      if(s!==session) return;
+      Object.assign(s,m.describe(course,Q.catalog.banks,info,type));
       for(const r of s.base) s.rows.set(r.q.key,r);
       const ids=unique([...saved().map(([,v])=>v),cart(course)].flatMap(v=>v.items.map(i=>i.key.split(':')[0])));
-      for(const c of sources().filter(c=>ids.includes(c.id))) {
+      for(const c of sources().filter(c=>ids.includes(c.id)&&!info.banks.includes(c.id))) {
         const bank=await Q.catalog.load(c.id);
         if(s!==session) return;
         if(bank) register(bank);
@@ -109,7 +130,7 @@
     const activeControl=document.activeElement?.closest('.exam-desk [data-exam]')?.dataset;
     const active=s.tab==='preview'?'cart':s.tab;
     const body={papers:library,topics:topics,browse:browse,lists:lists,cart:basket,preview:preview}[s.tab]();
-    dialog.innerHTML=`<header class="exam-head row"><select aria-label="${tr('课程','Course')}" data-course>${options(Object.keys(m.courses).map(c=>[c,courseName(c)]),s.course)}</select>
+    dialog.innerHTML=`<header class="exam-head row"><select aria-label="${tr('课程','Course')}" data-course>${courseOptions(s.course)}</select>
       <nav class="row">${Object.entries(names()).map(([id,title])=>btn('tab',title,id,id===active)).join('')}</nav>
       ${btn('close',tr('关闭 ×','Close ×'))}</header><div role="status" class="exam-message"></div><div class="exam-content" tabindex="-1"><div class="exam-body">${body}</div></div>`;
     if(activeControl) {
@@ -136,28 +157,38 @@
       ${sections.map(({name,items})=>`<div><span>${h(name)} · ${count(items.length)}</span><strong>${score(m.total(items))}</strong></div>`).join('')}</details>`;
   }
   function card(id,doc,kind,description){
-    const built=!!m.papers[id];
+    const built=!!s.papers[id];
     return `<section class="panel exam-card"><div class="exam-label">${h(kind)}</div><h3>${h(doc.title)}</h3>
       <strong>${summary(doc.items)}</strong>${description?hint(description):''}${breakdown(doc.items)}
       <div class="row">${btn('read',tr('浏览','Browse'),id,true)}${btn('use',tr('装入组卷篮','Load basket'),id)}
       ${btn('practice',tr('按题型练习','Practise by type'),id)}${built?'':btn('delete',tr('删除','Delete'),id)}</div></section>`;
   }
   function documentFor(id){
-    const p=m.papers[id];
+    const p=s.papers[id];
     if(!p) return id?desk()[id]:cart(s.course);
-    return {course:s.course,title:courseName(s.course)+' · '+p.title,items:s.base.filter(r=>r.paper===id).map(m.choice)};
+    return {course:s.course,title:(courseName(s.course)+' · '+p.title).slice(0,100),items:s.base.filter(r=>r.paper===id).map(m.choice)};
   }
   function library(){
-    const past=saved().filter(([,v])=>v.year).sort((a,b)=>b[1].year-a[1].year);
+    const docs=Object.entries(s.papers);
+    const past=[...docs.filter(([,p])=>p.past),...saved().filter(([,v])=>v.year)].sort((a,b)=>b[1].year-a[1].year);
+    function section(title,entries,kind){
+      if(!entries.length) return '';
+      return '<h2>'+title+'</h2><div class="exam-grid">'+entries.map(([id,p])=>
+        card(id,documentFor(id),kind(p),p.source)).join('')+'</div>';
+    }
+    const credit=s.course==='pde'?'<p class="exam-hint"><a href="https://andyrong921.github.io/ouc-pde-question-bank/" target="_blank" rel="noopener noreferrer">'+
+      tr('来源 · AndyRong921 《数学物理方程》历年真题库','Source · AndyRong921 · OUC PDE')+'</a> · '+
+      tr('保留原站解析与勘误。2016 秋季 B 卷按原标分合计 99 分。','Includes original errata. Autumn 2016 B totals 99 as listed.')+'</p>':'';
+    const extra=s.base.filter(r=>r.paper==='extra').length;
     const personal=sources(), years=unique(past.map(([,v])=>v.year));
     return `<div class="row"><h2>${tr('历年试卷','Past papers')}</h2>${btn('archive',tr('＋ 收录历年卷','＋ Archive paper'))}
       ${years.length>1?select('year',tr('全部年份','All years'),years.map(y=>[y,y]),s.archiveYear):''}</div>
-      ${past.length?'<div class="exam-grid">'+past.filter(([,v])=>!s.archiveYear||v.year===s.archiveYear).map(([id,d])=>card(id,d,d.year+tr(' · 自录，未核验',' · User supplied'),d.source)).join('')+'</div>':
+      ${credit}${past.length?'<div class="exam-grid">'+past.filter(([,v])=>!s.archiveYear||v.year===s.archiveYear).map(([id,d])=>d.past?card(id,documentFor(id),tr('历年真题','Past paper'), 'AndyRong921 · OUC'):card(id,d,d.year+tr(' · 自录，未核验',' · User supplied'),d.source)).join('')+'</div>':
         hint(tr('暂无核验过的历年原卷。可从个人题库选题，核对顺序与分值后，按年份和出处收录。','No verified past papers yet. Import your own bank, check order and marks, then record the year and source.'))}
       ${personal.length?`<div class="row"><select id="exam-import" aria-label="${tr('个人题库','My banks')}">${options(personal.map(c=>[c.id,c.code+' · '+c.title]))}</select>${btn('import',tr('从个人题库装卷','Load my bank'))}</div>`:''}
-      <h2>${tr('模拟卷','Mock papers')}</h2><div class="exam-grid">${Object.entries(m.papers).filter(([,p])=>p.course===s.course).map(([id,p])=>
-        card(id,documentFor(id),p.year+p.term+tr(' · 模拟',' · Mock'),p.source)).join('')}</div>
-      <div class="row exam-bar">${btn('extra',tr('专项练习','Extra practice')+' · '+count(s.base.filter(r=>r.paper==='extra').length))}
+      ${section(tr('模拟卷','Mock papers'),docs.filter(([,p])=>!p.past&&!p.practice),p=>p.year+p.term+tr(' · 模拟',' · Mock'))}
+      ${section(tr('练习卷','Practice papers'),docs.filter(([,p])=>p.practice),()=>tr('按题库顺序编排 · 每题暂定 5 分','Bank order · 5 points each by default'))}
+      <div class="row exam-bar">${extra?btn('extra',tr('专项练习','Extra practice')+' · '+count(extra)):''}
       ${btn('all',tr('浏览全部','All questions')+' · '+count(s.base.length))}</div>`;
   }
   function lists(){
@@ -170,9 +201,9 @@
       <div class="row exam-bar">${btn('tab',tr('前往组卷篮','Open basket'),'cart',true)}</div>`;
   }
   function topics(){
-    return `<h2>${tr('知识点','Topics')} · ${Object.keys(m.topics[s.course]).length}</h2>
+    return `<h2>${tr('知识点','Topics')} · ${s.topics.length}</h2>
     ${hint(tr('同一题可以关联多个知识点。掌握数来自手动标记，错题按练习记录统计。','Questions may cover several topics. Mastery is manual. Mistakes come from practice.'))}
-    <div class="exam-grid">${Object.keys(m.topics[s.course]).map(name=>{
+    <div class="exam-grid">${s.topics.map(name=>{
       const rows=s.base.filter(r=>r.topics.includes(name));
       const done=rows.filter(r=>flag('know',r.q.key)).length;
       return `<button type="button" class="panel exam-topic" data-exam="topic" data-x="${h(name)}">
@@ -186,8 +217,8 @@
   }
   function filtered(){
     const f=s.filters, search=f.search.trim().toLowerCase();
-    return pool().filter(({q,paper,topics,section})=>{
-      if(f.paper && paper!==f.paper || f.type && q.type!==f.type || f.topic && !topics.includes(f.topic) ||
+    return pool().filter(({q,paper,topics,section,kind})=>{
+      if(f.paper && paper!==f.paper || f.type && (kind||q.type)!==f.type || f.topic && !topics.includes(f.topic) ||
          f.difficulty && String(q.difficulty)!==f.difficulty) return false;
       if(f.status && !({wrong:wrong(q),unseen:!Q.store.stat(q.key)?.a,learning:!flag('know',q.key),
         fav:flag('fav',q.key),know:flag('know',q.key)})[f.status]) return false;
@@ -199,7 +230,7 @@
     const statuses=[['fav',tr('收藏','Saved')],['know',tr('已掌握','Mastered')],['learning',tr('未掌握','Learning')],['wrong',tr('错题','Mistakes')],['unseen',tr('未做','Unseen')]];
     return `<div class="row exam-filter" ${s.focus?'hidden':''}>${s.savedKey?'<strong>'+h(desk()[s.savedKey]?.title)+'</strong>':select('paper',tr('全部来源','All sources'),unique(rows.map(r=>r.paper)).map(id=>[id,paperName(id)]),f.paper)}
       ${select('topic',tr('全部知识点','All topics'),unique(rows.flatMap(r=>r.topics)).map(t=>[t,t]),f.topic)}
-      ${select('type',tr('全部题型','All types'),unique(rows.map(r=>r.q.type)).map(t=>[t,type(t)]),f.type)}
+      ${select('type',tr('全部题型','All types'),unique(rows.map(m.kind)).map(t=>[t,type(t)]),f.type)}
       ${select('difficulty',tr('全部难度','Difficulty'),unique(rows.map(r=>r.q.difficulty)).sort().map(d=>[d,d?'★ '+d:tr('未标注','Unrated')]),f.difficulty)}
       ${select('status',tr('全部状态','All states'),statuses,f.status)}
       <input type="search" id="exam-search" value="${h(f.search)}" aria-label="${tr('搜索','Search')}" placeholder="${tr('题号或关键词','ID or keyword')}">${btn('all',tr('重置','Reset'))}</div><div id="exam-results">${results()}</div>`;
@@ -239,6 +270,7 @@
     const items=cart(s.course).items.slice();
     const keys=new Set(items.map(i=>i.key));
     for(const r of rows) if(!keys.has(r.q.key)){items.push(m.choice(r));keys.add(r.q.key);}
+    if(items.length>200) throw Error(tr('一次最多装入 200 题，请先按卷别或知识点筛选。','Filter by paper or topic to add up to 200 questions.'));
     put(items);
   }
   function candidates(){
@@ -250,9 +282,9 @@
     const defaults={true_false:[5,2],single_choice:[5,3],fill_blank:[3,5],numeric:[2,5],short_answer:[2,10],essay:[3,10]};
     if(s.course==='ode') Object.assign(defaults,{short_answer:[3,10],fill_blank:[1,5]});
     const pool=candidates();
-    return unique(s.base.map(r=>r.q.type)).map(t=>{
-      const available=pool.filter(r=>r.q.type===t).length;
-      const [count,points]=defaults[t]||[1,5];
+    return unique(s.base.map(m.kind)).map(t=>{
+      const available=new Set(pool.filter(r=>m.kind(r)===t).map(m.identity)).size;
+      const [count,points]=defaults[t]||({'pde-简答题':[3,3],'pde-解答题':[5,6],'pde-计算题':[3,10],'pde-证明题':[2,10],'pde-综合题':[1,11],multiple_choice:[3,4]})[t]||[1,5];
       return {type:t,count:Math.min(count,available),points};
     });
   }
@@ -263,7 +295,7 @@
       <div class="row exam-bar"><label><input type="checkbox" id="exam-filtered" ${s.filtered?'checked':''}> ${tr('沿用浏览筛选','Use browse filters')} (${filtered().length})</label>
       <label><input type="checkbox" id="exam-weak" ${s.weak===false?'':'checked'}> ${tr('优先错题和未掌握题','Prefer mistakes and unmastered questions')}</label></div>
       <div class="row exam-bar">
-        ${select('buildTopic',tr('全部知识点','All topics'),Object.keys(m.topics[s.course]).map(t=>[t,t]),s.buildTopic)}
+        ${select('buildTopic',tr('全部知识点','All topics'),s.topics.map(t=>[t,t]),s.buildTopic)}
         ${select('buildDifficulty',tr('全部难度','Difficulty'),unique(s.base.map(r=>r.q.difficulty)).sort().map(d=>[d,d?'★ '+d:tr('未标注','Unrated')]),s.buildDifficulty)}
         <span>${tr('可选','Available')} ${count(candidates().length)}</span></div>
       <div class="exam-quotas"><b>${tr('题型','Type')}</b><b>${tr('题数','Count')}</b><b>${tr('每题分值','Points each')}</b>
@@ -293,7 +325,7 @@
           <input data-section="${i}" maxlength="120" aria-label="${i+1} ${tr('分组','Section')}" value="${h(item.section)}">
           <label>${numberInput((i+1)+' '+tr('分值','Points'),item.points,1,1000,'data-score="'+i+'"')} ${tr('分','pt')}</label>
           ${btn('up','↑',i,false,!i)}${btn('down','↓',i,false,i===list.length-1)}${btn('swap',tr('换题','Swap'),i,false,!q)}
-          ${btn('remove',tr('移除','Remove'),i)}</div><div class="rich">${q?Q.rich(q.question):tr('原题库不可用，请恢复题库或移除该题。','Restore the missing bank or remove this question.')}</div></section>`;
+          ${btn('remove',tr('移除','Remove'),i)}</div><div class="rich">${q?Q.rich(q.question)+media.figure(q):tr('原题库不可用，请恢复题库或移除该题。','Restore the missing bank or remove this question.')}</div></section>`;
       }).join('')}</div>`}`;
   }
   function preview(){
@@ -315,7 +347,7 @@
   function swap(items,i){
     const row=s.rows.get(items[i].key);
     const used=new Set(items.map(x=>s.rows.get(x.key)).filter(Boolean).map(m.identity));
-    const candidates=s.base.filter(x=>x.q.type===row.q.type&&!used.has(m.identity(x)));
+    const candidates=s.base.filter(x=>m.kind(x)===m.kind(row)&&!used.has(m.identity(x)));
     const related=candidates.filter(x=>x.topics.some(t=>row.topics.includes(t)));
     const from=related.length?related:candidates;
     if(!from.length) return notice(tr('没有其他同题型题目。','No replacement of that type.'));
@@ -357,9 +389,9 @@
     const session=s;
     const bank=await Q.catalog.load($('#exam-import').value);
     if(s!==session) return;
-    if(!bank||!bank.questions.length||bank.questions.length>200||bank.questions.some(q=>q.figure))
-      return notice(tr('请选择 1–200 题的无插图题库。','Choose a text-only bank of 1–200 questions.'));
-    register(bank);
+    if(!bank||!bank.questions.length||bank.questions.length>200)
+      return notice(tr('请选择 1–200 题的题库。较大的题库请在课程列表中分卷选择。','Select a bank with 1–200 questions or open a larger bank as a course.'));
+    if(!directory()[s.course].banks.includes(bank.id)) register(bank);
     replaceCart(bank.questions.map(q=>m.choice(s.rows.get(q.key))),bank.title.slice(0,100));
   }
   function onInput({target:el}){
@@ -407,7 +439,7 @@
       const items=cart(id).items.slice(),at=items.findIndex(x=>x.key===key);
       if(at>=0) items.splice(at,1);
       else {
-        const rows=s&&dialog.open?pool():m.index(id,Q.catalog.banks);
+        const rows=s&&dialog.open?pool():m.describe(id,Q.catalog.banks,directory()[id],type).base;
         const row=rows.find(x=>x.q.key===key);
         items.push(m.choice(row));
       }
@@ -422,7 +454,7 @@
     if(act==='close') return dialog.close();
     if(['fav','know','add'].includes(act)) {
       const id=button.closest('.exam-entry')?.dataset.bank || s.course;
-      if(!s && act==='add') await Q.catalog.loadMany(m.courses[id].banks);
+      if(!s && act==='add') await Q.catalog.loadMany(directory()[id].banks);
       return mark(act,x,id);
     }
     const doc=cart(s.course),items=doc.items.slice(),i=Number(x);
@@ -432,7 +464,7 @@
       case 'extra': return explore({paper:'extra'});
       case 'all': return explore();
       case 'status': return explore({status:x});
-      case 'read': if(!missing(documentFor(x).items)) explore(m.papers[x]?{paper:x}:{},m.papers[x]?'':x); return;
+      case 'read': if(!missing(documentFor(x).items)) explore(s.papers[x]?{paper:x}:{},s.papers[x]?'':x); return;
       case 'use': return replaceCart(documentFor(x).items,documentFor(x).title);
       case 'practice': return practice(x==='filtered'?filtered().map(m.choice):documentFor(x).items);
       case 'import': return importBank();
@@ -456,7 +488,11 @@
         }
         return;
       case 'generate': return generate();
-      case 'preview': if(!missing(items)){s.answers=false;go('preview');} return;
+      case 'preview':
+        if(missing(items)) return;
+        if(items.some(i=>{const q=s.rows.get(i.key).q;return q.figure&&!Q.catalog.figureSrc(q);}))
+          return notice(tr('插图未载入，请重新打开课程后再导出。','Missing diagram. Reopen the course before printing.'));
+        s.answers=false;return go('preview');
       case 'mode': s.answers=x==='answers'; return draw();
       case 'print': return media.print($('.exam-pages'));
       case 'swap': return swap(items,i);
@@ -473,6 +509,12 @@
     }
     put(items);draw(true);
   }
+  document.addEventListener('change',e=>{
+    if(!e.target.matches('.exam-entry [data-exam-course]')||!e.target.value) return;
+    const id=e.target.value;
+    e.target.value='';
+    open(id);
+  });
   document.addEventListener('click',e=>{
     const b=e.target.closest('.exam-entry [data-exam],.exam-desk [data-exam]');
     if(!b||b.disabled) return;

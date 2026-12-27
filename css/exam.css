@@ -87,3 +87,21 @@ dialog.exam-desk[open] {display:flex;flex-direction:column}
   .exam-print-root .exam-sheet {box-shadow:none;margin:0;zoom:1!important;break-after:page}
   .exam-print-root .exam-sheet:last-child {break-after:auto}
 }
+
+/* Keep the catalog compact at all widths and use the host theme controls. */
+.exam-entry [data-exam-course],.exam-head [data-course] {
+  min-width:0;max-width:min(100%,19rem);font:inherit;color:var(--ink);background:var(--surface);
+  border:1px solid var(--rule);border-radius:var(--radius);padding:6px 9px;text-overflow:ellipsis
+}
+.exam-entry .btn {max-width:100%;overflow:hidden;text-overflow:ellipsis}
+.exam-entry [data-exam-course] {flex:1 1 10rem}
+.exam-figure {margin:10px 0;max-width:100%;text-align:center}
+.exam-figure img {display:block;max-width:100%;max-height:80mm;margin:auto;background:white}
+.exam-figure figcaption {font-size:.85em}
+.exam-question .exam-stem,.exam-question .exam-solution,.exam-item .rich {overflow-wrap:anywhere;max-width:100%;overflow-x:auto}
+.exam-tags .btn {white-space:normal;text-align:left;max-width:100%;overflow-wrap:anywhere}
+.exam-hint a {color:var(--accent-ink)}
+@media(max-width:740px){
+  .exam-head [data-course] {max-width:calc(100% - 6rem)}
+  .exam-entry .btn {max-width:55vw}
+}

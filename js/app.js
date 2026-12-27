@@ -893,7 +893,15 @@
       QL.quiz.restore();
       if (QL.rankings) QL.rankings.start();
       ready = true;
-      render();
+      // The sign-in card is interactive while banks load. Keep its live inputs,
+      // selection and any request in flight. Never copy credentials into state.
+      var name = route(), form = $('accountForm');
+      if (form && !QL.community.signedIn() &&
+          (name === 'account' || name === 'activate') &&
+          (name === 'activate') === (form.dataset.endpoint === 'activate')) {
+        meter();
+        QL.omni?.mounted?.(name);
+      } else render();
     }).catch(fail);
   }
 

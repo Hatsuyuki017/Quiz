@@ -37,7 +37,8 @@
         { "id": "ouc-maogai-2026spring", "code": "毛概 · 精练", "title": "毛泽东思想和中国特色社会主义理论体系概论", "school": "中国海洋大学", "term": "2026-spring", "bank": "2026-spring/ouc-maogai-2026spring.json", "color": 3 },
         { "id": "ouc-xigai-2026spring", "code": "习概 · 精练", "title": "习近平新时代中国特色社会主义思想概论", "school": "中国海洋大学", "term": "2026-spring", "bank": "2026-spring/ouc-xigai-2026spring.json", "color": 4 },
         { "id": "ouc-gov-market-2026spring", "code": "当代政府与市场", "title": "当代政府与市场", "school": "中国海洋大学", "term": "2026-spring", "bank": "2026-spring/ouc-gov-market-2026spring.json", "color": 5 },
-        { "id": "ouc-als2-english-2026spring", "code": "AEC IV", "title": "Academic English & Communication IV", "school": "中国海洋大学", "term": "2026-spring", "bank": "2026-spring/ouc-als2-english-2026spring.json", "color": 1 }
+        { "id": "ouc-als2-english-2026spring", "code": "AEC IV", "title": "Academic English & Communication IV", "school": "中国海洋大学", "term": "2026-spring", "bank": "2026-spring/ouc-als2-english-2026spring.json", "color": 1 },
+        {"id": "ouc-pde-past-papers", "code": "数学物理方程 · 历年真题", "title": "数学物理方程", "school": "中国海洋大学", "term": "2024-autumn", "bank": "2024-autumn/ouc-pde-past-papers.json", "color": 2}
       ]
     }
   ]

@@ -3,10 +3,17 @@
   'use strict';
   const h = Q.esc;
   const tr = (zh,en)=>Q.lang==='en'?en:zh;
+  function figure(q){
+    if(!q.figure) return '';
+    const src=Q.catalog.figureSrc(q);
+    if(!src) return '<p class="exam-hint">'+tr('插图不可用，请重新载入课程。','Reopen the course to load the diagram.')+'</p>';
+    return '<figure class="exam-figure"><img alt="'+h(q.figure.caption||tr('题图','Diagram'))+'" src="'+h(src)+'">'+
+      (q.figure.caption?'<figcaption>'+Q.rich(q.figure.caption)+'</figcaption>':'')+'</figure>';
+  }
   function prompt(q) {
-    return '<div class="rich exam-stem">'+Q.rich(q.question)+'</div>'+
+    return '<div class="rich exam-stem">'+Q.rich(q.question)+'</div>'+figure(q)+
       (q.options||[]).map(o=>'<div class="rich exam-option"><strong>'+h(o.label)+'</strong> '+Q.rich(o.text)+'</div>').join('')+
-      (q.prompts||[]).map(p=>'<div class="rich">'+Q.rich(p)+'</div>').join('');
+      (q.prompts||[]).map((p,i)=>'<div class="rich">'+(i+1)+'. '+Q.rich(p)+'</div>').join('');
   }
   function solution(q) {
     return [[tr('参考答案','Answer'), Q.quiz.answerText(q)], [tr('解析','Explanation'),q.explanation],
@@ -20,8 +27,10 @@
     let previous;
     paper.items.forEach((item,i)=>{
       const q=rows.get(item.key).q;
+      const source=i===0 && paper.items.some(item=>rows.get(item.key).q.bank==='ouc-pde-past-papers')
+        ? '<div><small>数学物理方程 · AndyRong921 · andyrong921.github.io/ouc-pde-question-bank/</small></div>' : '';
       let title=i===0?`<header><h1>${h(paper.title)}</h1><div>${line}</div>
-        <small>${paper.items.length} ${tr('题','questions')} · ${points(Q.examModel.total(paper.items))}</small></header>`:'';
+        <small>${paper.items.length} ${tr('题','questions')} · ${points(Q.examModel.total(paper.items))}</small>${source}</header>`:'';
       if(previous!==item.section){
         let end=i+1;
         while(end<paper.items.length && paper.items[end].section===item.section) end++;
@@ -32,7 +41,19 @@
       if(answers){
         const box=document.createElement('div');
         box.innerHTML=solution(q);
-        for(const div of box.children) result.push(div.outerHTML);
+        for(const div of box.children){
+          // Keep individual equations together while long proofs can continue
+          // across sheets. Never split KaTeX or Markdown internals.
+          let piece=div.cloneNode(false);
+          for(const node of [...div.childNodes]){
+            piece.append(node);
+            if(node.nodeName==='BR'||node.nodeName==='P'||node.classList?.contains('katex-display')){
+              result.push(piece.outerHTML);
+              piece=div.cloneNode(false);
+            }
+          }
+          if(piece.childNodes.length) result.push(piece.outerHTML);
+        }
       }else if(['essay','short_answer'].includes(q.type)){
         result[result.length-1]+='<div class="exam-space"></div>';
       }
@@ -45,6 +66,7 @@
     // Trigger fonts (including math faces not used in the application shell).
     host.innerHTML='<div class="exam-sheet"><div class="exam-page">'+parts.join('')+'</div></div>';
     host.offsetWidth;
+    await Promise.all([...host.querySelectorAll('img')].map(img=>img.decode()));
     await document.fonts?.ready;
     if(!host.isConnected) return;
     host.replaceChildren();
@@ -63,7 +85,9 @@
       block.innerHTML=html;
       page.append(block);
       for(const math of block.querySelectorAll('.katex-display > .katex, .katex:not(.katex-display > .katex)')){
-        const max=math.closest('.exam-task > div,.exam-solution')?.clientWidth || page.clientWidth;
+        const line=math.closest('.katex-display,.exam-task > div,.exam-solution')||page;
+        const style=getComputedStyle(line);
+        const max=line.clientWidth-parseFloat(style.paddingLeft)-parseFloat(style.paddingRight);
         const width=Math.max(math.scrollWidth,math.getBoundingClientRect().width);
         if(width>max) math.style.zoom=String((max-2)/width);
       }
@@ -107,5 +131,5 @@
       win.webkit.messageHandlers.desktop.postMessage({type:'printExam'});
     } else win.print();
   }
-  Q.examPrint={prompt,solution,preview,print};
+  Q.examPrint={prompt,solution,figure,preview,print};
 })(window.QL);

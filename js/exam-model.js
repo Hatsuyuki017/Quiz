@@ -90,6 +90,112 @@
     }
     return rows;
   }
+  // Group only known offerings. Unknown, private and newly installed banks
+  // are independent even if they have identical titles or local question IDs.
+  const groups = {
+    ...courses,
+    pde:{title:'数学物理方程',en:'Equations of Mathematical Physics',banks:['ouc-pde-past-papers']},
+    adsa:{title:'算法与数据结构分析',en:'ADSA',banks:['ouc-adsa-midterm-2025autumn','ouc-adsa-final-2025autumn']},
+    oor:{title:'优化与运筹学',en:'Optimisation and Operations Research',banks:['ouc-oor-final-2026spring','ouc-oor-test-2026spring','ouc-or-zh-2026spring']},
+    smi:{title:'统计建模与推断',en:'Statistical Modeling and Inference',banks:['ouc-smi-final-2026spring','ouc-smi-theory-test-2026spring']},
+    mao:{title:'毛概',en:'Mao Zedong Thought',banks:['mao','ouc-maogai-2026spring']},
+    xi:{title:'习概',en:'Xi Jinping Thought',banks:['xi','ouc-xigai-2026spring']}
+  };
+  function directory(entries) {
+    const table=Object.create(null), grouped=new Set();
+    for(const [key,g] of Object.entries(groups)){
+      if(!g.banks.every(id=>entries[id]?.bank && !entries[id].remote)) continue;
+      table[key]=g;
+      g.banks.forEach(id=>grouped.add(id));
+    }
+    for(const c of Object.values(entries)){
+      if(grouped.has(c.id)) continue;
+      table['bank-'+c.id]={title:c.title||c.code,en:c.title||c.code,banks:[c.id]};
+    }
+    return table;
+  }
+
+  // A unit is an exam only when its source identifies it as one. Multi-part
+  // mocks in NM and OOR span five catalog units but share one mark scheme.
+  const mockUnits={
+    'ouc-gaodai1-midterm-2024autumn':['M1','M2'],
+    'ouc-shufen3-final-2025autumn':['F1','F2'],
+    'ouc-phy3-2-2025autumn':['M1'],
+    'ouc-complex-analysis-final-2026spring':['F1','F2'],
+    'ouc-adsa-midterm-2025autumn':['M1'],
+    'ouc-adsa-final-2025autumn':['F1'],
+    'ouc-oor-test-2026spring':['TEST-M1','TEST-M2'],
+    'ouc-numerical-methods-2026spring':['EXAM'],
+    'ouc-oor-final-2026spring':['EXAM']
+  };
+  function mark(section){
+    const match=/(?:每题|本题|共|\(|（|\[)(\d+)(?:分| marks?\])/.exec(section);
+    if(!match) throw Error('Missing marks: '+section);
+    return Number(match[1]);
+  }
+  const kind=r=>r.kind||r.q.type;
+  const distinct=xs=>[...new Set(xs.filter(Boolean))];
+  function describe(course,banks,info=groups[course],label=t=>t){
+    if(Object.hasOwn(courses,course)){
+      const docs=Object.fromEntries(Object.entries(papers).filter(([,p])=>p.course===course));
+      return {base:index(course,banks),papers:docs,topics:Object.keys(topics[course])};
+    }
+    const docs=Object.create(null), base=[];
+    for(const id of info.banks){
+      const bank=banks[id];
+      if(!bank) throw Error(id);
+      const units=new Map(bank.units.map(u=>[u.id,u]));
+      const tags=new Map();
+      for(const q of bank.questions) for(const t of distinct([q.topic,...(q.tags||[])]))
+        tags.set(t,(tags.get(t)||0)+1);
+      const mocks=mockUnits[id]||[];
+      const sorted=bank.questions.slice().sort((a,b)=>a.order-b.order);
+      const parts=Math.ceil(sorted.length/25);
+      const offset=base.length;
+      for(const [i,q] of sorted.entries()){
+        const unit=units.get(q.unit);
+        const mock=mocks.find(k=>k===q.unit || k==='EXAM' && q.unit.startsWith('EXAM-Q'));
+        const r={q,section:label(q.type),points:null,paper:'extra'};
+        if(course==='pde'){
+          const [,year,variant]=unit.id.split('-');
+          r.paper=unit.id;
+          r.section=q.section.split('（')[0];
+          r.kind='pde-'+r.section.split('、')[1];
+          r.points=mark(q.section);
+          r.topics=distinct([q.topic,...q.tags]);
+          docs[r.paper]??={title:unit.title,year:Number(year),term:'秋',variant,past:true,source:bank.meta.source};
+        }else{
+          const shared=distinct([q.topic,...(q.tags||[])]).filter(t=>tags.get(t)>1 &&
+            !/^(?:期[中末]模拟.|.*[选空]题|判断题|是非题|计算题|证明题|简答题|模拟卷|mock.*)$/i.test(t));
+          const heading=unit.title.replace(/^(?:Final Mock — Q\d+: |Practice — )/,'');
+          r.topics=distinct([(!mock||mock==='EXAM') && heading,...shared]);
+          if(!r.topics.length) r.topics=[q.topic||heading];
+          if(mock){
+            r.paper=id+'-'+mock;
+            r.points=mark(q.section);
+            r.section=(mock==='EXAM'?'Question '+q.unit.split('Q')[1]:
+              mock.startsWith('TEST-')?label(q.type):q.section.split(/（| — | \[/)[0]).slice(0,120);
+            docs[r.paper]??={title:mock==='EXAM'?bank.code+' · Final Mock':unit.title,source:bank.title,
+              year:Number(bank.course.term.slice(0,4)),term:bank.course.term.endsWith('spring')?'春':'秋'};
+          }else if(!mocks.length){
+            // Bound practice sets to 25 questions, balancing the tail instead
+            // of leaving a one-question paper. These are not past exams.
+            const part=Math.floor(i*parts/sorted.length)+1;
+            r.paper=id+'-practice-'+part;
+            docs[r.paper]??={title:bank.code+(parts>1?' · '+part+' / '+parts:''),practice:true,source:bank.title};
+          }
+        }
+        base.push(r);
+      }
+      const counters=new Map();
+      for(const row of base.slice(offset)) {
+        const n=(counters.get(row.paper)||0)+1;
+        counters.set(row.paper,n);
+        row.number=n;
+      }
+    }
+    return {base,papers:docs,topics:distinct(base.flatMap(r=>r.topics))};
+  }
   const total = items => items.reduce((a,b)=>a+b.points,0);
   function choice(row) {
     return {key:row.q.key,points:row.points ?? 5,section:row.section};
@@ -105,7 +211,7 @@
     for (const {type,count,points} of quotas) {
       if (!Number.isInteger(count)||count<0||count>200||!Number.isInteger(points)||points<1||points>1000)
         throw RangeError('quota');
-      const candidates=rows.filter(x=>x.q.type===type).map(x=>({x,key:identity(x),weight:priority(x)+random()}));
+      const candidates=rows.filter(x=>kind(x)===type).map(x=>({x,key:identity(x),weight:priority(x)+random()}));
       for(let i=0;i<count;i++){
         let best, max=-Infinity;
         for(const {x,key,weight} of candidates){
@@ -121,7 +227,7 @@
     }
     return {items,missing};
   }
-  const model={courses,papers,topics,index,choice,total,pick,identity};
+  const model={directory,describe,kind,courses,papers,topics,index,choice,total,pick,identity};
   if(typeof module!=='undefined' && module.exports) module.exports=model;
   else root.QL.examModel=model;
 })(typeof window==='undefined'?globalThis:window);

@@ -248,6 +248,18 @@
 
   // Only known service errors are UI copy. Do not translate user submissions or bank data.
   const errors = {
+    "今日邮件已达上限，请稍后再试": "Daily email limit reached. Try again later.",
+    "请在 60 秒后重新发送": "Wait 60 seconds before requesting another code.",
+    "邮件发送已暂停，请稍后再试": "Email delivery is paused. Please try again later.",
+    "该邮箱未关联可登录的账户，请注册或使用用户名登录": "This address cannot be used to sign in. Register or sign in with your username.",
+    "请选择支持的校园邮箱": "Choose a supported university email domain.",
+    "此邮箱已关联账户，请使用原账户登录或更换邮箱": "This address is already linked. Sign in to the original account or use a different address.",
+    "邮箱验证已过期，请重新验证": "Email verification expired. Verify your address again.",
+    "请先完成邮箱验证": "Verify your email first.",
+    "尝试次数过多，请重新发送验证码": "Too many attempts. Request a new code.",
+    "验证码已使用或失效，请重新发送": "This code was used or invalidated. Request a new code.",
+    "验证码已过期，请重新发送": "Your code has expired. Request a new code.",
+    "验证码错误，请重新输入": "Incorrect code. Try again.",
     "未找到该资源": "Resource not found",
     "请上传 JSON": "Upload a JSON file",
     "文件或请求过大": "File or request too large",
@@ -263,7 +275,7 @@
     "请确认当前密码": "Confirm your current password",
     "请从学校目录选择开课学校": "Select the institution from the directory",
     "用户名限 2–32 个字，可用文字、数字、下划线和连字符": "Use 2–32 letters, numbers, underscores or hyphens",
-    "用户名或密码不正确": "Incorrect username or password",
+    "用户名或密码不正确": "Incorrect username, email or password",
     "激活码无效或已使用": "Invalid or previously used activation code",
     "服务繁忙，请稍后重试": "Service busy. Try again later.",
     "请输入动态码或备用码": "Enter an authenticator or recovery code",
