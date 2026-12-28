@@ -24,6 +24,34 @@ dialog.exam-desk[open] {display:flex;flex-direction:column}
 .exam-breakdown div {display:flex;justify-content:space-between;gap:8px;padding:6px 0;border-bottom:1px solid var(--rule-soft)}
 .exam-topic:hover {border-color:var(--accent)}
 .exam-topic progress {width:100%;height:6px;accent-color:var(--accent)}
+.exam-boards {display:flex;flex-wrap:wrap;gap:4px 16px;border-bottom:1px solid var(--rule);margin-bottom:18px}
+.exam-boards button {font:inherit;font-weight:500;padding:9px 0;min-height:42px;cursor:pointer;
+  border:0;background:transparent;color:var(--ink-70);border-bottom:3px solid transparent}
+.exam-boards button:hover,.exam-boards [aria-pressed=true] {color:var(--accent-ink);border-bottom-color:var(--accent)}
+.exam-boards [aria-pressed=true] {font-weight:700}
+.exam-rank-head h2 {margin-bottom:6px}
+.exam-rank-head small {color:var(--accent-ink);font-size:.76em;font-weight:500;margin-inline-start:.3em}
+.exam-ranks {list-style:none;padding:0;margin:0;border-top:1px solid var(--rule-firm)}
+.exam-rank-row {display:grid;grid-template-columns:2.5em minmax(0,1fr) auto;gap:10px 16px;
+  align-items:start;line-height:1.65;padding:22px 0;border-bottom:1px solid var(--rule)}
+.exam-rank-main {min-width:0;overflow-wrap:anywhere}
+.exam-place {font:italic 1.65rem/1.1 var(--display);text-align:center;color:var(--ink-70);font-variant-numeric:tabular-nums}
+.exam-rank-row:nth-child(-n+3) .exam-place {color:var(--accent-ink);font-weight:600}
+.exam-rank-row .exam-label {margin-bottom:7px}
+.exam-rank-row .exam-label span {color:var(--ink-70)}
+.exam-rank-row progress {width:clamp(50px,12vw,140px);height:6px;accent-color:var(--accent)}
+.exam-rank-row .exam-sources {margin-top:10px;gap:6px}
+.exam-sources .btn {font-size:.74rem;padding:4px 8px;max-width:100%;white-space:normal;overflow-wrap:anywhere;color:var(--ink-70)}
+.exam-contribution,.exam-empty,.exam-rank-actions {margin:12px 0}
+.exam-empty {color:var(--ink-70);line-height:1.7}
+.exam-hard[aria-pressed=true] {color:var(--accent-ink);border-color:var(--accent);background:var(--surface-2)}
+@media(max-width:740px){
+  .exam-boards {display:grid;grid-template-columns:auto 1fr 1fr;gap:8px;font-size:.78rem}
+  .exam-rank-row {grid-template-columns:2em minmax(0,1fr);gap:10px}
+  .exam-rank-row>[data-exam=rank-add] {grid-column:2;justify-self:start}
+  .exam-place {font-size:1.3rem}
+  .exam-desk .exam-sources .btn {white-space:normal;text-align:left}
+}
 .exam-label,.exam-hint,.exam-topic :is(small,span),.exam-bar span {font-size:.8rem;color:var(--ink-70);line-height:1.65}
 .exam-label {color:var(--accent-ink)}
 .exam-hint {margin:4px 0 12px}
@@ -72,7 +100,8 @@ dialog.exam-desk[open] {display:flex;flex-direction:column}
 @media(max-width:740px) {
   dialog.exam-desk {width:100vw;height:100dvh;border:0;border-radius:0}
   .exam-head,.exam-body {padding:12px}
-  .exam-head nav {order:3;flex:1 0 100%;overflow:auto;flex-wrap:nowrap;padding-bottom:2px}
+  .exam-head nav {order:3;flex:1 0 100%;flex-wrap:wrap;padding-bottom:2px}
+  .exam-head nav .btn {flex:1 0 auto;min-height:34px}
   .exam-head>select {flex:1}
   .exam-desk .btn,.exam-entry .btn {padding:6px 8px;white-space:nowrap}
   .exam-desk .panel {padding:14px}
@@ -104,4 +133,6 @@ dialog.exam-desk[open] {display:flex;flex-direction:column}
 @media(max-width:740px){
   .exam-head [data-course] {max-width:calc(100% - 6rem)}
   .exam-entry .btn {max-width:55vw}
+  .exam-head nav .btn {padding:6px 4px}
+  .exam-head nav.row {gap:4px}
 }

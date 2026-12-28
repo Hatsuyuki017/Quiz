@@ -51,24 +51,26 @@
   function entry(name) {
     const q=name==='quiz' && !location.hash.startsWith('#quiz/')?Q.quiz.current():name==='detail'?Q.catalog.question(Q.ui.detail?.key||''):null;
     const id=courseFor(q);
-    if(id) return `<div class="exam-entry row" data-bank="${id}">${marks(id,q.key)}${btn('open',tr('试卷与题单','Papers & lists'),id)}</div>`;
+    if(id) return `<div class="exam-entry row" data-bank="${h(id)}">${marks(id,q.key)}${btn('open',tr('试卷与题单','Papers & lists'),id)}${canVote(id)?btn('hard-detail',tr('难题标记','Difficulty mark'),q.key):''}</div>`;
     if(!['home','search','wrong'].includes(name) && !(name==='quiz'&&!q)) return '';
     const table=directory();
     if(!Object.keys(table).length) return '';
     const pinned=unique([...(Q.ui.selected||[]).map(bank=>courseFor({bank})).filter(Boolean).slice(0,1),'real','ode','pde']).filter(k=>table[k]);
     return '<div class="exam-entry row"><strong>'+tr('试卷与题单','Papers & lists')+'</strong>'+
       pinned.map(c=>btn('open',courseName(c,table),c)).join('')+
+      btn('boards',name==='wrong'?tr('高频错题榜','Most marked'):tr('知识点 & 榜单','Topics & charts'),
+        (name==='wrong'?'hard':'map')+':'+(pinned[0]||Object.keys(table)[0]))+
       '<select data-exam-course aria-label="'+tr('全部课程','All courses')+'">'+courseOptions('',true)+'</select></div>';
 
   }
 
-  const names=()=>({papers:tr('试卷库','Papers'),topics:tr('知识点','Topics'),browse:tr('自由浏览','Browse'),
+  const names=()=>({papers:tr('试卷库','Papers'),topics:tr('知识点 & 榜单','Topics & charts'),browse:tr('自由浏览','Browse'),
     lists:tr('我的题单','My lists'),cart:tr('组卷篮','Basket')+' '+cart(s.course).items.length});
   const saved=()=>Object.entries(desk()).filter(([key,v])=>key.startsWith('set:')&&v.course===s.course);
   const sources=()=>Object.values(Q.catalog.courses).filter(c=>c.local||c.offlineImport||c.remote==='private');
   const paperName=id=>s.papers[id]?.title || tr('专项练习','Extra practice');
 
-  async function open(course){
+  async function open(course,board='',questionKey=''){
     if(!dialog){
       dialog=document.createElement('dialog');
       dialog.className='exam-desk';
@@ -89,7 +91,7 @@
       dialog.addEventListener('input',onInput);
       window.addEventListener('hashchange',()=>dialog.close());
     }
-    const session=s={course,tab:'papers',filters:blank(),page:0,focus:false,solutions:new Set(),rows:new Map(),savedKey:'',index:0};
+    const session=s={course,tab:board?'topics':'papers',board:board||'map',filters:blank(),page:0,focus:false,solutions:new Set(),rows:new Map(),savedKey:'',index:0};
     dialog.innerHTML=hint(tr('正在载入课程…','Loading…'))+btn('close',tr('关闭','Close'));
     if(!dialog.open) dialog.showModal();
     try{
@@ -106,6 +108,7 @@
         if(s!==session) return;
         if(bank) register(bank);
       }
+      if(questionKey) return focusKey(questionKey);
       draw();
     }catch(err){
       if(s===session) dialog.innerHTML=hint(tr('课程载入失败，请检查题库。','Check course availability.')+' '+err.message)+btn('close',tr('关闭','Close'));
@@ -140,6 +143,7 @@
     }
     $('.exam-content').scrollTop=top||0;
     notice(message);
+    if((s.tab==='browse' || (s.tab==='topics'&&s.board==='hard')) && canVote(s.course) && !s.hard && !s.failed && !s.loading) loadHard();
     if(s.tab==='preview') media.preview($('.exam-pages'),cart(s.course),s.rows,s.answers).catch(err=>notice(err.message));
   }
   function go(tab,message=''){ s.tab=tab;draw(false,message); }
@@ -200,7 +204,154 @@
       <div class="exam-grid">${docs.map(([id,d])=>card(id,d,courseName(s.course),'')).join('')}</div>
       <div class="row exam-bar">${btn('tab',tr('前往组卷篮','Open basket'),'cart',true)}</div>`;
   }
+  // Only an explicit mark on a built-in question contributes. Local answers,
+  // private banks, favourites and the practice mistake flag stay separate.
+  function builtIn(course){
+    return !!directory()[course]?.banks.every(id=>{
+      const c=Q.catalog.courses[id];
+      return c?.bank && !c.remote && !c.local && !c.offlineImport;
+    });
+  }
+  function canVote(course){
+    return !!Q.community?.uid?.() && builtIn(course);
+  }
+  function focusKey(key){
+    const index=s.base.findIndex(r=>r.q.key===key);
+    if(index<0) return notice(tr('原题已变更，请重新打开课程。','Question not found. Reopen the course.'));
+    Object.assign(s,{filters:blank(),savedKey:'',index,page:Math.floor(index/batch),focus:true});
+    go('browse');
+  }
+  function contribution(){
+    if(s.failed) return hint(tr('无法确认难题标记。请刷新后再试。','Could not check marks. Refresh to retry.'))+
+      btn('rank-refresh',tr('刷新标记','Refresh marks'),'',false,s.loading);
+    return hint(tr('标为难题会计入匿名榜。每人每题计一次，满 3 人才上榜，可随时撤销。','Difficulty marks count towards the anonymous chart. One per person, shown from 3 people. You can undo a mark at any time.'));
+  }
+  function hardLabel(key){
+    return s.hard?.mine.has(key)?tr('取消难题标记','Unmark difficult'):tr('标为难题','Mark difficult');
+  }
+  function hardButton(row){
+    if(!canVote(s.course)||row.paper==='user') return '';
+    const key=row.q.key;
+    return `<button type="button" data-exam="hard" data-x="${h(key)}" class="btn btn--sm exam-hard"
+      aria-pressed="${!!s.hard?.mine.has(key)}" ${!s.hard||s.loading||s.failed?'disabled':''}>${hardLabel(key)}</button>`;
+  }
+  function updateHard(){
+    if(s.tab==='topics'&&s.board==='hard') return draw(true);
+    if(s.tab!=='browse') return;
+    const note=$('.exam-contribution');
+    if(note) note.innerHTML=contribution();
+    // Keep the search input, caret and any open solution intact during fetch.
+    if(s.filters.status==='hard'&&!s.loading) $('#exam-results').innerHTML=results();
+    for(const button of dialog.querySelectorAll('.exam-hard')){
+      const key=button.dataset.x;
+      button.textContent=hardLabel(key);
+      button.setAttribute('aria-pressed',String(!!s.hard?.mine.has(key)));
+      button.disabled=!!(s.loading||s.failed||!s.hard);
+    }
+  }
+  async function loadHard(key){
+    if(s.loading||!canVote(s.course)) return;
+    const session=s, uid=Q.community.uid(), course=s.course;
+    if(key && (!s.hard||s.failed||!s.base.some(r=>r.q.key===key))) return;
+    const marked=key && !s.hard.mine.has(key);
+    s.loading=true;
+    updateHard();
+    let result;
+    try{
+      const {request}=Q.community.rankingApi();
+      const data=await (key?request('exam/difficult',{course,key,marked}):
+        request('exam/difficult?course='+encodeURIComponent(course)));
+      const publicRows=new Map(session.base.map(r=>[r.q.key,r]));
+      const items=data.items.filter(i=>publicRows.has(i.key)&&Number.isSafeInteger(i.count)&&i.count>=3)
+        .slice(0,20).map(i=>({row:publicRows.get(i.key),count:i.count}));
+      result={items,mine:new Set(data.mine.filter(k=>publicRows.has(k)))};
+    }catch{ /* Do not assume a timed-out write failed. Re-read before toggling again. */ }
+    if(s!==session || !dialog.open || Q.community.uid()!==uid) return;
+    s.loading=false;
+    s.failed=!result;
+    if(result) s.hard=result;
+    updateHard();
+    if(result && key && s.tab==='browse') notice(marked?tr('已标为难题，可在匿名榜查看我的标记。','Marked difficult. See your marks on the chart.'):
+      tr('难题标记已撤销。','Difficulty mark removed.'));
+  }
   function topics(){
+    const tabs=[['map',tr('知识点','Topics')],['hard',tr('高频错题榜 Top 20','Most marked · Top 20')],
+      ['past',tr('历年高频真题 Top 20','Recurring questions · Top 20')]];
+    return `<div class="exam-boards" role="group" aria-label="${tr('知识点与榜单','Topics and charts')}">
+      ${tabs.map(([id,label])=>`<button type="button" data-exam="board" data-x="${id}" aria-pressed="${s.board===id}">${h(label)}</button>`).join('')}
+      </div>${s.board==='map'?topicMap():ranking()}`;
+  }
+  function ranked(){
+    if(s.board==='past') return s.recurring??=m.frequent(s.base,s.papers);
+    return s.hard?.items || [];
+  }
+  function basketContents(){
+    const contents=new Set();
+    for(const {key} of cart(s.course).items){
+      const row=s.rows.get(key);
+      if(row) contents.add(m.identity(row));
+    }
+    return contents;
+  }
+  function appendRanked(key){
+    const contents=basketContents(), rows=[];
+    for(const {row} of ranked()){
+      if(key && row.q.key!==key) continue;
+      const fragment=m.identity(row);
+      if(!contents.has(fragment)){
+        rows.push(row);
+        contents.add(fragment);
+      }
+    }
+    if(rows.length) merge(rows);
+    const message=rows.length?tr('已追加 '+rows.length+' 题，保留原有顺序和分值。','Added '+rows.length+'. Existing order and marks kept.'):
+      tr('题目已在组卷篮中。','Already in your basket.');
+    if(key) draw(true,message);
+    else go('cart',message);
+  }
+  function ranking(){
+    const past=s.board==='past', archived=Object.values(s.papers).filter(p=>p.past).length;
+    const headline=past?tr('历年高频真题','Recurring questions'):tr('匿名高频错题榜','Most marked difficult');
+    const intro=past?tr('按相同原题出现的不同真题卷数排序。每卷只计一次，至少出现两次。已核验 '+archived+' 套原卷。',
+      'Ranked by distinct past papers. Identical questions must occur in at least two papers. '+archived+' verified papers.'):
+      tr('统计本课程中主动标为难题的人数。同一账户只计一次，满 3 人才展示。榜单隐藏个人信息，答错不自动计入。',
+      'Only voluntary marks count, once per account. A question needs 3 people. No names or automatic votes from incorrect answers.');
+    let head=`<div class="exam-rank-head"><h2>${headline} <small>Top 20</small></h2>${hint(intro)}</div>`;
+    if(!past){
+      if(!builtIn(s.course)) return head+hint(tr('匿名榜仅用于内置题库，个人题库不参与。','Charts are limited to built-in banks. Private questions stay private.'));
+      if(!canVote(s.course)) return head+hint(tr('登录云端工作区后即可查看和标记难题。访客和离线空间可浏览历年榜。','Sign in to the online workspace to see and mark difficult questions. Past papers are available offline.'))+
+        (Q.community?.rankingApi?.().hosted?btn('rank-signin',tr('前往登录','Sign in'),'',true):'');
+      head+='<div class="row exam-rank-actions">'+btn('rank-refresh',s.loading?tr('更新中…','Updating…'):tr('刷新','Refresh'),'',false,s.loading)+
+        (s.hard&&!s.failed?btn('status',tr('我的难题','My marks')+' · '+s.hard.mine.size,'hard',false,!s.hard.mine.size):'')+
+        btn('all',tr('去标记难题','Browse and mark'))+'</div>';
+      if(s.loading||!s.hard&&!s.failed) return head+hint(tr('正在读取匿名统计…','Loading totals…'));
+      if(s.failed) return head+hint(tr('榜单暂时不可用。请检查连接并刷新。','Chart unavailable. Check your connection and refresh.'));
+    }
+    const list=ranked();
+    if(!list.length) return head+'<div class="panel exam-empty">'+
+      (past?tr('本课程还没有跨卷重复的真题。模拟卷、练习卷与个人收录的试卷不计入。','No recurring questions yet. Mock, practice and personal papers are excluded.'):
+        tr('还没有题目达到上榜人数。你可以在「自由浏览」中标记难题。','No question has enough marks yet. Use Browse to mark a question.'))+
+      '</div>';
+    const inCart=basketContents();
+    const remaining=list.some(({row})=>!inCart.has(m.identity(row)));
+    return head+`<div class="row exam-bar"><strong>${count(list.length)}</strong>
+      ${btn('rank-all',remaining?(past?tr('上榜真题全部加入组卷篮','Add all to basket'):tr('上榜难题全部加入组卷篮','Add all to basket')):tr('全部已入篮 · 查看','All added · View basket'),'',true)}
+      <span>${tr('按排名追加，相同题目自动跳过。','Append in chart order. Duplicates are skipped.')}</span></div>
+      <ol class="exam-ranks">${list.map(({row,count:n,occurrences},i)=>{
+        const {q}=row, exists=inCart.has(m.identity(row));
+        const metric=past?tr(n+' 套卷',n+' papers'):tr(n+' 人标记',n+' people');
+        const refs=(occurrences||[row]).map(r=>btn('rank-read',paperName(r.paper)+' · '+(r.number?'#'+r.number:r.q.id),r.q.key)).join('');
+        return `<li class="exam-rank-row" data-key="${h(q.key)}">
+          <span class="exam-place">${String(i+1).padStart(2,'0')}</span>
+          <div class="exam-rank-main"><div class="row exam-label"><strong>${metric}</strong>
+          <progress aria-label="${h(metric)}" max="${list[0].count}" value="${n}"></progress>
+          <span>${h(row.topics[0]||row.section)}</span></div>
+          ${media.prompt(q)}<div class="row exam-sources">${refs}</div></div>
+          ${btn('rank-add',exists?tr('已入篮','Added'):tr('＋ 组卷篮','＋ Basket'),q.key,false,exists)}
+        </li>`;
+      }).join('')}</ol>`;
+  }
+  function topicMap(){
     return `<h2>${tr('知识点','Topics')} · ${s.topics.length}</h2>
     ${hint(tr('同一题可以关联多个知识点。掌握数来自手动标记，错题按练习记录统计。','Questions may cover several topics. Mastery is manual. Mistakes come from practice.'))}
     <div class="exam-grid">${s.topics.map(name=>{
@@ -221,19 +372,21 @@
       if(f.paper && paper!==f.paper || f.type && (kind||q.type)!==f.type || f.topic && !topics.includes(f.topic) ||
          f.difficulty && String(q.difficulty)!==f.difficulty) return false;
       if(f.status && !({wrong:wrong(q),unseen:!Q.store.stat(q.key)?.a,learning:!flag('know',q.key),
-        fav:flag('fav',q.key),know:flag('know',q.key)})[f.status]) return false;
+        hard:s.hard?.mine.has(q.key),fav:flag('fav',q.key),know:flag('know',q.key)})[f.status]) return false;
       return !search||[q.id,q.question,q.topic,section,...topics,...q.tags].join(' ').toLowerCase().includes(search);
     });
   }
   function browse(){
     const f=s.filters,rows=pool();
     const statuses=[['fav',tr('收藏','Saved')],['know',tr('已掌握','Mastered')],['learning',tr('未掌握','Learning')],['wrong',tr('错题','Mistakes')],['unseen',tr('未做','Unseen')]];
+    if(canVote(s.course)) statuses.push(['hard',tr('我标记的难题','Marked difficult')]);
     return `<div class="row exam-filter" ${s.focus?'hidden':''}>${s.savedKey?'<strong>'+h(desk()[s.savedKey]?.title)+'</strong>':select('paper',tr('全部来源','All sources'),unique(rows.map(r=>r.paper)).map(id=>[id,paperName(id)]),f.paper)}
       ${select('topic',tr('全部知识点','All topics'),unique(rows.flatMap(r=>r.topics)).map(t=>[t,t]),f.topic)}
       ${select('type',tr('全部题型','All types'),unique(rows.map(m.kind)).map(t=>[t,type(t)]),f.type)}
       ${select('difficulty',tr('全部难度','Difficulty'),unique(rows.map(r=>r.q.difficulty)).sort().map(d=>[d,d?'★ '+d:tr('未标注','Unrated')]),f.difficulty)}
       ${select('status',tr('全部状态','All states'),statuses,f.status)}
-      <input type="search" id="exam-search" value="${h(f.search)}" aria-label="${tr('搜索','Search')}" placeholder="${tr('题号或关键词','ID or keyword')}">${btn('all',tr('重置','Reset'))}</div><div id="exam-results">${results()}</div>`;
+      <input type="search" id="exam-search" value="${h(f.search)}" aria-label="${tr('搜索','Search')}" placeholder="${tr('题号或关键词','ID or keyword')}">${btn('all',tr('重置','Reset'))}</div>
+      ${canVote(s.course)?'<div class="exam-contribution">'+contribution()+'</div>':''}<div id="exam-results">${results()}</div>`;
   }
   function results(){
     const rows=filtered(), n=rows.length;
@@ -255,7 +408,7 @@
       ${s.focus?'':btn('focus',tr('专注','Focus'),index)}</div>${media.prompt(q)}
       <div class="row exam-tags">${r.topics.map(t=>btn('topic',t,t)).join('')}</div>
       ${shown?media.solution(q):''}<div class="row">${btn('answer',shown?tr('收起解析','Hide'):tr('答案与解析','Solution'),q.key,true)}
-      ${marks(s.course,q.key)}</div></article>`;
+      ${marks(s.course,q.key)}${hardButton(r)}</div></article>`;
   }
   function move(delta){
     const n=filtered().length;
@@ -409,7 +562,7 @@
     if(!s || !dialog.open) return;
     try{
       const d=el.dataset;
-      if(el.hasAttribute('data-course')) return open(el.value);
+      if(el.hasAttribute('data-course')) return open(el.value,s.tab==='topics'?s.board:'');
       if(d.filter==='year'){s.archiveYear=Number(el.value);return draw();}
       if(d.filter==='buildTopic'||d.filter==='buildDifficulty'||el.id==='exam-filtered'){
         if(el.id==='exam-filtered') s.filtered=el.checked;
@@ -451,6 +604,11 @@
   async function action(button){
     const {exam:act,x}=button.dataset;
     if(act==='open') return open(x);
+    if(act==='boards'){
+      const [board,id]=x.split(':');
+      return open(id,board);
+    }
+    if(act==='hard-detail') return open(button.closest('.exam-entry').dataset.bank,'',x);
     if(act==='close') return dialog.close();
     if(['fav','know','add'].includes(act)) {
       const id=button.closest('.exam-entry')?.dataset.bank || s.course;
@@ -460,6 +618,15 @@
     const doc=cart(s.course),items=doc.items.slice(),i=Number(x);
     switch(act){
       case 'tab': return go(x);
+      case 'board':
+        s.board=x;
+        return go('topics');
+      case 'rank-signin': dialog.close();location.hash='#account';return;
+      case 'rank-refresh': return loadHard();
+      case 'rank-read': return focusKey(x);
+      case 'rank-add': return appendRanked(x);
+      case 'rank-all': return appendRanked();
+      case 'hard': return loadHard(x);
       case 'topic': return explore({topic:x},s.savedKey&&s.tab==='browse'?s.savedKey:'');
       case 'extra': return explore({paper:'extra'});
       case 'all': return explore();

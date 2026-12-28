@@ -204,7 +204,30 @@
   // competes for the same slot. Changing a bracket must not merge two formulas.
   function identity(row) {
     const q=row.q;
-    return JSON.stringify([q.type,q.question.trim(),q.options,q.prompts,q.figure?.key]);
+    const figure=q.figure;
+    return JSON.stringify([q.type,q.question.trim(),q.options,q.prompts,
+      figure && [figure.key ?? figure.id,figure.latex,figure.caption || '']]);
+  }
+  function frequent(base,papers) {
+    // Keep original rows for question numbers and drill-down. Sort a copy so
+    // equal counts follow the newest paper, then its variant and printed order.
+    const rows=base.filter(r=>papers[r.paper]?.past===true);
+    rows.sort((a,b)=>papers[b.paper].year-papers[a.paper].year ||
+      (a.paper===b.paper ? a.number-b.number : a.paper<b.paper ? -1 : 1));
+    const groups=new Map();
+    for(const row of rows){
+      const key=identity(row);
+      if(!groups.has(key)) groups.set(key,new Map());
+      const sources=groups.get(key);
+      if(!sources.has(row.paper)) sources.set(row.paper,row);
+    }
+    const ranking=[];
+    for(const sources of groups.values()){
+      if(sources.size<2) continue;
+      const occurrences=[...sources.values()];
+      ranking.push({row:occurrences[0],count:sources.size,occurrences});
+    }
+    return ranking.sort((a,b)=>b.count-a.count).slice(0,20);
   }
   function pick(rows, quotas, {priority=()=>0, random=Math.random}={}) {
     const used=new Set(), coverage=new Map(), items=[], missing=[];
@@ -227,7 +250,7 @@
     }
     return {items,missing};
   }
-  const model={directory,describe,kind,courses,papers,topics,index,choice,total,pick,identity};
+  const model={directory,describe,kind,courses,papers,topics,index,choice,total,pick,identity,frequent};
   if(typeof module!=='undefined' && module.exports) module.exports=model;
   else root.QL.examModel=model;
 })(typeof window==='undefined'?globalThis:window);
