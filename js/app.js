@@ -902,6 +902,8 @@
         meter();
         QL.omni?.mounted?.(name);
       } else render();
+      // Wait for the session, practice data and current round before opening a chart.
+      if (name === 'home') QL.exams?.openLinkedBoard();
     }).catch(fail);
   }
 

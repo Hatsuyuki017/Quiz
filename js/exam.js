@@ -70,6 +70,21 @@
   const sources=()=>Object.values(Q.catalog.courses).filter(c=>c.local||c.offlineImport||c.remote==='private');
   const paperName=id=>s.papers[id]?.title || tr('专项练习','Extra practice');
 
+  // The public examples use the built-in PDE course. Consume the link once,
+  // without selecting another bank or changing the learner's saved setup.
+  function openLinkedBoard(){
+    const home=Q.omni?'#practice':'#home';
+    const returning=location.hash===home+'/hard';
+    if(!returning && (location.hash!==home || !location.search)) return;
+    const url=new URL(location.href);
+    const board=returning?'hard':url.searchParams.get('board');
+    if(!['past','hard'].includes(board) || !builtIn('pde')) return;
+    url.hash=home;
+    url.searchParams.delete('board');
+    history.replaceState(history.state,'',url.href);
+    if(!document.querySelector('dialog[open]')) return open('pde',board);
+  }
+
   async function open(course,board='',questionKey=''){
     if(!dialog){
       dialog=document.createElement('dialog');
@@ -621,7 +636,9 @@
       case 'board':
         s.board=x;
         return go('topics');
-      case 'rank-signin': dialog.close();location.hash='#account';return;
+      case 'rank-signin':
+        if(s.course==='pde') Q.community.rememberDifficultyChart();
+        dialog.close();location.hash='#account';return;
       case 'rank-refresh': return loadHard();
       case 'rank-read': return focusKey(x);
       case 'rank-add': return appendRanked(x);
@@ -699,5 +716,5 @@
     // basket, or interrupt an editor for an unrelated cloud note or answer.
     if(dialog?.open && JSON.stringify(desk())!==JSON.stringify(next)) close();
   }
-  Q.exams={entry,close,beforeRestore,activeBank:()=>s?.tab==='browse'?filtered()[s.focus?s.index:s.page*batch]?.q.bank:null};
+  Q.exams={entry,openLinkedBoard,close,beforeRestore,activeBank:()=>s?.tab==='browse'?filtered()[s.focus?s.index:s.page*batch]?.q.bank:null};
 })(window.QL);

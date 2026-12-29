@@ -5,16 +5,16 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#103536">
   <title>Quiz Ledger · 大学课程题库与练习</title>
-  <meta name="description" content="按学校、课程和学期查找大学题库，组合练习，记录解题思路，重做错题。先用一道马尔可夫链试试手。">
+  <meta name="description" content="按课程查找大学题库，从历年高频真题榜与匿名高频错题榜选题组卷。使用同一个账户，在 Quiz Ledger 和 Omni 同步练习记录、难题标记与组卷篮。">
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23103536'/%3E%3Cpath d='M5 8q6-2 11 2 5-4 11-2v15q-6-2-11 2-5-4-11-2zM16 10v15' stroke='%23f4cc8f' fill='none' stroke-width='2'/%3E%3C/svg%3E">
   <link rel="stylesheet" href="css/fonts.css?v=553d5afd6f7f">
-  <link rel="stylesheet" href="landing/home.css?v=19c185187b2b">
-  <link rel="stylesheet" href="landing/effects.css?v=2f045d7f2a9d">
+  <link rel="stylesheet" href="landing/home.css?v=4bad12e62b45">
+  <link rel="stylesheet" href="landing/effects.css?v=da97ceb2fdf9">
   <script src="js/palettes.js?v=835e6fb6d51c"></script>
   <script src="js/store.js?v=1738c9b3f669"></script>
   <script src="js/theme.js?v=757febbb86af"></script>
-  <script src="landing/language.js?v=b96ca9d36251"></script>
-  <script src="landing/home.js?v=54f00e458955"></script>
+  <script src="landing/language.js?v=f147c0f99400"></script>
+  <script src="landing/home.js?v=29e80dbda815"></script>
   <script src="js/ornaments.js?v=5e91916b94ff" defer></script>
   <script src="landing/solar.js?v=38952190d317" defer></script>
 </head>
@@ -37,6 +37,10 @@
     <symbol viewBox="0 0 24 24" id="pause"><path d="M8 5v14m8-14v14" stroke-width="3"/></symbol>
     <symbol viewBox="0 0 24 24" id="play"><path d="m6 4 13 8-13 8z"/></symbol>
     <symbol viewBox="0 0 24 24" id="repeat"><path d="M3 10a9 9 0 1 1 1 7m-1-7V4m0 6h6"/></symbol>
+    <symbol viewBox="0 0 24 24" id="plus"><path d="M5 12h14M12 5v14"/></symbol>
+    <symbol viewBox="0 0 24 24" id="basket"><path d="M3 10h18l-2 10H5zM7 10l4-6m6 6-4-6m-3 10v3m4-3v3"/></symbol>
+    <symbol viewBox="0 0 24 24" id="chart"><path d="M5 19V9m7 10V4m7 15v-7" stroke-width="3"/></symbol>
+    <symbol viewBox="0 0 24 24" id="flag"><path d="M5 21V4q4-2 7 0t7 0v10q-4 2-7 0t-7 0"/></symbol>
     <symbol viewBox="0 0 24 24" id="menu"><path d="M3 7h18M3 17h18"/></symbol>
     <symbol viewBox="0 0 24 24" id="close"><path d="m5 5 14 14M5 19 19 5"/></symbol>
     <symbol viewBox="0 0 24 24" id="layers"><path d="m2 7 10-5 10 5-10 5zM2 12l10 5 10-5M2 17l10 5 10-5"/></symbol>
@@ -59,9 +63,11 @@
             <a href="#courses">课程题库<small>按学校、课程和学期筛选</small></a>
             <a href="#review">错题复习<small>查看错误率和复习记录</small></a>
             <a href="practice.html#home">试卷与题单<small>进入题库，按专题组卷</small></a>
+            <a href="#sync">与 Omni 同步<small>统一账户、校园邮箱与跨端练习</small></a>
+            <a href="#appearance">练习配色<small>试用不同的纸张与墨色</small></a>
           </div>
         </details>
-        <a href="#appearance">练习配色</a>
+        <a href="#charts">知识点 &amp; 榜单</a>
         <a href="https://github.com/Hatsuyuki017/Quiz#readme">使用文档 <svg><use href="#external"/></svg></a>
         <a class="mobile-login" href="https://account.hatsuyuki.app/#account">登录与同步</a>
         <a href="https://github.com/Hatsuyuki017/Quiz" target="_blank" rel="noopener">GitHub <svg><use href="#external"/></svg></a>
@@ -115,10 +121,10 @@
           </g>
         </svg>
       </div>
-      <a class="badge hero-pill" href="#courses">
+      <a class="badge hero-pill" href="#charts">
         <span class="pill-dot" aria-hidden="true"></span>
-        <span class="pill-badge">Quiz</span>
-        <span class="pill-text" id="bankFacts">浏览大学课程题库</span>
+        <span class="pill-badge">Top 20</span>
+        <span class="pill-text">历年高频真题与匿名高频错题榜</span>
         <svg><use href="#arrow"/></svg>
       </a>
       <h1 id="headline" class="hero-title" aria-label="从一道题开始，吃透一门课">
@@ -146,7 +152,7 @@
           </a>
         </span>
       </h1>
-      <p class="hero-lead">按学校和课程选题，自由组卷、即时判分。<br class="small-only">记下解题思路，回头专练错题。</p>
+      <p class="hero-lead">按课程找题，从榜单一键组卷。<br class="small-only">交卷后，带着笔记重练错题。</p>
       <div class="buttons hero-cta">
         <a class="btn primary" href="practice.html">免费开始练习 <svg><use href="#external"/></svg></a>
         <a class="btn ghost cta-stack-btn" href="#try">
@@ -158,10 +164,9 @@
         </a>
       </div>
       <div class="hero-facts">
+        <a href="#courses"><i class="fact-dot"></i><span id="bankFacts">浏览大学课程题库</span></a>
         <span><i class="fact-dot"></i>11 种题型</span>
-        <span><i class="fact-dot"></i>即时判分</span>
-        <span><i class="fact-dot"></i>错题复习</span>
-        <span><i class="fact-dot"></i>本地保存进度</span>
+        <a href="#sync"><i class="fact-dot"></i>与 Omni 同步</a>
       </div>
     </section>
 
@@ -212,9 +217,39 @@
         <div class="logos" id="examples"></div>
       </div>
     </div>
+    <section class="wrap section charts" id="charts" aria-labelledby="chartHeading">
+      <div class="chart-guide">
+        <div class="kicker"><span>01</span> 知识点 &amp; 榜单</div>
+        <h2 id="chartHeading">从榜单挑题组卷</h2>
+        <p>按知识点挑题，或把整张榜单加入组卷篮。调好题序和分值，存成题单或打印成卷。</p>
+        <h3><a class="inline" href="practice.html?board=past#home">历年高频真题 Top 20 <svg><use href="#external"/></svg></a></h3>
+        <p>在两套及以上真题卷中出现的题目，按卷数排名。访客也能点开原卷看解析。</p>
+        <h3><a class="inline" href="https://account.hatsuyuki.app/?board=hard#home">匿名高频错题榜 Top 20 <svg><use href="#external"/></svg></a></h3>
+        <p>登录后可标记或撤销难题。每人每题只计一次，满 3 人匿名上榜，答错不会自动计入。</p>
+      </div>
+
+      <div class="chart-sample spotlight-card">
+        <div class="chart-bar">
+          <strong>数学物理方程</strong>
+          <div class="segmented" role="group" aria-label="切换榜单示例">
+            <button type="button" data-chart="past" aria-pressed="true" aria-controls="chartRows"><svg><use href="#chart"/></svg>真题榜</button>
+            <button type="button" data-chart="hard" aria-pressed="false" aria-controls="chartRows"><svg><use href="#flag"/></svg>难题榜</button>
+          </div>
+        </div>
+        <div class="chart-legend" id="chartLegend" aria-live="polite"></div>
+        <ol id="chartRows" aria-labelledby="chartLegend"></ol>
+        <div class="chart-cart">
+          <svg aria-hidden="true"><use href="#basket"/></svg>
+          <div><span>模拟组卷篮</span><strong id="basketTotal" role="status"></strong></div>
+          <button type="button" class="icon" id="basketReset" aria-label="清空模拟组卷篮" title="清空模拟组卷篮"><svg><use href="#repeat"/></svg></button>
+          <button type="button" class="btn primary" id="basketAdd"></button>
+        </div>
+        <small>两榜选题自动去重，演示不影响练习记录。</small>
+      </div>
+    </section>
     <div class="wrap palette-divider" aria-hidden="true"><div class="palette-rule" id="paletteRule"></div></div>
     <section class="wrap section" id="courses">
-      <div class="kicker"><span>01</span> 课程题库</div>
+      <div class="kicker"><span>02</span> 课程题库</div>
       <h2>找到你这学期的课</h2>
       <p>从一门课开始，也可以在题库里把不同课程的题目组合成一轮练习。</p>
       <div class="catalog-tools">
@@ -228,7 +263,7 @@
     <div class="wrap palette-divider" aria-hidden="true"><div class="palette-rule"></div></div>
     <section class="wrap section review" id="review">
       <div>
-        <div class="kicker"><span>02</span> 错题复习</div>
+        <div class="kicker"><span>03</span> 错题复习</div>
         <h2>再做一遍，直到会做</h2>
         <p>正式练习里，错误率高于 30% 的题会自动加入错题集。重做后，错误率降到 30% 或更低，这道题就会移出。</p>
         <p>试着连续答对两次，看看这道题的错误率怎么变。</p>
@@ -248,8 +283,37 @@
     </section>
 
     <div class="wrap palette-divider" aria-hidden="true"><div class="palette-rule"></div></div>
+    <section class="wrap section sync" id="sync" aria-labelledby="syncHeading">
+      <div class="sync-guide">
+        <div class="kicker"><span>04</span> 与 Omni 同步</div>
+        <h2 id="syncHeading">换个设备，接着练</h2>
+        <p>在 Quiz Ledger 和 Omni 云端登录同一账户，练习记录、收藏、难题标记和组卷篮都跟着你。</p>
+        <div class="sync-actions">
+          <a class="btn primary" href="https://account.hatsuyuki.app/#account">登录或注册 <svg><use href="#external"/></svg></a>
+          <a class="inline" href="https://omnii.dev/omni/#practice">到 Omni 练习 <svg><use href="#external"/></svg></a>
+        </div>
+      </div>
+      <div class="sync-notes">
+        <details open>
+          <summary><svg><use href="#repeat"/></svg>怎样获取另一端的进度？<svg><use href="#down"/></svg></summary>
+          <p>在新设备的「个人主页」或「我的账户」点「同步 / 获取更新」，再打开课程。访客进度和 Mac 离线空间保留在本机。</p>
+        </details>
+        <details>
+          <summary><svg><use href="#pen"/></svg>可以用邮箱验证码登录吗？<svg><use href="#down"/></svg></summary>
+          <p>注册时先验证邮箱，再设置用户名和密码。之后可用密码或已验证主邮箱收到的验证码登录。个人设备可勾选「保持登录状态」，正常使用时自动续期 365 天。</p>
+        </details>
+        <details>
+          <summary><svg><use href="#cap"/></svg>怎样获得校园邮箱认证？<svg><use href="#down"/></svg></summary>
+          <p>普通邮箱也能注册。你可以在个人主页另行绑定校园邮箱，选学校补全后缀，或直接输入完整地址。徽章只表示你能使用该邮箱。</p>
+          <ul class="campus-domains">
+            <li>阿德莱德大学 <code>@adelaide.edu.au</code> <code>@student.adelaide.edu.au</code></li>
+            <li>中国海洋大学 <code>@ouc.edu.cn</code> <code>@stu.ouc.edu.cn</code></li>
+          </ul>
+        </details>
+      </div>
+    </section>
     <section class="wrap section" id="appearance">
-      <div class="kicker"><span>03</span> 练习配色</div>
+      <div class="kicker"><span>05</span> 练习配色</div>
       <h2>给练习册换张纸</h2>
       <p>点选配色即可预览。进入题库后，你可以继续用这套配色做题。</p>
       <div id="swatches" role="group" aria-label="精选配色"></div>
@@ -274,7 +338,7 @@
     <a class="brand" href="#top"><svg><use href="#logo"/></svg>Quiz&nbsp;<i>Ledger</i></a>
     <a href="practice.html#contribute">分享题库</a>
     <a href="https://github.com/Hatsuyuki017/Quiz#readme">使用文档</a>
-    <a href="https://omnii.dev/">Omni <svg><use href="#external"/></svg></a>
+    <a href="https://omnii.dev/#together">Omni <svg><use href="#external"/></svg></a>
     <a href="#top">回到顶部 ↑</a>
   </footer>
   <script src="landing/board.js?v=cb335ea2876e"></script>

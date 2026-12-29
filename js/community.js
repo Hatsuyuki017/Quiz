@@ -23,8 +23,7 @@
 
   let checking=false, unavailableSession=false, retryTimer, refreshing=false, leaving=false;
   const returnKey=()=> 'ql-return:'+(QL.omni?'/omni/':'/');
-  function rememberRoute() {
-    const hash=location.hash;
+  function rememberRoute(hash=location.hash) {
     if (!hash || /^#\/?(account|activate)(\/|$)/.test(hash) || hash.length>2048) return;
     try { root.sessionStorage.setItem(returnKey(),hash); } catch {}
   }
@@ -1345,6 +1344,7 @@
   // The rankings module reuses this request layer: same-origin, credentials only on the account site.
   const rankingApi=()=>({request,user:()=>user,hosted,enabled,origin,ask:(...a)=>api.ask(...a),toast:(...a)=>api.toast(...a)});
   QL.community = {
+    rememberDifficultyChart:()=>rememberRoute(QL.omni?'#practice/hard':'#home/hard'),
     // Import support: wait for the practice upload; when the service refuses it, restore the cloud copy.
     flushPractice:()=>sync ? sync.flush() : Promise.resolve(true),
     practiceRefused:()=>!!(sync && sync.blocked()),

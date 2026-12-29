@@ -17,7 +17,7 @@
 
   // Forward existing Quiz links before the landing page paints, including
   // links that differ from the current page only by their fragment.
-  const sections = new Set(['#top', '#try', '#courses', '#review', '#appearance']);
+  const sections = new Set(['#top', '#try', '#charts', '#courses', '#review', '#sync', '#appearance']);
   function forwardPractice() {
     const params = new URLSearchParams(location.search);
     if ((location.hash && !sections.has(location.hash)) || ['issue','course','lang'].some(k => params.has(k))) {
@@ -347,6 +347,90 @@
     show();
   }
 
+  // A small, local illustration. The Pages test checks the excerpt against
+  // the actual PDE chart so the homepage need not download the full bank.
+  function chartDemo() {
+    const past = [
+      {id:'PDE-2022-B-S2-Q6', topic:'变系数方程的标准形', ref:'2022 B · #09', points:5, years:[2008,2010,2011,2016,2019,2021,2022]},
+      {id:'PDE-2021-A-S2-Q6', topic:'含混合导数的方程化简', ref:'2021 A · #09', points:5, years:[2009,2011,2015,2016,2021]},
+      {id:'PDE-2020-A-S2-Q1', topic:'右行波的初始条件', ref:'2020 A · #04', points:5, years:[2010,2014,2017,2019,2020]}
+    ];
+    // The difficulty sample shares one item with the past-paper chart.
+    // Counts here are illustrative. No votes, selections or sessions leave this page.
+    const hard = [
+      {id:'PDE-2020-B-S4-Q1', topic:'调和函数的最大值原理', ref:'2020 B · #12', points:10, votes:11},
+      {...past[2],votes:6},
+      {id:'PDE-2017-B-S2-Q4', topic:'圆心处的调和函数值', ref:'2017 B · #07', points:5, votes:3}
+    ];
+    const cart = new Map();
+    const list = $('chartRows');
+    const tabs = document.querySelectorAll('[data-chart]');
+    const add = $('basketAdd');
+    const reset = $('basketReset');
+    let rows = past;
+
+    function tally() {
+      const total = [...cart.values()].reduce((sum,q) => sum + q.points, 0);
+      $('basketTotal').textContent = en
+        ? cart.size + (cart.size === 1 ? ' question' : ' questions') + ' · ' + total + ' pts'
+        : cart.size + ' 题 · ' + total + ' 分';
+      for (const button of list.querySelectorAll('button')) {
+        const selected = cart.has(button.dataset.question);
+        button.setAttribute('aria-pressed', String(selected));
+        button.innerHTML = symbol(selected ? 'tick' : 'plus');
+        button.title = tr(selected ? '移出模拟组卷篮' : '加入模拟组卷篮');
+      }
+      reset.disabled = !cart.size;
+      add.disabled = rows.every(q => cart.has(q.id));
+      add.textContent = tr(add.disabled ? '已全部加入' : '全部加入');
+    }
+    function draw(chart) {
+      const archived = chart === 'past';
+      rows = archived ? past : hard;
+      for (const tab of tabs) tab.setAttribute('aria-pressed', String(tab.dataset.chart === chart));
+      $('chartLegend').replaceChildren(
+        make('span',tr(archived ? '历年榜节选 · 30 套真题' : '难题榜示例 · 模拟人数')),
+        make('span',archived ? '2007 — 2024' : tr('按标记人数排序'))
+      );
+      list.replaceChildren();
+      rows.forEach((q,i) => {
+        const row = make('li');
+        const label = make('div',tr(q.topic),'chart-topic');
+        label.append(make('small',q.ref + ' · ' + q.points + (en ? ' pts' : ' 分')));
+        const metric = make('div', undefined, 'chart-metric');
+        const bars = make('div',undefined,'chart-bars');
+        bars.setAttribute('aria-hidden','true');
+        const n = archived ? q.years.length : q.votes;
+        const count = n + (archived ? (en ? ' papers' : ' 套卷') : (en ? ' marks' : ' 人标记'));
+        for (let j=0; j<(archived ? 18 : hard[0].votes); j++) {
+          const on = archived ? q.years.includes(2007+j) : j < n;
+          bars.append(make('i',undefined,on ? 'lit' : ''));
+        }
+        metric.append(make('span',count),bars);
+        if (archived) metric.title = q.years.join(', ');
+        const toggle = make('button',undefined,'icon');
+        toggle.type = 'button';
+        toggle.dataset.question = q.id;
+        toggle.setAttribute('aria-label',tr('模拟组卷篮') + ' · ' + tr(q.topic));
+        toggle.onclick = () => {
+          if (cart.has(q.id)) cart.delete(q.id);
+          else cart.set(q.id,q);
+          tally();
+        };
+        row.append(make('span',String(i+1).padStart(2,'0'),'chart-rank'),label,metric,toggle);
+        list.append(row);
+      });
+      tally();
+    }
+    for (const tab of tabs) tab.onclick = () => draw(tab.dataset.chart);
+    add.onclick = () => {
+      for (const q of rows) cart.set(q.id,q);
+      tally();
+    };
+    reset.onclick = () => { cart.clear(); tally(); };
+    draw('past');
+  }
+
   function review() {
     let answers;
     function render() {
@@ -377,6 +461,7 @@
     navigation();
     themes();
     courses();
+    chartDemo();
     review();
     effects();
   });

@@ -1,4 +1,4 @@
-// Translate only the static homepage and its five local demos. Imported
+// Translate only the static homepage and its local demos. Imported
 // questions, notes and saved attempts never enter this dictionary.
 (() => {
   'use strict';
@@ -20,10 +20,38 @@
     '重播「一道题」输入与框选动效':'Replay typing and selection of one question',
     '点击重播输入与框选动效':'Replay typing and selection',
     '一门课，浏览课程题库':'Browse course banks', '选课 · 组卷 · 错题复习':'Choose · Practise · Review',
-    '按学校和课程选题，自由组卷、即时判分。':'Choose a course, build a set and check your answers. ',
-    '记下解题思路，回头专练错题。':'Save your reasoning and revisit mistakes.',
+    '知识点 & 榜单':'Topics & charts', '与 Omni 同步':'Sync with Omni',
+    '统一账户、校园邮箱与跨端练习':'One account across devices',
+    '试用不同的纸张与墨色':'Try different paper and ink colours',
+    '历年高频真题与匿名高频错题榜':'Past papers & difficulty',
+    '按课程找题，从榜单一键组卷。':'Build a paper from the charts. ',
+    '交卷后，带着笔记重练错题。':'Review your mistakes with your notes.',
     '免费开始练习':'Practise for free', '试做一道题':'Try a question', '11 种题型':'11 question types',
-    '即时判分':'Instant feedback', '本地保存进度':'Progress saved locally',
+    '从榜单挑题组卷':'Build your own paper',
+    '按知识点挑题，或把整张榜单加入组卷篮。调好题序和分值，存成题单或打印成卷。':'Pick by topic or add a whole chart. Adjust the order and points, then save your list or print a paper.',
+    '历年高频真题 Top 20':'Recurring questions · Top 20',
+    '在两套及以上真题卷中出现的题目，按卷数排名。访客也能点开原卷看解析。':'Ranked by appearances in distinct papers, with at least two required. Guests can view solutions.',
+    '匿名高频错题榜 Top 20':'Most marked difficult · Top 20',
+    '登录后可标记或撤销难题。每人每题只计一次，满 3 人匿名上榜，答错不会自动计入。':'Sign in to mark or unmark a question. Three people must mark it to list it anonymously. Wrong answers never count.',
+    '数学物理方程':'Equations of Mathematical Physics', '切换榜单示例':'Choose a sample chart',
+    '真题榜':'Past papers', '难题榜':'Difficulty', '模拟组卷篮':'Demo basket',
+    '清空模拟组卷篮':'Clear demo basket','加入模拟组卷篮':'Add to demo basket','移出模拟组卷篮':'Remove from demo basket',
+    '全部加入':'Add all', '已全部加入':'All added',
+    '两榜选题自动去重，演示不影响练习记录。':'Duplicates are skipped. The demo leaves your practice record untouched.',
+    '历年榜节选 · 30 套真题':'Sample from 30 past papers', '难题榜示例 · 模拟人数':'Simulated counts',
+    '按标记人数排序':'By marks', '变系数方程的标准形':'Variable coefficients',
+    '含混合导数的方程化简':'Mixed derivatives', '右行波的初始条件':'Right-travelling waves',
+    '调和函数的最大值原理':'The maximum principle', '圆心处的调和函数值':'Values at the centre of a disc',
+    '换个设备，接着练':'Pick up where you left off',
+    '在 Quiz Ledger 和 Omni 云端登录同一账户，练习记录、收藏、难题标记和组卷篮都跟着你。':'Use the same account in Quiz Ledger and Omni online to sync practice history, favourites, difficulty marks and your basket.',
+    '登录或注册':'Sign in or register', '到 Omni 练习':'Practise in Omni',
+    '怎样获取另一端的进度？':'How do I get the latest progress?',
+    '在新设备的「个人主页」或「我的账户」点「同步 / 获取更新」，再打开课程。访客进度和 Mac 离线空间保留在本机。':'On the other device, select “Sync / fetch latest” in your profile or account, then reopen the course. Guest progress and offline Mac workspaces stay on the device.',
+    '可以用邮箱验证码登录吗？':'Can I sign in with an email code?',
+    '注册时先验证邮箱，再设置用户名和密码。之后可用密码或已验证主邮箱收到的验证码登录。个人设备可勾选「保持登录状态」，正常使用时自动续期 365 天。':'Verify your email, then choose a username and password. Sign in with a password or a code sent to your verified primary address. On a personal device, stay signed in for 365 days, renewed as you use it.',
+    '怎样获得校园邮箱认证？':'How do I verify a university address?',
+    '普通邮箱也能注册。你可以在个人主页另行绑定校园邮箱，选学校补全后缀，或直接输入完整地址。徽章只表示你能使用该邮箱。':'Register with any email, then add a university address under Profile. Choose a university to complete the domain or enter the full address. The badge only confirms access to that mailbox.',
+    '阿德莱德大学':'Adelaide University',
     '随堂练习':'Practice', '滚动或点选示例题':'Scroll or click to change example',
     '示例题':'Example', '切换示例题':'Change example', '上一题':'Previous question', '下一题':'Next question',
     '暂停动画':'Pause animation', '播放动画':'Play animation', '单选题':'Choose one', '提示':'Hint',
@@ -69,10 +97,19 @@
       QL.store.setPref('lang', english ? 'zh' : 'en');
       location.reload();
     });
+    const chosen = QL.store.pref('lang', null);
+    if (chosen === 'zh' || chosen === 'en') {
+      for (const link of document.querySelectorAll('a[href^="https://account.hatsuyuki.app/"],a[href^="https://omnii.dev/omni/"]')) {
+        const url = new URL(link.href);
+        url.searchParams.set('lang',chosen);
+        link.href = url.href;
+      }
+    }
     if (!english) return;
     toggle.lang = 'zh-CN';
     toggle.textContent = '中文';
     document.title = QL.homeText(document.title);
+    document.querySelector('meta[name="description"]').content = 'Build practice sets from past papers and the anonymous difficulty chart. Sync practice history, marks and your basket with Omni.';
     const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
     while (walker.nextNode()) {
       const node = walker.currentNode;

@@ -81,6 +81,7 @@
   animation: pulseDot 2.4s ease-in-out infinite;
 }
 .pill-badge {
+  white-space: nowrap;
   font: 600 11px/1 var(--font-mono);
   text-transform: uppercase;
   letter-spacing: .04em;
@@ -802,7 +803,7 @@
   letter-spacing: 0;
   color: var(--muted);
 }
-.hero-facts span { display: inline-flex; align-items: center; gap: .5em }
+.hero-facts>span,.hero-facts>a { display: inline-flex; align-items: center; gap: .5em }
 .fact-dot {
   width: 5px;
   height: 5px;
@@ -898,12 +899,10 @@
   #language {min-height:34px;padding-inline:8px;font-size:12px}
   .actions {gap:6px}
   .hero-facts {gap:6px 12px;font-size:11px}
-  .hero-facts span:last-child {display:none}
   :root:lang(en) .hero h1 {font-size:7.2vw}
   :root:lang(en) .drawings {display:none}
   :root:lang(en) .hero .btn {font-size:13px;padding-inline:12px}
-  :root:lang(en) .hero-facts span:last-child {display:inline-flex}
-  :root:lang(en) .hero-facts {display:grid;grid-template-columns:auto auto}
+  :root:lang(en) .hero-facts>span {display:none}
   :root:lang(en) .cta-minis {display:none}
   :root:lang(en) .hero-lead {padding-inline:6px}
   .logos {gap:8px}
@@ -919,6 +918,9 @@
 }
 @media(max-width:350px) {
   .bar .brand i {display:none}
+  .hero-facts>span {display:none}
+  #hintButton {white-space:nowrap}
+  .meta {gap:7px}
   :root:lang(en) .buttons .btn {padding-inline:9px}
   :root:lang(en) .buttons .primary svg {display:none}
 }
